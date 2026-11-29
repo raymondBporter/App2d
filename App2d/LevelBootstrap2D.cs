@@ -18,25 +18,13 @@ namespace App2d;
 internal static class LevelBootstrap2D
 {
     private const string LevelId = "cavern";
-    public static IReadOnlyList<string> TerrainTilesetIds { get; } =
-    [
-        "ink-medieval-ground",
-        "ink-medieval-wall",
-        "ink-prehistoric-ground",
-        "ink-prehistoric-wall",
-        "ink-wasteland-ground",
-        "ink-wasteland-wall"
-    ];
-
     /// <summary>
     /// Levels are durable authored content, so they live under <c>Assets/Static</c> and are
     /// read from there directly in Debug. <c>Assets/Runtime</c> is generated and disposable
     /// and must never be the only home for a hand-edited file.
     /// </summary>
-    public static string CavernLevelPath { get; } = Path.Combine(AssetPaths.Current.Levels, LevelId, "level.db");
     public static string WorldManifestPath { get; } = Path.Combine(AssetPaths.Current.Levels, LevelId, "world.json");
     public static string CampaignManifestPath { get; } = Path.Combine(AssetPaths.Current.Levels, "ember-crossing", "world.json");
-    public static string GiantTreesPath { get; } = Path.Combine(AssetPaths.Current.Levels, LevelId, "giant-trees.json");
 
     public static WorldAsset2D Load() => LoadManifest(WorldManifestPath);
 
@@ -89,13 +77,4 @@ internal static class LevelBootstrap2D
             GoalGuardianThingId = world.GoalGuardianThingId,
         };
     }
-
-    public static LevelDatabase2D OpenForEditing() => LevelDatabase2D.Open(RequireLevelPath());
-
-    private static string RequireLevelPath() =>
-        File.Exists(CavernLevelPath)
-            ? CavernLevelPath
-            : throw new FileNotFoundException(
-                "The authored cavern level is missing. Restore Assets/Static/levels/cavern/level.db.",
-                CavernLevelPath);
 }

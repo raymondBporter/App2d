@@ -17,6 +17,19 @@ namespace App2d.Levels;
 /// <summary>A map's durable identity and independently editable database.</summary>
 public sealed class WorldMapAsset2D
 {
+    /// <summary>Where a player arrives in this map: its spawn thing, or standing on the ground near its left edge.</summary>
+    public Vector2f Arrival(float playerHeight, float groundProbe)
+    {
+        var spawn = PositionThings.FirstOrDefault(t => t.Enabled && t.TypeKey == "player-spawn");
+        if (spawn is not null)
+        {
+            return new(spawn.X, spawn.Y);
+        }
+
+        var x = Math.Min(4, TileMap.Width - 1);
+        return TileMap.Origin + new Vector2f((x + .5f) * TileMap.TileSize, TileGroundHeights2D.AtColumn(TileMap, x) * TileMap.TileSize + playerHeight / 2 + groundProbe);
+    }
+
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required string ZoneId { get; init; }
@@ -216,10 +229,5 @@ public static class WorldFile2D
     public sealed record GoalGuardianDocument(string MapId, long ThingId);
     public sealed record ZoneDocument(string Id, string Name, int Priority, IReadOnlyList<MapDocument> Maps);
 
-    public sealed record MapDocument(string Id, string Name, [property: JsonRequired] int Identity, string File)
-    {
-        public ZoneGeneration2D? Generation { get; init; }
-    }
-
-    public sealed record ZoneGeneration2D(float OriginX, float OriginY, CombatLevelSettings2D Settings);
+    public sealed record MapDocument(string Id, string Name, [property: JsonRequired] int Identity, string File);
 }

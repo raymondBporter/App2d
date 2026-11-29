@@ -202,8 +202,7 @@ public sealed class SideScrollerGame : Game2D
             var wasOpen = _levelPicker.IsOpen;
             if (_levelPicker.Update(input) is { } destination)
             {
-                _session.TravelForPlaytesting(Levels.PlaygroundMaps2D.Arrival(
-                    _loadedWorld.Maps[destination], Traversal.PlayerColliderSize.Y, Traversal.GroundProbeDistance));
+                _session.TravelForPlaytesting(_loadedWorld.Maps[destination].Arrival(Traversal.PlayerColliderSize.Y, Traversal.GroundProbeDistance));
             }
 
             if (wasOpen != _levelPicker.IsOpen)

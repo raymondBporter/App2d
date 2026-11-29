@@ -23,27 +23,7 @@
           "id": "sandbox-a",
           "name": "Combat Grounds",
           "identity": 2,
-          "file": "generated/map-2/seed-12345-98701aa8fea649b9bb5fda0b7a80ad11/level.db",
-          "generation": {
-            "originX": 32768,
-            "originY": -384,
-            "settings": {
-              "seed": 12345,
-              "beats": 12,
-              "difficulty": 0.3,
-              "exploration": 0.2,
-              "jumpRiseTiles": 3,
-              "tilesetIndex": 2,
-              "meleeEnemies": [
-                "club-caveman",
-                "shield-defender",
-                "baby-triceratops"
-              ],
-              "rangedEnemies": [
-                "rock-thrower"
-              ]
-            }
-          }
+          "file": "sandbox-a.db"
         }
       ]
     },
