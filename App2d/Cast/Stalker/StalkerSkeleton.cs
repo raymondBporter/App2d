@@ -1,6 +1,7 @@
+using App2d.Core.Characters.Skeletons;
 using App2d.Core.Kinematics;
 
-namespace App2d.Core.Characters.Skeletons;
+namespace App2d.Cast;
 
 /// <summary>A three-legged stalker seen from the side, facing +X: a body, and three legs that IK places on the ground.</summary>
 public static class StalkerSkeleton

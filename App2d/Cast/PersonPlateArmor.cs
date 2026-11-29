@@ -2,7 +2,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
 
-namespace App2d.Core.Characters.Skeletons;
+namespace App2d.Cast;
 
 /// <summary>Plate armor for the standard person. All corners are in the piece's mount space.</summary>
 public static class PersonPlateArmor

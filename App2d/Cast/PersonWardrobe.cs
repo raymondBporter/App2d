@@ -1,10 +1,11 @@
+using App2d.Core.Characters.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Attachments.Paints;
 
-namespace App2d.Core.Characters.Skeletons;
+namespace App2d.Cast;
 
 /// <summary>What a person wears and holds: each function returns one thing's pieces as attachments on a mount of <see cref="PersonSkeleton"/>, at a layer.</summary>
 public static class PersonWardrobe

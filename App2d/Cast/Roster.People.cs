@@ -32,7 +32,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.PersonThrust) { Hits = [Hit("spear-tip", PersonClips.PersonThrust, "strike", "recover", 0, new())], Cues = [Cue("swing", PersonClips.PersonThrust, "strike", "swing")] },
+                new("attack", EnemyClips.Thrust) { Hits = [Hit("spear-tip", EnemyClips.Thrust, "strike", "recover", 0, new())], Cues = [Cue("swing", EnemyClips.Thrust, "strike", "swing")] },
             ],
             Movement = Box(.5f, 1.866f, new(0, .933f)),
             Colliders =
@@ -79,7 +79,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.PersonPistolShot) { Cues = [Cue("fire", PersonClips.PersonPistolShot, "fire", "shot")], Projectile = new(new(.3f, .12f), new(2)) },
+                new("attack", EnemyClips.PistolShot) { Cues = [Cue("fire", EnemyClips.PistolShot, "fire", "shot")], Projectile = new(new(.3f, .12f), new(2)) },
             ],
             Movement = Box(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
@@ -123,7 +123,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.PersonHammerSlam) { Hits = [Hit("hammer-head", PersonClips.PersonHammerSlam, "strike", "recover", 0, new(5, "heavy"))], Cues = [Cue("heavy", PersonClips.PersonHammerSlam, "strike", "heavy")] },
+                new("attack", EnemyClips.HammerSlam) { Hits = [Hit("hammer-head", EnemyClips.HammerSlam, "strike", "recover", 0, new(5, "heavy"))], Cues = [Cue("heavy", EnemyClips.HammerSlam, "strike", "heavy")] },
             ],
             Movement = Box(.319f, 2.123f, new(0, 1.0615f)),
             Colliders =
@@ -167,7 +167,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.ClubCavemanSlam) { Hits = [Hit("club-head", PersonClips.ClubCavemanSlam, "strike", "recover", 0, new(3, "heavy"))], Cues = [Cue("club-lift", PersonClips.ClubCavemanSlam, "windup", "club-windup"), Cue("heavy", PersonClips.ClubCavemanSlam, "strike", "heavy")] },
+                new("attack", EnemyClips.ClubCavemanSlam) { Hits = [Hit("club-head", EnemyClips.ClubCavemanSlam, "strike", "recover", 0, new(3, "heavy"))], Cues = [Cue("club-lift", EnemyClips.ClubCavemanSlam, "windup", "club-windup"), Cue("heavy", EnemyClips.ClubCavemanSlam, "strike", "heavy")] },
             ],
             Movement = Box(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
@@ -212,7 +212,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.RockThrowerThrow) { Cues = [Cue("bag-search", PersonClips.RockThrowerThrow, "search", "rock-search"), Cue("fire", PersonClips.RockThrowerThrow, "release", "rock-throw")], Projectile = new(new(.36f, .36f), new(2), Gravity: 15, FlightSeconds: .85f) },
+                new("attack", EnemyClips.RockThrowerThrow) { Cues = [Cue("bag-search", EnemyClips.RockThrowerThrow, "search", "rock-search"), Cue("fire", EnemyClips.RockThrowerThrow, "release", "rock-throw")], Projectile = new(new(.36f, .36f), new(2), Gravity: 15, FlightSeconds: .85f) },
             ],
             Movement = Box(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
@@ -246,8 +246,8 @@ public static partial class Roster
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                ["idle"] = PersonClips.ShieldDefenderIdle,
-                ["walk"] = PersonClips.ShieldDefenderWalk,
+                ["idle"] = EnemyClips.ShieldDefenderIdle,
+                ["walk"] = EnemyClips.ShieldDefenderWalk,
                 ["run"] = PersonClips.PersonRun,
                 ["jump"] = PersonClips.PersonJump,
                 ["hit"] = PersonClips.PersonHit,
@@ -255,7 +255,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PersonClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", PersonClips.ShieldDefenderBash, "strike", "recover", 0, new(2, "hit"))], Cues = [Cue("guard-open", PersonClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", PersonClips.ShieldDefenderBash, "strike", "shield-bash")] },
+                new("attack", EnemyClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", EnemyClips.ShieldDefenderBash, "strike", "recover", 0, new(2, "hit"))], Cues = [Cue("guard-open", EnemyClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")] },
             ],
             Movement = Box(.353f, 2.01f, new(0, 1.005f)),
             Colliders =

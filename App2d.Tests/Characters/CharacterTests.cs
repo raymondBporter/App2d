@@ -162,7 +162,7 @@ public sealed class CharacterTests
         Assert.Contains(Centaur.Body, piece => piece.Name == "left-arm");
 
         var local = new Core.Mathematics.Transforms.RigidTransform2D[Centaur.Skeleton.Count];
-        Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(PersonClips.PersonHammerSlam), .9f, local);
+        Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(EnemyClips.HammerSlam), .9f, local);
         var slam = local[graft.GuestJoints[PersonSkeleton.Chest]];
         Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(PersonClips.PersonIdle), 0, local);
         // The rider's clip owns the chest; the horse's does not.

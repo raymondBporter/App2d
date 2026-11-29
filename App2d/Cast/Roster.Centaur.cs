@@ -17,7 +17,7 @@ public static partial class Roster
     {
         var graft = CentaurRig.Graft;
         var spearMount = graft.GuestMounts[PersonSkeleton.RightGrip];
-        var thrust = CentaurRig.Person(PersonClips.PersonThrust);
+        var thrust = CentaurRig.Person(EnemyClips.Thrust);
         var jab = AimThrust(thrust, spearMount, 1f);
         var chargeThrust = AimThrust(thrust, spearMount, 2f);
         var horseScrape = CentaurRig.Horse(QuadrupedClips.QuadrupedScrape);

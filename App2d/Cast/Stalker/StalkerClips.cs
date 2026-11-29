@@ -1,8 +1,8 @@
 using App2d.Core.Animation;
 using System.Collections.Immutable;
-using static App2d.Core.Characters.Skeletons.StalkerSkeleton;
+using static App2d.Cast.StalkerSkeleton;
 
-namespace App2d.Core.Characters.Skeletons;
+namespace App2d.Cast;
 
 /// <summary>The stalker animations, for <see cref="StalkerSkeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
 public static class StalkerClips
