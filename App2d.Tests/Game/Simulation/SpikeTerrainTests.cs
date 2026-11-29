@@ -50,10 +50,6 @@ public sealed class SpikeTerrain2DTests : IDisposable
     [Fact]
     public void AuthoredSpikesDamageTheirTilesAndNotClearTiles()
     {
-        var traversal = (Traversal)Activator.CreateInstance(
-            typeof(Traversal),
-            nonPublic: true)!;
-
         // Work on a copy so this test never risks writing back to the checked-in asset.
         var committedPath = Path.Combine(
             TestAssetPath.StaticRoot, "levels", "cavern", "level.db");
@@ -64,9 +60,7 @@ public sealed class SpikeTerrain2DTests : IDisposable
         using var database = LevelDatabase.Open(copyPath);
         var tileMap = database.Load();
 
-        var level = new Level(
-            traversal,
-            tileMap);
+        using var level = TestLevels.Create(tileMap);
         var spikes = FindSpikes(level);
         Assert.NotEmpty(spikes);
         Assert.All(spikes, spike =>

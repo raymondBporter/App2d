@@ -10,7 +10,7 @@ public static partial class Roster
     public const int HeroHealth = 30;
 
     /// <summary>The player: a person with a sword, a pistol and short hair. Its sword swings chain one into the next.</summary>
-    public static Combatant Hero => field ??= CreateHero();
+    public static Combatant Hero { get; } = CreateHero();
 
     private static Combatant CreateHero()
     {

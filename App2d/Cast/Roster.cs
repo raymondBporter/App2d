@@ -12,8 +12,11 @@ namespace App2d.Cast;
 /// </summary>
 public static partial class Roster
 {
+    // The enemies are made by field initializers spread over this class's files; the list is filled here, after all of them.
+    static Roster() => Enemies = [SpearGuard, StalkerPest, CinderGunner, MaulBrute, ClubCaveman, RockThrower, BabyTriceratops, ShieldDefender, FlyingPterosaur, Centaur];
+
     /// <summary>Every kind of enemy.</summary>
-    public static IReadOnlyList<EnemyType> Enemies => field ??= [SpearGuard, StalkerPest, CinderGunner, MaulBrute, ClubCaveman, RockThrower, BabyTriceratops, ShieldDefender, FlyingPterosaur, Centaur];
+    public static IReadOnlyList<EnemyType> Enemies { get; }
 
     /// <summary>The kind of enemy a level calls by this key, or null when there is none.</summary>
     public static EnemyType? Enemy(string key) => Enemies.FirstOrDefault(type => type.Key == key);

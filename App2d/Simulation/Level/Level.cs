@@ -1,45 +1,48 @@
 using App2d.Core;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
+/// <summary>
+/// A level in play: its terrain, loaded into physics around whoever it follows, and what stands in it: moving objects, save
+/// points, the goal, giant trees, grass and enemies. Objects and enemies play only while the terrain chunk under them is
+/// loaded.
+/// </summary>
 public sealed partial class Level : IDisposable
 {
-    public const int WorldWidthTiles = 640;
-    public const int WorldHeightTiles = 96;
-    public const int ChunkSizeTiles = 32;
-    public static Vector2f WorldOrigin { get; } = new(-512f, -640f);
-
+    private const uint Everything = Layers.World | Layers.Player | Layers.Enemy;
     private readonly float _tileSize;
     private readonly Traversal _traversal;
-    private readonly IReadOnlyList<LevelThing> _worldThingSpecs;
+    private readonly PhysicsWorld2D _physics;
+    private readonly EntityIdAllocator2D _ids;
+    private readonly ChunkStreamer _streamer;
+    private readonly IReadOnlyList<LevelThing> _things;
     private IReadOnlyList<ObjectPlacement2D> _objectPlacements;
     private readonly List<LevelObject> _objects = [];
     private readonly List<SavePoint> _savePoints = [];
     private readonly Rect2f? _goalBounds;
-    private ICombatant? _goalGuardian;
     private readonly DirtyChunkTracker2D _dirtyChunks = new();
-    private LevelEnvironment? _environment;
-    private bool _authoredWorldThingsCreated;
     private Combatants? _combatants;
+    private long _revision;
     private bool _disposed;
 
-    public Level(Traversal traversal, IChunkedTileMap2D tileMap, IReadOnlyList<LevelThing>? worldThings = null, IEnumerable<Zone>? zones = null, IEnumerable<GiantTree>? giantTrees = null, IReadOnlyList<ObjectPlacement2D>? objects = null)
+    public Level(Traversal traversal, IChunkedTileMap2D tileMap, PhysicsWorld2D physics, EntityIdAllocator2D ids, IReadOnlyList<LevelThing>? things = null, IEnumerable<Zone>? zones = null, IEnumerable<GiantTree>? giantTrees = null, IReadOnlyList<ObjectPlacement2D>? objects = null)
     {
-        Ensure.ThrowIfNull(traversal);
-        Ensure.ThrowIfNull(tileMap);
-        _traversal = traversal;
+        _traversal = Ensure.RequireNotNull(traversal);
+        TileMap = Ensure.RequireNotNull(tileMap);
+        _physics = Ensure.RequireNotNull(physics);
+        _ids = Ensure.RequireNotNull(ids);
         _tileSize = traversal.TileSize;
         Ensure.Positive(_tileSize);
-        _worldThingSpecs = worldThings ?? [];
+        Ensure.Equal(tileMap.TileSize, _tileSize);
+        _things = things ?? [];
         _objectPlacements = ValidatePlacements(objects ?? []);
-        TileMap = tileMap;
         Zones = zones is null ? [] : [.. zones];
         GiantTrees = giantTrees is null ? [] : ValidateTrees(giantTrees);
 
@@ -49,78 +52,70 @@ public sealed partial class Level : IDisposable
             editable.ChunkChanged += OnMapChanged;
         }
 
-        Ensure.Equal(tileMap.TileSize, _tileSize);
-        var authoredSpawn = _worldThingSpecs
-            .FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.PlayerSpawn);
-        if (authoredSpawn is not null)
+        if (_things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.PlayerSpawn) is { } spawn)
         {
-            SpawnPoint = authoredSpawn.Position;
+            SpawnPoint = spawn.Position;
         }
         else
         {
-            // An empty authored layer must still boot into the editor. This is a safety
-            // fallback, not persisted example content; placing a player-spawn replaces it.
-            var fallbackSpawnTileX = Math.Min(4, TileMap.Width - 1);
-            SpawnPoint = new Vector2f(
-                TileCenterX(fallbackSpawnTileX),
-                TileMap.Origin.Y + TileGroundHeights2D.AtColumn(TileMap, fallbackSpawnTileX) * _tileSize +
-                traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance);
+            // A level with nothing placed in it must still start, so it can be opened in the editor: stand the player on the
+            // ground near its left edge.
+            var column = Math.Min(4, TileMap.Width - 1);
+            SpawnPoint = new Vector2f(TileMap.Origin.X + (column + 0.5f) * _tileSize,
+                TileMap.Origin.Y + TileGroundHeights2D.AtColumn(TileMap, column) * _tileSize + traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance);
         }
 
-        GoalThing = _worldThingSpecs
-            .FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.Goal);
-        GoalX = GoalThing?.Position.X ?? float.PositiveInfinity;
-        GoalGroundY = GoalThing?.Position.Y ?? TileMap.Origin.Y;
+        GoalThing = _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.Goal);
         if (GoalThing is { } goal)
         {
-            _goalBounds = Rect2f.Builder.Create(goal.Position + new Vector2f(-_tileSize, -_tileSize),
-                goal.Position + new Vector2f(_tileSize, _tileSize * 4f));
+            _goalBounds = Rect2f.Builder.Create(goal.Position + new Vector2f(-_tileSize, -_tileSize), goal.Position + new Vector2f(_tileSize, _tileSize * 4f));
+        }
+
+        _streamer = new ChunkStreamer(physics, TileMap, Layers.World, Everything);
+        UpdateStreaming(SpawnPoint);
+        CreateObjects();
+        CreateGiantTreeBranches();
+        foreach (var thing in _things)
+        {
+            if (thing.Enabled && thing.Kind == ThingKind.SavePoint)
+            {
+                _savePoints.Add(new SavePoint(thing, traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance));
+            }
         }
     }
 
     public IChunkedTileMap2D TileMap { get; }
-    public System.Collections.Immutable.ImmutableArray<Zone> Zones { get; }
+    public ImmutableArray<Zone> Zones { get; }
     public Vector2f SpawnPoint { get; }
-    public float GoalX { get; }
-    public float GoalGroundY { get; }
     public LevelThing? GoalThing { get; }
-    public bool IsGoalUnlocked => _goalGuardian is not { IsAlive: true };
-
-    public bool CanReachGoal(Rect2f playerBounds) =>
-        IsGoalUnlocked && _goalBounds is { } goal && goal.Intersects(playerBounds);
-
-    public IReadOnlyList<LevelThing> SavePointThings => [.. _worldThingSpecs.Where(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint)];
-    public IReadOnlyList<SpatialObject2D> Platforms => RequireEnvironment().Streamer.Platforms;
+    /// <summary>The goal's X, or positive infinity when the level has none.</summary>
+    public float GoalX => GoalThing?.Position.X ?? float.PositiveInfinity;
+    /// <summary>The enemy that keeps the goal shut while it lives.</summary>
+    public ICombatant? GoalGuardian { get; private set; }
+    public bool IsGoalUnlocked => GoalGuardian is not { IsAlive: true };
     public IReadOnlyList<LevelObject> Objects => _objects;
     public IReadOnlyList<SavePoint> SavePoints => _savePoints;
-    /// <summary>The enemy that keeps the goal shut while it lives.</summary>
-    public ICombatant? GoalGuardian => _goalGuardian;
-    /// <summary>Goes up whenever what is placed in the level changes: its terrain, objects or trees.</summary>
-    public long Revision => _definitionRevision;
     public Enemies Enemies { get; } = new();
-    public int ActiveChunkCount => _environment?.Streamer.ActiveChunkCount ?? 0;
-    public int LoadedColliderCount => _environment?.Streamer.LoadedColliderCount ?? 0;
+    /// <summary>Goes up whenever what is placed in the level changes: its terrain, objects or trees.</summary>
+    public long Revision => _revision;
+    public int ActiveChunkCount => _streamer.ActiveChunkCount;
+    public int LoadedColliderCount => _streamer.LoadedColliderCount;
     public static int MaximumActiveChunkCount => ChunkStreamer.MaximumActiveChunkCount;
 
-    public LevelThing? FindSavePoint(long thingId) =>
-        _worldThingSpecs.FirstOrDefault(
-            thing => thing.Enabled &&
-                thing.Kind == ThingKind.SavePoint &&
-                thing.ThingId == thingId);
+    public bool CanReachGoal(Rect2f playerBounds) => IsGoalUnlocked && _goalBounds is { } goal && goal.Intersects(playerBounds);
 
+    public LevelThing? FindSavePoint(long thingId) => _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint && thing.ThingId == thingId);
+
+    /// <summary>Whether the bounds touch a spike tile, and the X of the middle of the tile they touch.</summary>
     public bool TryGetSpikeSource(Rect2f actorBounds, out float sourceX)
     {
         if (!actorBounds.IsFinite)
         {
-            Ensure.ThrowOutOfRange(
-                actorBounds,
-                "Bounds must be finite.");
+            Ensure.ThrowOutOfRange(actorBounds, "Bounds must be finite.");
         }
 
-        var cells = TileMap.GridGeometry.GetCellRange(actorBounds, TileMap.GridSize);
-
         var horizontalInset = _tileSize * 0.1f;
-        foreach (var cell in cells)
+        foreach (var cell in TileMap.GridGeometry.GetCellRange(actorBounds, TileMap.GridSize))
         {
             if (!TileMap.GetTileKind(cell.X, cell.Y).IsSpikes())
             {
@@ -128,42 +123,50 @@ public sealed partial class Level : IDisposable
             }
 
             var tileMin = TileMap.GridGeometry.GetCellBounds(cell).Min;
-            var spikeBounds = Rect2f.Builder.Create(
-                tileMin + new Vector2f(horizontalInset, 0f),
-                tileMin + new Vector2f(_tileSize - horizontalInset, _tileSize * 0.9f));
-            if (!actorBounds.Intersects(spikeBounds))
+            var spikeBounds = Rect2f.Builder.Create(tileMin + new Vector2f(horizontalInset, 0f), tileMin + new Vector2f(_tileSize - horizontalInset, _tileSize * 0.9f));
+            if (actorBounds.Intersects(spikeBounds))
             {
-                continue;
+                sourceX = tileMin.X + _tileSize / 2f;
+                return true;
             }
-
-            sourceX = tileMin.X + _tileSize / 2f;
-            return true;
         }
 
         sourceX = 0f;
         return false;
     }
 
-    public void CreateSimulation(
-        CollisionSystem2D collision,
-        PhysicsWorld2D physics,
-        EntityIdAllocator2D ids,
-        uint worldLayer,
-        uint playerLayer,
-        uint enemyLayer)
+    /// <summary>Places the level's enemies. Called once, after the player exists, so the player's body comes first in the physics world.</summary>
+    public void SpawnEnemies(Combat combat, long? goalGuardianThingId = null)
     {
-        Ensure.ThrowIfNull(collision);
-        Ensure.ThrowIfNull(physics);
-        Ensure.ThrowIfNull(ids);
-        Ensure.ThrowIf(_environment is not null, "The level simulation has already been created.");
-        var streamer = new ChunkStreamer(physics, TileMap, worldLayer, worldLayer | playerLayer | enemyLayer);
-        _environment = new LevelEnvironment(collision, physics, ids, streamer, worldLayer, playerLayer, enemyLayer);
-        UpdateStreaming(SpawnPoint);
-        CreateObjects();
-        CreateGiantTreeBranches();
-        CreateSavePoints();
+        Ensure.ThrowIf(_combatants is not null, "The level's enemies have already been placed.");
+        _combatants = combat.Combatants;
+        foreach (var thing in _things)
+        {
+            if (!thing.Enabled || thing.Enemy is not { } type)
+            {
+                continue;
+            }
+
+            var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World, Layers.Enemy);
+            combat.Combatants.Register(enemy);
+            Enemies.Register(enemy, TileMap.WorldToChunk(enemy.WorldObject.Position));
+            if (thing.ThingId == goalGuardianThingId)
+            {
+                GoalGuardian = enemy;
+            }
+        }
+
+        if (goalGuardianThingId is not null && GoalGuardian is null)
+        {
+            throw new InvalidDataException($"Goal guardian {goalGuardianThingId} must name an enabled enemy placement.");
+        }
+
+        Enemies.UpdateStreaming(_streamer.IsChunkActive);
+        UpdateObjectStreaming();
+        _revision++;
     }
 
+    /// <summary>The save point the player just walked into, if any.</summary>
     public LevelThing? UpdateSavePoints(float deltaSeconds, Rect2f playerBounds)
     {
         Ensure.NonNegative(deltaSeconds);
@@ -189,16 +192,23 @@ public sealed partial class Level : IDisposable
     public void UpdateWorldMotion(float deltaSeconds)
     {
         Ensure.NonNegative(deltaSeconds);
-        foreach (var item in _objects) item.Update(deltaSeconds);
+        foreach (var item in _objects)
+        {
+            item.Update(deltaSeconds);
+        }
     }
 
-    /// <summary>Replaces every placed object; existing objects are disposed and content gets a new revision.</summary>
+    /// <summary>Replaces every placed object.</summary>
     public void ReloadObjects(IReadOnlyList<ObjectPlacement2D> placements)
     {
         Ensure.ThrowIfNull(placements);
         ValidatePlacements(placements);
-        _definitionRevision++;
-        foreach (var item in _objects) item.Dispose();
+        _revision++;
+        foreach (var item in _objects)
+        {
+            item.Dispose();
+        }
+
         _objects.Clear();
         _objectPlacements = placements;
         CreateObjects();
@@ -206,87 +216,60 @@ public sealed partial class Level : IDisposable
 
     private static IReadOnlyList<ObjectPlacement2D> ValidatePlacements(IReadOnlyList<ObjectPlacement2D> placements)
     {
-        foreach (var placement in placements) placement.Validate();
+        foreach (var placement in placements)
+        {
+            placement.Validate();
+        }
+
         Ensure.ThrowIf(placements.Select(p => p.Id).Distinct(StringComparer.Ordinal).Count() != placements.Count, "Object placements need unique IDs.", nameof(placements));
         return placements;
     }
 
     private void CreateObjects()
     {
-        var environment = RequireEnvironment();
         foreach (var placement in _objectPlacements)
-            _objects.Add(new(environment.Ids.Allocate(), placement, environment.Physics, environment.WorldLayer, environment.WorldLayer | environment.PlayerLayer | environment.EnemyLayer));
+        {
+            _objects.Add(new(_ids.Allocate(), placement, _physics, Layers.World, Everything));
+        }
+
         UpdateObjectStreaming();
     }
 
     private void UpdateObjectStreaming()
     {
         foreach (var item in _objects)
-            item.SetSimulationEnabled(RequireEnvironment().Streamer.IsChunkActive(TileMap.WorldToChunk(item.WorldObject.Position)));
+        {
+            item.SetSimulationEnabled(_streamer.IsChunkActive(TileMap.WorldToChunk(item.WorldObject.Position)));
+        }
     }
 
+    /// <summary>Loads the terrain around a point and unloads what is far from it, with the objects and enemies standing on it.</summary>
     public void UpdateStreaming(Vector2f focus)
     {
         Ensure.Finite(focus);
-        var environment = RequireEnvironment();
-        var previousVersion = environment.Streamer.Version;
-        environment.Streamer.Update(focus);
-        if (environment.Streamer.Version != previousVersion)
+        var previousVersion = _streamer.Version;
+        _streamer.Update(focus);
+        if (_streamer.Version != previousVersion)
         {
-            ForgetUnloadedGrass(environment.Streamer);
+            ForgetUnloadedGrass();
         }
 
-        Enemies.UpdateStreaming(environment.Streamer.IsChunkActive);
+        Enemies.UpdateStreaming(_streamer.IsChunkActive);
         UpdateObjectStreaming();
     }
 
-    /// <summary>
-    /// Rebuilds every chunk marked dirty since the last call. Cheap when nothing changed.
-    /// </summary>
+    /// <summary>Rebuilds the physics of every loaded chunk whose tiles were edited since the last call.</summary>
     public void FlushDirtyChunks()
     {
-        if (_dirtyChunks.IsEmpty)
+        if (!_dirtyChunks.IsEmpty)
         {
-            return;
-        }
-
-        var environment = RequireEnvironment();
-        _dirtyChunks.Flush(environment.Streamer.Invalidate);
-    }
-
-    public void CreateAuthoredWorldThings(Combat combat, long? goalGuardianThingId = null)
-    {
-        Ensure.ThrowIf(
-            _authoredWorldThingsCreated,
-            "The authored world things have already been created.");
-        var environment = RequireEnvironment();
-        _goalGuardian = new EnemySpawner(environment.Physics, environment.Ids, TileMap, Enemies, environment.Streamer, environment.WorldLayer, environment.EnemyLayer)
-            .Create(_worldThingSpecs, combat, goalGuardianThingId);
-        UpdateObjectStreaming();
-        _definitionRevision++;
-        _combatants = combat.Combatants;
-        _authoredWorldThingsCreated = true;
-    }
-
-    private LevelEnvironment RequireEnvironment() =>
-        Ensure.RequireNotNull(_environment, message: "Create the level simulation before using it.");
-
-    private void CreateSavePoints()
-    {
-        foreach (var spec in _worldThingSpecs)
-        {
-            if (spec.Enabled && spec.Kind == ThingKind.SavePoint)
-            {
-                _savePoints.Add(new SavePoint(spec, _traversal.PlayerColliderSize.Y / 2f + _traversal.GroundProbeDistance));
-            }
+            _dirtyChunks.Flush(_streamer.Invalidate);
         }
     }
-
-    private long _definitionRevision;
 
     private void OnMapChanged(TileChunk2D chunk)
     {
-        _definitionRevision++;
+        _revision++;
         _dirtyChunks.Mark(chunk);
     }
 
@@ -304,24 +287,17 @@ public sealed partial class Level : IDisposable
         }
 
         RemoveGiantTreeBranches();
-        foreach (var item in _objects) item.Dispose();
+        foreach (var item in _objects)
+        {
+            item.Dispose();
+        }
+
         _objects.Clear();
-        _environment?.Streamer.Dispose();
+        _streamer.Dispose();
         foreach (var enemy in Enemies.All)
         {
-            _environment?.Physics.RemoveBody(enemy.Body);
+            _physics.RemoveBody(enemy.Body);
             _combatants?.Unregister(enemy.Id);
         }
     }
-
-    private float TileCenterX(int x) => TileMap.Origin.X + (x + 0.5f) * _tileSize;
-
-    private sealed record LevelEnvironment(
-        CollisionSystem2D Collision,
-        PhysicsWorld2D Physics,
-        EntityIdAllocator2D Ids,
-        ChunkStreamer Streamer,
-        uint WorldLayer,
-        uint PlayerLayer,
-        uint EnemyLayer);
 }

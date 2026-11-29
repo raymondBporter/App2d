@@ -10,31 +10,16 @@ public sealed class Traversal
     {
     }
 
-    public static Traversal FromGeometry(Vector2f visualSize, float footAnchorYFraction, Vector2f standingColliderSize, float colliderCenterOffsetX)
+    /// <summary>How a player with a collider of this size moves. <paramref name="colliderCenterOffsetX"/> shifts the collider from the player's position.</summary>
+    public static Traversal ForBody(Vector2f colliderSize, float colliderCenterOffsetX = 0f) => new()
     {
-        Ensure.Positive(visualSize);
-        Ensure.Positive(standingColliderSize);
-        Ensure.Finite(colliderCenterOffsetX);
-        Ensure.InRange(footAnchorYFraction, 0f, 1f, bounds: RangeBounds.Open);
-        return new Traversal
-        {
-            PlayerColliderSize = standingColliderSize,
-            PlayerColliderCenterOffsetX = colliderCenterOffsetX,
-            PlayerVisualSize = visualSize,
-            PlayerSpriteFootYFraction = footAnchorYFraction
-        };
-    }
+        PlayerColliderSize = colliderSize,
+        PlayerColliderCenterOffsetX = colliderCenterOffsetX,
+    };
 
     public float TileSize { get; init; } = DesignUnit * 4f;
     public Vector2f PlayerColliderSize { get; private init; }
     public float PlayerColliderCenterOffsetX { get; private init; }
-    public Vector2f PlayerVisualSize { get; private init; }
-    public float PlayerSpriteFootYFraction { get; private init; }
-    public Vector2f PlayerVisualOffset => new(0f, PlayerVisualSize.Y * (PlayerSpriteFootYFraction - 0.5f) - PlayerColliderSize.Y * 0.5f);
-
-    // Authored pistol socket (418, 206) in the 512px standing frame.
-    // Load this configuration once; weapon simulation receives only the world offset.
-    public Vector2f GunMuzzleOffset => new((418f / 512f - 0.5f) * PlayerVisualSize.X, (PlayerSpriteFootYFraction - 206f / 512f) * PlayerVisualSize.Y - PlayerColliderSize.Y * 0.5f);
     public float RunSpeed { get; init; } = 430f;
     public float LadderClimbSpeed { get; init; } = 180f;
     public float LadderGrabGrace { get; init; } = DesignUnit;
@@ -131,8 +116,6 @@ public sealed class Traversal
         Ensure.Positive(LadderRelatchDelay);
         Ensure.Positive(PlayerColliderSize);
         Ensure.Finite(PlayerColliderCenterOffsetX);
-        Ensure.Positive(PlayerVisualSize);
-        Ensure.Finite(PlayerVisualOffset);
         Ensure.Positive(AirJumpSpeedMultiplier);
         Ensure.Positive(DownAttackBounceSpeed);
         Ensure.Positive(MaximumJumpCount);
@@ -148,7 +131,6 @@ public sealed class Traversal
         Ensure.InRange(FallDragStartFraction, 0f, 0.95f, bounds: RangeBounds.Open);
         Ensure.InRange(BalanceOverhangFraction, 0f, 0.5f, bounds: RangeBounds.Open);
         Ensure.LessThan(AirJumpSpeedMultiplier, 1f);
-        Ensure.InRange(PlayerSpriteFootYFraction, 0f, 1f, bounds: RangeBounds.Open);
         Ensure.ThrowIf(!IsDesignUnitMultiple(TileSize) || !IsHalfDesignUnitMultiple(PlayerColliderSize.Y),
             $"Tile and player collider heights must use half increments of the {DesignUnit:0}-unit design grid.");
         Ensure.GreaterThanOrEqual(StandingClearance, DesignUnit);

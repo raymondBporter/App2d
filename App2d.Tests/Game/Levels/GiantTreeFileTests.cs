@@ -7,7 +7,7 @@ public sealed class GiantTreeFile2DTests
     [Fact]
     public void CommittedGroveLoadsInTileUnitsWithGroundedRoots()
     {
-        var map = new EditableTileMap2D(640, 96, 32, 32, Level.WorldOrigin);
+        var map = TestLevels.Map();
         for (var x = 0; x < map.Width; x++)
         {
             for (var y = 0; y < 12; y++)
@@ -36,7 +36,7 @@ public sealed class GiantTreeFile2DTests
         try
         {
             File.WriteAllText(path, json);
-            var map = new EditableTileMap2D(640, 96, 32, 32, Level.WorldOrigin);
+            var map = TestLevels.Map();
             var error = Assert.Throws<InvalidDataException>(() => GiantTreeFile.Load(path, map));
             Assert.Contains(path, error.Message);
         }

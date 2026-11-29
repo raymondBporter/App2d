@@ -13,15 +13,14 @@ public sealed partial class Level
     public ImmutableArray<GiantTree> GiantTrees { get; private set; } = [];
     public IReadOnlyList<RigidBody2D> GiantTreeBranches => _giantTreeBranches;
 
-    /// <summary>Replaces the authored trees and their one-way platforms, publishing new level content.</summary>
+    /// <summary>Replaces the giant trees and the one-way platforms their branches make.</summary>
     public void ReloadGiantTrees(IEnumerable<GiantTree> trees)
     {
-        _ = RequireEnvironment();
         var replacements = ValidateTrees(trees);
         RemoveGiantTreeBranches();
         GiantTrees = replacements;
         CreateGiantTreeBranches();
-        _definitionRevision++;
+        _revision++;
     }
 
     private static ImmutableArray<GiantTree> ValidateTrees(IEnumerable<GiantTree> trees)
@@ -34,7 +33,6 @@ public sealed partial class Level
 
     private void CreateGiantTreeBranches()
     {
-        var environment = RequireEnvironment();
         foreach (var tree in GiantTrees)
         {
             foreach (var branch in tree.Branches)
@@ -43,10 +41,10 @@ public sealed partial class Level
                 {
                     Position = branch.Bounds.Center
                 };
-                var body = environment.Physics.AddBody(platform, BodyMotionType2D.Static);
-                body.CollisionLayer = environment.WorldLayer;
-                body.CollisionMask = environment.WorldLayer | environment.PlayerLayer | environment.EnemyLayer;
-                PlatformRules.Attach(environment.Physics).Surface(body).OneWaySurfaceNormal = Vector2f.UnitY;
+                var body = _physics.AddBody(platform, BodyMotionType2D.Static);
+                body.CollisionLayer = Layers.World;
+                body.CollisionMask = Everything;
+                PlatformRules.Attach(_physics).Surface(body).OneWaySurfaceNormal = Vector2f.UnitY;
                 body.Restitution = 0;
                 _giantTreeBranches.Add(body);
             }
@@ -57,7 +55,7 @@ public sealed partial class Level
     {
         foreach (var body in _giantTreeBranches)
         {
-            _environment!.Physics.RemoveBody(body);
+            _physics.RemoveBody(body);
         }
 
         _giantTreeBranches.Clear();

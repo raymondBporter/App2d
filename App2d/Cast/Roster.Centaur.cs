@@ -9,7 +9,7 @@ namespace App2d.Cast;
 /// <summary>The boss: a rider grafted onto a horse, who jabs with a spear up close and gallops with it lowered from afar.</summary>
 public static partial class Roster
 {
-    public static EnemyType Centaur => field ??= CreateCentaur();
+    public static EnemyType Centaur { get; } = CreateCentaur();
 
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;

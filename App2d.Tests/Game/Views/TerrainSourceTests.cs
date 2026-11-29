@@ -111,7 +111,7 @@ public sealed class ViewportTerrainSource2DTests
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
         using var terrain = new TerrainSource(map);
-        using var level = CreateLevel(map);
+        using var level = TestLevels.Create(map);
         using var view = new LevelView(scene, textures, terrain, level);
         var chunk = new TileChunk2D(0, 0);
         var snapshot = terrain.GetChunk(chunk);
@@ -175,7 +175,7 @@ public sealed class ViewportTerrainSource2DTests
         using var textures = new TextureCache2D(TestAssetPath.Root);
         using var terrain = new TerrainSource(map);
         var scene = new Scene2D();
-        using var level = CreateLevel(map);
+        using var level = TestLevels.Create(map);
         using var world = new LevelView(scene, textures, terrain, level);
 
         var clear = Color4b.Magenta;
@@ -205,15 +205,6 @@ public sealed class ViewportTerrainSource2DTests
         foreach (var cell in source.QueryTerrain(bounds))
             terrain.Add(source.GetChunk(new(cell.X, cell.Y)));
         return terrain;
-    }
-
-    /// <summary>A level over a map with nothing placed in it, simulated in a physics world of its own.</summary>
-    private static Level CreateLevel(EditableTileMap2D map)
-    {
-        var level = new Level(Traversal.FromGeometry(new(128), .9f, new(22, 56), 0), map);
-        var collision = new App2d.Core.Collision.CollisionSystem2D();
-        level.CreateSimulation(collision, new App2d.Core.Physics.PhysicsWorld2D(collision), new App2d.Core.EntityIdAllocator2D(), 1, 2, 4);
-        return level;
     }
 
     private static EditableTileMap2D CreateMap() => new(640, 96, 32f, 32, new Vector2f(-512f, -640f));

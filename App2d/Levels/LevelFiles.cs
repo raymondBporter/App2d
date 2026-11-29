@@ -29,7 +29,7 @@ internal static class LevelFiles
     {
         var movement = ShapeBounds2D.Calculate(Roster.Hero.Movement);
         var height = MathF.Round(WorldUnits.AuthoredToWorld(movement.Height) / 4f) * 4f;
-        var traversal = Traversal.FromGeometry(new(128), .9f, new(WorldUnits.AuthoredToWorld(movement.Width), height), WorldUnits.AuthoredToWorld(movement.Center.X));
+        var traversal = Traversal.ForBody(new(WorldUnits.AuthoredToWorld(movement.Width), height), WorldUnits.AuthoredToWorld(movement.Center.X));
         var things = level.PositionThings.Where(thing => ThingTypes.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypes.ToRuntime).ToArray();
         return new(traversal, level.TileMap, things)
         {

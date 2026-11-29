@@ -8,7 +8,7 @@ namespace App2d.Cast;
 public static partial class Roster
 {
     /// <summary>A tall, thin guard who thrusts a spear.</summary>
-    public static EnemyType SpearGuard => field ??= CreateSpearGuard();
+    public static EnemyType SpearGuard { get; } = CreateSpearGuard();
 
     private static EnemyType CreateSpearGuard()
     {
@@ -48,7 +48,7 @@ public static partial class Roster
     }
 
     /// <summary>A gunner in a spotted hide who shoots a pistol.</summary>
-    public static EnemyType CinderGunner => field ??= CreateCinderGunner();
+    public static EnemyType CinderGunner { get; } = CreateCinderGunner();
 
     private static EnemyType CreateCinderGunner()
     {
@@ -93,7 +93,7 @@ public static partial class Roster
     }
 
     /// <summary>A broad brute who slams a hammer.</summary>
-    public static EnemyType MaulBrute => field ??= CreateMaulBrute();
+    public static EnemyType MaulBrute { get; } = CreateMaulBrute();
 
     private static EnemyType CreateMaulBrute()
     {
@@ -138,7 +138,7 @@ public static partial class Roster
     }
 
     /// <summary>A caveman who runs in and slams a club.</summary>
-    public static EnemyType ClubCaveman => field ??= CreateClubCaveman();
+    public static EnemyType ClubCaveman { get; } = CreateClubCaveman();
 
     private static EnemyType CreateClubCaveman()
     {
@@ -182,7 +182,7 @@ public static partial class Roster
     }
 
     /// <summary>A caveman who keeps his distance and lobs rocks from a bag.</summary>
-    public static EnemyType RockThrower => field ??= CreateRockThrower();
+    public static EnemyType RockThrower { get; } = CreateRockThrower();
 
     private static EnemyType CreateRockThrower()
     {
@@ -226,7 +226,7 @@ public static partial class Roster
     }
 
     /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
-    public static EnemyType ShieldDefender => field ??= CreateShieldDefender();
+    public static EnemyType ShieldDefender { get; } = CreateShieldDefender();
 
     private static EnemyType CreateShieldDefender()
     {

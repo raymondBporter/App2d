@@ -10,8 +10,8 @@ namespace App2d.Tests.Game;
 
 public sealed class GiantTreeLevel2DTests
 {
-    private static Traversal CreateTraversal() => Traversal.FromGeometry(new(128), .9f, new(22, 56), 0);
-    private static EditableTileMap2D Map() => new(640, 96, 32, 32, Level.WorldOrigin);
+    private static Traversal CreateTraversal() => TestLevels.Body();
+    private static EditableTileMap2D Map() => TestLevels.Map();
 
     [Fact]
     public void PlayerCanStandAndJumpOnAGeneratedBranch()
@@ -48,10 +48,7 @@ public sealed class GiantTreeLevel2DTests
     public void BranchesAllowUpwardPassageAndAreIndependentOfRootChunkStreaming()
     {
         var tree = new GiantTree(Vector2f.Zero, new(), 3107);
-        var collision = new CollisionSystem2D();
-        var physics = new PhysicsWorld2D(collision);
-        using var level = new Level(CreateTraversal(), Map(), giantTrees: [tree]);
-        level.CreateSimulation(collision, physics, new EntityIdAllocator2D(), 1, 2, 4);
+        using var level = TestLevels.Create(Map(), out var physics, giantTrees: [tree]);
         var branch = tree.Branches[0].Bounds;
         var actor = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(20, 40))
         {
@@ -80,10 +77,7 @@ public sealed class GiantTreeLevel2DTests
     public void ReloadAndDisposeRemoveOldPlatformsAndRaiseTheRevision()
     {
         var tree = new GiantTree(Vector2f.Zero, new(), 3107);
-        var collision = new CollisionSystem2D();
-        var physics = new PhysicsWorld2D(collision);
-        using var level = new Level(CreateTraversal(), Map(), giantTrees: [tree]);
-        level.CreateSimulation(collision, physics, new EntityIdAllocator2D(), 1, 2, 4);
+        using var level = TestLevels.Create(Map(), out var physics, giantTrees: [tree]);
         var oldBodies = level.GiantTreeBranches.ToArray();
         var oldRevision = level.Revision;
         var replacement = new GiantTree(new(900, 0), new(), 8821);

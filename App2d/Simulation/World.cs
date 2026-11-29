@@ -83,17 +83,16 @@ public sealed class World : IDisposable
             VelocityIterations = 2,
         };
 
-        Level = new Level(traversal, setup.TileMap, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
+        Level = new Level(traversal, setup.TileMap, Physics, ids, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
         Respawn = setup.SavedProgress is { HitPoints: > 0 } saved && saved.HitPoints <= setup.PlayerMaximumHealth && Level.FindSavePoint(saved.SavePointId) is { } savePoint
             ? new(savePoint.Position, saved.HitPoints, savePoint.ThingId)
             : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
-        Level.CreateSimulation(collision, Physics, ids, Layers.World, Layers.Player, Layers.Enemy);
         Level.UpdateStreaming(Respawn.Position);
 
         Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.World, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new Combat(collision, combatants);
-        Level.CreateAuthoredWorldThings(Combat, setup.GoalGuardianThingId);
+        Level.SpawnEnemies(Combat, setup.GoalGuardianThingId);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Layers.Enemy, Faction.Player, Combat,

@@ -8,7 +8,7 @@ namespace App2d.Cast;
 public static partial class Roster
 {
     /// <summary>A three-legged pest that lunges with its stinger.</summary>
-    public static EnemyType StalkerPest => field ??= CreateStalkerPest();
+    public static EnemyType StalkerPest { get; } = CreateStalkerPest();
 
     private static EnemyType CreateStalkerPest()
     {
@@ -40,7 +40,7 @@ public static partial class Roster
     }
 
     /// <summary>A baby triceratops that lowers its head and charges.</summary>
-    public static EnemyType BabyTriceratops => field ??= CreateBabyTriceratops();
+    public static EnemyType BabyTriceratops { get; } = CreateBabyTriceratops();
 
     private static EnemyType CreateBabyTriceratops()
     {
@@ -77,7 +77,7 @@ public static partial class Roster
     }
 
     /// <summary>A pterosaur that hovers, then swoops.</summary>
-    public static EnemyType FlyingPterosaur => field ??= CreateFlyingPterosaur();
+    public static EnemyType FlyingPterosaur { get; } = CreateFlyingPterosaur();
 
     private static EnemyType CreateFlyingPterosaur()
     {
