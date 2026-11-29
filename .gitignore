@@ -5,6 +5,7 @@ TestResults/
 __pycache__/
 *.py[cod]
 .venv/
+.codex-art-venv/
 venv/
 
 *.suo

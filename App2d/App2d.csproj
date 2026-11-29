@@ -24,7 +24,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Runtime-ready assets arrive through Git; playing requires no Python. -->
+		<!-- The game's assets are committed under Assets/Static. Debug reads them through Assets/Runtime, a copy the build keeps current. -->
 		<StaticAsset Include="..\Assets\Static\**\*" Exclude="..\Assets\Static\**\*.db-wal;..\Assets\Static\**\*.db-shm" />
 		<None Include="@(StaticAsset)" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest">
 			<CopyToOutputDirectory Condition="'$(Configuration)' == 'Debug'">Never</CopyToOutputDirectory>
