@@ -1,7 +1,5 @@
 using App2d.Core.Input;
 using App2d.Core.Rendering;
-using App2d.Levels;
-using App2d.Presentation;
 using App2d.Rendering;
 
 namespace App2d.Editor;

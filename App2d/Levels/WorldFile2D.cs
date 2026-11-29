@@ -1,4 +1,3 @@
-using App2d.Contracts.World;
 using App2d.Core.Assets;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.IO;
@@ -6,8 +5,6 @@ using App2d.Core.Json;
 using App2d.Core.Objects;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
-using App2d.Gameplay.World.Vegetation;
-using App2d.Things;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -50,13 +47,30 @@ public sealed class WorldMapAsset2D
     }
 }
 
+/// <summary>How a level introduces itself and is framed. All of it is optional in <c>world.json</c>.</summary>
+public sealed record LevelInfo
+{
+    public string Name { get; init; } = "Untitled level";
+    /// <summary>What the player reads before starting.</summary>
+    public string Briefing { get; init; } = "";
+    /// <summary>What the player reads on reaching the goal.</summary>
+    public string Cleared { get; init; } = "";
+    public float Zoom { get; init; } = 1.35f;
+    /// <summary>The scenery behind the level: "day" or "dusk".</summary>
+    public string Backdrop { get; init; } = "day";
+    /// <summary>What the player is told to do while the goal's guardian lives.</summary>
+    public string GuardianObjective { get; init; } = "";
+    /// <summary>The tip shown when the player is close to the guardian.</summary>
+    public string GuardianHint { get; init; } = "";
+}
+
 public sealed class WorldAsset2D(IReadOnlyList<WorldMapAsset2D> maps, ImmutableArray<WorldZone2D> zones) : IDisposable
 {
     public IReadOnlyList<WorldMapAsset2D> Maps { get; } = maps;
 
     public ImmutableArray<WorldZone2D> Zones { get; } = zones;
 
-    public bool StartAtArrival { get; init; }
+    public LevelInfo Info { get; init; } = new();
     public long? GoalGuardianThingId { get; init; }
     /// <summary>The folder holding <c>world.json</c>; object asset paths resolve under it.</summary>
     public required string Root { get; init; }
@@ -153,11 +167,23 @@ public static class WorldFile2D
                 guardianId = map.WorldThingId(guardian.ThingId);
             }
 
-            return new(maps.AsReadOnly(), zones.ToImmutable())
+            // Named regions drawn over the maps, for music and objectives, live beside the manifest.
+            var mapZones = zones.ToImmutable();
+            var regions = WorldZoneFile2D.Load(Path.Combine(root, "zones.json")).Where(region => !zoneIds.Contains(region.Id));
+            return new(maps.AsReadOnly(), [.. mapZones, .. regions])
             {
                 Root = root,
-                StartAtArrival = file.StartAtArrival,
                 GoalGuardianThingId = guardianId,
+                Info = new()
+                {
+                    Name = file.Name ?? Path.GetFileName(root),
+                    Briefing = file.Briefing ?? "",
+                    Cleared = file.Cleared ?? "",
+                    Zoom = file.Zoom ?? new LevelInfo().Zoom,
+                    Backdrop = file.Backdrop ?? new LevelInfo().Backdrop,
+                    GuardianObjective = file.GoalGuardian?.Objective ?? "",
+                    GuardianHint = file.GoalGuardian?.Hint ?? "",
+                },
             };
         }
         catch (Exception e) when (e is JsonException or ArgumentException or OverflowException)
@@ -221,12 +247,19 @@ public static class WorldFile2D
 
     public sealed record WorldDocument(int Version, IReadOnlyList<ZoneDocument> Zones)
     {
+        public string? Name { get; init; }
+        public string? Briefing { get; init; }
+        public string? Cleared { get; init; }
+        public float? Zoom { get; init; }
+        public string? Backdrop { get; init; }
         public string? StartMapId { get; init; }
-        public bool StartAtArrival { get; init; }
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GoalGuardianDocument? GoalGuardian { get; init; }
     }
-    public sealed record GoalGuardianDocument(string MapId, long ThingId);
+    public sealed record GoalGuardianDocument(string MapId, long ThingId)
+    {
+        public string? Objective { get; init; }
+        public string? Hint { get; init; }
+    }
     public sealed record ZoneDocument(string Id, string Name, int Priority, IReadOnlyList<MapDocument> Maps);
 
     public sealed record MapDocument(string Id, string Name, [property: JsonRequired] int Identity, string File);

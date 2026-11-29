@@ -1,12 +1,29 @@
 {
   "version": 1,
-  "goalGuardian": { "mapId": "crossing", "thingId": 13 },
+  "name": "Ember Crossing",
+  "briefing": "Cross Fernbank and Stonewatch.\nDefeat the Centaur and raise the signal.",
+  "cleared": "The Centaur fell. The crossing is open.",
+  "zoom": 1.7,
+  "backdrop": "dusk",
+  "goalGuardian": {
+    "mapId": "crossing",
+    "thingId": 13,
+    "objective": "Defeat the Centaur",
+    "hint": "Jump the rush. Punish the skid."
+  },
   "zones": [
     {
       "id": "ember-crossing",
       "name": "Ember Crossing",
       "priority": -1,
-      "maps": [{ "id": "crossing", "name": "The crossing", "identity": 4, "file": "crossing.db" }]
+      "maps": [
+        {
+          "id": "crossing",
+          "name": "The crossing",
+          "identity": 4,
+          "file": "crossing.db"
+        }
+      ]
     }
   ]
 }

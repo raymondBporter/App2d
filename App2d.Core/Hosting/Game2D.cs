@@ -22,7 +22,8 @@ public abstract class Game2D : IDisposable
 
     public Camera2D Camera { get; } = new();
     public ParallaxBackground2D Background { get; } = [];
-    public PhysicsWorld2D? PhysicsWorld { get; private set; }
+    /// <summary>The physics world whose colliders the collision-shape debug overlay draws. A game sets it whenever it builds a new one.</summary>
+    public PhysicsWorld2D? PhysicsWorld { get; protected set; }
     public Scene2D Scene { get; } = [];
     public TextureCache2D Textures { get; } = new(AssetPaths.Current.Runtime);
     /// <summary>Debug controls shown by the game's tool UI. Engine toggles register here; games add their own.</summary>
@@ -65,17 +66,6 @@ public abstract class Game2D : IDisposable
     {
         Textures.Dispose();
         GC.SuppressFinalize(this);
-    }
-
-    protected void AttachPhysicsWorld(PhysicsWorld2D physicsWorld)
-    {
-        Ensure.ThrowIfNull(physicsWorld);
-        if (PhysicsWorld is not null && !ReferenceEquals(PhysicsWorld, physicsWorld))
-        {
-            throw new InvalidOperationException("A game can attach only one physics world.");
-        }
-
-        PhysicsWorld = physicsWorld;
     }
 
     protected void RegisterDebugAttackShapes(Func<IEnumerable<SpatialObject2D>> provider)

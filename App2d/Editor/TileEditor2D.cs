@@ -6,8 +6,6 @@ using App2d.Core.Objects;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
-using App2d.Levels;
-using App2d.Things;
 using System.Diagnostics.CodeAnalysis;
 
 namespace App2d.Editor;

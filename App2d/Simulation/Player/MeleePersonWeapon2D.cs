@@ -1,0 +1,121 @@
+using App2d.Core;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Physics;
+using App2d.Core.Spatial;
+using App2d.Core.Validation;
+
+namespace App2d.Simulation;
+
+internal abstract class MeleePersonWeapon2D(
+    EntityId2D attackSourceId,
+    RigidBody2D ownerBody,
+    IShape2D hitboxShape,
+    MeleeAttackProfile2D attackProfile,
+    int damage,
+    Vector2f knockback,
+    CombatFaction2D ownerFaction,
+    uint targetLayer,
+    CombatSystem2D combat,
+    Action<float> attackStarted,
+    Action<WeaponEvent2D> publish, Hero2D? authored = null)
+{
+    private readonly RigidBody2D _ownerBody = Ensure.RequireNotNull(ownerBody);
+    private readonly CombatSystem2D _combat = Ensure.RequireNotNull(combat);
+    private readonly Action<float> _attackStarted = Ensure.RequireNotNull(attackStarted);
+    private readonly Action<WeaponEvent2D> _publish = Ensure.RequireNotNull(publish);
+    private readonly MeleeAttack2D _attack = new(attackSourceId, new SpatialObject2D(hitboxShape), attackProfile);
+    private float _attackDirection = 1f;
+    private float _bufferedAttackDirection = 1f;
+    // With an authored hero, which of its swings is playing and which one starts next: a press chains to the next swing of
+    // the combo while one runs or its recovery still holds the blade out (see Hero2D.Chain).
+    private float _sinceSwing = float.PositiveInfinity;
+    private string? _swing, _nextSwing;
+
+    public virtual bool IsAttackActive => _attack.IsInProgress;
+    public virtual PersonActionState2D CaptureActionState() => _attack.IsInProgress
+        ? new(PlayerAttackKind2D.Melee, _attack.ElapsedSeconds, _attack.DurationSeconds, _swing) : default;
+
+    public virtual IEnumerable<SpatialObject2D> ActiveHitboxes
+    {
+        get
+        {
+            if (_attack.IsVisible)
+            {
+                yield return _attack.WorldObject;
+            }
+        }
+    }
+
+    public virtual float Use(float facing)
+    {
+        var direction = MathF.Sign(facing);
+        if (_attack.IsInProgress)
+        {
+            _bufferedAttackDirection = direction;
+        }
+
+        if (authored is not null)
+        {
+            _nextSwing = authored.Chain(_swing, _attack.IsInProgress ? 0 : _sinceSwing);
+            _attack.NextProfile = authored.Profile(_nextSwing);
+        }
+        if (_attack.TryStart())
+        {
+            _attackDirection = direction;
+            NotifyAttackStarted();
+        }
+        return facing;
+    }
+
+    public virtual void Reset() => _attack.Cancel();
+
+    public virtual void BeginFrame(float deltaSeconds)
+    {
+    }
+
+    public virtual void UpdateAfterPhysics(float deltaSeconds, float facing)
+    {
+        _sinceSwing = _attack.IsInProgress ? 0 : _sinceSwing + deltaSeconds;
+        if (_attack.Update(
+            deltaSeconds,
+            _ownerBody.WorldObject.Position,
+            _attackDirection))
+        {
+            _attackDirection = _bufferedAttackDirection;
+            _attack.Update(
+                0f,
+                _ownerBody.WorldObject.Position,
+                _attackDirection);
+            NotifyAttackStarted();
+        }
+
+        if (_attack.IsDamageActive &&
+            _combat.ResolveAttack(
+                _attack.WorldObject,
+                _attack.SourceId,
+                _attack.AttackId,
+                ownerFaction,
+                targetLayer,
+                authored?.Damage(_swing) ?? damage,
+                _ => new Vector2f(_attackDirection * knockback.X, knockback.Y),
+                impactKind: authored?.Impact(_swing) ?? CombatImpactKind2D.Sword,
+                impactDirection: knockback.X == 0 ? new Vector2f(0, MathF.Sign(knockback.Y)) : new Vector2f(_attackDirection, 0),
+                attackerId: _ownerBody.EntityId,
+                hitGroup: authored?.HitGroup(_swing)))
+        {
+            OnHit();
+        }
+    }
+
+    protected Vector2f OwnerPosition => _ownerBody.WorldObject.Position;
+    protected void ReportImpact(Vector2f position) => _publish(new SwordImpact2D(position));
+    protected virtual void OnHit()
+    {
+    }
+
+    private void NotifyAttackStarted()
+    {
+        _swing = _nextSwing;
+        _attackStarted(_attack.DurationSeconds);
+    }
+}

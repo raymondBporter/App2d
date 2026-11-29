@@ -22,6 +22,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="App2d" />
+    <Using Include="App2d.Simulation" />
+    <Using Include="App2d.Cast" />
+    <Using Include="App2d.Views" />
+    <Using Include="App2d.Levels" />
+    <Using Include="App2d.Editor" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\App2d\App2d.csproj" />
     <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
     <ProjectReference Include="..\App2d.Demos\App2d.Demos.csproj" />

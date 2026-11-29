@@ -12,16 +12,17 @@ namespace App2d.Tests.Rendering;
 public sealed class GameRenderPassTests
 {
     [Fact]
-    public void GameAttachesOnlyOnePhysicsWorld()
+    public void GameCanReplaceItsPhysicsWorld()
     {
         using var game = new TestGame();
+        Assert.Null(game.PhysicsWorld);
         var world = new PhysicsWorld2D();
         game.AttachWorld(world);
-        game.AttachWorld(world);
+        Assert.Same(world, game.PhysicsWorld);
 
-        Assert.Same(world, game.PhysicsWorld);
-        Assert.Throws<InvalidOperationException>(() => game.AttachWorld(new PhysicsWorld2D()));
-        Assert.Same(world, game.PhysicsWorld);
+        var next = new PhysicsWorld2D();
+        game.AttachWorld(next);
+        Assert.Same(next, game.PhysicsWorld);
     }
 
     [Theory]
@@ -71,7 +72,7 @@ public sealed class GameRenderPassTests
     {
         public List<string> Passes { get; } = [];
 
-        public void AttachWorld(PhysicsWorld2D world) => AttachPhysicsWorld(world);
+        public void AttachWorld(PhysicsWorld2D world) => PhysicsWorld = world;
 
         public TestGame() => Scene.Add(new WorldObject2D(
             Rectangle2D.Builder.CreateFromSize(512, 512), new SolidColorShader(Color4b.Red)));

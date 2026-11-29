@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "name": "Playground",
+  "briefing": "A sandbox of every enemy, lift and hazard.",
   "zones": [
     {
       "id": "hub",
@@ -54,6 +56,5 @@
       ]
     }
   ],
-  "startMapId": "main",
-  "startAtArrival": true
+  "startMapId": "main"
 }

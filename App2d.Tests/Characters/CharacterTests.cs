@@ -3,9 +3,6 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
-using App2d.Gameplay.Characters;
-using App2d.Presentation.Persons;
-using App2d.Presentation.Player;
 
 namespace App2d.Tests.Characters;
 

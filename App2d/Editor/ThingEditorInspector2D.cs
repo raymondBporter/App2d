@@ -1,6 +1,4 @@
 using App2d.EditorUi;
-using App2d.Levels;
-using App2d.Things;
 using ImGuiNET;
 
 namespace App2d.Editor;

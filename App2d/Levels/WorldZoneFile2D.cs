@@ -1,4 +1,3 @@
-using App2d.Contracts.World;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Json;
 using System.Collections.Immutable;
@@ -7,7 +6,7 @@ using System.Text.Json.Serialization;
 
 namespace App2d.Levels;
 
-/// <summary>Durable zone authoring alongside level.db; no audio or simulation dependencies.</summary>
+/// <summary>Reads <c>zones.json</c>: the named regions of a level, with what the player is told to do in each.</summary>
 public static class WorldZoneFile2D
 {
 
@@ -36,8 +35,12 @@ public static class WorldZoneFile2D
                     throw new InvalidDataException("A zone entry cannot be null.");
                 }
 
-                var zone = new WorldZone2D(entry.Id, entry.Name,
-                    Rect2f.Builder.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority);
+                var zone = new WorldZone2D(entry.Id, entry.Name, Rect2f.Builder.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority)
+                {
+                    Objective = entry.Objective ?? "",
+                    Hint = entry.Hint ?? "",
+                    GamepadHint = entry.GamepadHint ?? entry.Hint ?? "",
+                };
                 if (!ids.Add(zone.Id))
                 {
                     throw new InvalidDataException($"Duplicate zone ID '{zone.Id}'.");
@@ -58,5 +61,10 @@ public static class WorldZoneFile2D
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812", Justification = "Instantiated by System.Text.Json.")]
     private sealed record ZoneEntry(string Id, string Name,
         [property: JsonRequired] float MinX, [property: JsonRequired] float MinY,
-        [property: JsonRequired] float MaxX, [property: JsonRequired] float MaxY, int Priority);
+        [property: JsonRequired] float MaxX, [property: JsonRequired] float MaxY, int Priority)
+    {
+        public string? Objective { get; init; }
+        public string? Hint { get; init; }
+        public string? GamepadHint { get; init; }
+    }
 }

@@ -1,17 +1,17 @@
 using App2d.Core;
 using App2d.Core.Hosting;
 using App2d.Core.Rendering.Textures;
-using App2d.Diagnostics;
 using App2d.EditorUi;
-using App2d.Presentation.Player;
 using ImGuiNET;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace App2d.Editor;
 
 /// <summary>Shared ImGui host for the map palette, thing inspector and debug panel. The editor owns all editing commands.</summary>
-internal sealed class MapEditorUi2D(TileEditor2D editor, TextureCache2D textures, DebugPanel debug, PlayerWardrobe2D? wardrobe = null) : IGameToolUi2D
+internal sealed class MapEditorUi2D(TextureCache2D textures, DebugPanel debug) : IGameToolUi2D
 {
+    private TileEditor2D editor = null!;
+    private PaperDollUi2D? _paperDoll;
     private Control? _surface;
     private WinFormsImGuiPlatform? _platform;
     private ImGuiHost? _gui;
@@ -19,12 +19,19 @@ internal sealed class MapEditorUi2D(TileEditor2D editor, TextureCache2D textures
     private readonly Dictionary<string, nint> _textureIds = [];
     private readonly List<Microsoft.Xna.Framework.Graphics.Texture2D> _previews = [];
     private GraphicsDevice? _device;
-    private readonly PaperDollUi2D? _paperDoll = wardrobe is null ? null : new(wardrobe);
     public bool IsPaperDollOpen => _paperDoll?.IsOpen == true;
     public DebugPanelUi2D DebugPanel { get; } = new(debug);
     public bool CaptureMouse => IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi);
     public bool CaptureKeyboard => IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true;
     public ImGuiHost Gui => _gui ?? throw new InvalidOperationException("The map UI has not begun a frame.");
+    /// <summary>Points the map editor and the equipment screen at the level now being played.</summary>
+    public void Show(TileEditor2D levelEditor, PlayerWardrobe2D wardrobe)
+    {
+        _paperDoll?.ReleaseDevice(_gui);
+        editor = levelEditor;
+        _paperDoll = new(wardrobe);
+    }
+
     public void Attach(Control surface)
     {
         _surface = surface;

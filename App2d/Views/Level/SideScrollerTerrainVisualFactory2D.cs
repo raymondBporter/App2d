@@ -1,0 +1,249 @@
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Rendering;
+using App2d.Core.Tiles;
+using App2d.Core.Validation;
+
+namespace App2d.Views;
+
+internal sealed class SideScrollerTerrainVisualFactory2D(IChunkedTileMap2D tileMap, SideScrollerTerrainTilesetResolver2D tilesets)
+{
+    private readonly IChunkedTileMap2D _tileMap = Ensure.RequireNotNull(tileMap);
+    private readonly SideScrollerTerrainTilesetResolver2D _tilesets = Ensure.RequireNotNull(tilesets);
+    private readonly float _tileSize = tileMap.TileSize;
+
+    public List<WorldObject2D> CreateSolidFill(Rect2f bounds)
+    {
+        var visuals = new List<WorldObject2D>();
+        var startX = WorldToTileX(bounds.Min.X);
+        var endX = WorldToTileX(bounds.Max.X);
+        var startY = WorldToTileY(bounds.Min.Y);
+        var endY = WorldToTileY(bounds.Max.Y);
+        var activeRuns = new Dictionary<FillRun, int>();
+
+        for (var y = startY; y < endY; y++)
+        {
+            var rowRuns = GetFillRuns(startX, endX, y);
+            foreach (var active in activeRuns.ToArray())
+            {
+                if (rowRuns.Contains(active.Key))
+                {
+                    continue;
+                }
+
+                AddFillVisual(visuals, active.Key, active.Value, y);
+                activeRuns.Remove(active.Key);
+            }
+
+            foreach (var run in rowRuns)
+            {
+                activeRuns.TryAdd(run, y);
+            }
+        }
+
+        foreach (var active in activeRuns)
+        {
+            AddFillVisual(visuals, active.Key, active.Value, endY);
+        }
+
+        return visuals;
+    }
+
+    private HashSet<FillRun> GetFillRuns(int startX, int endX, int y)
+    {
+        var runs = new HashSet<FillRun>();
+        var runStartX = startX;
+        while (runStartX < endX)
+        {
+            var tileset = _tilesets.GetTileset(runStartX, y);
+            var runEndX = runStartX + 1;
+            while (runEndX < endX &&
+                   ReferenceEquals(tileset, _tilesets.GetTileset(runEndX, y)))
+            {
+                runEndX++;
+            }
+
+            runs.Add(new FillRun(runStartX, runEndX, tileset));
+            runStartX = runEndX;
+        }
+
+        return runs;
+    }
+
+    private void AddFillVisual(List<WorldObject2D> visuals, FillRun run, int startY, int endY)
+    {
+        var runBounds = Rect2f.Builder.Create(new Vector2f(TileToWorldX(run.StartX), TileToWorldY(startY)), new Vector2f(TileToWorldX(run.EndX), TileToWorldY(endY)));
+        visuals.Add(run.Tileset.CreateSolidFill(runBounds));
+    }
+
+    public List<WorldObject2D> CreateSurfaceVisuals(TileChunk2D chunk)
+    {
+        var visuals = new List<WorldObject2D>();
+        var startX = chunk.X * _tileMap.ChunkSize;
+        var startY = chunk.Y * _tileMap.ChunkSize;
+        var endX = Math.Min(startX + _tileMap.ChunkSize, _tileMap.Width);
+        var endY = Math.Min(startY + _tileMap.ChunkSize, _tileMap.Height);
+
+        for (var y = startY; y < endY; y++)
+        {
+            for (var x = startX; x < endX; x++)
+            {
+                var kind = _tileMap.GetTileKind(x, y);
+                if (kind.IsLadder())
+                {
+                    visuals.Add(_tilesets.GetTileset(x, y).CreateLadder(
+                        GetTileBounds(x, y), !_tileMap.GetTileKind(x, y + 1).IsLadder()));
+                    continue;
+                }
+                if (kind.IsSpikes())
+                {
+                    var spikeBounds = GetTileBounds(x, y);
+                    visuals.Add(_tilesets.GetTileset(x, y).CreateSpikes(spikeBounds, GetSpikePart(x, y)));
+                    continue;
+                }
+
+                if (kind.IsOneWay())
+                {
+                    var oneWayBounds = GetTileBounds(x, y);
+                    visuals.Add(_tilesets.GetTileset(x, y).CreateOneWay(oneWayBounds, GetOneWayPart(x, y)));
+                    continue;
+                }
+
+                var surfaces = _tileMap.GetExposedSurfaces(x, y);
+                if (surfaces == TileSurface2D.None)
+                {
+                    continue;
+                }
+
+                var tileset = _tilesets.GetTileset(x, y);
+                var tileBounds = GetTileBounds(x, y);
+                var grippable = kind.IsGrippable();
+                if (surfaces.HasFlag(TileSurface2D.Top))
+                {
+                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Top));
+                }
+
+                if (surfaces.HasFlag(TileSurface2D.Right))
+                {
+                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Right, grippable));
+                }
+
+                if (surfaces.HasFlag(TileSurface2D.Bottom))
+                {
+                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Bottom));
+                }
+
+                if (surfaces.HasFlag(TileSurface2D.Left))
+                {
+                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Left, grippable));
+                }
+            }
+        }
+
+        for (var y = startY; y < endY; y++)
+        {
+            for (var x = startX; x < endX; x++)
+            {
+                var corners = _tileMap.GetCorners(x, y);
+                if (corners == TileCorner2D.None)
+                {
+                    continue;
+                }
+
+                AddCornerVisuals(visuals, x, y, GetTileBounds(x, y), corners);
+            }
+        }
+
+        return visuals;
+    }
+
+    private void AddCornerVisuals(List<WorldObject2D> visuals, int tileX, int tileY, Rect2f tileBounds, TileCorner2D corners)
+    {
+        var tileset = _tilesets.GetTileset(tileX, tileY);
+        if (corners.HasFlag(TileCorner2D.OuterTopRight))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.OuterTopRight));
+        }
+
+        if (corners.HasFlag(TileCorner2D.OuterBottomRight))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.OuterBottomRight));
+        }
+
+        if (corners.HasFlag(TileCorner2D.OuterBottomLeft))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.OuterBottomLeft));
+        }
+
+        if (corners.HasFlag(TileCorner2D.OuterTopLeft))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.OuterTopLeft));
+        }
+
+        if (corners.HasFlag(TileCorner2D.InnerTopRight))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.InnerTopRight));
+        }
+
+        if (corners.HasFlag(TileCorner2D.InnerBottomRight))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.InnerBottomRight));
+        }
+
+        if (corners.HasFlag(TileCorner2D.InnerBottomLeft))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.InnerBottomLeft));
+        }
+
+        if (corners.HasFlag(TileCorner2D.InnerTopLeft))
+        {
+            visuals.Add(tileset.CreateCorner(tileBounds, TileCorner2D.InnerTopLeft));
+        }
+    }
+
+    private OneWayTilePart2D GetOneWayPart(int x, int y)
+    {
+        var hasLeft = x > 0 &&
+            _tilesets.UsesSameTileset(x, y, x - 1, y) &&
+            _tileMap.GetTileKind(x - 1, y).IsOneWay();
+        var hasRight = x < _tileMap.Width - 1 &&
+            _tilesets.UsesSameTileset(x, y, x + 1, y) &&
+            _tileMap.GetTileKind(x + 1, y).IsOneWay();
+        return (hasLeft, hasRight) switch
+        {
+            (false, false) => OneWayTilePart2D.Standalone,
+            (false, true) => OneWayTilePart2D.Left,
+            (true, false) => OneWayTilePart2D.Right,
+            _ => OneWayTilePart2D.Middle
+        };
+    }
+
+    private SpikeTilePart2D GetSpikePart(int x, int y)
+    {
+        var hasLeft = x > 0 &&
+            _tilesets.UsesSameTileset(x, y, x - 1, y) &&
+            _tileMap.GetTileKind(x - 1, y).IsSpikes();
+        var hasRight = x < _tileMap.Width - 1 &&
+            _tilesets.UsesSameTileset(x, y, x + 1, y) &&
+            _tileMap.GetTileKind(x + 1, y).IsSpikes();
+        return (hasLeft, hasRight) switch
+        {
+            (false, false) => SpikeTilePart2D.Standalone,
+            (false, true) => SpikeTilePart2D.Left,
+            (true, false) => SpikeTilePart2D.Right,
+            _ => SpikeTilePart2D.Middle
+        };
+    }
+
+    private Rect2f GetTileBounds(int x, int y) =>
+        _tileMap.GridGeometry.GetCellBounds(new Vector2i(x, y));
+
+    private int WorldToTileX(float worldX) => (int)MathF.Round((worldX - _tileMap.Origin.X) / _tileSize);
+
+    private int WorldToTileY(float worldY) => (int)MathF.Round((worldY - _tileMap.Origin.Y) / _tileSize);
+
+    private float TileToWorldX(int tileX) => _tileMap.Origin.X + tileX * _tileSize;
+
+    private float TileToWorldY(int tileY) => _tileMap.Origin.Y + tileY * _tileSize;
+
+    private readonly record struct FillRun(int StartX, int EndX, SideScrollerTerrainTileset2D Tileset);
+}

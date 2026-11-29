@@ -1,8 +1,41 @@
 {
   "version": 1,
   "zones": [
-    { "id": "prehistoric", "name": "Fernbank", "minX": 0, "minY": -384, "maxX": 2176, "maxY": 1152, "priority": 0 },
-    { "id": "medieval", "name": "Stonewatch", "minX": 2176, "minY": -384, "maxX": 4672, "maxY": 1152, "priority": 0 },
-    { "id": "wasteland", "name": "The Cinderworks", "minX": 4672, "minY": -384, "maxX": 7168, "maxY": 1152, "priority": 0 }
+    {
+      "id": "prehistoric",
+      "name": "Fernbank",
+      "minX": 0,
+      "minY": -384,
+      "maxX": 2176,
+      "maxY": 1152,
+      "priority": 0,
+      "objective": "Cross the ravine",
+      "hint": "Space jump  /  F strike",
+      "gamepadHint": "A jump  /  X strike"
+    },
+    {
+      "id": "medieval",
+      "name": "Stonewatch",
+      "minX": 2176,
+      "minY": -384,
+      "maxX": 4672,
+      "maxY": 1152,
+      "priority": 0,
+      "objective": "Ride the bridge ferry",
+      "hint": "W climbs  /  Shift dashes",
+      "gamepadHint": "Up climbs  /  RT dashes"
+    },
+    {
+      "id": "wasteland",
+      "name": "The Cinderworks",
+      "minX": 4672,
+      "minY": -384,
+      "maxX": 7168,
+      "maxY": 1152,
+      "priority": 0,
+      "objective": "Reach the signal flag",
+      "hint": "Hold Q to charge  /  R to heal",
+      "gamepadHint": "Hold Y to charge  /  B to heal"
+    }
   ]
 }
