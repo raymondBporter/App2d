@@ -1,7 +1,6 @@
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
-using System.Collections.Immutable;
 
 namespace App2d.Views;
 

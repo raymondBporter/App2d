@@ -1,6 +1,5 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Skeletons;
-using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Cast;
 

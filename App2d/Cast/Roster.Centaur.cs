@@ -1,7 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
-using App2d.Core.Geometry.Shapes;
 using CentaurRig = App2d.Core.Characters.Skeletons.Centaur;
 
 namespace App2d.Cast;

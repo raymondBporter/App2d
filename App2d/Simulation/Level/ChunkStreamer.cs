@@ -4,7 +4,6 @@ using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
-using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
