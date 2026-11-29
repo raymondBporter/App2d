@@ -24,6 +24,5 @@ public interface IPersonActionSet2D
     void UpdateAfterPhysics(float deltaSeconds, float facing);
     float UsePrimary(float facing);
     float UseDownwardPrimary(float facing) => UsePrimary(facing);
-    float UseSecondary(float facing);
     void Reset();
 }

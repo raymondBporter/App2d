@@ -72,8 +72,9 @@ public sealed class Hero2D
     }
 
     /// <summary>The player's bolt, in world units.</summary>
-    internal GunPersonWeapon2D.Shot? Shot => Character.Action(Shoot)?.Projectile is { } shot
-        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage) : null;
+    internal GunPersonWeapon2D.Shot Shot => Character.Action(Shoot)?.Projectile is { } shot
+        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage)
+        : throw new InvalidDataException($"'{Character.Name}' has no '{Shoot}' action with a projectile.");
 
     /// <summary>Where a shot leaves the pistol: the muzzle at the moment the shot fires, standing or gripping a wall.</summary>
     public Vector2f Muzzle(float facing, bool wallGrip)

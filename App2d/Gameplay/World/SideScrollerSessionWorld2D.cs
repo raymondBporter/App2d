@@ -10,8 +10,7 @@ using System.Collections.Immutable;
 namespace App2d.Gameplay.World;
 
 /// <summary>Adapts the level simulation and contact rules to the session.</summary>
-public sealed class SideScrollerSessionWorld2D(
-    SideScrollerLevel2D level, ContactDamageSystem2D contactDamage) : ISideScrollerSessionWorld2D
+public sealed class SideScrollerSessionWorld2D(SideScrollerLevel2D level) : ISideScrollerSessionWorld2D
 {
     public LevelContent2D CaptureContent() => level.CaptureContent();
     public WorldState2D CaptureWorld() => level.CaptureWorld();
@@ -43,7 +42,5 @@ public sealed class SideScrollerSessionWorld2D(
         {
             _ = player.TryTakeDamageFromX(1, sourceX, 180f, 300f);
         }
-
-        _ = contactDamage.Resolve(player);
     }
 }

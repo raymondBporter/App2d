@@ -77,7 +77,6 @@ public sealed class HeroPresentation2D : IDisposable
 
     private void RefreshWardrobe() => Update();
 
-    public void Equip(EquipmentKind2D equipment) => Director.Equipment = equipment;
     public void PresentContact(CombatDamage2D damage, EntityId2D playerId, long tick) => _hitstop.Present(damage, playerId, tick / 120.0);
     public void ResetContact()
     {

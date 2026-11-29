@@ -18,9 +18,6 @@ public sealed class WeaponPresentation2D : IDisposable
     private readonly WorldObject2D _glow;
     private readonly WorldObject2D _flash;
     private readonly AnimationPlayer2D<Texture2D> _chargeAnimation = new();
-    private readonly Texture2D _swordHud;
-    private readonly Texture2D _unarmedHud;
-    private readonly Texture2D[] _chargeHud;
     private readonly Texture2D _boltTexture;
     private readonly Texture2D[] _trailTextures;
     private readonly List<BoltVisual> _bolts = [];
@@ -31,15 +28,11 @@ public sealed class WeaponPresentation2D : IDisposable
     private float _cancelSeconds;
     private float _cancelProgress;
     private WeaponState2D _state = WeaponState2D.Empty;
-    private EquipmentKind2D _equipment = EquipmentKind2D.Sword;
 
     public WeaponPresentation2D(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect2D> sounds)
     {
         _scene = scene;
         _sounds = sounds;
-        _swordHud = textures.Load("ui/hud/weapons/sword.png");
-        _unarmedHud = textures.Load("ui/hud/weapons/unarmed.png");
-        _chargeHud = [.. Enumerable.Range(0, 61).Select(i => textures.Load($"ui/hud/gun-charge/frame-{i:0000}.png"))];
         _glow = CreateVisual(textures.Load("effects/gun/charge.png"), new Vector2f(30f));
         _flash = CreateVisual(textures.Load("effects/gun/flash.png"), new Vector2f(42.5f, 27.5f));
         _chargeAnimation.Play(new AnimationClip2D<Texture2D>(Enumerable.Range(0, 24)
@@ -49,27 +42,15 @@ public sealed class WeaponPresentation2D : IDisposable
         _trailTextures = [.. Enumerable.Range(0, 8).Select(i => textures.Load($"effects/gun/trail-{i:00}.png"))];
     }
 
-    public string WeaponName => _equipment switch { EquipmentKind2D.Gun => "GUN", EquipmentKind2D.Unarmed => "FISTS", _ => "SWORD" };
-    public Texture2D HudTexture => _equipment switch
-    {
-        EquipmentKind2D.Unarmed => _unarmedHud,
-        EquipmentKind2D.Gun => _chargeHud[Math.Clamp((int)MathF.Round(60f * (_state.IsCharging
-            ? _state.ChargeProgress : _flashSeconds > 0f ? 1f : _cancelProgress * _cancelSeconds / 0.14f)), 0, 60)],
-        _ => _swordHud
-    };
+    public void ApplyState(WeaponState2D state, IEnumerable<WeaponEvent2D> occurrences) => Update(state, occurrences, 0f);
 
-    public void ApplyState(WeaponState2D state, EquipmentKind2D equipment, IEnumerable<WeaponEvent2D> occurrences) =>
-        Update(state, equipment, occurrences, 0f);
+    public void Advance(float deltaSeconds) => Update(_state, [], deltaSeconds);
 
-    public void Advance(float deltaSeconds) => Update(_state, _equipment, [], deltaSeconds);
-
-    // Combined helper for diagnostics. Deliver occurrences only once.
-    public void Update(WeaponState2D state, EquipmentKind2D equipment,
-        IEnumerable<WeaponEvent2D> occurrences, float deltaSeconds)
+    /// <summary>Deliver each occurrence once.</summary>
+    public void Update(WeaponState2D state, IEnumerable<WeaponEvent2D> occurrences, float deltaSeconds)
     {
         Ensure.NonNegative(deltaSeconds);
         _state = state;
-        _equipment = equipment;
         _flashSeconds = Math.Max(0f, _flashSeconds - deltaSeconds);
         _cancelSeconds = Math.Max(0f, _cancelSeconds - deltaSeconds);
         foreach (var occurrence in occurrences)

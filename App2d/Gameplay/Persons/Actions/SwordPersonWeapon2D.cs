@@ -19,18 +19,12 @@ internal sealed class SwordPersonWeapon2D(
     Action<float> attackStarted,
     Action<WeaponEvent2D> publish,
     Action<float> downAttackStarted,
-    Func<Rect2f, bool>? overlapsSpikes = null, Hero2D? authored = null) : MeleePersonWeapon2D(
-        EquipmentKind2D.Sword,
+    Func<Rect2f, bool> overlapsSpikes, Hero2D authored) : MeleePersonWeapon2D(
         ids.Allocate(),
         ownerBody,
-        authored?.Shape() ?? AxisAlignedRectangle2D.Builder.CreateFromSize(56f, 72f),
-        authored?.Profile(null) ?? new MeleeAttackProfile2D(
-            durationSeconds: 0.35f,
-            damageStartSeconds: 0.10f,
-            damageEndSeconds: 0.27f,
-            inputBufferSeconds: 0.10f,
-            forwardOffset: 52f),
-        damage: authored?.Damage() ?? 2,
+        authored.Shape(),
+        authored.Profile(null),
+        damage: authored.Damage(),
         knockback: new Vector2f(520f, 285f),
         ownerFaction,
         targetLayer,
@@ -80,8 +74,8 @@ internal sealed class SwordPersonWeapon2D(
         CombatSystem2D combatSystem,
         Action<float> started,
         Action<WeaponEvent2D> emit,
-        Func<Rect2f, bool>? spikeOverlap) : MeleePersonWeapon2D(
-            EquipmentKind2D.Sword, sourceId, body,
+        Func<Rect2f, bool> spikeOverlap) : MeleePersonWeapon2D(
+            sourceId, body,
             AxisAlignedRectangle2D.Builder.CreateFromSize(64f, 48f),
             new MeleeAttackProfile2D(
                 durationSeconds: 0.25f,
@@ -96,13 +90,6 @@ internal sealed class SwordPersonWeapon2D(
             knockback: new Vector2f(0f, -285f),
             faction, layer, combatSystem, started, emit)
     {
-        internal (bool HasBounced, bool BouncePending) CaptureBounce() => (_hasBounced, _bouncePending);
-        internal void RestoreBounce(bool hasBounced, bool bouncePending)
-        {
-            _hasBounced = hasBounced;
-            _bouncePending = bouncePending;
-        }
-
         private bool _hasBounced;
         private bool _bouncePending;
 
@@ -119,8 +106,7 @@ internal sealed class SwordPersonWeapon2D(
         public override void UpdateAfterPhysics(float deltaSeconds, float facing)
         {
             base.UpdateAfterPhysics(deltaSeconds, facing);
-            if (!_hasBounced && spikeOverlap is not null &&
-                ActiveHitboxes.Any(hitbox => spikeOverlap(hitbox.WorldBounds)))
+            if (!_hasBounced && ActiveHitboxes.Any(hitbox => spikeOverlap(hitbox.WorldBounds)))
             {
                 ReportImpact(OwnerPosition);
                 OnHit();

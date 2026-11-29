@@ -154,7 +154,6 @@ public sealed class Person2D : ICombatant2D
         var intent = PersonMovementIntent2D.Derive(command, previous);
         var primaryPressed = command.PrimaryHeld && !previous.PrimaryHeld;
         var primaryReleased = !command.PrimaryHeld && previous.PrimaryHeld;
-        var secondaryPressed = command.SecondaryHeld && !previous.SecondaryHeld;
 
         if (MathF.Abs(command.MoveX) > 0.01f)
         {
@@ -165,29 +164,22 @@ public sealed class Person2D : ICombatant2D
         _motor.UpdateBeforePhysics(intent, Facing, deltaSeconds);
         var canHeal = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
             MathF.Abs(command.MoveX) < .01f && MathF.Abs(command.ClimbY) < .01f &&
-            !command.JumpHeld && !command.DashHeld && !command.PrimaryHeld && !command.SecondaryHeld && !command.CastHeld &&
+            !command.JumpHeld && !command.DashHeld && !command.PrimaryHeld && !command.CastHeld &&
             MathF.Abs(Body.LinearVelocity.X - _motor.GroundVelocity.X) < 1f;
         _actions?.SetSpellInput(command.CastHeld, command.CastHeld && !previous.CastHeld,
             command.HealHeld, canHeal, !IsDashing && !IsClimbingLadder && !command.DashHeld, Facing);
         _actions?.SetPrimaryInput(command.PrimaryHeld, canCharge: true, released: primaryReleased);
-        if ((primaryPressed || secondaryPressed) && _actions is not null)
+        if (primaryPressed && _actions is not null)
         {
             var isWallAttack = _motor.IsWallGripping;
             var attackFacing = isWallAttack
                 ? -_motor.WallDirection
                 : Facing;
-            if (primaryPressed)
-            {
-                var isDownAttack = command.DownHeld && !_motor.IsGrounded &&
-                    !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
-                Face(isDownAttack
-                    ? _actions.UseDownwardPrimary(attackFacing)
-                    : _actions.UsePrimary(attackFacing));
-            }
-            if (secondaryPressed)
-            {
-                Face(_actions.UseSecondary(attackFacing));
-            }
+            var isDownAttack = command.DownHeld && !_motor.IsGrounded &&
+                !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
+            Face(isDownAttack
+                ? _actions.UseDownwardPrimary(attackFacing)
+                : _actions.UsePrimary(attackFacing));
         }
         if (_actions?.IsChargingPrimary == true)
         {

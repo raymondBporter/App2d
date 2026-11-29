@@ -9,7 +9,7 @@ using App2d.Gameplay.Characters;
 
 namespace App2d.Presentation.Persons;
 
-/// <summary>What the player carries: nothing, the sword on its back, or the sword on its back and a pistol in hand.</summary>
+/// <summary>What the player is drawn carrying: nothing (the equipment screen), the sword, or the sword on its back and the pistol in hand while it shoots.</summary>
 public enum PersonGear
 {
     None, Sword, Gun
@@ -25,13 +25,13 @@ public sealed class PersonMoves
     public const string ClimbOn = "climb-on", Climb = "climb", ClimbOff = "climb-off", WallGrip = "wall-grip";
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
     public const string Hit = "hit", Death = "death", Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = "down-attack";
-    public const string GunAim = "gun-aim", GunShot = "gun-shot", GunWallShot = "gun-wall-shot", GunCharge = "gun-charge", HealGather = "heal-gather";
+    public const string GunShot = "gun-shot", GunWallShot = "gun-wall-shot", GunCharge = "gun-charge", HealGather = "heal-gather";
 
     /// <summary>Every role the player's character must have a clip for.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         Idle, Walk, Run, Jump, Fall, Land, Dash, ClimbOn, Climb, ClimbOff, WallGrip, BalanceForward, BalanceBackward, Hit, Death, Celebrate, Sheathe,
-        DownAttack, GunAim, GunShot, GunWallShot, GunCharge, HealGather,
+        DownAttack, GunShot, GunWallShot, GunCharge, HealGather,
     ];
 
     private readonly Dictionary<string, SkeletonClip2D> _clips = [with(StringComparer.Ordinal)];
@@ -99,7 +99,6 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
 
     public PersonMoves Moves => moves;
     public float HardLandingSpeed { get; init; }
-    public EquipmentKind2D Equipment { get; set; }
     public string Key => _key;
 
     public void PlayHit()
@@ -190,22 +189,17 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
     public PersonFrame Frame()
     {
         var s = _state;
-        var gear = Equipment switch
-        {
-            EquipmentKind2D.Sword => PersonGear.Sword,
-            EquipmentKind2D.Gun => PersonGear.Gun,
-            _ => PersonGear.None
-        };
+        var gear = PersonGear.Sword;
         PersonFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);
         double Scaled(string id) => Reald.Clamp01((s.Action.ElapsedSeconds + _sinceState) / s.Action.DurationSeconds) * moves[id].Duration;
 
-        var melee = s.Action.IsActive && s.Action.Kind is PlayerAttackKind2D.Melee or PlayerAttackKind2D.Downward or PlayerAttackKind2D.Punch or PlayerAttackKind2D.Kick;
+        var melee = s.Action.IsActive && s.Action.Kind is PlayerAttackKind2D.Melee or PlayerAttackKind2D.Downward;
         if (_meleeActive && !melee)
         {
-            _sheathePending = Equipment == EquipmentKind2D.Sword;
+            _sheathePending = true;
             _recoveryStart = _clock;
         }
-        if (_sheathePending && (Equipment != EquipmentKind2D.Sword || _clock - _recoveryStart >= moves[_recovery].Duration))
+        if (_sheathePending && _clock - _recoveryStart >= moves[_recovery].Duration)
         {
             _sheathePending = false;
         }
@@ -312,8 +306,6 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
     private PersonFrame Locomotion(PersonGear gear)
     {
         var s = _state;
-        var gun = Equipment == EquipmentKind2D.Gun;
-        PoseOverlay? aim = gun ? new(moves[PersonMoves.GunAim], _clock, PersonSkeleton.UpperBody) : null;
         PersonFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);
         double Clock(string id) => id == _key ? _clock - _keyStart : 0;
         PersonFrame Gait(string id, PoseOverlay? overlay = null) => Play(id, id == _key ? _cycle : 0, overlay) with
@@ -345,12 +337,12 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
         }
         if (!s.IsGrounded)
         {
-            return s.LinearVelocity.Y > 0 ? Play(PersonMoves.Jump, _clock - _airStart, recovery ?? aim) : Play(PersonMoves.Fall, Clock(PersonMoves.Fall), recovery ?? aim);
+            return s.LinearVelocity.Y > 0 ? Play(PersonMoves.Jump, _clock - _airStart, recovery) : Play(PersonMoves.Fall, Clock(PersonMoves.Fall), recovery);
         }
         if (speed > WalkSpeedThreshold)
         {
             var run = speed > RunThreshold;
-            return Gait(run ? PersonMoves.Run : PersonMoves.Walk, recovery ?? aim);
+            return Gait(run ? PersonMoves.Run : PersonMoves.Walk, recovery);
         }
         if (_sheathePending)
         {
@@ -359,7 +351,7 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
 
         if (_clock < _landUntil)
         {
-            return Play(PersonMoves.Land, _clock - (_landUntil - moves[PersonMoves.Land].Duration), aim);
+            return Play(PersonMoves.Land, _clock - (_landUntil - moves[PersonMoves.Land].Duration));
         }
 
         if (s.BalanceDirection != 0)
@@ -367,11 +359,6 @@ public sealed class PersonAnimationDirector(PersonMoves moves, float worldUnitsP
             var edge = s.BalanceDirection == Math.Sign(s.Facing) ? PersonMoves.BalanceForward : PersonMoves.BalanceBackward;
             return Play(edge, Clock(edge));
         }
-        if (gun)
-        {
-            return Play(PersonMoves.GunAim, Clock(PersonMoves.GunAim));
-        }
-
         return Play(PersonMoves.Idle, Clock(PersonMoves.Idle));
     }
 

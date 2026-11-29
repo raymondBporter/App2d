@@ -58,7 +58,6 @@ internal static class LevelBootstrap2D
             Spells = JsonSerializer.Deserialize<SpellTuning2D>(
                 File.ReadAllText(Path.Combine(AssetPaths.Current.Runtime, "gameplay", "player-spells.json")),
                 JsonProfiles.CaseInsensitive) ?? throw new InvalidDataException("Player spell tuning is missing."),
-            Characters = true,
             Objects = world.Objects,
             Zones = world.Zones,
             GiantTrees = world.GiantTrees,

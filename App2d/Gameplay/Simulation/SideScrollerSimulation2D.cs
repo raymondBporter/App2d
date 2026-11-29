@@ -85,20 +85,18 @@ public sealed class SideScrollerSimulation2D : IDisposable
             maximumHealth: definition.PlayerMaximumHealth,
             tileMap: definition.TileMap);
         combatants.Register(player);
-        var contactDamage = new ContactDamageSystem2D(collision, SideScrollerLayers2D.Enemy, combatants);
         var combat = new CombatSystem2D(collision, combatants);
-        level.CreateAuthoredWorldThings(combat, definition.Characters, definition.GoalGuardianThingId);
+        level.CreateAuthoredWorldThings(combat, definition.GoalGuardianThingId);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
-        var hero = definition.Characters ? new Hero2D(GameCharacters.Hero, traversal.PlayerColliderSize) : null;
-        Func<float, Vector2f>? muzzle = hero is null ? null : facing => hero.Muzzle(facing, player.IsWallGripping);
-        var arsenal = new PersonArsenal2D(ids, player.Body, traversal.GunMuzzleOffset, collision,
+        var hero = new Hero2D(GameCharacters.Hero, traversal.PlayerColliderSize);
+        var arsenal = new PersonArsenal2D(ids, player.Body, collision,
             SideScrollerLayers2D.World, SideScrollerLayers2D.Enemy, CombatFaction2D.Player, combat,
-            overlapsSpikes: bounds => level.TryGetSpikeSource(bounds, out _), hero: hero, muzzle: muzzle,
-            health: player.Health, spells: definition.Spells);
+            bounds => level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, player.IsWallGripping),
+            player.Health, definition.Spells);
         player.AttachActions(arsenal);
 
         var session = new SideScrollerSession2D(physics, player, arsenal,
-            new SideScrollerSessionWorld2D(level, contactDamage), respawn, combat);
+            new SideScrollerSessionWorld2D(level), respawn, combat);
         return new SideScrollerSimulation2D(definition, ids, collision, physics, combatants, combat,
             level, player, arsenal, session);
     }

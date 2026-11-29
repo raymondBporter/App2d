@@ -12,6 +12,5 @@ public readonly record struct PersonCommand2D(
     bool DashHeld,
     bool DownHeld,
     bool PrimaryHeld,
-    bool SecondaryHeld,
     bool CastHeld = false,
     bool HealHeld = false);

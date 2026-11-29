@@ -600,7 +600,7 @@ public sealed class CharacterEnemy2D : IEnemyActor2D, IEnemyAttackSource2D, ICom
         return true;
     }
 
-    public EnemyState2D CaptureState() => new(Id, EnemyKind2D.Character, WorldObject.Position, Body.LinearVelocity, 0, _facing, _enabled, IsAlive)
+    public EnemyState2D CaptureState() => new(Id, WorldObject.Position, Body.LinearVelocity, 0, _facing, _enabled, IsAlive)
     {
         TypeId = Character.Name,
         ActionId = _animator.Action?.Name ?? _animator.Role,

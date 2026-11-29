@@ -52,7 +52,7 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
     [Fact]
     public void WarmTextureDrawDoesNotAllocateManagedMemory()
     {
-        using var texture = Texture2D.Load(TestAssets.GetPath("Runtime", "ui", "hud", "weapons", "sword.png"));
+        using var texture = Texture2D.Load(TestAssets.GetPath("Runtime", "effects", "gun", "bolt.png"));
         var worldObject = new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64f, 64f),
             new SpriteShader2D(texture, TextureFilter.Point));
         using var graphics = new GraphicsTestContext();

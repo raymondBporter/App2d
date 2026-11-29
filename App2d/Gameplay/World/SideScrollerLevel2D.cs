@@ -284,26 +284,14 @@ public sealed partial class SideScrollerLevel2D : IDisposable
         _dirtyChunks.Flush(environment.Streamer.Invalidate);
     }
 
-    public void CreateAuthoredWorldThings(
-        CombatSystem2D combat, bool characters = false, long? goalGuardianThingId = null)
+    public void CreateAuthoredWorldThings(CombatSystem2D combat, long? goalGuardianThingId = null)
     {
         Ensure.ThrowIf(
             _authoredWorldThingsCreated,
             "The authored world things have already been created.");
         var environment = RequireEnvironment();
-        _goalGuardian = new SideScrollerThingSpawner2D(
-            environment.Collision,
-            environment.Physics,
-            environment.Ids,
-            TileMap,
-            EnemySystem,
-            environment.Streamer,
-            _traversal,
-            _tileSize,
-            environment.WorldLayer,
-            environment.PlayerLayer,
-            environment.EnemyLayer)
-            .Create(_worldThingSpecs, combat, characters, goalGuardianThingId);
+        _goalGuardian = new SideScrollerThingSpawner2D(environment.Physics, environment.Ids, TileMap, EnemySystem, environment.Streamer, environment.WorldLayer, environment.EnemyLayer)
+            .Create(_worldThingSpecs, combat, goalGuardianThingId);
         UpdateObjectStreaming();
         _definitionRevision++;
         _combatants = combat.Combatants;

@@ -342,7 +342,7 @@ public sealed class SideScrollerSession2D : IDisposable
         /// <summary>Within-tick scratch: whether this tick began inside the death restart delay.</summary>
         public bool WasRestarting { get; set; }
 
-        public PlayerState2D CaptureState() => new(Person.CaptureState(), MoveX, Actions.Equipment, Actions.IsMeleeAttackActive, RestartSeconds, Respawn.CheckpointId, ReachedGoal, Actions.CaptureWeaponState());
+        public PlayerState2D CaptureState() => new(Person.CaptureState(), MoveX, Actions.IsMeleeAttackActive, RestartSeconds, Respawn.CheckpointId, ReachedGoal, Actions.CaptureWeaponState());
 
         public void Subscribe(SideScrollerSession2D session)
         {
@@ -356,7 +356,6 @@ public sealed class SideScrollerSession2D : IDisposable
             void onMelee(float duration) => Attack(PlayerAttackKind2D.Melee, duration);
             void onDownward(float duration) => Attack(PlayerAttackKind2D.Downward, duration);
             void onShot() => Attack(PlayerAttackKind2D.Shot, 0f);
-            void onUnarmed(UnarmedAttackKind2D kind, float duration) => Attack(kind == UnarmedAttackKind2D.Punch ? PlayerAttackKind2D.Punch : PlayerAttackKind2D.Kick, duration);
 
             Person.JumpStarted += onJump;
             _unsubscribe.Add(() => Person.JumpStarted -= onJump);
@@ -378,8 +377,6 @@ public sealed class SideScrollerSession2D : IDisposable
             _unsubscribe.Add(() => Actions.DownAttackStarted -= onDownward);
             Actions.ShotStarted += onShot;
             _unsubscribe.Add(() => Actions.ShotStarted -= onShot);
-            Actions.UnarmedAttackStarted += onUnarmed;
-            _unsubscribe.Add(() => Actions.UnarmedAttackStarted -= onUnarmed);
 
             void Attack(PlayerAttackKind2D kind, float duration) =>
                 session._events.Add(new AttackStarted2D(session.Stamp(this), kind, duration, Person.IsWallGripping));

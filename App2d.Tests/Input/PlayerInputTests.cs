@@ -20,7 +20,6 @@ public sealed class PlayerInputTests
         Assert.Equal(shot, command.CastHeld);
         Assert.Equal(!shot, command.HealHeld);
         Assert.False(command.PrimaryHeld);
-        Assert.False(command.SecondaryHeld);
         input.SetGamepad(default);
         Assert.Equal(default, mapper.Capture(input));
     }

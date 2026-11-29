@@ -14,7 +14,7 @@ public sealed class PersonAnimationDirectorTests
     private static PersonState2D Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1 };
 
     [Fact]
-    public void SpellsTemporarilyShowGunOrHealingPoseWithoutChangingMeleeEquipment()
+    public void SpellsTemporarilyShowGunOrHealingPose()
     {
         var d = new Driver();
         var state = Standing with
@@ -44,7 +44,6 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(PersonGear.Sword, healing.Gear);
         Assert.Equal(.7, healing.Seconds, 5);
         Assert.Equal(PersonMoves.Idle, d.Step(Standing).Key);
-        Assert.Equal(EquipmentKind2D.Sword, d.Director.Equipment);
     }
 
     [Fact]
@@ -66,9 +65,9 @@ public sealed class PersonAnimationDirectorTests
     }
 
     /// <summary>Feeds states at 120 Hz with a frame per tick, the way the client does; returns the last frame.</summary>
-    private sealed class Driver(EquipmentKind2D equipment = EquipmentKind2D.Sword)
+    private sealed class Driver
     {
-        public PersonAnimationDirector Director { get; } = new(Moves) { Equipment = equipment };
+        public PersonAnimationDirector Director { get; } = new(Moves);
         private long _tick;
         public Vector2f Feet;
         public PersonFrame Step(PersonState2D state, int ticks = 1)
@@ -287,8 +286,7 @@ public sealed class PersonAnimationDirectorTests
     [Fact]
     public void GunShotsLayerTheArmsOverWhateverTheLegsAreDoing()
     {
-        var d = new Driver(EquipmentKind2D.Gun);
-        Assert.Equal(PersonMoves.GunAim, d.Step(Standing, 5).Key);
+        var d = new Driver();
         var walking = d.Step(Standing with
         {
             LinearVelocity = new(.3f, 0),
@@ -304,11 +302,6 @@ public sealed class PersonAnimationDirectorTests
             Action = new(PlayerAttackKind2D.Shot, .05f, .2f)
         });
         Assert.Equal(PersonMoves.GunWallShot, wall.Key);
-        Assert.Equal(Moves[PersonMoves.GunAim].Name, d.Step(Standing with
-        {
-            IsGrounded = false,
-            LinearVelocity = new(0, -3)
-        }).Overlay!.Value.Clip.Name); // aiming arms while falling
     }
 
     [Fact]

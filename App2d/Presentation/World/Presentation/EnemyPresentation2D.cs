@@ -22,8 +22,7 @@ using System.Numerics;
 namespace App2d.Presentation.World.Presentation;
 
 /// <summary>Client-owned enemy views indexed by entity ID. Never reads live actors.</summary>
-public sealed class EnemyPresentation2D(
-    Scene2D scene, TextureCache2D textures, TraversalMetrics2D traversal, ISoundEffectSink2D<SoundEffect2D> sounds) : IDisposable
+public sealed class EnemyPresentation2D(Scene2D scene, ISoundEffectSink2D<SoundEffect2D> sounds) : IDisposable
 {
     private readonly Dictionary<EntityId2D, View> _views = [];
     private readonly HashSet<EntityId2D> _presentIds = [];
@@ -95,20 +94,7 @@ public sealed class EnemyPresentation2D(
                 var state = observed;
                 if (extrapolate && state.IsEnabled)
                 {
-                    state = state with
-                    {
-                        AttackElapsedSeconds = state.AttackElapsedSeconds + _secondsSinceState,
-                        ActionSeconds = state.ActionSeconds + (state.Kind == EnemyKind2D.Character ? 0 : _secondsSinceState),
-                        Person = state.Person with
-                        {
-                            LandingSpeedThisFrame = 0f,
-                            InvulnerabilitySeconds = Math.Max(0f, state.Person.InvulnerabilitySeconds - _secondsSinceState),
-                            Action = state.Person.Action with
-                            {
-                                ElapsedSeconds = state.Person.Action.ElapsedSeconds + _secondsSinceState
-                            }
-                        }
-                    };
+                    state = state with { AttackElapsedSeconds = state.AttackElapsedSeconds + _secondsSinceState };
                 }
 
                 state = _hitstop.SampleState(state);
@@ -120,13 +106,7 @@ public sealed class EnemyPresentation2D(
                         continue;
                     }
 
-                    view = state.Type is { } type ? new CharacterView(scene, type.Character)
-                        : state.Kind switch
-                        {
-                            EnemyKind2D.Shieldback => new ShieldbackView(scene, textures),
-                            EnemyKind2D.Rival => new RivalView(scene, textures, traversal, state.IsAlive),
-                            _ => throw Ensure.CreateInvalid("An enemy that is a character needs its type.", nameof(states))
-                        };
+                    view = new CharacterView(scene, state.Type!.Character);
                     _views.Add(state.Id, view);
                 }
                 view.Update(state, occurrences?[state.Id] ?? [], state.IsEnabled ? dt : 0f, tick);
@@ -268,90 +248,6 @@ public sealed class EnemyPresentation2D(
         {
             _scene.Remove(_visual);
             _bolts.Dispose();
-        }
-    }
-
-    private sealed class ShieldbackView : View
-    {
-        private readonly Scene2D _scene;
-        private readonly WorldObject2D _visual;
-        private readonly SpriteShader2D _shader;
-        private readonly AnimationPlayer2D<Texture2D> _animation = new();
-
-        public ShieldbackView(Scene2D scene, TextureCache2D textures)
-        {
-            _scene = scene;
-            _animation.Play(CharacterAnimationAssets2D.LoadClip(textures, "shieldback", "walk"));
-            _shader = new SpriteShader2D(_animation.CurrentFrame);
-            _visual = new WorldObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(144f, 108f), _shader);
-            scene.Add(_visual);
-        }
-
-        public override void Update(EnemyState2D state, IEnumerable<EnemyEvent2D> events, float dt, long tick)
-        {
-            _visual.IsVisible = state.IsEnabled && state.IsAlive;
-            _visual.Position = state.Position + new Vector2f(0f, 10f);
-            _shader.FlipX = state.Facing < 0f;
-            if (!_visual.IsVisible)
-            {
-                return;
-            }
-
-            _animation.PlaybackSpeed = Math.Clamp(MathF.Abs(state.Velocity.X) / MathF.Max(1f, state.MoveSpeed), 0.65f, 1.15f);
-            _animation.Update(dt);
-            _shader.Texture = _animation.CurrentFrame;
-        }
-
-        public override void Dispose() => _scene.Remove(_visual);
-    }
-
-    private sealed class RivalView : View
-    {
-        private readonly Scene2D _scene;
-        private readonly PersonPresentation2D _person;
-        private readonly WorldObject2D _marker;
-
-        public RivalView(Scene2D scene, TextureCache2D textures, TraversalMetrics2D traversal, bool isAlive)
-        {
-            _scene = scene;
-            _person = new PersonPresentation2D(scene, textures, traversal);
-            _person.Equip(EquipmentKind2D.Unarmed);
-            if (!isAlive)
-            {
-                _person.PlayDeath();
-            }
-
-            _marker = new WorldObject2D(Circle2D.Builder.Create(8f), new SolidColorShader(new Color4b(255, 46, 166))) { ZIndex = 3 };
-            scene.Add(_marker);
-        }
-
-        public override void Update(EnemyState2D state, IEnumerable<EnemyEvent2D> events, float dt, long tick)
-        {
-            foreach (var occurrence in events)
-            {
-                switch (occurrence)
-                {
-                    case RivalAttackStarted2D attack:
-                        _person.PlayUnarmedAttack(attack.Kind, attack.DurationSeconds);
-                        break;
-                    case RivalDamaged2D:
-                        _person.PlayHit();
-                        break;
-                    case RivalDied2D:
-                        _person.PlayDeath();
-                        break;
-                }
-            }
-            _person.SetVisible(state.IsEnabled);
-            _person.Update(dt, tick, state.Person, state.MoveX, false, state.IsAttacking);
-            _marker.Position = state.Position + new Vector2f(0f, 34f);
-            _marker.IsVisible = state.IsEnabled && state.IsAlive;
-        }
-
-        public override void Dispose()
-        {
-            _person.Dispose();
-            _scene.Remove(_marker);
         }
     }
 

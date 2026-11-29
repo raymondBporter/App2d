@@ -12,14 +12,13 @@ using App2d.Gameplay.Combat;
 namespace App2d.Gameplay.Persons.Actions;
 
 /// <summary>Hold to charge one shot, fired automatically as soon as charging completes.</summary>
-internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
+internal sealed class GunPersonWeapon2D
 {
     private readonly float ChargeSeconds;
     private readonly float RecoverySeconds;
-    private readonly Func<bool>? _spendEnergy;
-    /// <summary>A bolt's size, speed (pixels) and lifetime, and its damage; from the authored hero's shot when it has one.</summary>
+    private readonly Func<bool> _spendEnergy;
+    /// <summary>A bolt's size, speed (pixels) and lifetime, and its damage, from the hero's shoot action.</summary>
     internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage);
-    private static readonly Shot DefaultShot = new(new(30f, 10f), 1250f, 1.5f, 2);
     private readonly Shot _shot;
     private float BoltWidth => _shot.Size.X;
     private const int ProjectileIdCapacity = 1 << 20;
@@ -33,9 +32,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
     private readonly Action<WeaponEvent2D> _publish;
     private readonly List<Projectile2D> _bullets = [];
     private readonly List<CollisionOverlap2D> _overlaps = [];
-    private readonly SpatialObject2D _barrelPath;
-    private readonly Vector2f _muzzleOffset;
-    private readonly Func<float, Vector2f>? _authoredMuzzle;
+    private readonly Func<float, Vector2f> _muzzle;
     private readonly EntityIdSequence2D _projectileIds;
     private float _chargeTime;
     private float _direction = 1f;
@@ -44,18 +41,12 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
     private bool _canCharge;
     private bool _needsRelease;
 
-    public GunPersonWeapon2D(
-        EntityIdAllocator2D ids,
-        RigidBody2D ownerBody, Vector2f muzzleOffset, CollisionSystem2D collision,
-        uint worldLayer, uint targetLayer, CombatFaction2D ownerFaction,
-        CombatSystem2D combat, Action shotStarted, Action<WeaponEvent2D> publish, Func<float, Vector2f>? muzzle = null, Shot? shot = null,
-        float chargeSeconds = .6f, float recoverySeconds = .06f, Func<bool>? spendEnergy = null)
-        : base(EquipmentKind2D.Gun)
+    public GunPersonWeapon2D(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, uint targetLayer, CombatFaction2D ownerFaction, CombatSystem2D combat, Action shotStarted, Action<WeaponEvent2D> publish, Func<float, Vector2f> muzzle, Shot shot, float chargeSeconds, float recoverySeconds, Func<bool> spendEnergy)
     {
         ChargeSeconds = chargeSeconds;
         RecoverySeconds = recoverySeconds;
         _spendEnergy = spendEnergy;
-        _shot = shot ?? DefaultShot;
+        _shot = shot;
         _projectileIds = new EntityIdSequence2D(ids, ProjectileIdCapacity);
         _ownerBody = Ensure.RequireNotNull(ownerBody);
         _collision = Ensure.RequireNotNull(collision);
@@ -65,11 +56,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         _combat = Ensure.RequireNotNull(combat);
         _shotStarted = Ensure.RequireNotNull(shotStarted);
         _publish = Ensure.RequireNotNull(publish);
-        Ensure.Finite(muzzleOffset);
-        _muzzleOffset = muzzleOffset;
-        _authoredMuzzle = muzzle;
-        _barrelPath = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(
-            _muzzleOffset.X + BoltWidth, 4f));
+        _muzzle = muzzle;
         for (var index = 0; index < 16; index++)
         {
             _bullets.Add(new Projectile2D(new SpatialObject2D(
@@ -81,12 +68,12 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         [.. _bullets.Where(b => b.IsActive).Select(b => new ProjectileState2D(
             b.Id, b.WorldObject.Position, b.Velocity, b.Origin))]);
 
-    public override PersonActionState2D CaptureActionState() => _secondsSinceShot is { } elapsed
+    public PersonActionState2D CaptureActionState() => _secondsSinceShot is { } elapsed
         ? new(App2d.Contracts.Simulation.PlayerAttackKind2D.Shot, elapsed, RecoverySeconds) : default;
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / ChargeSeconds);
-    public override IEnumerable<SpatialObject2D> ActiveHitboxes
+    public IEnumerable<SpatialObject2D> ActiveHitboxes
     {
         get
         {
@@ -114,7 +101,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         }
     }
 
-    public override float Use(float facing)
+    public float Use(float facing)
     {
         if (_needsRelease)
         {
@@ -135,7 +122,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         return facing;
     }
 
-    public override void BeginFrame(float deltaSeconds)
+    public void BeginFrame(float deltaSeconds)
     {
         if (_secondsSinceShot.HasValue)
         {
@@ -145,7 +132,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         _recoverySeconds = Math.Max(0f, _recoverySeconds - deltaSeconds);
     }
 
-    public override void UpdateAfterPhysics(float deltaSeconds, float facing)
+    public void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
         if (IsCharging)
         {
@@ -170,12 +157,11 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         }
     }
 
-    private Vector2f MuzzlePosition => _ownerBody.WorldObject.Position +
-        (_authoredMuzzle?.Invoke(_direction) ?? new Vector2f(_direction * _muzzleOffset.X, _muzzleOffset.Y));
+    private Vector2f MuzzlePosition => _ownerBody.WorldObject.Position + _muzzle(_direction);
 
     private void Fire()
     {
-        if (_spendEnergy is not null && !_spendEnergy())
+        if (!_spendEnergy())
         {
             CancelCharge();
             return;
@@ -190,8 +176,10 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         // Never spawn a projectile beyond a thin wall intersecting the barrel.
         var owner = _ownerBody.WorldObject.Position;
         var offset = muzzle - owner;
-        var barrel = _authoredMuzzle is null ? _barrelPath : new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(Math.Abs(offset.X) + BoltWidth, 4));
-        barrel.Position = owner + new Vector2f(_authoredMuzzle is null ? _direction * (_muzzleOffset.X + BoltWidth) * .5f : offset.X * .5f, offset.Y);
+        var barrel = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(Math.Abs(offset.X) + BoltWidth, 4))
+        {
+            Position = owner + new Vector2f(offset.X * .5f, offset.Y)
+        };
         if (_collision.Overlap(barrel, _overlaps, _worldLayer, includeSensors: false) > 0)
         {
             _publish(new ProjectileImpact2D(muzzle, EntityId2D.None));
@@ -244,7 +232,7 @@ internal sealed class GunPersonWeapon2D : PersonWeapon2DBase
         _publish(new ChargeCancelled2D(MuzzlePosition, progress));
     }
 
-    public override void Reset()
+    public void Reset()
     {
         CancelCharge();
         _recoverySeconds = 0f;

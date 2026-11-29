@@ -11,7 +11,6 @@ using App2d.Gameplay.Combat;
 namespace App2d.Gameplay.Persons.Actions;
 
 internal abstract class MeleePersonWeapon2D(
-    EquipmentKind2D kind,
     EntityId2D attackSourceId,
     RigidBody2D ownerBody,
     IShape2D hitboxShape,
@@ -22,7 +21,7 @@ internal abstract class MeleePersonWeapon2D(
     uint targetLayer,
     CombatSystem2D combat,
     Action<float> attackStarted,
-    Action<WeaponEvent2D> publish, Hero2D? authored = null) : PersonWeapon2DBase(kind)
+    Action<WeaponEvent2D> publish, Hero2D? authored = null)
 {
     private readonly RigidBody2D _ownerBody = Ensure.RequireNotNull(ownerBody);
     private readonly CombatSystem2D _combat = Ensure.RequireNotNull(combat);
@@ -37,10 +36,10 @@ internal abstract class MeleePersonWeapon2D(
     private string? _swing, _nextSwing;
 
     public virtual bool IsAttackActive => _attack.IsInProgress;
-    public override PersonActionState2D CaptureActionState() => _attack.IsInProgress
+    public virtual PersonActionState2D CaptureActionState() => _attack.IsInProgress
         ? new(App2d.Contracts.Simulation.PlayerAttackKind2D.Melee, _attack.ElapsedSeconds, _attack.DurationSeconds, _swing) : default;
 
-    public override IEnumerable<SpatialObject2D> ActiveHitboxes
+    public virtual IEnumerable<SpatialObject2D> ActiveHitboxes
     {
         get
         {
@@ -51,7 +50,7 @@ internal abstract class MeleePersonWeapon2D(
         }
     }
 
-    public override float Use(float facing)
+    public virtual float Use(float facing)
     {
         var direction = MathF.Sign(facing);
         if (_attack.IsInProgress)
@@ -72,9 +71,13 @@ internal abstract class MeleePersonWeapon2D(
         return facing;
     }
 
-    public override void Reset() => _attack.Cancel();
+    public virtual void Reset() => _attack.Cancel();
 
-    public override void UpdateAfterPhysics(float deltaSeconds, float facing)
+    public virtual void BeginFrame(float deltaSeconds)
+    {
+    }
+
+    public virtual void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
         _sinceSwing = _attack.IsInProgress ? 0 : _sinceSwing + deltaSeconds;
         if (_attack.Update(

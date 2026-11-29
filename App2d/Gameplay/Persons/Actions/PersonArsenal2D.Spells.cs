@@ -7,7 +7,7 @@ namespace App2d.Gameplay.Persons.Actions;
 
 public sealed partial class PersonArsenal2D
 {
-    private readonly Health2D? _spellHealth;
+    private readonly Health2D _spellHealth;
     private readonly SpellTuning2D _spellTuning;
     private readonly Func<Vector2f> _spellPosition;
     private int _energy;

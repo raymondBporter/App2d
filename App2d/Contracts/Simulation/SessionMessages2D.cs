@@ -11,7 +11,7 @@ namespace App2d.Contracts.Simulation;
 public readonly record struct PlayerInput2D(EntityId2D EntityId, PersonCommand2D Command);
 
 /// <summary>One player's observation.</summary>
-public readonly record struct PlayerState2D(PersonState2D Person, float MoveX, EquipmentKind2D Equipment, bool IsMeleeAttackActive, float RespawnSeconds, long? CheckpointId, bool ReachedGoal, WeaponState2D Weapons = default)
+public readonly record struct PlayerState2D(PersonState2D Person, float MoveX, bool IsMeleeAttackActive, float RespawnSeconds, long? CheckpointId, bool ReachedGoal, WeaponState2D Weapons = default)
 {
     public EntityId2D Id => Person.Id;
 }
@@ -60,7 +60,7 @@ public sealed record CheckpointActivated2D(
     SessionEventStamp2D Stamp, long CheckpointId, int HitPoints, Vector2f Position) : SessionEvent2D(Stamp);
 public enum PlayerAttackKind2D
 {
-    Melee, Downward, Shot, Punch, Kick
+    Melee, Downward, Shot
 }
 public sealed record AttackStarted2D(
     SessionEventStamp2D Stamp, PlayerAttackKind2D Kind,

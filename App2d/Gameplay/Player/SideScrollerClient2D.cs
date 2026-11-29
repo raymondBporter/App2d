@@ -63,13 +63,12 @@ internal sealed class SideScrollerClient2D : IDisposable
         _world = new WorldPresentation2D(scene, textures, terrain);
         _world.ApplyState(initial.Content, initial.World);
         _presentation = new HeroPresentation2D(scene, moves, traversal);
-        _presentation.Equip(initialState.Equipment);
         WorldSounds = new SpatialSoundEffectSink2D<SoundEffect2D>(sounds, () => State.Person.Position, SoundEffectCues2D.Falloff);
         _weapons = new WeaponPresentation2D(scene, textures, WorldSounds);
-        _weapons.ApplyState(initialState.Weapons, initialState.Equipment, []);
+        _weapons.ApplyState(initialState.Weapons, []);
         _spells = new SpellPresentation2D(WorldSounds);
         _spells.Apply(initialState.Person, []);
-        _enemies = new EnemyPresentation2D(scene, textures, traversal, WorldSounds);
+        _enemies = new EnemyPresentation2D(scene, WorldSounds);
         _contacts = new CombatContactPresentation2D(scene);
         _jumpCloud = new AirJumpCloud2D(scene);
         _enemies.ApplyState(initial.Enemies, [], initial.Tick);
@@ -116,7 +115,7 @@ internal sealed class SideScrollerClient2D : IDisposable
         _frame = frame;
         _world.ApplyState(frame.Content, frame.World);
         var weaponEvents = frame.Events.OfType<WeaponOccurred2D>().Where(e => e.Stamp.EntityId == _playerId).Select(e => e.Occurrence);
-        _weapons.ApplyState(State.Weapons, State.Equipment, weaponEvents);
+        _weapons.ApplyState(State.Weapons, weaponEvents);
         _spells.Apply(State.Person, weaponEvents);
 
         foreach (var occurrence in frame.Events)
@@ -213,7 +212,6 @@ internal sealed class SideScrollerClient2D : IDisposable
 
     private void ApplyPlayerState()
     {
-        _presentation.Equip(State.Equipment);
         _presentation.ApplyState(State.Person, _frame.Tick);
     }
 
@@ -263,8 +261,6 @@ internal sealed class SideScrollerClient2D : IDisposable
         _input.Reset();
     }
 
-    public string WeaponName => _weapons.WeaponName;
-
     public void DrawWorld(Renderer2D renderer)
     {
         _world.Draw(renderer);
@@ -290,8 +286,7 @@ internal sealed class SideScrollerClient2D : IDisposable
 
     public void DrawUI(Renderer2D renderer)
     {
-        PlayerHud2D.Draw(renderer, State.Person.HitPoints, State.Person.MaximumHitPoints,
-            _weapons.HudTexture, State.Person.Spells, State.Weapons.IsCharging);
+        PlayerHud2D.Draw(renderer, State.Person.HitPoints, State.Person.MaximumHitPoints, State.Person.Spells, State.Weapons.IsCharging);
         if (_saveFeedbackSeconds > 0f)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 198f));

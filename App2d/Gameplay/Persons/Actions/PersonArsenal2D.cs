@@ -18,25 +18,14 @@ public sealed partial class PersonArsenal2D : ISessionPlayerActions2D
     private readonly SwordPersonWeapon2D _sword;
     private readonly GunPersonWeapon2D _gun;
 
-    public PersonArsenal2D(
-        EntityIdAllocator2D ids,
-        RigidBody2D ownerBody,
-        Vector2f muzzleOffset,
-        CollisionSystem2D collision,
-        uint worldLayer,
-        uint targetLayer,
-        CombatFaction2D ownerFaction,
-        CombatSystem2D combat,
-        Func<Rect2f, bool>? overlapsSpikes = null,
-        Hero2D? hero = null, Func<float, Vector2f>? muzzle = null,
-        Health2D? health = null, SpellTuning2D? spells = null)
+    public PersonArsenal2D(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, uint targetLayer, CombatFaction2D ownerFaction, CombatSystem2D combat, Func<Rect2f, bool> overlapsSpikes, Hero2D hero, Func<float, Vector2f> muzzle, Health2D health, SpellTuning2D spells)
     {
         Ensure.ThrowIfNull(ids);
         Ensure.ThrowIfNull(ownerBody);
         Ensure.ThrowIfNull(collision);
         Ensure.ThrowIfNull(combat);
-        _spellHealth = health ?? (combat.Combatants.Find(ownerBody.EntityId) as Person2D)?.Health;
-        _spellTuning = (spells ?? new SpellTuning2D()).Validate();
+        _spellHealth = health;
+        _spellTuning = spells.Validate();
         _spellPosition = () => ownerBody.WorldObject.Position;
         _energy = _spellTuning.StartingEnergy;
 
@@ -44,8 +33,8 @@ public sealed partial class PersonArsenal2D : ISessionPlayerActions2D
             duration => MeleeAttackStarted?.Invoke(duration), Publish,
             duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
             hero);
-        _gun = new GunPersonWeapon2D(ids, ownerBody, muzzleOffset, collision, worldLayer, targetLayer,
-            ownerFaction, combat, () => ShotStarted?.Invoke(), Publish, muzzle, hero?.Shot,
+        _gun = new GunPersonWeapon2D(ids, ownerBody, collision, worldLayer, targetLayer,
+            ownerFaction, combat, () => ShotStarted?.Invoke(), Publish, muzzle, hero.Shot,
             _spellTuning.ShotChargeSeconds, _spellTuning.ShotRecoverySeconds,
             () => SpendEnergy(_spellTuning.ShotCost));
     }
@@ -59,7 +48,6 @@ public sealed partial class PersonArsenal2D : ISessionPlayerActions2D
     public event Action<float>? MeleeAttackStarted;
     public event Action<float>? DownAttackStarted;
     public event Action? ShotStarted;
-    public event Action<UnarmedAttackKind2D, float>? UnarmedAttackStarted { add { } remove { } }
 
     public bool ConsumeDownAttackBounce() => _sword.ConsumeBounce();
     public bool IsChargingPrimary => _gun.IsCharging;
@@ -72,7 +60,6 @@ public sealed partial class PersonArsenal2D : ISessionPlayerActions2D
     }
 
     public bool IsMeleeAttackActive => _sword.IsAttackActive;
-    public EquipmentKind2D Equipment => EquipmentKind2D.Sword;
 
     public IEnumerable<SpatialObject2D> GetActiveAttackHitboxes()
     {
@@ -116,6 +103,4 @@ public sealed partial class PersonArsenal2D : ISessionPlayerActions2D
     public float UsePrimary(float facing) => SpellBusy ? facing : _sword.Use(facing);
 
     public float UseDownwardPrimary(float facing) => SpellBusy ? facing : _sword.UseDownward(facing);
-
-    public float UseSecondary(float facing) => facing;
 }
