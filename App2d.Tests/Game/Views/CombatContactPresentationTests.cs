@@ -4,16 +4,16 @@ namespace App2d.Tests.Game;
 
 public sealed class CombatContactPresentationTests
 {
-    private static CombatDamage2D Hit(Vector2f direction, bool kill = false) => new(new(2), CombatFaction2D.Enemy, new(100, 50), kill)
+    private static CombatDamage Hit(Vector2f direction, bool kill = false) => new(new(2), Faction.Enemy, new(100, 50), kill)
     {
-        Contact = new(new(1), 4, new(90, 60), direction, CombatImpactKind2D.Sword)
+        Contact = new(new(1), 4, new(90, 60), direction, ImpactKind.Sword)
     };
 
     [Fact]
     public void BurstsFollowContactDirectionExpireAndReuseTheirSceneObjects()
     {
         var scene = new Scene2D();
-        using var effects = new CombatContactPresentation2D(scene);
+        using var effects = new ContactView(scene);
         effects.Present(Hit(Vector2f.UnitX) with
         {
             Contact = null
@@ -42,7 +42,7 @@ public sealed class CombatContactPresentationTests
     public void ZeroDirectionUsesTheSameHeadingAsPositiveX()
     {
         var scene = new Scene2D();
-        using var effects = new CombatContactPresentation2D(scene);
+        using var effects = new ContactView(scene);
         effects.Present(Hit(Vector2f.UnitX));
         var expected = scene.Select(v => (v.Position, v.Rotation)).ToArray();
         effects.Reset();
@@ -57,7 +57,7 @@ public sealed class CombatContactPresentationTests
     public void MultipleTargetsHaveIndependentEffectsAndKillsHoldLonger()
     {
         var scene = new Scene2D();
-        using var effects = new CombatContactPresentation2D(scene);
+        using var effects = new ContactView(scene);
         effects.Present(Hit(Vector2f.UnitX));
         var count = scene.Count();
         effects.Present(Hit(-Vector2f.UnitX, true));

@@ -10,7 +10,7 @@ public sealed class PlayerInputTests
     public void XboxFaceButtonsHoldSpellsAndReleaseCleanly(GamepadButton2D button, bool shot)
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetGamepad(new(default, button, button, default)
         {
             IsConnected = true
@@ -64,7 +64,7 @@ public sealed class PlayerInputTests
     public void BriefTapSurvivesUntilOneSimulationTick()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.Space, true);
         input.SetKey(Keys.Space, false);
         // A tap inside one tick is reported as a one-tick hold; the simulation derives the press.
@@ -79,7 +79,7 @@ public sealed class PlayerInputTests
     public void ReleasingOneAttackBindingDoesNotReleaseAnotherOrStartAnotherAttack()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.F, true);
         Assert.True(mapper.Capture(input).PrimaryHeld);
         input.EndFrame();
@@ -97,7 +97,7 @@ public sealed class PlayerInputTests
     public void KeyboardAndControllerShareJumpState()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.Space, true);
         Assert.True(mapper.Capture(input).JumpHeld);
         input.EndFrame();
@@ -121,7 +121,7 @@ public sealed class PlayerInputTests
     public void UpOnlyClimbsAndShiftDoesNotDisableVerticalMovement()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.Up, true);
         input.SetKey(Keys.ShiftKey, true);
         var command = mapper.Capture(input);
@@ -142,7 +142,7 @@ public sealed class PlayerInputTests
     public void DevAndReservedKeysDoNotProduceGameplayActions()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         foreach (var key in new[] { Keys.E, Keys.B, Keys.F3 })
         {
             input.SetKey(key, true);
@@ -158,7 +158,7 @@ public sealed class PlayerInputTests
     public void SuppressionCancelsActionsAndRequiresReleaseBeforeKeyboardRepeat()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.F, true);
         Assert.True(mapper.Capture(input).PrimaryHeld);
         input.SetSuppressed(true);
@@ -175,7 +175,7 @@ public sealed class PlayerInputTests
     public void FocusLossClearsPendingEventsAndSuppressesControllerToo()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetKey(Keys.Space, true);
         input.SetWindowActive(false);
         var pad = new GamepadState2D(default, GamepadButton2D.X, GamepadButton2D.X, default);
@@ -192,7 +192,7 @@ public sealed class PlayerInputTests
     public void EditorTransitionDoesNotCarryPaintingIntoAnAttack()
     {
         var input = new InputState();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         input.SetMouseButton(MouseButtons.Left, true);
         input.CancelButtons();
         Assert.Equal(default, mapper.Capture(input));
@@ -206,7 +206,7 @@ public sealed class PlayerInputTests
     {
         // The simulation derives one press per hold, so hysteresis on the held state is what matters.
         var device = new XboxControllerInput2D();
-        var mapper = new PlayerInputMapper2D();
+        var mapper = new PlayerInput();
         var input = new InputState();
         device.Update(0, default, 0);
         input.SetGamepad(device.Update(0, default, 40));

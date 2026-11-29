@@ -7,7 +7,7 @@ public sealed class ReactionTimeCurveTests
     public void InfiniteSlowdownCannotCreateAClockThatNeverRecovers()
     {
         var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ReactionTimeCurve2D(.5f, float.PositiveInfinity, 2f));
+            new ReactionTimeCurve(.5f, float.PositiveInfinity, 2f));
         Assert.Equal("slowdownSeconds", error.ParamName);
     }
 
@@ -20,7 +20,7 @@ public sealed class ReactionTimeCurveTests
     [InlineData(0f, .025f, 3.5f, .14f)]
     public void SmoothClockNeverReversesOrOvertakesAndFullyRepaysItsDelay(float slow, float seconds, float peak, float hold = 0)
     {
-        var curve = new ReactionTimeCurve2D(slow, seconds, peak, hold);
+        var curve = new ReactionTimeCurve(slow, seconds, peak, hold);
         var previous = 0.0;
         for (var i = 0; i <= 1000; i++)
         {

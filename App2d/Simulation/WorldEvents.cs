@@ -12,26 +12,26 @@ public sealed record PlayerStepped : WorldEvent;
 public sealed record PlayerDamaged : WorldEvent;
 public sealed record PlayerDied : WorldEvent;
 public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;
-public sealed record PlayerAttacked(PlayerAttackKind2D Kind) : WorldEvent;
+public sealed record PlayerAttacked(AttackKind Kind) : WorldEvent;
 public sealed record GoalReached : WorldEvent;
 public sealed record CheckpointActivated(long CheckpointId, int HitPoints, Vector2f Position) : WorldEvent;
 /// <summary>A hit that was accepted: the target took the damage.</summary>
-public sealed record DamageDealt(CombatDamage2D Damage) : WorldEvent;
+public sealed record DamageDealt(CombatDamage Damage) : WorldEvent;
 /// <summary>A named moment of an enemy's action or of something it threw: a swing, a shot, an impact. Mostly sounds.</summary>
 public sealed record EnemyCue(EntityId2D EnemyId, Vector2f Position, string Cue) : WorldEvent;
 
-public enum PlayerAttackKind2D
+public enum AttackKind
 {
     Melee, Downward, Shot
 }
 
 /// <summary>Something the player's sword, pistol or spells did.</summary>
-public abstract record WeaponEvent2D(Vector2f Position) : WorldEvent;
-public sealed record ChargeStarted2D(Vector2f Position) : WeaponEvent2D(Position);
-public sealed record ChargeCancelled2D(Vector2f Position, float Progress) : WeaponEvent2D(Position);
-public sealed record GunFired2D(Vector2f Position) : WeaponEvent2D(Position);
-public sealed record ProjectileImpact2D(Vector2f Position, EntityId2D ProjectileId) : WeaponEvent2D(Position);
-public sealed record SwordImpact2D(Vector2f Position) : WeaponEvent2D(Position);
-public sealed record HealStarted2D(Vector2f Position) : WeaponEvent2D(Position);
-public sealed record HealCancelled2D(Vector2f Position) : WeaponEvent2D(Position);
-public sealed record HealCompleted2D(Vector2f Position, int Amount) : WeaponEvent2D(Position);
+public abstract record WeaponEvent(Vector2f Position) : WorldEvent;
+public sealed record ChargeStarted(Vector2f Position) : WeaponEvent(Position);
+public sealed record ChargeCancelled(Vector2f Position, float Progress) : WeaponEvent(Position);
+public sealed record GunFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record BulletImpact(Vector2f Position, EntityId2D ProjectileId) : WeaponEvent(Position);
+public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);
+public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position);
+public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position);

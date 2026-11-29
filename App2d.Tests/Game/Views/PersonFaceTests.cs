@@ -3,12 +3,12 @@ namespace App2d.Tests.Game;
 
 public sealed class PersonFaceTests
 {
-    private static PersonState2D Standing => new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
+    private static PlayerState Standing => new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
 
     [Fact]
     public void DamageOverridesCelebrationAndDeathOverridesDamage()
     {
-        var face = new PersonFace2D();
+        var face = new HeroFace();
         face.Celebrate();
         face.Hit();
         face.Update(Standing, .02f);
@@ -26,7 +26,7 @@ public sealed class PersonFaceTests
     [Fact]
     public void SustainedDescentEscalatesButWallGripAndLandingEndPanic()
     {
-        var face = new PersonFace2D();
+        var face = new HeroFace();
         var falling = Standing with
         {
             IsGrounded = false,
@@ -53,7 +53,7 @@ public sealed class PersonFaceTests
     [Fact]
     public void ObservationsDoNotAdvanceReactionTimeAndLowHealthReturnsAfterHit()
     {
-        var face = new PersonFace2D();
+        var face = new HeroFace();
         var injured = Standing with
         {
             HitPoints = 5

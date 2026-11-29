@@ -1,0 +1,109 @@
+using App2d.Core;
+using App2d.Core.Collision;
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Physics;
+using App2d.Core.Spatial;
+using App2d.Core.Tiles;
+
+namespace App2d.Tests.Game;
+
+public sealed class GiantTreeLevel2DTests
+{
+    private static Traversal CreateTraversal() => Traversal.FromGeometry(new(128), .9f, new(22, 56), 0);
+    private static EditableTileMap2D Map() => new(640, 96, 32, 32, Level.WorldOrigin);
+
+    [Fact]
+    public void PlayerCanStandAndJumpOnAGeneratedBranch()
+    {
+        var tree = new GiantTree(Vector2f.Zero, new(), 3107);
+        var branch = tree.Branches[0];
+        var spawn = new Vector2f(branch.Bounds.Center.X, branch.Bounds.Top + 48);
+        using var game = new World(new(CreateTraversal(), Map(), [new(1, ThingKind.PlayerSpawn, "Branch", true, spawn)])
+        {
+            GiantTrees = [tree]
+        });
+        for (var i = 0; i < 90; i++)
+        {
+            Step(default);
+        }
+
+        Assert.True(game.Player.IsGrounded);
+        Assert.Equal(branch.Bounds.Top, game.Player.WorldObject.WorldBounds.Bottom, 2);
+        var standingY = game.Player.WorldObject.Position.Y;
+        for (var i = 0; i < 12; i++)
+        {
+            Step(new()
+            {
+                JumpHeld = true
+            });
+        }
+
+        Assert.True(game.Player.WorldObject.Position.Y > standingY + 30);
+
+        void Step(PlayerCommand command) => game.Step(command);
+    }
+
+    [Fact]
+    public void BranchesAllowUpwardPassageAndAreIndependentOfRootChunkStreaming()
+    {
+        var tree = new GiantTree(Vector2f.Zero, new(), 3107);
+        var collision = new CollisionSystem2D();
+        var physics = new PhysicsWorld2D(collision);
+        using var level = new Level(CreateTraversal(), Map(), giantTrees: [tree]);
+        level.CreateSimulation(collision, physics, new EntityIdAllocator2D(), 1, 2, 4);
+        var branch = tree.Branches[0].Bounds;
+        var actor = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(20, 40))
+        {
+            Position = new(branch.Center.X, branch.Bottom - 30)
+        };
+        var body = physics.AddBody(actor, BodyMotionType2D.Dynamic);
+        body.CollisionLayer = 2;
+        body.CollisionMask = 1;
+        body.LinearVelocity = new(0, 200);
+        for (var i = 0; i < 60; i++)
+        {
+            physics.Step(1f / 120f);
+        }
+
+        Assert.True(actor.WorldBounds.Bottom > branch.Top);
+        Assert.Equal(200, body.LinearVelocity.Y, 3);
+
+        var platforms = level.GiantTreeBranches.ToArray();
+        level.UpdateStreaming(new(10_000, 2_000));
+        Assert.Equal(tree.Branches.Length, level.GiantTreeBranches.Count);
+        Assert.All(platforms, platform => Assert.Contains(platform, physics.Bodies));
+        Assert.Same(tree, Assert.Single(level.GiantTrees));
+    }
+
+    [Fact]
+    public void ReloadAndDisposeRemoveOldPlatformsAndRaiseTheRevision()
+    {
+        var tree = new GiantTree(Vector2f.Zero, new(), 3107);
+        var collision = new CollisionSystem2D();
+        var physics = new PhysicsWorld2D(collision);
+        using var level = new Level(CreateTraversal(), Map(), giantTrees: [tree]);
+        level.CreateSimulation(collision, physics, new EntityIdAllocator2D(), 1, 2, 4);
+        var oldBodies = level.GiantTreeBranches.ToArray();
+        var oldRevision = level.Revision;
+        var replacement = new GiantTree(new(900, 0), new(), 8821);
+        level.ReloadGiantTrees([replacement]);
+        Assert.All(oldBodies, body => Assert.DoesNotContain(body, physics.Bodies));
+        Assert.True(level.Revision > oldRevision);
+        Assert.Same(replacement, Assert.Single(level.GiantTrees));
+        for (var i = 0; i < replacement.Branches.Length; i++)
+        {
+            var expected = replacement.Branches[i].Bounds;
+            var actual = level.GiantTreeBranches[i].WorldObject.WorldBounds;
+            Assert.InRange(Vector2f.Distance(expected.Min, actual.Min), 0, 0.001f);
+            Assert.InRange(Vector2f.Distance(expected.Max, actual.Max), 0, 0.001f);
+        }
+        Assert.All(level.GiantTreeBranches, body => Assert.Equal(Vector2f.UnitY, PlatformRules.Attach(physics).Surface(body).OneWaySurfaceNormal));
+        level.ReloadGiantTrees([]);
+        Assert.Empty(physics.Bodies);
+        Assert.Empty(level.GiantTrees);
+        level.ReloadGiantTrees([tree]);
+        level.Dispose();
+        Assert.Empty(physics.Bodies);
+    }
+}

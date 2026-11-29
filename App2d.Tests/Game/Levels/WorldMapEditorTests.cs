@@ -13,20 +13,20 @@ public sealed class WorldMapEditorTests
         Directory.CreateDirectory(root);
         try
         {
-            WorldMapAsset2D Create(string id, int identity, float x)
+            MapData Create(string id, int identity, float x)
             {
                 var path = Path.Combine(root, id + ".db");
-                using (var db = LevelDatabase2D.Open(path))
+                using (var db = LevelDatabase.Open(path))
                 {
                     db.Save(new(16, 16, 32, 4, new(x, 0)), 0);
                 }
 
-                return WorldFile2D.LoadMap(path, id, id, "zone", identity);
+                return WorldFile.LoadMap(path, id, id, "zone", identity);
             }
             var left = Create("left", 0, 0);
             var right = Create("right", 1, 512);
             var camera = new Camera2D { Position = new(128, 128) };
-            using var editor = new TileEditor2D(left.TileMap, () => LevelDatabase2D.Open(left.DatabasePath), camera);
+            using var editor = new TileEditor(left.TileMap, () => LevelDatabase.Open(left.DatabasePath), camera);
             editor.ConfigureMaps([left, right]);
             var input = new InputState();
             input.Mouse.SetClientPosition(new(400, 300));
@@ -40,7 +40,7 @@ public sealed class WorldMapEditorTests
             editor.CycleMap(1); // Still holding the mouse: commit the old map before changing files.
             Assert.Equal(1, editor.SelectedMapIndex);
             Assert.Equal(right.TileMap.WorldBounds, editor.MapBounds);
-            using (var db = LevelDatabase2D.OpenRead(left.DatabasePath))
+            using (var db = LevelDatabase.OpenRead(left.DatabasePath))
             {
                 Assert.True(db.Load().IsSolid(4, 4));
             }
@@ -60,12 +60,12 @@ public sealed class WorldMapEditorTests
             editor.Update(input);
             Assert.False(left.TileMap.IsSolid(4, 4));
             Assert.True(right.TileMap.IsSolid(8, 8));
-            using (var db = LevelDatabase2D.OpenRead(left.DatabasePath))
+            using (var db = LevelDatabase.OpenRead(left.DatabasePath))
             {
                 Assert.False(db.Load().IsSolid(4, 4));
             }
 
-            using (var db = LevelDatabase2D.OpenRead(right.DatabasePath))
+            using (var db = LevelDatabase.OpenRead(right.DatabasePath))
             {
                 Assert.True(db.Load().IsSolid(8, 8));
             }

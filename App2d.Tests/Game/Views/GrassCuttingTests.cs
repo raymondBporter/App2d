@@ -40,7 +40,7 @@ public sealed class GrassCuttingTests
     [Fact]
     public void CutFlowersBurstIntoFivePetalsAndACenter()
     {
-        var patch = new VegetationPatch2D(0f, 64f, 7f,
+        var patch = new VegetationPatch(0f, 64f, 7f,
             new(30f, 30f, 30f, 3f, 6f, Color4b.DarkGreen, Color4b.LightGreen, 0f, 0f, 1f), 107);
         Assert.True(patch.FlowerCount > 0);
         var tips = patch.CreateClippings(12f, Wind(0f)).ToArray();
@@ -130,10 +130,10 @@ public sealed class GrassCuttingTests
             map.SetTileKind(x, 1, TileKind2D.Solid);
         }
 
-        var terrain = TerrainChunkState2D.Capture(map, new(0, 0), 1);
+        var terrain = TerrainChunk.Capture(map, new(0, 0), 1);
         // Grass grows in patches, so cut the whole row to be sure some of it is grassy.
-        ImmutableHashSet<GrassCell2D> row = [.. Enumerable.Range(0, map.Width).Select(x => new GrassCell2D(x, 1))];
-        var view = new VegetationPresentation2D();
+        ImmutableHashSet<GrassCell> row = [.. Enumerable.Range(0, map.Width).Select(x => new GrassCell(x, 1))];
+        var view = new VegetationView();
         view.SetTerrain([terrain]);
         view.ApplyCuts([]);
         view.ApplyCuts(row);
@@ -149,7 +149,7 @@ public sealed class GrassCuttingTests
         Assert.True(view.ClippingCount < count); // 0.9 s: ground, not the 1 s timeout.
         view.Advance(0.2f);
         Assert.Equal(0, view.ClippingCount);
-        var attached = new VegetationPresentation2D();
+        var attached = new VegetationView();
         attached.SetTerrain([terrain]);
         attached.ApplyCuts(row);
         Assert.Equal(0, attached.ClippingCount); // Snapshot attachment never replays old cuts.
@@ -161,9 +161,9 @@ public sealed class GrassCuttingTests
     // Tufts alternate full and 0.7-length blades.
     private static void AssertBladeTop(float top) =>
         Assert.True(MathF.Abs(top - 37f) < 1e-3f || MathF.Abs(top - 28f) < 1e-3f, $"Unexpected blade top {top}.");
-    private static VegetationPatch2D Patch(float endX = 32f) => new(0f, endX, 7f,
+    private static VegetationPatch Patch(float endX = 32f) => new(0f, endX, 7f,
         new(30f, 30f, 30f, 3f, 6f, Color4b.DarkGreen, Color4b.LightGreen, 0f, 0f, 0f), 107);
-    private static VegetationWind2D Wind(float strength = 5f) => new(0f, strength, 1.15f, 0.027f, 0.12f);
-    private static GrassClipping2D Clipping() =>
+    private static VegetationWind Wind(float strength = 5f) => new(0f, strength, 1.15f, 0.027f, 0.12f);
+    private static GrassClipping Clipping() =>
         new(Patch().CreateClippings(12f, Wind()).First(), new(0f, 100f), 4f, 0.7f, 1f);
 }

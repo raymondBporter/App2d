@@ -13,22 +13,22 @@ public sealed class WorldFileTests : IDisposable
     private void CreateMap(string name, float x)
     {
         Directory.CreateDirectory(_root);
-        using var db = LevelDatabase2D.Open(Path.Combine(_root, name));
+        using var db = LevelDatabase.Open(Path.Combine(_root, name));
         db.Save(new EditableTileMap2D(8, 8, 32, 4, new Vector2f(x, 0)), 0);
         var definition = db.CreateThingDefinition("save-point", "Checkpoint");
         db.CreatePositionThing(new(definition.DefinitionId, null, true, x + 32, 32));
     }
 
-    private void Write(params WorldFile2D.MapDocument[] maps)
+    private void Write(params WorldFile.MapDocument[] maps)
     {
-        var json = JsonSerializer.Serialize(new WorldFile2D.WorldDocument(1, [new("zone", "Zone", 0, maps)]), JsonProfiles.World);
+        var json = JsonSerializer.Serialize(new WorldFile.WorldDocument(1, [new("zone", "Zone", 0, maps)]), JsonProfiles.World);
         File.WriteAllText(Manifest, json);
     }
 
     [Fact]
     public void ShippedPlaygroundStartsInUpstreamMapAndRetainsGeneratedCombatZone()
     {
-        using var world = WorldFile2D.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "world.json"));
+        using var world = WorldFile.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "world.json"));
         Assert.Equal("main", world.Maps[0].Id);
         Assert.Equal("level.db", Path.GetFileName(world.Maps[0].DatabasePath));
         Assert.Contains(world.Maps.Single(m => m.Id == "sandbox-a").PositionThings, t => t.TypeKey == "rock-thrower");
@@ -47,10 +47,10 @@ public sealed class WorldFileTests : IDisposable
     {
         CreateMap("left.db", -256);
         CreateMap("right.db", 0);
-        var left = new WorldFile2D.MapDocument("left", "Left", 0, "left.db");
-        var right = new WorldFile2D.MapDocument("right", "Right", 7, "right.db");
+        var left = new WorldFile.MapDocument("left", "Left", 0, "left.db");
+        var right = new WorldFile.MapDocument("right", "Right", 7, "right.db");
         Write(left, right);
-        using var world = WorldFile2D.Load(Manifest);
+        using var world = WorldFile.Load(Manifest);
         Assert.Equal(2, world.Maps.Count);
         Assert.Equal(new Vector2f(-256, 0), Assert.Single(world.Zones).Bounds.Min);
         Assert.Equal(new Vector2f(256, 256), world.Zones[0].Bounds.Max);
@@ -58,13 +58,13 @@ public sealed class WorldFileTests : IDisposable
         Assert.Equal(1, world.PositionThings[0].ThingId);
         var rightId = world.PositionThings[1].ThingId;
         world.Maps[1].TileMap.SetTileKind(0, 0, TileKind2D.Solid);
-        using (var db = LevelDatabase2D.Open(world.Maps[1].DatabasePath))
+        using (var db = LevelDatabase.Open(world.Maps[1].DatabasePath))
         {
             db.SaveChunk(world.Maps[1].TileMap, new(0, 0));
         }
 
         Write(right, left);
-        using var reloaded = WorldFile2D.Load(Manifest);
+        using var reloaded = WorldFile.Load(Manifest);
         Assert.Equal(rightId, reloaded.PositionThings[0].ThingId);
         Assert.True(reloaded.Maps[0].TileMap.IsSolid(0, 0));
         Assert.False(reloaded.Maps[1].TileMap.IsSolid(0, 0));
@@ -81,7 +81,7 @@ public sealed class WorldFileTests : IDisposable
         CreateMap("left.db", 0);
         CreateMap("right.db", 256);
         Write(new("left", "Left", 0, "left.db"), new(id, "Right", identity, file));
-        Assert.Throws<InvalidDataException>(() => WorldFile2D.Load(Manifest));
+        Assert.Throws<InvalidDataException>(() => WorldFile.Load(Manifest));
     }
 
     public void Dispose()

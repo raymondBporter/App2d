@@ -9,12 +9,12 @@ namespace App2d.Tests.Game;
 public sealed class WorldObjectsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "app2d-world-objects-" + Guid.NewGuid().ToString("N"));
-    private readonly WorldFile2D.WorldDocument _document;
+    private readonly WorldFile.WorldDocument _document;
 
     public WorldObjectsTests()
     {
         Directory.CreateDirectory(_root);
-        using (var database = LevelDatabase2D.Open(Path.Combine(_root, "map.db")))
+        using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
             database.Save(new EditableTileMap2D(32, 32, 32, 32, Vector2f.Zero, ["dark-cave"]), 0);
         ObjectAsset2D.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "objects", "lift.json"))
             .Save(Path.Combine(_root, "lift.json"));
@@ -24,9 +24,9 @@ public sealed class WorldObjectsTests : IDisposable
     [Fact]
     public void MapDatabaseObjectDefinitionsBecomePlacementsWithWorldThingIds()
     {
-        using (var database = LevelDatabase2D.Open(Path.Combine(_root, "map.db")))
+        using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
         {
-            var definition = database.CreateThingDefinition(LevelDatabase2D.ObjectTypeKey, "Lift", "lift.json");
+            var definition = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Lift", "lift.json");
             database.CreatePositionThing(new(definition.DefinitionId, "first", true, 200f, 300f));
             database.CreatePositionThing(new(definition.DefinitionId, "second", true, 500f, 600f));
         }
@@ -45,15 +45,15 @@ public sealed class WorldObjectsTests : IDisposable
         document["objects"] = new JsonArray();
         var path = Path.Combine(_root, "world.json");
         File.WriteAllText(path, document.ToJsonString());
-        Assert.Contains("objects", Assert.Throws<InvalidDataException>(() => WorldFile2D.Load(path)).Message);
+        Assert.Contains("objects", Assert.Throws<InvalidDataException>(() => WorldFile.Load(path)).Message);
     }
 
     [Fact]
     public void DisabledObjectThingsAreNotPlaced()
     {
-        using (var database = LevelDatabase2D.Open(Path.Combine(_root, "map.db")))
+        using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
         {
-            var definition = database.CreateThingDefinition(LevelDatabase2D.ObjectTypeKey, "Lift", "lift.json");
+            var definition = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Lift", "lift.json");
             database.CreatePositionThing(new(definition.DefinitionId, "running", true, 200f, 300f));
             database.CreatePositionThing(new(definition.DefinitionId, "parked", false, 500f, 600f));
         }
@@ -66,12 +66,12 @@ public sealed class WorldObjectsTests : IDisposable
     public void ObjectDefinitionWithAnInvalidAssetNamesTheDefinitionAndMap()
     {
         File.WriteAllText(Path.Combine(_root, "invalid.json"), "{ \"format\": \"app2d-object\", \"id\": \"invalid\" }");
-        using (var database = LevelDatabase2D.Open(Path.Combine(_root, "map.db")))
+        using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
         {
-            var definition = database.CreateThingDefinition(LevelDatabase2D.ObjectTypeKey, "Ghost", "invalid.json");
+            var definition = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Ghost", "invalid.json");
             database.CreatePositionThing(new(definition.DefinitionId, null, true, 0f, 0f));
         }
-        var error = Assert.Throws<InvalidDataException>(() => WorldFile2D.LoadMap(Path.Combine(_root, "map.db"), "test", "Test", "zone", 0, worldRoot: _root));
+        var error = Assert.Throws<InvalidDataException>(() => WorldFile.LoadMap(Path.Combine(_root, "map.db"), "test", "Test", "zone", 0, worldRoot: _root));
         Assert.Contains("'Ghost'", error.Message);
         Assert.Contains("map 'test'", error.Message);
         Assert.Contains("invalid.json", error.Message);
@@ -84,22 +84,22 @@ public sealed class WorldObjectsTests : IDisposable
         for (var i = 0; i < assets.Length; i++)
         {
             var path = Path.Combine(_root, $"bad-{i}.db");
-            using (var database = LevelDatabase2D.Open(path))
+            using (var database = LevelDatabase.Open(path))
             {
                 database.Save(new EditableTileMap2D(32, 32, 32, 32, Vector2f.Zero, ["dark-cave"]), 0);
-                var definition = database.CreateThingDefinition(LevelDatabase2D.ObjectTypeKey, "Bad", assets[i]);
+                var definition = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Bad", assets[i]);
                 database.CreatePositionThing(new(definition.DefinitionId, null, true, 0f, 0f));
             }
-            var error = Assert.Throws<InvalidDataException>(() => WorldFile2D.LoadMap(path, "bad", "Bad", "test", 7, worldRoot: _root));
+            var error = Assert.Throws<InvalidDataException>(() => WorldFile.LoadMap(path, "bad", "Bad", "test", 7, worldRoot: _root));
             Assert.Contains(assets[i], error.Message);
         }
     }
 
-    private WorldAsset2D Load(WorldFile2D.WorldDocument document)
+    private LevelData Load(WorldFile.WorldDocument document)
     {
         var path = Path.Combine(_root, "world.json");
         File.WriteAllText(path, JsonSerializer.Serialize(document, GeometryJson2D.JsonOptions));
-        return WorldFile2D.Load(path);
+        return WorldFile.Load(path);
     }
 
     public void Dispose()

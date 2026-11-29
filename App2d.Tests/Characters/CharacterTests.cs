@@ -35,17 +35,17 @@ public sealed class CharacterTests
     [Fact]
     public void TheHeroStartsInPlateAndEachPieceCanReturnToInventory()
     {
-        var moves = new PersonMoves(GameCharacters.Hero);
-        var wardrobe = new PlayerWardrobe2D(moves);
-        var idle = moves[PersonMoves.Idle];
+        var moves = new HeroMoves(GameCharacters.Hero);
+        var wardrobe = new Wardrobe(moves);
+        var idle = moves[HeroMoves.Idle];
         var pose = CharacterPose.Sample(moves.Skeleton, idle, .5).Showing("relaxed", .5);
-        var iconPose = CharacterPose.Rest(PlayerWardrobe2D.IconSkeleton);
-        var dressed = wardrobe.Dress(pose, idle, .5f, PersonGear.None);
+        var iconPose = CharacterPose.Rest(Wardrobe.IconSkeleton);
+        var dressed = wardrobe.Dress(pose, idle, .5f, HeroGear.None);
         var mesh = new LayeredMesh();
 
-        foreach (var slot in Enum.GetValues<WardrobeSlot2D>())
+        foreach (var slot in Enum.GetValues<WardrobeSlot>())
         {
-            var item = Assert.IsType<WardrobeItem2D>(wardrobe.Equipped(slot));
+            var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
             Assert.All(item.Worn, piece => Assert.Contains(piece, dressed));
 
             mesh.Clear();
@@ -56,9 +56,9 @@ public sealed class CharacterTests
             Assert.True(mesh.Count > 0, $"{item.Name} has no worn geometry.");
 
             Assert.True(wardrobe.Unequip(slot));
-            var bareSlot = wardrobe.Dress(pose, idle, .5f, PersonGear.None);
+            var bareSlot = wardrobe.Dress(pose, idle, .5f, HeroGear.None);
             Assert.All(item.Worn, piece => Assert.DoesNotContain(piece, bareSlot));
-            if (slot == WardrobeSlot2D.Head)
+            if (slot == WardrobeSlot.Head)
             {
                 var face = moves.Hero.Face!.Attachments("relaxed", .5);
                 var hair = moves.Hero.Worn.Single(item => item.Mount == PersonSkeleton.HeadArt).Pieces;
@@ -75,10 +75,10 @@ public sealed class CharacterTests
             Assert.Null(wardrobe.Inventory[cell]);
         }
 
-        var steelGreaves = wardrobe.Equipped(WardrobeSlot2D.Shins);
+        var steelGreaves = wardrobe.Equipped(WardrobeSlot.Shins);
         var copperCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "copper-greaves");
-        Assert.True(wardrobe.Equip(copperCell, WardrobeSlot2D.Shins));
-        Assert.Equal("copper-greaves", wardrobe.Equipped(WardrobeSlot2D.Shins)?.Id);
+        Assert.True(wardrobe.Equip(copperCell, WardrobeSlot.Shins));
+        Assert.Equal("copper-greaves", wardrobe.Equipped(WardrobeSlot.Shins)?.Id);
         Assert.Same(steelGreaves, wardrobe.Inventory[copperCell]);
     }
 

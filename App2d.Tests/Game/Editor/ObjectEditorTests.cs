@@ -13,16 +13,16 @@ public sealed class ObjectEditorTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_root, "objects"));
         File.Copy(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "objects", "lift.json"), Path.Combine(_root, "objects", "lift.json"));
-        using var database = LevelDatabase2D.Open(Path.Combine(_root, "map.db"));
+        using var database = LevelDatabase.Open(Path.Combine(_root, "map.db"));
         database.Save(new(16, 16, 32, 4, new(0, 0)), 0);
     }
 
     [Fact]
     public void ObjectDefinitionPlacesDragsUndoesAndNotifiesTheRuntime()
     {
-        var map = WorldFile2D.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);
+        var map = WorldFile.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);
         var camera = new Camera2D { Position = new(128, 128) };
-        using var editor = new TileEditor2D(map.TileMap, () => LevelDatabase2D.Open(map.DatabasePath), camera);
+        using var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(map.DatabasePath), camera);
         editor.ConfigureMaps([map], _root);
         var notified = new List<IReadOnlyList<ObjectPlacement2D>>();
         editor.ObjectsChanged += objects => notified.Add(objects);
@@ -32,12 +32,12 @@ public sealed class ObjectEditorTests : IDisposable
         editor.Update(input);
         input.EndFrame();
         input.SetKey(Keys.F1, false);
-        editor.SelectMode(LevelEditorMode2D.Things);
+        editor.SelectMode(EditorMode.Things);
         Assert.Equal(["objects/lift.json"], editor.ObjectAssets.Paths);
         // Entering the editor already reloads things and notifies the runtime; count from there.
         var baseline = notified.Count;
 
-        editor.ApplyPositionDefinition(null, ThingTypeRegistry2D.Object.TypeKey, new() { Name = "Lift" }, "objects/lift.json");
+        editor.ApplyPositionDefinition(null, ThingTypes.Object.TypeKey, new() { Name = "Lift" }, "objects/lift.json");
         var definition = Assert.Single(editor.ThingDefinitions);
         Assert.Equal("objects/lift.json", definition.Asset);
         Assert.Equal(baseline + 1, notified.Count);
@@ -68,7 +68,7 @@ public sealed class ObjectEditorTests : IDisposable
         Assert.NotEqual(placedAt, movedTo);
         Assert.Equal(movedTo, Assert.Single(editor.ObjectPlacements).Position);
         Assert.Equal(baseline + 3, notified.Count);
-        using (var database = LevelDatabase2D.OpenRead(map.DatabasePath))
+        using (var database = LevelDatabase.OpenRead(map.DatabasePath))
         {
             var stored = Assert.Single(database.LoadPositionThings());
             Assert.Equal(movedTo, new Vector2f(stored.X, stored.Y));
@@ -86,7 +86,7 @@ public sealed class ObjectEditorTests : IDisposable
     public void ADisabledObjectThingStaysInTheEditorButLeavesTheRuntime()
     {
         using var editor = CreateEditor(out _, out var input, out var notified);
-        editor.ApplyPositionDefinition(null, ThingTypeRegistry2D.Object.TypeKey, new() { Name = "Lift" }, "objects/lift.json");
+        editor.ApplyPositionDefinition(null, ThingTypes.Object.TypeKey, new() { Name = "Lift" }, "objects/lift.json");
         editor.BeginThingPlacement();
         input.SetMouseButton(MouseButtons.Left, true);
         editor.Update(input);
@@ -111,10 +111,10 @@ public sealed class ObjectEditorTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "objects", "broken.json"), "{ \"format\": \"app2d-object\", \"id\": \"broken\" }");
         using var editor = CreateEditor(out var map, out _, out _);
         var error = Assert.Throws<InvalidOperationException>(() =>
-            editor.ApplyPositionDefinition(null, ThingTypeRegistry2D.Object.TypeKey, new() { Name = "Broken" }, "objects/broken.json"));
+            editor.ApplyPositionDefinition(null, ThingTypes.Object.TypeKey, new() { Name = "Broken" }, "objects/broken.json"));
         Assert.Contains("objects/broken.json", error.Message);
         Assert.Empty(editor.ThingDefinitions);
-        using var database = LevelDatabase2D.OpenRead(map.DatabasePath);
+        using var database = LevelDatabase.OpenRead(map.DatabasePath);
         Assert.Empty(database.LoadThingDefinitions());
     }
 
@@ -122,7 +122,7 @@ public sealed class ObjectEditorTests : IDisposable
     public void UndoingANonObjectEditLeavesTheRuntimeAlone()
     {
         using var editor = CreateEditor(out _, out var input, out var notified);
-        editor.ApplyPositionDefinition(null, ThingTypeRegistry2D.SavePoint.TypeKey, new() { Name = "Checkpoint" });
+        editor.ApplyPositionDefinition(null, ThingTypes.SavePoint.TypeKey, new() { Name = "Checkpoint" });
         editor.BeginThingPlacement();
         input.SetMouseButton(MouseButtons.Left, true);
         editor.Update(input);
@@ -137,11 +137,11 @@ public sealed class ObjectEditorTests : IDisposable
     }
 
     /// <summary>An editor on the fixture map, already in Things mode with its database open, and the runtime notifications it raises.</summary>
-    private TileEditor2D CreateEditor(out WorldMapAsset2D map, out InputState input, out List<IReadOnlyList<ObjectPlacement2D>> notified)
+    private TileEditor CreateEditor(out MapData map, out InputState input, out List<IReadOnlyList<ObjectPlacement2D>> notified)
     {
-        map = WorldFile2D.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);
+        map = WorldFile.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);
         var loaded = map;
-        var editor = new TileEditor2D(map.TileMap, () => LevelDatabase2D.Open(loaded.DatabasePath), new Camera2D { Position = new(128, 128) });
+        var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(loaded.DatabasePath), new Camera2D { Position = new(128, 128) });
         editor.ConfigureMaps([map], _root);
         var changes = new List<IReadOnlyList<ObjectPlacement2D>>();
         editor.ObjectsChanged += objects => changes.Add(objects);
@@ -152,7 +152,7 @@ public sealed class ObjectEditorTests : IDisposable
         editor.Update(input);
         input.EndFrame();
         input.SetKey(Keys.F1, false);
-        editor.SelectMode(LevelEditorMode2D.Things);
+        editor.SelectMode(EditorMode.Things);
         return editor;
     }
 

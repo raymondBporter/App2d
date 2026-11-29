@@ -13,18 +13,18 @@ public sealed class WeaponPresentationTests
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
         var sounds = new RecordingSink();
-        using var view = new WeaponPresentation2D(scene, textures, sounds);
-        view.ApplyState(WeaponState2D.Empty, [new GunFired2D(Vector2f.Zero)]);
+        using var view = new GunView(scene, textures, sounds);
+        view.ApplyState(GunState.Empty, [new GunFired(Vector2f.Zero)]);
         Assert.Contains(scene, item => item.IsVisible);
         for (var i = 0; i < 10; i++)
         {
-            view.ApplyState(WeaponState2D.Empty, []);
+            view.ApplyState(GunState.Empty, []);
         }
 
         Assert.Contains(scene, item => item.IsVisible);
         view.Advance(0.2f);
         Assert.DoesNotContain(scene, item => item.IsVisible);
-        Assert.Single(sounds.Played, p => p.Effect == SoundEffect2D.GunFire);
+        Assert.Single(sounds.Played, p => p.Effect == SoundEffect.GunFire);
     }
 
     [Fact]
@@ -33,8 +33,8 @@ public sealed class WeaponPresentationTests
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
         var sounds = new RecordingSink();
-        using var view = new WeaponPresentation2D(scene, textures, sounds);
-        var charging = new WeaponState2D(true, 0.5f, new Vector2f(40f, 5f), []);
+        using var view = new GunView(scene, textures, sounds);
+        var charging = new GunState(true, 0.5f, new Vector2f(40f, 5f), []);
         view.Update(charging, [], 0f);
         var voice = Assert.Single(sounds.Voices);
         Assert.True(voice.IsPlaying);
@@ -48,7 +48,7 @@ public sealed class WeaponPresentationTests
         view.Suspend();
         Assert.False(voice.IsPlaying);
         Assert.DoesNotContain(scene, item => item.IsVisible);
-        view.Update(WeaponState2D.Empty, [], 0.01f);
+        view.Update(GunState.Empty, [], 0.01f);
         Assert.Single(sounds.Voices);
         Assert.DoesNotContain(scene, item => item.IsVisible);
     }
@@ -59,10 +59,10 @@ public sealed class WeaponPresentationTests
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
         var sounds = new RecordingSink();
-        var view = new WeaponPresentation2D(scene, textures, sounds);
-        var first = new ProjectileState2D(EntityId2D.Create(), new Vector2f(100f, 0f), new Vector2f(1250f, 0f), Vector2f.Zero);
+        var view = new GunView(scene, textures, sounds);
+        var first = new BulletState(EntityId2D.Create(), new Vector2f(100f, 0f), new Vector2f(1250f, 0f), Vector2f.Zero);
         var boltTexture = textures.Load("effects/gun/bolt.png");
-        var state = new WeaponState2D(false, 0f, Vector2f.Zero, [first]);
+        var state = new GunState(false, 0f, Vector2f.Zero, [first]);
         view.Update(state, [], 0f);
         Assert.Equal(2, scene.Count(item => item.IsVisible)); // Bolt and trail.
         var second = first with
@@ -73,7 +73,7 @@ public sealed class WeaponPresentationTests
         view.Update(state with
         {
             Projectiles = [second]
-        }, [new ProjectileImpact2D(first.Position, first.Id)], 0.01f);
+        }, [new BulletImpact(first.Position, first.Id)], 0.01f);
         Assert.Equal(3, scene.Count(item => item.IsVisible)); // New bolt/trail plus fading old trail.
         Assert.Single(scene, item => item.IsVisible && ((SpriteShader2D)item.Shader).Texture == boltTexture);
         view.Update(state with
@@ -81,23 +81,23 @@ public sealed class WeaponPresentationTests
             Projectiles = [second]
         }, [], 0.06f);
         Assert.Equal(2, scene.Count(item => item.IsVisible));
-        view.Update(WeaponState2D.Empty, [new GunFired2D(Vector2f.Zero),
-            new ProjectileImpact2D(new Vector2f(40f, 0f), EntityId2D.Create())], 0.01f);
-        Assert.Equal(2, sounds.Played.Count(p => p.Effect == SoundEffect2D.GunImpact));
-        Assert.Contains((SoundEffect2D.GunFire, Vector2f.Zero), sounds.Played);
-        view.Update(WeaponState2D.Empty, [], 0.1f);
+        view.Update(GunState.Empty, [new GunFired(Vector2f.Zero),
+            new BulletImpact(new Vector2f(40f, 0f), EntityId2D.Create())], 0.01f);
+        Assert.Equal(2, sounds.Played.Count(p => p.Effect == SoundEffect.GunImpact));
+        Assert.Contains((SoundEffect.GunFire, Vector2f.Zero), sounds.Played);
+        view.Update(GunState.Empty, [], 0.1f);
         Assert.DoesNotContain(scene, item => item.IsVisible);
         view.Dispose();
         Assert.Empty(scene);
     }
 
-    private sealed class RecordingSink : ISoundEffectSink2D<SoundEffect2D>
+    private sealed class RecordingSink : ISoundEffectSink2D<SoundEffect>
     {
         public List<Voice> Voices { get; } = [];
-        public List<(SoundEffect2D Effect, Vector2f Position)> Played { get; } = [];
-        public void Play(SoundEffect2D effect) => Played.Add((effect, Vector2f.Zero));
-        public void PlayAt(SoundEffect2D effect, Vector2f position) => Played.Add((effect, position));
-        public SoundEffectVoice2D BeginAt(SoundEffect2D effect, Vector2f position, float initialVolumeScale = 1f)
+        public List<(SoundEffect Effect, Vector2f Position)> Played { get; } = [];
+        public void Play(SoundEffect effect) => Played.Add((effect, Vector2f.Zero));
+        public void PlayAt(SoundEffect effect, Vector2f position) => Played.Add((effect, position));
+        public SoundEffectVoice2D BeginAt(SoundEffect effect, Vector2f position, float initialVolumeScale = 1f)
         {
             var voice = new Voice();
             voice.SetPosition(position);

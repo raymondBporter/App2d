@@ -16,7 +16,7 @@ public sealed class WorldTileMapTests
         Assert.Equal(new Vector2f(-96, 0), world.Origin);
         Assert.Equal((byte)0, world.GetTilesetIndex(2, 0));
         Assert.Equal((byte)1, world.GetTilesetIndex(3, 0));
-        var snapshot = TerrainChunkState2D.Capture(world, new(1, 0), 1);
+        var snapshot = TerrainChunk.Capture(world, new(1, 0), 1);
         Assert.True(snapshot.IsSolid(2, 0));
         Assert.True(snapshot.IsSolid(3, 0));
         var collision = Assert.Single(snapshot.Collisions);

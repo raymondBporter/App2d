@@ -499,24 +499,24 @@ public static class GameCharacters
         return new(character, new() { Range = 3.2f, Cooldown = .8f, Flight = new() }) { Health = 4, KnockbackResistance = .8f };
     }
 
-    public static EnemyType CentaurBoss { get; } = CentaurBoss2D.Create();
+    public static EnemyType CentaurBoss { get; } = CentaurBossType.Create();
 
     /// <summary>The Centaur enemy type used by existing placements.</summary>
     public static EnemyType StandingCentaur => CentaurBoss;
 
     /// <summary>The kind of enemy a thing placed in a level is, or null when that thing is not one of these.</summary>
-    public static EnemyType? Enemy(WorldThingKind2D kind) => kind switch
+    public static EnemyType? Enemy(ThingKind kind) => kind switch
     {
-        WorldThingKind2D.Shieldback => SpearGuard,
-        WorldThingKind2D.GreenDinosaur => StalkerPest,
-        WorldThingKind2D.Rival => CinderGunner,
-        WorldThingKind2D.BoilerBrute => MaulBrute,
-        WorldThingKind2D.ClubCaveman => ClubCaveman,
-        WorldThingKind2D.RockThrower => RockThrower,
-        WorldThingKind2D.BabyTriceratops => BabyTriceratops,
-        WorldThingKind2D.ShieldDefender => ShieldDefender,
-        WorldThingKind2D.Pterosaur => FlyingPterosaur,
-        WorldThingKind2D.Centaur => CentaurBoss,
+        ThingKind.Shieldback => SpearGuard,
+        ThingKind.GreenDinosaur => StalkerPest,
+        ThingKind.Rival => CinderGunner,
+        ThingKind.BoilerBrute => MaulBrute,
+        ThingKind.ClubCaveman => ClubCaveman,
+        ThingKind.RockThrower => RockThrower,
+        ThingKind.BabyTriceratops => BabyTriceratops,
+        ThingKind.ShieldDefender => ShieldDefender,
+        ThingKind.Pterosaur => FlyingPterosaur,
+        ThingKind.Centaur => CentaurBoss,
         _ => null,
     };
 

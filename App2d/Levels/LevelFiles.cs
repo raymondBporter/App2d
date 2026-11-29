@@ -22,19 +22,19 @@ internal static class LevelFiles
     }
 
     /// <summary>Loads a level by its folder name, or from the path of a <c>world.json</c> anywhere.</summary>
-    public static WorldAsset2D Load(string level) => WorldFile2D.Load(level.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(level) : Path.Combine(Root, level, "world.json"));
+    public static LevelData Load(string level) => WorldFile.Load(level.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(level) : Path.Combine(Root, level, "world.json"));
 
     /// <summary>Everything a world needs to play a level: the level's content, and the player's size and abilities from the hero.</summary>
-    public static WorldSetup CreateSetup(WorldAsset2D level, SavedProgress? progress)
+    public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress)
     {
         var movement = ShapeBounds2D.Calculate(GameCharacters.Hero.Movement);
-        var height = MathF.Round(GameWorldUnits2D.AuthoredToWorld(movement.Height) / 4f) * 4f;
-        var traversal = TraversalMetrics2D.FromGeometry(new(128), .9f, new(GameWorldUnits2D.AuthoredToWorld(movement.Width), height), GameWorldUnits2D.AuthoredToWorld(movement.Center.X));
-        var things = level.PositionThings.Where(thing => ThingTypeRegistry2D.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypeRegistry2D.ToRuntime).ToArray();
+        var height = MathF.Round(WorldUnits.AuthoredToWorld(movement.Height) / 4f) * 4f;
+        var traversal = Traversal.FromGeometry(new(128), .9f, new(WorldUnits.AuthoredToWorld(movement.Width), height), WorldUnits.AuthoredToWorld(movement.Center.X));
+        var things = level.PositionThings.Where(thing => ThingTypes.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypes.ToRuntime).ToArray();
         return new(traversal, level.TileMap, things)
         {
             PlayerMaximumHealth = GameCharacters.HeroHealth,
-            Spells = JsonSerializer.Deserialize<SpellTuning2D>(File.ReadAllText(Path.Combine(AssetPaths.Current.Runtime, "gameplay", "player-spells.json")), JsonProfiles.CaseInsensitive)
+            Spells = JsonSerializer.Deserialize<SpellTuning>(File.ReadAllText(Path.Combine(AssetPaths.Current.Runtime, "gameplay", "player-spells.json")), JsonProfiles.CaseInsensitive)
                 ?? throw new InvalidDataException("Player spell tuning is missing."),
             Objects = level.Objects,
             Zones = level.Zones,

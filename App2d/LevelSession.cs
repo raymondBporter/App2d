@@ -14,27 +14,27 @@ namespace App2d;
 internal sealed class LevelSession : IDisposable
 {
     private const float SaveFeedbackSeconds = 1.1f;
-    private readonly PlayerInputMapper2D _input = new();
-    private readonly ViewportTerrainSource2D _terrain;
-    private readonly SoundEffectBank2D<SoundEffect2D> _sounds;
-    private readonly SpatialSoundEffectSink2D<SoundEffect2D> _worldSounds;
-    private readonly SideScrollerCamera2D _camera;
-    private readonly WorldPresentation2D _level;
-    private readonly HeroPresentation2D _hero;
-    private readonly WeaponPresentation2D _weapons;
-    private readonly SpellPresentation2D _spells;
-    private readonly EnemyPresentation2D _enemies;
-    private readonly CombatContactPresentation2D _contacts;
-    private readonly AirJumpCloud2D _jumpCloud;
-    private readonly TraversalDebugRenderer2D _traversalDebug;
+    private readonly PlayerInput _input = new();
+    private readonly TerrainSource _terrain;
+    private readonly SoundEffectBank2D<SoundEffect> _sounds;
+    private readonly SpatialSoundEffectSink2D<SoundEffect> _worldSounds;
+    private readonly FollowCamera _camera;
+    private readonly LevelView _level;
+    private readonly HeroView _hero;
+    private readonly GunView _weapons;
+    private readonly SpellView _spells;
+    private readonly EnemiesView _enemies;
+    private readonly ContactView _contacts;
+    private readonly AirJumpCloud _jumpCloud;
+    private readonly TraversalDebugView _traversalDebug;
     private SoundEffectVoice2D _jumpSound;
-    private PersonState2D _player;
+    private PlayerState _player;
     private float _saveFeedbackSeconds;
     private Vector2f _saveFeedbackCenter;
     private bool _lastSaveSucceeded;
     private bool _paused;
 
-    public LevelSession(WorldAsset2D asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect2D> sounds, PersonMoves moves)
+    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, HeroMoves moves)
     {
         Asset = asset;
         _sounds = sounds;
@@ -49,23 +49,23 @@ internal sealed class LevelSession : IDisposable
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
         _hero = new(scene, moves, traversal);
-        _worldSounds = new(sounds, () => _player.Position, SoundEffectCues2D.Falloff);
+        _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
         _weapons = new(scene, textures, _worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
-        _enemies = new(scene, _worldSounds, World.Level.EnemySystem);
+        _enemies = new(scene, _worldSounds, World.Level.Enemies);
         _contacts = new(scene);
         _jumpCloud = new(scene);
         _enemies.Sync();
         _hero.ApplyState(_player, World.Tick);
     }
 
-    public WorldAsset2D Asset { get; }
+    public LevelData Asset { get; }
     public World World { get; }
     /// <summary>The player as of the latest tick.</summary>
-    public PersonState2D Player => _player;
-    public PlayerWardrobe2D Wardrobe => _hero.Wardrobe;
+    public PlayerState PlayerState => _player;
+    public Wardrobe Wardrobe => _hero.Wardrobe;
     public bool ShowTraversalDebug { get; set; }
 
     /// <summary>While paused the world does not advance. Pausing drops whatever the player was in the middle of and silences ongoing effects.</summary>
@@ -98,7 +98,7 @@ internal sealed class LevelSession : IDisposable
         World.Step(_input.Capture(input));
         _player = World.Player.CaptureState();
         _level.Sync();
-        var weaponEvents = World.Events.OfType<WeaponEvent2D>();
+        var weaponEvents = World.Events.OfType<WeaponEvent>();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), weaponEvents);
         _spells.Apply(_player, weaponEvents);
         foreach (var occurrence in World.Events)
@@ -120,14 +120,14 @@ internal sealed class LevelSession : IDisposable
                 _contacts.Present(damage);
                 _hero.PresentContact(damage, World.Player.Id, World.Tick);
                 _enemies.PresentContact(damage);
-                if (damage.Contact is { Kind: CombatImpactKind2D.Sword } contact)
+                if (damage.Contact is { Kind: ImpactKind.Sword } contact)
                 {
-                    _worldSounds.PlayAt(SoundEffect2D.SwordHit, contact.Position);
+                    _worldSounds.PlayAt(SoundEffect.SwordHit, contact.Position);
                 }
 
-                if (damage.Faction != CombatFaction2D.Player && (!damage.WasKilled || damage.Faction == CombatFaction2D.Enemy))
+                if (damage.Faction != Faction.Player && (!damage.WasKilled || damage.Faction == Faction.Enemy))
                 {
-                    _worldSounds.PlayAt(damage.WasKilled ? SoundEffect2D.EnemyDeath : SoundEffect2D.EnemyHurt, damage.Position);
+                    _worldSounds.PlayAt(damage.WasKilled ? SoundEffect.EnemyDeath : SoundEffect.EnemyHurt, damage.Position);
                 }
 
                 break;
@@ -136,14 +136,14 @@ internal sealed class LevelSession : IDisposable
                 break;
             case PlayerJumped:
                 EndJumpSound();
-                _jumpSound = _sounds.Begin(SoundEffect2D.PlayerJump, 0.3f);
+                _jumpSound = _sounds.Begin(SoundEffect.PlayerJump, 0.3f);
                 break;
             case PlayerAirJumped jump:
                 _jumpCloud.Present(jump.Position - new Vector2f(0, traversal.PlayerColliderSize.Y * .5f));
                 break;
             case PlayerLanded landed:
                 EndJumpSound();
-                _sounds.Play(SoundEffect2D.PlayerLandHard);
+                _sounds.Play(SoundEffect.PlayerLandHard);
                 if (landed.ImpactSpeed >= traversal.HardLandingSpeed)
                 {
                     _hero.PlayLanding();
@@ -152,10 +152,10 @@ internal sealed class LevelSession : IDisposable
 
                 break;
             case PlayerStepped:
-                _sounds.Play(SoundEffect2D.PlayerFootstep);
+                _sounds.Play(SoundEffect.PlayerFootstep);
                 break;
             case PlayerDamaged:
-                _sounds.Play(SoundEffect2D.PlayerHurt);
+                _sounds.Play(SoundEffect.PlayerHurt);
                 _hero.PlayHit();
                 _camera.Shake(4f);
                 break;
@@ -167,7 +167,7 @@ internal sealed class LevelSession : IDisposable
                 EndJumpSound();
                 _hero.Reset();
                 _camera.Reset(respawn.Position);
-                _sounds.Play(SoundEffect2D.PlayerRespawn);
+                _sounds.Play(SoundEffect.PlayerRespawn);
                 _weapons.Reset();
                 _spells.Reset();
                 _contacts.Reset();
@@ -175,14 +175,14 @@ internal sealed class LevelSession : IDisposable
                 _enemies.ResetContact();
                 break;
             case GoalReached:
-                _sounds.Play(SoundEffect2D.GoalReached);
+                _sounds.Play(SoundEffect.GoalReached);
                 _hero.PlayCelebrate();
                 break;
             case PlayerAttacked attack:
                 _hero.ResetContact();
-                if (attack.Kind is PlayerAttackKind2D.Melee or PlayerAttackKind2D.Downward)
+                if (attack.Kind is AttackKind.Melee or AttackKind.Downward)
                 {
-                    _sounds.Play(SoundEffect2D.SwordSwing);
+                    _sounds.Play(SoundEffect.SwordSwing);
                 }
 
                 break;
@@ -261,7 +261,7 @@ internal sealed class LevelSession : IDisposable
 
     public void DrawHud(Renderer2D renderer)
     {
-        PlayerHud2D.Draw(renderer, _player.HitPoints, _player.MaximumHitPoints, _player.Spells, _player.IsChargingPrimary);
+        PlayerHud.Draw(renderer, _player.HitPoints, _player.MaximumHitPoints, _player.Spells, _player.IsChargingPrimary);
         if (_saveFeedbackSeconds > 0f)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 198f));

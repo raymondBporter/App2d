@@ -15,7 +15,7 @@ public sealed record GameOptions
     /// <summary>A single level to play instead of the campaign: its folder name, or the path of a <c>world.json</c>. Nothing is saved.</summary>
     public string? Level { get; init; }
     /// <summary>Where campaign progress is kept. The user's save file when not given.</summary>
-    public PlayerSaveStore2D? SaveStore { get; init; }
+    public SaveStore? SaveStore { get; init; }
     /// <summary>Starts with sound effects and music turned all the way down.</summary>
     public bool Silent { get; init; }
 }
@@ -27,18 +27,18 @@ public sealed record GameOptions
 /// </summary>
 public sealed class SideScrollerGame : Game2D
 {
-    private readonly SoundEffectBank2D<SoundEffect2D> _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues2D.Cues);
-    private readonly WorldSoundtrack2D _soundtrack = WorldSoundtrack2D.Load(AssetPaths.Current.Music);
+    private readonly SoundEffectBank2D<SoundEffect> _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
+    private readonly Soundtrack _soundtrack = Soundtrack.Load(AssetPaths.Current.Music);
     private readonly MusicPlayer2D _music;
-    private readonly WorldMusicDirector2D _musicDirector;
-    private readonly PersonMoves _moves = new(GameCharacters.Hero);
-    private readonly MapEditorUi2D _toolUi;
+    private readonly MusicDirector _musicDirector;
+    private readonly HeroMoves _moves = new(GameCharacters.Hero);
+    private readonly ToolUi _toolUi;
     private readonly string[] _levels;
     /// <summary>Null when a single level is played outside the campaign.</summary>
-    private readonly PlayerSaveStore2D? _saveStore;
+    private readonly SaveStore? _saveStore;
     private LevelSession _session = null!;
-    private TileEditor2D _editor = null!;
-    private LevelPicker2D _mapPicker = null!;
+    private TileEditor _editor = null!;
+    private MapPicker _mapPicker = null!;
     private int _levelIndex;
     private LevelScreen _screen;
     private bool _hasCheckpoint, _progressSaved, _showZones, _isControllerConnected, _paperDollWasOpen;
@@ -59,7 +59,7 @@ public sealed class SideScrollerGame : Game2D
         Camera.ReferenceViewportHeight = 1080f;
         _toolUi = new(Textures, DebugPanel);
         RegisterDebugAttackShapes(() => _session.World.Arsenal.GetActiveAttackHitboxes());
-        RegisterDebugAttackShapes(() => _session.World.Level.EnemySystem.GetActiveAttackHitboxes());
+        RegisterDebugAttackShapes(() => _session.World.Level.Enemies.GetActiveAttackHitboxes());
         RegisterDebugControls();
 
         PlayerSave? save = null;
@@ -70,7 +70,7 @@ public sealed class SideScrollerGame : Game2D
         else
         {
             _levels = LevelFiles.Campaign();
-            _saveStore = options.SaveStore ?? PlayerSaveStore2D.CreateDefault();
+            _saveStore = options.SaveStore ?? SaveStore.CreateDefault();
             save = _saveStore.TryLoad();
             _levelIndex = Math.Max(0, Array.IndexOf(_levels, save?.Level));
         }
@@ -96,7 +96,7 @@ public sealed class SideScrollerGame : Game2D
         {
             var world = _session.World;
             return _saveStore is not null ? Info.Name :
-                $"{Info.Name} | PAD: {(_isControllerConnected ? "XBOX" : "OFF")} | HP: {world.Player.Health.Current}/{world.Player.Health.Maximum} | enemies: {world.Combat.DefeatedEnemies}/{world.Level.EnemySystem.Count} | chunks: {world.Level.ActiveChunkCount}/{SideScrollerLevel2D.MaximumActiveChunkCount} | colliders: {world.Level.LoadedColliderCount} | broad pairs: {world.Physics.LastCandidatePairCount}{(world.ReachedGoal ? " | Goal reached" : string.Empty)}";
+                $"{Info.Name} | PAD: {(_isControllerConnected ? "XBOX" : "OFF")} | HP: {world.Player.Health.Current}/{world.Player.Health.Maximum} | enemies: {world.Combat.DefeatedEnemies}/{world.Level.Enemies.Count} | chunks: {world.Level.ActiveChunkCount}/{Level.MaximumActiveChunkCount} | colliders: {world.Level.LoadedColliderCount} | broad pairs: {world.Physics.LastCandidatePairCount}{(world.ReachedGoal ? " | Goal reached" : string.Empty)}";
         }
     }
 
@@ -121,15 +121,15 @@ public sealed class SideScrollerGame : Game2D
 
         if (level.Info.Backdrop == "dusk")
         {
-            CampaignBackground2D.AddTo(Background);
+            DuskBackdrop.AddTo(Background);
         }
         else
         {
-            SideScrollerBackground2D.AddTo(Background);
+            DayBackdrop.AddTo(Background);
         }
 
         // Only editor mode opens a writable database handle.
-        _editor = new(level.Maps[0].TileMap, () => LevelDatabase2D.Open(level.Maps[0].DatabasePath), Camera);
+        _editor = new(level.Maps[0].TileMap, () => LevelDatabase.Open(level.Maps[0].DatabasePath), Camera);
         _editor.ConfigureMaps(level.Maps, level.Root);
         _editor.ObjectsChanged += objects =>
         {
@@ -138,7 +138,7 @@ public sealed class SideScrollerGame : Game2D
         };
         _mapPicker = new(level.Maps);
         _toolUi.Show(_editor, _session.Wardrobe);
-        _musicDirector.Update(level.Zones.AsSpan(), _session.Player.Position, 0f);
+        _musicDirector.Update(level.Zones.AsSpan(), _session.PlayerState.Position, 0f);
     }
 
     public override void Update(FrameTime time, InputState input)
@@ -203,7 +203,7 @@ public sealed class SideScrollerGame : Game2D
         }
 
         var accept = !input.IsSuppressed && (input.Keyboard.WasPressed(Keys.Enter) || input.Gamepad.WasPressed(GamepadButton2D.A) ||
-            (input.Mouse.WasPressed(MouseButtons.Left) && CampaignHud2D.HitsAction(Camera.ViewportSize, input.Mouse.PositionDevice)));
+            (input.Mouse.WasPressed(MouseButtons.Left) && LevelHud.HitsAction(Camera.ViewportSize, input.Mouse.PositionDevice)));
         if (_screen == LevelScreen.Cleared)
         {
             if (accept)
@@ -267,7 +267,7 @@ public sealed class SideScrollerGame : Game2D
         if (_editor.IsActive)
         {
             // Open the editor on the map the player is standing in.
-            var position = _session.Player.Position;
+            var position = _session.PlayerState.Position;
             var maps = _session.Asset.Maps;
             for (var index = 0; index < maps.Count; index++)
             {
@@ -303,7 +303,7 @@ public sealed class SideScrollerGame : Game2D
 
     public override void AdvancePresentation(FrameTime time)
     {
-        _musicDirector.Update(_session.Asset.Zones.AsSpan(), _session.Player.Position, time.DeltaSeconds);
+        _musicDirector.Update(_session.Asset.Zones.AsSpan(), _session.PlayerState.Position, time.DeltaSeconds);
         _session.AdvanceFeedback(time.DeltaSeconds);
         if (!_editor.IsActive && !_mapPicker.IsOpen && !_toolUi.IsPaperDollOpen && _screen != LevelScreen.Paused)
         {
@@ -317,7 +317,7 @@ public sealed class SideScrollerGame : Game2D
     {
         base.RenderWorldDebug(renderer);
         _session.DrawDebug(renderer);
-        TileEditorView2D.DrawWorldDebug(renderer, _editor);
+        TileEditorView.DrawWorldDebug(renderer, _editor);
         if (_showZones)
         {
             Span<Vector2f> outline = stackalloc Vector2f[4];
@@ -343,7 +343,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                CampaignHud2D.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.GoalGuardian, _isControllerConnected, _session.Player.Position);
+                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.GoalGuardian, _isControllerConnected, _session.PlayerState.Position);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);
@@ -351,7 +351,7 @@ public sealed class SideScrollerGame : Game2D
             }
             else
             {
-                CampaignHud2D.DrawScreen(renderer, _screen, Info, _hasCheckpoint, _progressSaved, HasNextLevel, _isControllerConnected);
+                LevelHud.DrawScreen(renderer, _screen, Info, _hasCheckpoint, _progressSaved, HasNextLevel, _isControllerConnected);
             }
         }
 

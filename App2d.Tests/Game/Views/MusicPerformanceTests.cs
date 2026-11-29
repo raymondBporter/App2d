@@ -11,11 +11,11 @@ public sealed class MusicPerformanceTests(ITestOutputHelper output)
     public void ZoneUpdatesAndSelectionsAllocateNoManagedMemoryAfterWarmup()
     {
         var cue = MusicStreamTests.Cue();
-        var soundtrack = new WorldSoundtrack2D(new Dictionary<string, MusicCue2D> { ["test"] = cue },
-            new("test", "explore"), new Dictionary<string, MusicSelection2D> { ["b"] = new("test", "combat") });
-        WorldZone2D[] content = [
+        var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["test"] = cue },
+            new("test", "explore"), new Dictionary<string, MusicSelection> { ["b"] = new("test", "combat") });
+        Zone[] content = [
             new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10,10))), new("b", "B", Rect2f.Builder.Create(new(10,0),new(20,10)))];
-        var director = new WorldMusicDirector2D(soundtrack, static (_, _) => { });
+        var director = new MusicDirector(soundtrack, static (_, _) => { });
         for (var i = 0; i < 1000; i++)
         {
             director.Update(content, new(i / 4 % 2 * 10 + 1, 1), .5f);

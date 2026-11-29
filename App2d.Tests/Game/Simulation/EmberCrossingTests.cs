@@ -8,7 +8,7 @@ public sealed class EmberCrossingTests
 {
     private static World LoadWorld(SavedProgress? progress = null) => new(LevelFiles.CreateSetup(LevelFiles.Load("ember-crossing"), progress));
 
-    private static CharacterEnemy2D FindCentaur(World world) => Assert.Single(world.Level.EnemySystem.All, enemy => enemy.Type == GameCharacters.CentaurBoss);
+    private static Enemy FindCentaur(World world) => Assert.Single(world.Level.Enemies.All, enemy => enemy.Type == GameCharacters.CentaurBoss);
 
     [Theory]
     [InlineData(-1)]
@@ -139,14 +139,14 @@ public sealed class EmberCrossingTests
         var checkpoints = new List<CheckpointActivated>();
         for (var tick = 0; tick < 60; tick++)
         {
-            world.Step(default(PersonCommand2D) with { MoveX = 1f });
+            world.Step(default(PlayerCommand) with { MoveX = 1f });
             checkpoints.AddRange(world.Events.OfType<CheckpointActivated>());
         }
 
         var first = Assert.Single(checkpoints);
         var checkpoint = world.Level.FindSavePoint(first.CheckpointId)!;
         Assert.Equal("Trailhead lantern", checkpoint.Name);
-        Assert.Equal("Fernbank", WorldZone2D.FindAt(world.Level.Zones.AsSpan(), checkpoint.Position)?.Name);
+        Assert.Equal("Fernbank", Zone.FindAt(world.Level.Zones.AsSpan(), checkpoint.Position)?.Name);
 
         world.Player.Reset(new(34.5f * world.Setup.Traversal.TileSize, -40f));
         var respawns = new List<PlayerRespawned>();

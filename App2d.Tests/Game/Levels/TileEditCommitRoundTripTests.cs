@@ -5,8 +5,8 @@ namespace App2d.Tests.Game;
 
 /// <summary>
 /// End-to-end coverage for the tile painter's write-through path: a stroke recorded by
-/// <see cref="TileEditSession2D"/>, committed through <see cref="LevelDatabase2D.SaveChunks"/>,
-/// and reloaded from disk with <see cref="LevelDatabase2D.OpenRead"/>. The unit tests for the
+/// <see cref="TileEditSession2D"/>, committed through <see cref="LevelDatabase.SaveChunks"/>,
+/// and reloaded from disk with <see cref="LevelDatabase.OpenRead"/>. The unit tests for the
 /// session and for the database each pass in isolation, but two silent-data-loss bugs were
 /// found in review of the code that wires them together (a stroke abandoned by a second mouse
 /// button, and a stroke orphaned by focus loss) -- so the commit path itself, session output
@@ -80,7 +80,7 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         // A real editing session always starts from an already-baked file: SaveChunks
         // writes only the chunks table, so a prior full Save is what supplies the meta
         // rows (width/height/tile_size/...) that Load() requires.
-        using (var bake = LevelDatabase2D.Open(path))
+        using (var bake = LevelDatabase.Open(path))
         {
             bake.Save(map, sourceSeed: 0UL);
         }
@@ -93,12 +93,12 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         session.PaintLine(6, 1, 6, 12, TileKind2D.Ladder);
         var chunks = session.EndStroke();
 
-        using (var edit = LevelDatabase2D.Open(path))
+        using (var edit = LevelDatabase.Open(path))
         {
             edit.SaveChunks(map, chunks.ToArray());
         }
 
-        using var reader = LevelDatabase2D.OpenRead(path);
+        using var reader = LevelDatabase.OpenRead(path);
         var loaded = reader.Load();
 
         Assert.Equal(TileKind2D.Solid, loaded.GetTileKind(3, 3));
@@ -124,7 +124,7 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         map.SetTileKind(1, 1, TileKind2D.Solid);
         map.SetTileKind(2, 2, TileKind2D.OneWay);
 
-        using (var bake = LevelDatabase2D.Open(path))
+        using (var bake = LevelDatabase.Open(path))
         {
             bake.Save(map, sourceSeed: 0UL);
         }
@@ -135,12 +135,12 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         session.Paint(2, 2, TileKind2D.Empty);
         var chunks = session.EndStroke();
 
-        using (var edit = LevelDatabase2D.Open(path))
+        using (var edit = LevelDatabase.Open(path))
         {
             edit.SaveChunks(map, chunks.ToArray());
         }
 
-        using var reader = LevelDatabase2D.OpenRead(path);
+        using var reader = LevelDatabase.OpenRead(path);
 
         // A missing row IS the encoding for an empty chunk (see WriteChunk), so the
         // erased chunk's row must be gone rather than merely zeroed.

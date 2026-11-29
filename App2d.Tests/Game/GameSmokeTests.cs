@@ -55,7 +55,7 @@ public sealed class GameSmokeTests : IDisposable
                 if (tick % 20 == 0)
                 {
                     var player = world.Player;
-                    var enemies = world.Level.EnemySystem.All;
+                    var enemies = world.Level.Enemies.All;
                     trace.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{tick,5} pos=({player.Position.X:0.00},{player.Position.Y:0.00}) vel=({player.Body.LinearVelocity.X:0.00},{player.Body.LinearVelocity.Y:0.00}) hp={player.Health.Current} grounded={player.IsGrounded} enemiesAlive={enemies.Count(e => e.IsAlive)} enemyHp={string.Join(',', enemies.Select(e => e.Health.Current))}"));
                 }
             }
@@ -111,7 +111,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.NotNull(world.Respawn.CheckpointId);
         Assert.True(File.Exists(Path.Combine(_saves, "save.json")), "Passing the first lantern should save.");
         Capture("02-run");
-        var caveman = world.Level.EnemySystem.All.First();
+        var caveman = world.Level.Enemies.All.First();
         for (var swing = 0; swing < 12; swing++)
         {
             Tap(Keys.F);

@@ -1,0 +1,33 @@
+using App2d.Core;
+
+namespace App2d.Simulation;
+
+/// <summary>
+/// An immutable observation of a person. Contains no live simulation objects.
+/// This is a client view, not a complete checkpoint for rollback.
+/// </summary>
+public readonly record struct PlayerState(
+    EntityId2D Id,
+    Vector2f Position,
+    Vector2f LinearVelocity,
+    float Facing,
+    int HitPoints,
+    int MaximumHitPoints,
+    float InvulnerabilitySeconds,
+    float LandingSpeedThisFrame,
+    int BalanceDirection,
+    bool IsGrounded,
+    bool IsWallGripping,
+    bool IsDashing,
+    bool IsClimbingLadder,
+    bool IsSustainingJump,
+    float JumpPower,
+    bool IsChargingPrimary)
+{
+    public AttackState Action { get; init; }
+    public SpellState Spells { get; init; }
+
+    /// <summary>The velocity of the ground under the person, in pixels per second: a moving platform's, else zero.</summary>
+    public Vector2f GroundVelocity { get; init; }
+    public bool IsAlive => HitPoints > 0;
+}

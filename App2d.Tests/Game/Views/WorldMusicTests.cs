@@ -11,17 +11,17 @@ public sealed class WorldMusicTests
     [InlineData("fallback")]
     public void RepeatedShortBoundaryVisitsNeverAccumulateIntoAMusicChange(string change)
     {
-        WorldZone2D[] content = [
+        Zone[] content = [
             new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10))),
             new("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)))];
-        var initial = new MusicSelection2D("orchestra", "explore");
-        var target = change == "mood" ? new MusicSelection2D("orchestra", "combat") : new("rock", "drive");
-        var soundtrack = new WorldSoundtrack2D(
+        var initial = new MusicSelection("orchestra", "explore");
+        var target = change == "mood" ? new MusicSelection("orchestra", "combat") : new("rock", "drive");
+        var soundtrack = new Soundtrack(
             new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
             change == "fallback" ? target : initial,
-            new Dictionary<string, MusicSelection2D> { ["a"] = initial, ["b"] = target });
-        var requests = new List<MusicSelection2D>();
-        var director = new WorldMusicDirector2D(soundtrack, (p, m) => requests.Add(new(p, m)));
+            new Dictionary<string, MusicSelection> { ["a"] = initial, ["b"] = target });
+        var requests = new List<MusicSelection>();
+        var director = new MusicDirector(soundtrack, (p, m) => requests.Add(new(p, m)));
         var home = new Vector2f(9.99f, 1);
         var across = new Vector2f(change == "fallback" ? -.01f : 10.01f, 1);
         director.Update(content, home, 0);
@@ -54,13 +54,13 @@ public sealed class WorldMusicTests
     [Fact]
     public void CrossingZonesWithTheSameMusicNeverReselectsTheTrack()
     {
-        WorldZone2D[] content = [
+        Zone[] content = [
             new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10))),
             new("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)))];
-        var soundtrack = new WorldSoundtrack2D(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue() },
-            new("orchestra", "explore"), new Dictionary<string, MusicSelection2D>());
+        var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue() },
+            new("orchestra", "explore"), new Dictionary<string, MusicSelection>());
         var requests = 0;
-        var director = new WorldMusicDirector2D(soundtrack, (_, _) => requests++);
+        var director = new MusicDirector(soundtrack, (_, _) => requests++);
         for (var frame = 0; frame < 600; frame++)
         {
             director.Update(content, new(frame % 2 == 0 ? 9.99f : 10.01f, 1), 1f / 60);
@@ -72,13 +72,13 @@ public sealed class WorldMusicTests
     [Fact]
     public void ZoneDwellAvoidsBoundaryChatterAndFallbackAndOverridesWork()
     {
-        var a = new WorldZone2D("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10)));
-        var b = new WorldZone2D("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)));
-        WorldZone2D[] content = [a, b];
-        var soundtrack = new WorldSoundtrack2D(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
-            new("orchestra", "explore"), new Dictionary<string, MusicSelection2D> { ["b"] = new("rock", "drive") });
-        var selected = new List<MusicSelection2D>();
-        var director = new WorldMusicDirector2D(soundtrack, (p, m) => selected.Add(new(p, m)));
+        var a = new Zone("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10)));
+        var b = new Zone("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)));
+        Zone[] content = [a, b];
+        var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
+            new("orchestra", "explore"), new Dictionary<string, MusicSelection> { ["b"] = new("rock", "drive") });
+        var selected = new List<MusicSelection>();
+        var director = new MusicDirector(soundtrack, (p, m) => selected.Add(new(p, m)));
         director.Update(content, new(1, 1), 0);
         Assert.Equal(new("orchestra", "explore"), Assert.Single(selected));
         for (var i = 0; i < 10; i++)
@@ -114,7 +114,7 @@ public sealed class WorldMusicTests
     public void ShippedOggStemsDecodeAndLoopExactlyWithBoundedBuffers(string id)
     {
         var root = FindRoot();
-        var soundtrack = WorldSoundtrack2D.Load(Path.Combine(root, "Assets/Static/audio/music"));
+        var soundtrack = Soundtrack.Load(Path.Combine(root, "Assets/Static/audio/music"));
         var cue = soundtrack.Cues[id];
         using var stream = new MusicStream2D(cue);
         stream.Restart("combat");

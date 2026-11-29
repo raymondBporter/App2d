@@ -23,13 +23,13 @@ public readonly record struct SavedProgress(long SavePointId, int HitPoints);
 public readonly record struct RespawnPoint(Vector2f Position, int HitPoints, long? CheckpointId = null);
 
 /// <summary>Everything a world is made from: the level's terrain and what is placed in it, and how the player moves and fights.</summary>
-public sealed record WorldSetup(TraversalMetrics2D Traversal, IChunkedTileMap2D TileMap, IReadOnlyList<WorldThingSpec2D> Things)
+public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, IReadOnlyList<LevelThing> Things)
 {
     public IReadOnlyList<ObjectPlacement2D> Objects { get; init; } = [];
-    public ImmutableArray<WorldZone2D> Zones { get; init; } = [];
-    public ImmutableArray<GiantTree2D> GiantTrees { get; init; } = [];
+    public ImmutableArray<Zone> Zones { get; init; } = [];
+    public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
     public int PlayerMaximumHealth { get; init; } = 5;
-    public SpellTuning2D Spells { get; init; } = new();
+    public SpellTuning Spells { get; init; } = new();
     /// <summary>The enemy that must fall before the goal opens.</summary>
     public long? GoalGuardianThingId { get; init; }
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
@@ -74,7 +74,7 @@ public sealed class World : IDisposable
         var traversal = setup.Traversal;
         var ids = new EntityIdAllocator2D();
         var collision = new CollisionSystem2D();
-        var combatants = new CombatantRegistry2D();
+        var combatants = new Combatants();
         Physics = new PhysicsWorld2D(collision)
         {
             Gravity = new Vector2f(0f, -traversal.Gravity),
@@ -83,20 +83,20 @@ public sealed class World : IDisposable
             VelocityIterations = 2,
         };
 
-        Level = new SideScrollerLevel2D(traversal, setup.TileMap, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
+        Level = new Level(traversal, setup.TileMap, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
         Respawn = setup.SavedProgress is { HitPoints: > 0 } saved && saved.HitPoints <= setup.PlayerMaximumHealth && Level.FindSavePoint(saved.SavePointId) is { } savePoint
             ? new(savePoint.Position, saved.HitPoints, savePoint.ThingId)
             : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
         Level.CreateSimulation(collision, Physics, ids, Layers.World, Layers.Player, Layers.Enemy);
         Level.UpdateStreaming(Respawn.Position);
 
-        Player = new Person2D(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.World, CombatFaction2D.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
+        Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.World, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
-        Combat = new CombatSystem2D(collision, combatants);
+        Combat = new Combat(collision, combatants);
         Level.CreateAuthoredWorldThings(Combat, setup.GoalGuardianThingId);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
-        var hero = new Hero2D(GameCharacters.Hero, traversal.PlayerColliderSize);
-        Arsenal = new PersonArsenal2D(ids, Player.Body, collision, Layers.World, Layers.Enemy, CombatFaction2D.Player, Combat,
+        var hero = new HeroCombat(GameCharacters.Hero, traversal.PlayerColliderSize);
+        Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Layers.Enemy, Faction.Player, Combat,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells);
         Player.AttachActions(Arsenal);
 
@@ -113,17 +113,17 @@ public sealed class World : IDisposable
         Player.Damaged += () => _events.Add(new PlayerDamaged());
         Player.Died += () => _events.Add(new PlayerDied());
         Arsenal.WeaponOccurred += _events.Add;
-        Arsenal.MeleeAttackStarted += _ => _events.Add(new PlayerAttacked(PlayerAttackKind2D.Melee));
-        Arsenal.DownAttackStarted += _ => _events.Add(new PlayerAttacked(PlayerAttackKind2D.Downward));
-        Arsenal.ShotStarted += () => _events.Add(new PlayerAttacked(PlayerAttackKind2D.Shot));
+        Arsenal.MeleeAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Melee));
+        Arsenal.DownAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Downward));
+        Arsenal.ShotStarted += () => _events.Add(new PlayerAttacked(AttackKind.Shot));
     }
 
     public WorldSetup Setup { get; }
     public PhysicsWorld2D Physics { get; }
-    public SideScrollerLevel2D Level { get; }
-    public Person2D Player { get; }
-    public PersonArsenal2D Arsenal { get; }
-    public CombatSystem2D Combat { get; }
+    public Level Level { get; }
+    public Player Player { get; }
+    public Arsenal Arsenal { get; }
+    public Combat Combat { get; }
     public long Tick { get; private set; }
     /// <summary>What happened during the latest tick, in order.</summary>
     public IReadOnlyList<WorldEvent> Events => _events;
@@ -143,7 +143,7 @@ public sealed class World : IDisposable
     public void InterruptPlayer() => Arsenal.InterruptPrimary();
 
     /// <summary>Advances one tick. The command is what the player holds this tick; presses and releases are worked out from the tick before.</summary>
-    public void Step(PersonCommand2D command)
+    public void Step(PlayerCommand command)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Ensure.ThrowIf(!(MathF.Abs(command.MoveX) <= 1f) || !(MathF.Abs(command.ClimbY) <= 1f), "Movement axes must be within -1 and 1.", nameof(command));
@@ -163,7 +163,7 @@ public sealed class World : IDisposable
         Level.UpdateStreaming(Player.Position);
         Level.UpdateWorldMotion(dt);
         Player.BeginFrame(dt);
-        Level.EnemySystem.Update(dt, Player.Position);
+        Level.Enemies.Update(dt, Player.Position);
         var restarting = RestartSeconds > 0f;
         if (restarting)
         {
@@ -174,7 +174,7 @@ public sealed class World : IDisposable
         Player.ApplyCommand(command, dt);
         Physics.Step(dt);
         Player.UpdateAfterPhysics(dt);
-        Level.EnemySystem.SyncAfterPhysics();
+        Level.Enemies.SyncAfterPhysics();
 
         if (restarting)
         {
@@ -196,7 +196,7 @@ public sealed class World : IDisposable
             }
         }
 
-        Level.EnemySystem.DrainEvents(_events);
+        Level.Enemies.DrainEvents(_events);
     }
 
     private void ResolveDamage()
@@ -209,7 +209,7 @@ public sealed class World : IDisposable
             }
         }
 
-        Level.EnemySystem.ResolvePlayerHits(Player);
+        Level.Enemies.ResolvePlayerHits(Player);
         if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.WorldObject.WorldBounds, out var sourceX))
         {
             Player.TryTakeDamageFromX(1, sourceX, 180f, 300f);
