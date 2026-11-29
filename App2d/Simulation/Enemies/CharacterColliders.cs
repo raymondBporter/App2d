@@ -6,7 +6,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
-namespace App2d.Cast;
+namespace App2d.Simulation;
 
 /// <summary>One character's own copy of one of its colliders, registered in the collision system. It is made once and then only moved.</summary>
 public sealed class PlacedCollider

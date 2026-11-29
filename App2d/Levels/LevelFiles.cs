@@ -27,13 +27,13 @@ internal static class LevelFiles
     /// <summary>Everything a world needs to play a level: the level's content, and the player's size and abilities from the hero.</summary>
     public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress)
     {
-        var movement = ShapeBounds2D.Calculate(GameCharacters.Hero.Movement);
+        var movement = ShapeBounds2D.Calculate(Roster.Hero.Movement);
         var height = MathF.Round(WorldUnits.AuthoredToWorld(movement.Height) / 4f) * 4f;
         var traversal = Traversal.FromGeometry(new(128), .9f, new(WorldUnits.AuthoredToWorld(movement.Width), height), WorldUnits.AuthoredToWorld(movement.Center.X));
         var things = level.PositionThings.Where(thing => ThingTypes.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypes.ToRuntime).ToArray();
         return new(traversal, level.TileMap, things)
         {
-            PlayerMaximumHealth = GameCharacters.HeroHealth,
+            PlayerMaximumHealth = Roster.HeroHealth,
             Spells = JsonSerializer.Deserialize<SpellTuning>(File.ReadAllText(Path.Combine(AssetPaths.Current.Runtime, "gameplay", "player-spells.json")), JsonProfiles.CaseInsensitive)
                 ?? throw new InvalidDataException("Player spell tuning is missing."),
             Objects = level.Objects,

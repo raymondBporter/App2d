@@ -5,7 +5,7 @@ namespace App2d.Tests.Game;
 
 public sealed class PersonAnimationDirectorTests
 {
-    private static readonly HeroMoves Moves = new(GameCharacters.Hero);
+    private static readonly HeroMoves Moves = new(Roster.Hero);
     private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1 };
 
     [Fact]

@@ -2,55 +2,59 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Shapes;
+using CentaurRig = App2d.Core.Characters.Skeletons.Centaur;
 
 namespace App2d.Cast;
 
-internal static class CentaurBossType
+/// <summary>The boss: a rider grafted onto a horse, who jabs with a spear up close and gallops with it lowered from afar.</summary>
+public static partial class Roster
 {
+    public static EnemyType Centaur => field ??= CreateCentaur();
+
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;
 
-    public static EnemyType Create()
+    private static EnemyType CreateCentaur()
     {
-        var graft = Centaur.Graft;
+        var graft = CentaurRig.Graft;
         var spearMount = graft.GuestMounts[PersonSkeleton.RightGrip];
-        var thrust = Centaur.Person(PersonClips.PersonThrust);
+        var thrust = CentaurRig.Person(PersonClips.PersonThrust);
         var jab = AimThrust(thrust, spearMount, 1f);
         var chargeThrust = AimThrust(thrust, spearMount, 2f);
-        var horseScrape = Centaur.Horse(QuadrupedClips.QuadrupedScrape);
+        var horseScrape = CentaurRig.Horse(QuadrupedClips.QuadrupedScrape);
         var riderGear = Attachment.Renumbered(
             [.. PersonPlateArmor.Cuirass(PersonSkeleton.BodyArt), .. PersonPlateArmor.Pauldron(PersonSkeleton.RightShoulderArt),
                 .. PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)],
-            graft.GuestJoints, graft.GuestMounts, Centaur.RiderScale);
-        var spear = Attachment.Renumbered(PersonWardrobe.Spear(PersonSkeleton.RightGrip), graft.GuestJoints, graft.GuestMounts, Centaur.RiderScale);
+            graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
+        var spear = Attachment.Renumbered(PersonWardrobe.Spear(PersonSkeleton.RightGrip), graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
         var character = new Combatant
         {
             Name = "centaur",
-            Skeleton = Centaur.Skeleton,
-            Body = [.. Centaur.Body.Select(PaintCoat), .. riderGear],
-            Face = new(PersonFace.Face, graft.GuestMounts[PersonSkeleton.HeadArt], Centaur.RiderScale, PersonFace.Layer, "angry"),
+            Skeleton = CentaurRig.Skeleton,
+            Body = [.. CentaurRig.Body.Select(PaintCoat), .. riderGear],
+            Face = new(PersonFace.Face, graft.GuestMounts[PersonSkeleton.HeadArt], CentaurRig.RiderScale, PersonFace.Layer, "angry"),
             Worn = [new("spear", spearMount, spear)],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                [CharacterAnimator.Idle] = Centaur.Idle,
-                [CharacterAnimator.Walk] = Centaur.Horse(QuadrupedClips.QuadrupedWalk),
+                [CharacterAnimator.Idle] = CentaurRig.Idle,
+                [CharacterAnimator.Walk] = CentaurRig.Horse(QuadrupedClips.QuadrupedWalk),
                 [CharacterAnimator.ChargeWindup] = horseScrape,
-                [CharacterAnimator.ChargeRush] = Centaur.Horse(QuadrupedClips.QuadrupedRush),
-                [CharacterAnimator.ChargeBrake] = Centaur.Horse(QuadrupedClips.QuadrupedBrake),
-                [CharacterAnimator.Hit] = Centaur.Person(PersonClips.PersonHit),
+                [CharacterAnimator.ChargeRush] = CentaurRig.Horse(QuadrupedClips.QuadrupedRush),
+                [CharacterAnimator.ChargeBrake] = CentaurRig.Horse(QuadrupedClips.QuadrupedBrake),
+                [CharacterAnimator.Hit] = CentaurRig.Person(PersonClips.PersonHit),
                 [CharacterAnimator.Death] = Collapse(),
             },
             Actions =
             [
                 new(CharacterAnimator.Attack, jab)
                 {
-                    Mask = Centaur.Rider, BlendIn = .12f, BlendOut = .18f, UninterruptibleUntil = jab.Marker("recover")!.Value,
+                    Mask = CentaurRig.Rider, BlendIn = .12f, BlendOut = .18f, UninterruptibleUntil = jab.Marker("recover")!.Value,
                     Hits = [new("spear", jab.Marker("strike")!.Value, jab.Marker("recover")!.Value, 0, new(4))],
                     Cues = [new("jab", jab.Marker("strike")!.Value, "swing")],
                 },
                 new(CharacterAnimator.Charge, chargeThrust)
                 {
-                    Mask = Centaur.Rider, BlendIn = .16f, BlendOut = .38f, UninterruptibleUntil = BrakeStart,
+                    Mask = CentaurRig.Rider, BlendIn = .16f, BlendOut = .38f, UninterruptibleUntil = BrakeStart,
                     Hits = [new("charge", RushStart, BrakeStart, 1, new(6, "heavy")),
                         new("charge", chargeThrust.Marker("strike")!.Value, BrakeStart, 0, new(6, "heavy"))],
                     Cues = [new("scrape", horseScrape.Marker("scrape")!.Value, "charge-scrape"),
@@ -61,13 +65,13 @@ internal static class CentaurBossType
             Colliders =
             [
                 CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.58f, .34f), spearMount,
-                    PersonWardrobe.SpearTip * Centaur.RiderScale),
+                    PersonWardrobe.SpearTip * CentaurRig.RiderScale),
                 CharacterCollider.OnBody("hooves", ColliderUse.Attack, Box(.98f, 1f), new(.76f, .53f)),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(1.82f, .85f), graft.HostJoints[QuadrupedSkeleton.Body]),
                 CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Box(.62f, 1.2f), graft.GuestJoints[PersonSkeleton.Hips], new(0, .56f)),
             ],
         };
-        return new(character, new()
+        return new("Centaur", character, new()
         {
             WalkSpeed = 2.35f,
             Range = 2.1f,
@@ -82,7 +86,7 @@ internal static class CentaurBossType
             BrakeSeconds = .34f,
             Cooldown = .72f,
             RespectTerrain = true,
-        }) { Health = 28, KnockbackResistance = 3.4f };
+        }) { Health = 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
     }
 
     private static Attachment PaintCoat(Attachment piece) => piece switch
@@ -116,8 +120,8 @@ internal static class CentaurBossType
 
     private static SkeletonClip2D Collapse()
     {
-        var rider = Centaur.Person(PersonClips.PersonDeath);
-        var body = Centaur.Graft.HostJoints[QuadrupedSkeleton.Body];
+        var rider = CentaurRig.Person(PersonClips.PersonDeath);
+        var body = CentaurRig.Graft.HostJoints[QuadrupedSkeleton.Body];
         return new("centaur-collapse", rider.Duration)
         {
             Joints = [.. rider.Joints, new(body,
@@ -128,7 +132,4 @@ internal static class CentaurBossType
             Expression = rider.Expression,
         };
     }
-
-    private static Rectangle2D Box(float width, float height, Vector2f center = default) =>
-        Rectangle2D.Builder.FromSize(width, height, center);
 }

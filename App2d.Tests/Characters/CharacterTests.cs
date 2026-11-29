@@ -9,7 +9,7 @@ namespace App2d.Tests.Characters;
 /// <summary>The game's cast and the character code it runs on: posing, drawing, colliders, the animator and joined skeletons.</summary>
 public sealed class CharacterTests
 {
-    private static IEnumerable<Combatant> Cast() => GameCharacters.Enemies.Select(e => e.Character).Prepend(GameCharacters.Hero);
+    private static IEnumerable<Combatant> Cast() => Roster.Enemies.Select(e => e.Character).Prepend(Roster.Hero);
 
     [Fact]
     public void EveryCharacterPosesAndPaintsThroughEveryClipItPlays()
@@ -35,7 +35,7 @@ public sealed class CharacterTests
     [Fact]
     public void TheHeroStartsInPlateAndEachPieceCanReturnToInventory()
     {
-        var moves = new HeroMoves(GameCharacters.Hero);
+        var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         var idle = moves[HeroMoves.Idle];
         var pose = CharacterPose.Sample(moves.Skeleton, idle, .5).Showing("relaxed", .5);
@@ -103,7 +103,7 @@ public sealed class CharacterTests
     [Fact]
     public void AnAttackReportsEachCueOnceAndOpensItsHitBetweenItsMarkers()
     {
-        var character = GameCharacters.ClubCaveman.Character;
+        var character = Roster.ClubCaveman.Character;
         var animator = new CharacterAnimator(character);
         Assert.True(animator.TryStart(CharacterAnimator.Attack));
         Assert.False(animator.TryStart("no-such-action"));

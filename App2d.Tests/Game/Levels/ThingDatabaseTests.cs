@@ -23,7 +23,7 @@ public sealed class ThingDatabase2DTests : IDisposable
     {
         var path = NewPath();
         using var database = LevelDatabase.Open(path);
-        var definition = database.CreateThingDefinition("shieldback", "Basic shieldback");
+        var definition = database.CreateThingDefinition("spear-guard", "Basic spear guard");
         var created = database.CreatePositionThing(new NewThing(
             definition.DefinitionId,
             "Guard one",

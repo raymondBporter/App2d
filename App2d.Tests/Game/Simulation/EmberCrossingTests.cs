@@ -8,7 +8,7 @@ public sealed class EmberCrossingTests
 {
     private static World LoadWorld(SavedProgress? progress = null) => new(LevelFiles.CreateSetup(LevelFiles.Load("ember-crossing"), progress));
 
-    private static Enemy FindCentaur(World world) => Assert.Single(world.Level.Enemies.All, enemy => enemy.Type == GameCharacters.CentaurBoss);
+    private static Enemy FindCentaur(World world) => Assert.Single(world.Level.Enemies.All, enemy => enemy.Type == Roster.Centaur);
 
     [Theory]
     [InlineData(-1)]

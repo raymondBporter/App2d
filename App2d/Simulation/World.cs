@@ -95,7 +95,7 @@ public sealed class World : IDisposable
         Combat = new Combat(collision, combatants);
         Level.CreateAuthoredWorldThings(Combat, setup.GoalGuardianThingId);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
-        var hero = new HeroCombat(GameCharacters.Hero, traversal.PlayerColliderSize);
+        var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Layers.Enemy, Faction.Player, Combat,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells);
         Player.AttachActions(Arsenal);

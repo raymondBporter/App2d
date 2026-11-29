@@ -5,7 +5,7 @@ using App2d.Core.Validation;
 
 namespace App2d.Simulation;
 
-/// <summary>Places the level's enemies: each enemy thing becomes the character its kind names.</summary>
+/// <summary>Places the level's enemies.</summary>
 internal sealed class EnemySpawner(PhysicsWorld2D physics, EntityIdAllocator2D ids, IChunkedTileMap2D tileMap, Enemies enemies, ChunkStreamer streamer, uint worldLayer, uint enemyLayer)
 {
     public ICombatant? Create(IReadOnlyList<LevelThing> things, Combat combat, long? goalGuardianThingId)
@@ -16,7 +16,7 @@ internal sealed class EnemySpawner(PhysicsWorld2D physics, EntityIdAllocator2D i
         ICombatant? guardian = null;
         foreach (var thing in things)
         {
-            if (!thing.Enabled || GameCharacters.Enemy(thing.Kind) is not { } type)
+            if (!thing.Enabled || thing.Enemy is not { } type)
             {
                 continue;
             }

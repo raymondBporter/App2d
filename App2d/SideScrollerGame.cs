@@ -31,7 +31,7 @@ public sealed class SideScrollerGame : Game2D
     private readonly Soundtrack _soundtrack = Soundtrack.Load(AssetPaths.Current.Music);
     private readonly MusicPlayer2D _music;
     private readonly MusicDirector _musicDirector;
-    private readonly HeroMoves _moves = new(GameCharacters.Hero);
+    private readonly HeroMoves _moves = new(Roster.Hero);
     private readonly ToolUi _toolUi;
     private readonly string[] _levels;
     /// <summary>Null when a single level is played outside the campaign.</summary>
