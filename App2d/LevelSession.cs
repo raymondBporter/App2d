@@ -87,7 +87,10 @@ internal sealed class LevelSession : IDisposable
         }
     }
 
-    /// <summary>Advances the world one tick with the player's input and shows what happened.</summary>
+    /// <summary>
+    /// Advances the world one tick with the player's input and lets the views react to what happened. What is drawn of the
+    /// level and the enemies is brought up to date by <see cref="Advance"/>, once per drawn frame.
+    /// </summary>
     public void Step(InputState input)
     {
         if (!input.IsSuppressed && input.Keyboard.WasPressed(Keys.F3))
@@ -97,16 +100,13 @@ internal sealed class LevelSession : IDisposable
 
         World.Step(_input.Capture(input));
         _player = World.Player.CaptureState();
-        _level.Sync();
-        var weaponEvents = World.Events.OfType<WeaponEvent>();
-        _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), weaponEvents);
-        _spells.Apply(_player, weaponEvents);
-        foreach (var occurrence in World.Events)
+        _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
+        _spells.Apply(_player, World.Events);
+        for (var i = 0; i < World.Events.Count; i++)
         {
-            Present(occurrence);
+            Present(World.Events[i]);
         }
 
-        _enemies.Sync();
         UpdateJumpSound();
         _hero.ApplyState(_player, World.Tick);
     }

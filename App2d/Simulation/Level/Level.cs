@@ -250,10 +250,11 @@ public sealed partial class Level : IDisposable
         _streamer.Update(focus);
         if (_streamer.Version != previousVersion)
         {
+            // Grass and enemies stay where they are, so they only change when the loaded terrain does. Objects move.
             ForgetUnloadedGrass();
+            Enemies.UpdateStreaming(_streamer.IsChunkActive);
         }
 
-        Enemies.UpdateStreaming(_streamer.IsChunkActive);
         UpdateObjectStreaming();
     }
 

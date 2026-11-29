@@ -18,6 +18,8 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
     private readonly Dictionary<TileChunk2D, List<ChunkCollider>> _loadedChunks = [];
     private readonly List<SpatialObject2D> _platforms = [];
     private readonly List<TileChunk2D> _unloadBuffer = [];
+    /// <summary>The chunk the loaded set was last built around.</summary>
+    private TileChunk2D? _center;
 
     /// <summary>Changes whenever the set of loaded chunks or any chunk's tiles change.</summary>
     public long Version { get; private set; }
@@ -55,6 +57,12 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
     {
         Ensure.Finite(focus);
         var center = _tileMap.WorldToChunk(focus);
+        if (center == _center)
+        {
+            return;
+        }
+
+        _center = center;
         var minimumX = Math.Max(0, center.X - HorizontalChunkRadius);
         var maximumX = Math.Min(_tileMap.ChunkColumns - 1, center.X + HorizontalChunkRadius);
         var minimumY = Math.Max(0, center.Y - VerticalChunkRadius);

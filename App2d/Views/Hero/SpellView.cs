@@ -12,7 +12,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     private float _pulse, _cancel, _clock;
     private Vector2f _pulsePosition;
 
-    public void Apply(PlayerState state, IEnumerable<WeaponEvent> events)
+    public void Apply(PlayerState state, IReadOnlyList<WorldEvent> events)
     {
         _state = state;
         foreach (var e in events)

@@ -40,12 +40,12 @@ public sealed class GunView : IDisposable
         _trailTextures = [.. Enumerable.Range(0, 8).Select(i => textures.Load($"effects/gun/trail-{i:00}.png"))];
     }
 
-    public void ApplyState(GunState state, IEnumerable<WeaponEvent> occurrences) => Update(state, occurrences, 0f);
+    public void ApplyState(GunState state, IReadOnlyList<WorldEvent> occurrences) => Update(state, occurrences, 0f);
 
     public void Advance(float deltaSeconds) => Update(_state, [], deltaSeconds);
 
-    /// <summary>Deliver each occurrence once.</summary>
-    public void Update(GunState state, IEnumerable<WeaponEvent> occurrences, float deltaSeconds)
+    /// <summary>Shows the pistol's state and reacts to the weapon events among a tick's events. Deliver each event once.</summary>
+    public void Update(GunState state, IReadOnlyList<WorldEvent> occurrences, float deltaSeconds)
     {
         Ensure.NonNegative(deltaSeconds);
         _state = state;

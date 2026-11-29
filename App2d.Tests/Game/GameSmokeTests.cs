@@ -144,6 +144,111 @@ public sealed class GameSmokeTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Runs frames the way the window does, with the tool windows drawn over the game: the debug panel, the level editor
+    /// toggled on and off, and a level restarted from the debug panel. Restarting must leave nothing of the old level behind.
+    /// </summary>
+    [Fact]
+    public void TheEditorToolWindowsAndRestartRunOverTheLevel()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
+        using var renderer = new Renderer2D(game.Camera, graphics.Device);
+        using var surface = new FocusedSurface { Size = new(Width, Height) };
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
+        var tools = (ToolUi)game.ToolUi!;
+        tools.Attach(surface);
+        surface.GainFocus();
+        var input = new InputState();
+        game.Camera.SetViewport(Width, Height);
+        game.Initialize();
+        var tick = 0L;
+        var frames = 0L;
+
+        void Frames(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                frames++;
+                var time = new FrameTime(1f / 60f, frames / 60.0, frames);
+                tools.BeginFrame(graphics.Device, time);
+                input.SetToolCapture(tools.CaptureKeyboard, tools.CaptureMouse);
+                for (var step = 0; step < 2; step++)
+                {
+                    tick++;
+                    game.Update(new FrameTime(1f / 120f, tick / 120.0, tick), input);
+                    input.EndFrame();
+                }
+
+                game.AdvancePresentation(time);
+                using (graphics.Device.UseRenderTarget(target, Color4b.Black))
+                {
+                    renderer.BeginFrame(Width, Height, time);
+                    game.RenderFrame(renderer, time);
+                    renderer.EndFrame();
+                    tools.Render();
+                }
+            }
+        }
+
+        // A key reaches both the game's input and the tool windows, as it does from the real window.
+        void Tap(Keys key)
+        {
+            surface.Press(key);
+            input.SetKey(key, true);
+            Frames(1);
+            surface.Release(key);
+            input.SetKey(key, false);
+            Frames(1);
+        }
+
+        // Dear ImGui holds the keyboard for its first couple of frames, until its empty fallback window goes away.
+        Frames(6);
+        var sceneAtStart = game.Scene.Count();
+        var firstSession = game.Session;
+        Assert.False(tools.CaptureKeyboard, "With no tool window in use the keyboard belongs to the game.");
+        Tap(Keys.Enter);
+        Assert.Equal(LevelScreen.Playing, game.Screen);
+        tools.DebugPanel.IsOpen = true;
+        Frames(20);
+
+        Tap(Keys.F1);
+        Assert.True(game.Session.Paused, "The level waits while the editor is open.");
+        var ticksWhileEditing = game.Session.World.Tick;
+        Frames(10);
+        Assert.Equal(ticksWhileEditing, game.Session.World.Tick);
+        if (_output is not null)
+        {
+            Directory.CreateDirectory(_output);
+            target.SavePng(Path.Combine(_output, "07-editor.png"));
+        }
+
+        Tap(Keys.F1);
+        Assert.False(game.Session.Paused);
+        Frames(10);
+        Assert.True(game.Session.World.Tick > ticksWhileEditing);
+
+        var restart = game.DebugPanel.Sections.SelectMany(section => section.Controls).OfType<App2d.Core.Hosting.DebugButton>().Single(button => button.Label == "Restart level");
+        restart.Run();
+        Assert.NotSame(firstSession, game.Session);
+        Assert.Equal(LevelScreen.Briefing, game.Screen);
+        Assert.Equal(0, game.Session.World.Tick);
+        Frames(2);
+        Assert.Equal(sceneAtStart, game.Scene.Count());
+        Tap(Keys.Enter);
+        Frames(30);
+        Assert.True(game.Session.World.Tick > 0);
+        tools.ReleaseDevice();
+    }
+
+    /// <summary>A control that can be told it has the keyboard, as the game's window does.</summary>
+    private sealed class FocusedSurface : Control
+    {
+        public void GainFocus() => OnGotFocus(EventArgs.Empty);
+        public void Press(Keys key) => OnKeyDown(new(key));
+        public void Release(Keys key) => OnKeyUp(new(key));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_saves))
