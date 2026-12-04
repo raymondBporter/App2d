@@ -9,6 +9,7 @@ namespace App2d.Analyzers;
 /// <summary>Recognizes the vector types and component access patterns shared by the vector rules.</summary>
 internal sealed class VectorSymbols
 {
+    public const string InterfaceMetadataName = "App2d.Core.Mathematics.Vectors.IVector`2";
     public const string FixKindProperty = "VectorFixKind";
     public const string ExpressionProperty = "VectorExpression";
 
@@ -34,12 +35,12 @@ internal sealed class VectorSymbols
         _known = known;
     }
 
-    /// <summary>App2d.Core.Mathematics.IVector`2, when the compilation references it.</summary>
+    /// <summary>The vector interface when the compilation references it.</summary>
     public INamedTypeSymbol? Interface { get; }
 
     public static VectorSymbols? Create(Compilation compilation)
     {
-        var vectorInterface = compilation.GetTypeByMetadataName("App2d.Core.Mathematics.IVector`2");
+        var vectorInterface = compilation.GetTypeByMetadataName(InterfaceMetadataName);
         var known = ImmutableHashSet.CreateBuilder<ISymbol>(SymbolEqualityComparer.Default);
         foreach (var name in KnownMetadataNames)
         {

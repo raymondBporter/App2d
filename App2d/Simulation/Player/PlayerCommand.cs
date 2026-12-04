@@ -11,6 +11,7 @@ public readonly record struct PlayerCommand(
     bool JumpHeld,
     bool DashHeld,
     bool DownHeld,
-    bool PrimaryHeld,
-    bool CastHeld = false,
-    bool HealHeld = false);
+    bool LeftWeaponHeld,
+    bool RightWeaponHeld = false,
+    bool HealHeld = false,
+    bool BlastHeld = false);

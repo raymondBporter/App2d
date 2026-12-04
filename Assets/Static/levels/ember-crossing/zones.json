@@ -10,8 +10,8 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Cross the ravine",
-      "hint": "Space jump  /  F strike",
-      "gamepadHint": "A jump  /  X strike"
+      "hint": "Space jump  /  F left weapon  /  Q right weapon",
+      "gamepadHint": "A jump  /  LB left weapon  /  RB right weapon"
     },
     {
       "id": "medieval",
@@ -34,8 +34,8 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Reach the signal flag",
-      "hint": "Hold Q to charge  /  R to heal",
-      "gamepadHint": "Hold Y to charge  /  B to heal"
+      "hint": "Hold the pistol button to charge  /  Tap C to blast  /  Hold R to heal",
+      "gamepadHint": "Hold the pistol button to charge  /  Tap X to blast  /  Hold B to heal"
     }
   ]
 }

@@ -22,10 +22,10 @@ public readonly record struct PlayerState(
     bool IsClimbingLadder,
     bool IsSustainingJump,
     float JumpPower,
-    bool IsChargingPrimary)
+    bool IsChargingGun)
 {
     public AttackState Action { get; init; }
-    public HeroWeapon EquippedWeapon { get; init; }
+    public WeaponLoadout Weapons { get; init; }
     public SpellState Spells { get; init; }
 
     /// <summary>The velocity of the ground under the person, in pixels per second: a moving platform's, else zero.</summary>

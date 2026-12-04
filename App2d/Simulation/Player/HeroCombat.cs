@@ -1,4 +1,5 @@
 using App2d.Core.Characters;
+using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
@@ -15,8 +16,11 @@ namespace App2d.Simulation;
 public sealed class HeroCombat
 {
     public const string SpearThrust = "spear-thrust";
+    public const string EnergyBlast = "energy-blast";
+    public const string LeftPunch = "left-punch", RightPunch = "right-punch";
     private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
     private readonly float _halfHeight;
+    private Vector2f? _standingMuzzle, _wallMuzzle;
     private readonly Dictionary<string, IShape2D> _shapes = [with(StringComparer.Ordinal)];
 
     public HeroCombat(Combatant character, Vector2f colliderSize)
@@ -25,7 +29,7 @@ public sealed class HeroCombat
         WorldUnitsPerModelUnit = colliderSize.Y / character.Height;
         _halfHeight = colliderSize.Y / 2;
         CacheChain(Swing(null));
-        if (character.Action(SpearThrust) is { } thrust) CacheChain(thrust);
+        foreach (var action in character.Actions.Where(action => action.Hits.Length > 0)) CacheChain(action);
     }
 
     private void CacheChain(CharacterAction swing)
@@ -78,16 +82,30 @@ public sealed class HeroCombat
         return sinceEnd <= window ? next : Attack;
     }
 
-    /// <summary>The player's bolt, in world units.</summary>
-    internal Gun.Shot Shot => Character.Action(Shoot)?.Projectile is { } shot
+    /// <summary>The projectile for a hero action, in world units.</summary>
+    internal PlayerProjectiles.Shot Projectile(string action) => Character.Action(action)?.Projectile is { } shot
         ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage)
-        : throw new InvalidDataException($"'{Character.Name}' has no '{Shoot}' action with a projectile.");
+        : throw new InvalidDataException($"'{Character.Name}' has no '{action}' action with a projectile.");
+
+    internal Vector2f BlastOrigin()
+    {
+        var action = Character.Action(EnergyBlast)!;
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds);
+        return ToWorld(pose.MountPoint(PersonSkeleton.RightGrip, default));
+    }
 
     /// <summary>Where a shot leaves the pistol: the muzzle at the moment the shot fires, standing or gripping a wall.</summary>
     public Vector2f Muzzle(float facing, bool wallGrip)
     {
+        ref var cached = ref (wallGrip ? ref _wallMuzzle : ref _standingMuzzle);
+        var offset = cached ??= SampleMuzzle(wallGrip);
+        return facing < 0 ? new(-offset.X, offset.Y) : offset;
+    }
+
+    private Vector2f SampleMuzzle(bool wallGrip)
+    {
         var action = (wallGrip ? Character.Action(WallShot) : null) ?? Character.Action(Shoot) ?? throw new InvalidOperationException($"'{Character.Name}' has no shoot action.");
-        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds).At(Vector2f.Zero, facing < 0 ? -1 : 1);
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds);
         return ToWorld(Character.Muzzle(pose).Point);
     }
 

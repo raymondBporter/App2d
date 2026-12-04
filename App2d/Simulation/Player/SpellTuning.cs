@@ -10,6 +10,8 @@ public sealed record SpellTuning
     public float EnergyPerSecond { get; init; } = 10f;
     public int ShotCost { get; init; } = 30;
     public int HealCost { get; init; } = 30;
+    public int BlastCost { get; init; } = 30;
+    public float BlastSeconds { get; init; } = .6f;
     public float ShotChargeSeconds { get; init; } = .25f;
     public float ShotRecoverySeconds { get; init; } = .2f;
     public float HealSeconds { get; init; } = 1f;
@@ -22,6 +24,8 @@ public sealed record SpellTuning
         Ensure.NonNegative(EnergyPerSecond);
         Ensure.InRange(ShotCost, 1, MaximumEnergy);
         Ensure.InRange(HealCost, 1, MaximumEnergy);
+        Ensure.InRange(BlastCost, 1, MaximumEnergy);
+        Ensure.Positive(BlastSeconds);
         Ensure.Positive(ShotChargeSeconds);
         Ensure.Positive(ShotRecoverySeconds);
         Ensure.Positive(HealSeconds);

@@ -9,8 +9,9 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     private PlayerState _state;
     private SoundEffectVoice2D _healVoice;
     private bool _healing;
-    private float _pulse, _cancel, _clock;
+    private float _pulse, _cancel, _clock, _blastImpact;
     private Vector2f _pulsePosition;
+    private Vector2f _impactPosition;
 
     public void Apply(PlayerState state, IReadOnlyList<WorldEvent> events)
     {
@@ -19,6 +20,14 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         {
             switch (e)
             {
+                case EnergyBlastFired fired:
+                    sounds.PlayAt(SoundEffect.FireballLaunch, fired.Position);
+                    break;
+                case EnergyBlastImpact impact:
+                    _blastImpact = .16f;
+                    _impactPosition = impact.Position;
+                    sounds.PlayAt(SoundEffect.FireballImpact, impact.Position);
+                    break;
                 case HealStarted:
                     StopHeal();
                     _healing = true;
@@ -56,6 +65,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _clock += dt;
         _pulse = Math.Max(0, _pulse - dt);
         _cancel = Math.Max(0, _cancel - dt);
+        _blastImpact = Math.Max(0, _blastImpact - dt);
         if (_healing)
         {
             if (!_healVoice.IsPlaying)
@@ -69,6 +79,29 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
 
     public void Draw(Renderer2D renderer)
     {
+        var spells = _state.Spells;
+        if (spells.IsCastingBlast)
+        {
+            var progress = spells.BlastProgress;
+            var center = Center + new Vector2f(_state.Facing * 9 * progress, 0);
+            DrawLightningOrb(renderer, center, 3 + 5 * progress, _state.Facing);
+            renderer.DrawWorldCircle(center, 16 - 7 * progress, new Color4b(132, 125, 255, 170), 1);
+        }
+        if (!spells.Blasts.IsDefaultOrEmpty)
+        {
+            foreach (var blast in spells.Blasts)
+            {
+                var direction = MathF.Sign(blast.Velocity.X);
+                var tail = blast.Position - new Vector2f(direction * 17, 0);
+                renderer.DrawWorldSegment(tail, blast.Position, new Color4b(114, 110, 255, 140), 4);
+                DrawLightningOrb(renderer, blast.Position, 7, direction);
+            }
+        }
+        if (_blastImpact > 0)
+        {
+            var fade = _blastImpact / .16f;
+            renderer.DrawWorldCircle(_impactPosition, float.Lerp(18, 6, fade), new Color4b(173, 198, 255, (int)(245 * fade)), 2);
+        }
         if (_state.Spells.IsHealing)
         {
             var p = Realf.Clamp01(_state.Spells.HealProgress);
@@ -94,6 +127,19 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         }
     }
 
+    private static void DrawLightningOrb(Renderer2D renderer, Vector2f center, float radius, float facing)
+    {
+        renderer.DrawWorldCircle(center, radius + 1.5f, new Color4b(103, 102, 255, 120), 4);
+        renderer.DrawWorldCircle(center, radius, new Color4b(131, 226, 255), 2);
+        var white = new Color4b(243, 252, 255);
+        Vector2f Point(float x, float y) => center + new Vector2f(x * facing, y) * radius;
+        var corner = Point(-.36f, -.08f);
+        var kink = Point(.32f, .12f);
+        renderer.DrawWorldSegment(Point(.28f, .78f), corner, white, 2);
+        renderer.DrawWorldSegment(corner, kink, white, 2);
+        renderer.DrawWorldSegment(kink, Point(-.24f, -.8f), white, 2);
+    }
+
     private void StopHeal()
     {
         _healVoice.Stop(.025f);
@@ -104,7 +150,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     {
         StopHeal();
         _state = default;
-        _pulse = _cancel = 0;
+        _pulse = _cancel = _blastImpact = 0;
     }
     public void Dispose() => Reset();
 }

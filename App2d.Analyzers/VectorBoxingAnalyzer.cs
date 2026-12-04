@@ -35,7 +35,7 @@ public sealed class VectorBoxingAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(startContext =>
         {
-            var vectorInterface = startContext.Compilation.GetTypeByMetadataName("App2d.Core.Mathematics.IVector`2");
+            var vectorInterface = startContext.Compilation.GetTypeByMetadataName(VectorSymbols.InterfaceMetadataName);
             var vectors = ImmutableHashSet.CreateBuilder<ISymbol>(SymbolEqualityComparer.Default);
             foreach (var metadataName in VectorMetadataNames)
             {

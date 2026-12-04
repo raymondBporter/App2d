@@ -32,8 +32,10 @@ internal abstract class MeleeWeapon(
     private string? _swing, _nextSwing;
 
     public virtual bool IsAttackActive => _attack.IsInProgress;
+    protected ImpactKind SwingImpact => authored?.Impact(_swing) ?? ImpactKind.Sword;
     public virtual AttackState CaptureActionState() => _attack.IsInProgress
-        ? new(AttackKind.Melee, _attack.ElapsedSeconds, _attack.DurationSeconds, _swing) : default;
+        ? new(_swing is HeroCombat.LeftPunch or HeroCombat.RightPunch ? AttackKind.Punch : AttackKind.Melee,
+            _attack.ElapsedSeconds, _attack.DurationSeconds, _swing) : default;
 
     public virtual IEnumerable<SpatialObject2D> ActiveHitboxes
     {
@@ -105,7 +107,7 @@ internal abstract class MeleeWeapon(
                 targetLayer,
                 authored?.Damage(_swing) ?? damage,
                 _ => new Vector2f(_attackDirection * knockback.X, knockback.Y),
-                impactKind: authored?.Impact(_swing) ?? ImpactKind.Sword,
+                impactKind: SwingImpact,
                 impactDirection: knockback.X == 0 ? new Vector2f(0, MathF.Sign(knockback.Y)) : new Vector2f(_attackDirection, 0),
                 attackerId: _ownerBody.EntityId,
                 hitGroup: authored?.HitGroup(_swing)))

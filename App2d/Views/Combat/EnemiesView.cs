@@ -159,6 +159,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
         {
             _visual.IsVisible = enemy.IsEnabled;
             _bolts.Update(enemy.Bolts, enemy.IsEnabled);
+            if (!enemy.IsEnabled) return;
             var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Fire)!.Seconds;
             _shader.Pose = pose;
             _shader.Drawn = _character.Drawn(pose, worn => worn.Muzzle is null || _throw is null || holding);

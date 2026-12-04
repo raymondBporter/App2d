@@ -61,7 +61,10 @@ public static partial class Roster
                 new("follow-up", HeroClips.SwordBackhand) { Hits = [Hit("blade", HeroClips.SwordBackhand, "strike", "recover", 1, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordBackhand, "strike", "swing")], Next = "forehand", Recovery = HeroClips.SwordPutAwayBackhand },
                 new("forehand", HeroClips.SwordForehand) { Hits = [Hit("blade", HeroClips.SwordForehand, "strike", "recover", 2, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordForehand, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
                 new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", 3, new(2))], Cues = [Cue("swing", thrust, "strike", "swing")] },
+                new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", 4, new(1))] },
+                new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", 5, new(1))] },
                 new("shoot", HeroClips.GunShot) { Cues = [Cue("fire", HeroClips.GunShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
+                new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("fire", HeroClips.EnergyBlast, "fire", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
                 new("wall-shot", HeroClips.GunWallShot) { Cues = [Cue("fire", HeroClips.GunWallShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
             ],
             Movement = Box(.55f, 1.705f, new(0, .8525f)),
@@ -71,11 +74,19 @@ public static partial class Roster
                 CharacterCollider.OnBody("follow-up-blade", ColliderUse.Attack, Box(1.342f, .559f), new(.937f, .946f)),
                 CharacterCollider.OnBody("forehand-blade", ColliderUse.Attack, Box(1.524f, .667f), new(1.018f, .874f)),
                 CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Box(tip.X - grip.X, .26f), (grip + tip) * .5f),
+                Fist(HeroClips.LeftPunch, PersonSkeleton.LeftGrip),
+                Fist(HeroClips.RightPunch, PersonSkeleton.RightGrip),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),
             ],
         };
         return character;
+
+        static CharacterCollider Fist(SkeletonClip2D clip, int hand)
+        {
+            var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, clip, clip.Marker("strike")!.Value);
+            return CharacterCollider.OnBody(clip.Name, ColliderUse.Attack, Box(.36f, .32f), pose.MountPoint(hand, default));
+        }
     }
 }

@@ -69,6 +69,8 @@ public sealed class LinearGeometry2DTests
         Assert.Equal(ray.Direction.X, ray.Direction.Y);
         Assert.Equal(ray.Direction, line.Direction);
         Assert.Equal(new Vector2f(2, 2), ClosestPoint2D.OnLine(new(1, 3), default, new(scale, scale)));
+        Assert.Equal(new Vector2f(2, 2), ClosestPoint2D.OnRay(new(1, 3), default, new(scale, scale)));
+        Assert.Equal(Vector2f.Zero, ClosestPoint2D.OnRay(new(1, 3), default, new(-scale, -scale)));
         Assert.Equal(MathF.Sqrt(2), Distance2D.DistanceToLine(new(1, 3), default, new(scale, scale)), 5);
     }
 

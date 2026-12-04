@@ -28,6 +28,8 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     private Vector3f[] _normals = new Vector3f[64];
     private bool[] _faces = new bool[64];
     private readonly List<IndexedEdge3D> _edges = [];
+    private readonly List<Surface> _pointMaterials = [];
+    private readonly List<Vector3f> _ribbonPoints = [];
 
     private readonly record struct Surface(Color4b Color, float Layer);
     private readonly struct VertexFactory : IMeshVertexFactory<LayeredVertex, Surface>
@@ -134,10 +136,24 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
             }
         }
     }
-    private Surface[] Attributes(LayeredContour points, Color4b color) => [.. Enumerable.Range(0, points.Count).Select(i => new Surface(color, Layer + points.LayerAt(i)))];
+    private List<Surface> Attributes(LayeredContour points, Color4b color)
+    {
+        _pointMaterials.Clear();
+        for (var i = 0; i < points.Count; i++) _pointMaterials.Add(new(color, Layer + points.LayerAt(i)));
+        return _pointMaterials;
+    }
     public void Path(LayeredContour points, Color4b color, float startWidth, float? endWidth = null) =>
         _geometry.Path(points, new(color, Layer), startWidth, endWidth, Attributes(points, color));
     public void Ribbon(LayeredContour points, Color4b color, float width) => _geometry.Ribbon(points, new(color, Layer), width, Attributes(points, color));
+
+    internal void Ribbon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b color, float width)
+    {
+        _ribbonPoints.Clear();
+        _ribbonPoints.AddRange(points);
+        _pointMaterials.Clear();
+        foreach (var layer in layers) _pointMaterials.Add(new(color, Layer + layer));
+        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials);
+    }
     public void Shell(Vector3f center, IReadOnlyList<Vector3f> contour, float depth, Color4b color) =>
         _geometry.Shell(center, contour, depth, new(color, Layer));
     public void Add(TriangleMesh2D mesh, Func<Vector2f, Vector3f> place, Color4b color) => _geometry.Add(mesh, place, new(color, Layer));

@@ -41,14 +41,15 @@ internal sealed class LevelSession : IDisposable
         _terrain = new(asset.TileMap);
         World = new(LevelFiles.CreateSetup(asset, progress));
         var traversal = World.Setup.Traversal;
-        _player = World.Player.CaptureState();
-        _camera = new(camera, asset.TileMap.WorldBounds, _player.Position);
+        _camera = new(camera, asset.TileMap.WorldBounds, World.Player.Position);
         camera.Zoom = asset.Info.Zoom;
-        _camera.Reset(_player.Position);
+        _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
         _hero = new(scene, moves, traversal);
+        World.Arsenal.EquipWeapons(Wardrobe.Weapons);
+        _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
         _weapons = new(scene, textures, _worldSounds);
@@ -71,7 +72,7 @@ internal sealed class LevelSession : IDisposable
 
     private void ApplyEquipment()
     {
-        World.Arsenal.EquipWeapon(Wardrobe.EquippedWeapon);
+        World.Arsenal.EquipWeapons(Wardrobe.Weapons);
         _player = World.Player.CaptureState();
         _hero.ApplyState(_player, World.Tick);
     }
@@ -269,7 +270,7 @@ internal sealed class LevelSession : IDisposable
 
     public void DrawHud(Renderer2D renderer)
     {
-        PlayerHud.Draw(renderer, _player.HitPoints, _player.MaximumHitPoints, _player.Spells, _player.IsChargingPrimary);
+        PlayerHud.Draw(renderer, _player);
         if (_saveFeedbackSeconds > 0f)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 198f));

@@ -169,9 +169,9 @@ public sealed class HeroView : IDisposable
     }
 
     /// <summary>The held sword's blade, guard to tip, in the character's own space: along the sword's own axis from the hand.</summary>
-    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose)
+    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, int mount)
     {
-        var hand = pose.MountFrame(PersonSkeleton.SwordHand);
+        var hand = pose.MountFrame(mount);
         return (hand.TransformPoint(new(GuardAlongBlade, 0, 0)), hand.TransformPoint(new(PersonWardrobe.SwordTip.X, 0, 0)));
     }
 
@@ -179,7 +179,7 @@ public sealed class HeroView : IDisposable
     /// Whether a clip's first swoosh is a backhand: the blade turning round the body the opposite way to a forehand, which
     /// crosses from the far side toward the viewer. Read from the clip, finely sampled over the swoosh; false when it has none.
     /// </summary>
-    private bool Backhand(SkeletonClip2D clip)
+    private bool Backhand(SkeletonClip2D clip, int mount)
     {
         if (_backhands.TryGetValue(clip, out var known)) return known;
         var yaw = 0f;
@@ -189,7 +189,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(Director.Moves.Skeleton, clip, time));
+                var (guard, tip) = Blade(CharacterPose.Sample(Director.Moves.Skeleton, clip, time), mount);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;
@@ -210,11 +210,12 @@ public sealed class HeroView : IDisposable
             _swoosh.Record((float)_clock, default, default, false);
             return;
         }
-        var backhand = Backhand(clip);
+        var mount = _state.Weapons.Left == HeroWeapon.Sword ? PersonSkeleton.LeftWeaponHand : PersonSkeleton.SwordHand;
+        var backhand = Backhand(clip, mount);
         _swoosh.Sweep = backhand ? 1 : -1;
         _swoosh.Style = backhand ? SwooshStyle.FollowUp : SwooshStyle.Primary;
-        var (guard, tip) = Blade(pose);
-        _swoosh.Record((float)_clock, guard, tip, clip.Swooshing(seconds), pose.Posed.MountLayer(PersonSkeleton.SwordHand) + SwooshLayerOffset);
+        var (guard, tip) = Blade(pose, mount);
+        _swoosh.Record((float)_clock, guard, tip, clip.Swooshing(seconds), pose.Posed.MountLayer(mount) + SwooshLayerOffset);
     }
 
     public void Dispose() => _scene.Remove(_visual);

@@ -93,15 +93,20 @@ public sealed class CharacterPose
     /// <summary>The skeleton at rest.</summary>
     public static CharacterPose Rest(Skeleton2D skeleton) => From(skeleton, skeleton.RestPose(), new float[skeleton.Count], new Vector3f[skeleton.Mounts.Length]);
 
-    private static CharacterPose From(Skeleton2D skeleton, RigidTransform2D[] local, float[] keyed, Vector3f[] turns)
+    private static CharacterPose From(Skeleton2D skeleton, RigidTransform2D[] local, float[] layers, Vector3f[] turns,
+        ImmutableDictionary<string, string>? states = null, bool behind = false)
     {
         var world = new RigidTransform2D[skeleton.Count];
-        var layers = new float[skeleton.Count];
         skeleton.ToWorld(local, world);
-        skeleton.ToLayers(keyed, layers);
+        // Each keyed offset is consumed before its slot becomes the joint's final layer.
+        skeleton.ToLayers(layers, layers);
         // The arrays were made here and are never written again, so they are handed over as they are.
         return new(skeleton, ImmutableCollectionsMarshal.AsImmutableArray(local), ImmutableCollectionsMarshal.AsImmutableArray(world),
-            ImmutableCollectionsMarshal.AsImmutableArray(layers), ImmutableCollectionsMarshal.AsImmutableArray(turns));
+            ImmutableCollectionsMarshal.AsImmutableArray(layers), ImmutableCollectionsMarshal.AsImmutableArray(turns))
+        {
+            AttachmentStates = states ?? ImmutableDictionary<string, string>.Empty,
+            SeenFromBehind = behind
+        };
     }
 
     /// <summary>
@@ -145,10 +150,9 @@ public sealed class CharacterPose
             }
         }
         SkeletonClip2D.Place(skeleton, local, limbs);
-        var pose = From(skeleton, local, keyed, turns);
         var states = ImmutableDictionary<string, string>.Empty;
         foreach (var track in clip.AttachmentStates) states = states.SetItem(track.Slot, track.State.Sample(time));
-        return new(skeleton, pose.Local, pose.World, pose.Layers, pose.Turns) { AttachmentStates = states, SeenFromBehind = clip.SeenFromBehind(time) };
+        return From(skeleton, local, keyed, turns, states, clip.SeenFromBehind(time));
     }
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>

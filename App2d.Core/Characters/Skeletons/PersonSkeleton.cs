@@ -27,10 +27,11 @@ public static class PersonSkeleton
     public const int LeftHandArt = 8, RightHandArt = 9, LeftFootArt = 10, RightFootArt = 11, LeftShinArt = 12, RightShinArt = 13;
     public const int HipsArt = 14, NeckArt = 15, LeftThighArt = 16, RightThighArt = 17;
     public const int LeftShoulderArt = 18, RightShoulderArt = 19, LeftUpperArmArt = 20, RightUpperArmArt = 21, LeftForearmArt = 22, RightForearmArt = 23;
+    public const int Holster = 24, SpearSling = 25, SpearSlingBackView = 26, LeftWeaponHand = 27;
 
     /// <summary>What an upper-body action, such as a sword swing, takes over from whatever the legs are doing.</summary>
     public static SkeletonMask2D UpperBody { get; } = new([Chest, Head, LeftShoulder, RightShoulder], [LeftArm, RightArm],
-        [RightGrip, LeftGrip, Back, BackView, SwordHand, GunHand, HeadArt, LeftHandArt, RightHandArt, NeckArt,
+        [RightGrip, LeftGrip, Back, BackView, SwordHand, GunHand, LeftWeaponHand, HeadArt, LeftHandArt, RightHandArt, NeckArt,
             LeftShoulderArt, RightShoulderArt, LeftUpperArmArt, RightUpperArmArt, LeftForearmArt, RightForearmArt]);
     /// <summary>The hips and legs: what a gait owns underneath an upper-body action.</summary>
     public static SkeletonMask2D LowerBody { get; } = new([Hips, LeftHip, RightHip], [LeftLeg, RightLeg],
@@ -98,6 +99,10 @@ public static class PersonSkeleton
                 Mount2D.Turning("right-shoulder-art", RightShoulder, RightUpperArm, new(default, MathF.PI / 2)),
                 Mount2D.Aimed("left-upper-arm-art", LeftElbow, LeftUpperArm), Mount2D.Aimed("right-upper-arm-art", RightElbow, RightUpperArm),
                 Mount2D.Aimed("left-forearm-art", LeftHand, LeftElbow), Mount2D.Aimed("right-forearm-art", RightHand, RightElbow),
+                Mount2D.On("holster", Hips, new(new(-.13f, .02f), -1.35f), -.18f),
+                Mount2D.On("spear-sling", Chest, new(new(-.21f, -.04f), 1.88f), .24f),
+                Mount2D.On("spear-sling-back-view", Chest, new(new(.10f, .02f), 1.22f), -.24f),
+                Mount2D.Turning("left-weapon-hand", LeftHand, LeftShoulder),
             ],
         };
     }

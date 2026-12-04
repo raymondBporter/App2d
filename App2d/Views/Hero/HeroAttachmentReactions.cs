@@ -26,7 +26,7 @@ public sealed class HeroAttachmentReactions
         State = !state.IsAlive ? "knocked-out"
             : _hit > 0 ? "hurt"
             : _celebrate > 0 ? "delighted"
-            : state.IsChargingPrimary ? "determined"
+            : state.IsChargingGun ? "determined"
             : state.Action.IsActive || state.IsDashing ? "focused"
             : state.IsWallGripping ? "strained"
             : _fall > .65f ? "panic" : _fall > .25f ? "surprised"

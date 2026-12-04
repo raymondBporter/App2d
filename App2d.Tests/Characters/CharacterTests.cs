@@ -84,6 +84,22 @@ public sealed class CharacterTests
     }
 
     [Fact]
+    public void WeaponSlotsSwapAndFillWithoutDuplicatingAnItem()
+    {
+        var wardrobe = new Wardrobe(new(Roster.Hero));
+        Assert.Equal(WeaponLoadout.Starting, wardrobe.Weapons);
+        Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
+        Assert.Equal(new(HeroWeapon.Pistol, HeroWeapon.Sword), wardrobe.Weapons);
+        Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
+        var spear = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), cell => wardrobe.Inventory[cell]?.Id == "spear");
+        Assert.True(wardrobe.Equip(spear));
+        Assert.Equal(new(HeroWeapon.Pistol, HeroWeapon.Spear), wardrobe.Weapons);
+        Assert.False(wardrobe.SwapEquipped(WardrobeSlot.RightWeapon, WardrobeSlot.Head));
+        var carried = wardrobe.Inventory.Concat(Enum.GetValues<WardrobeSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
+        Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
+    }
+
+    [Fact]
     public void CollidersTurnRoundWithTheCharacter()
     {
         foreach (var character in Cast())

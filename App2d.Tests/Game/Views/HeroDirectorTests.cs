@@ -6,7 +6,32 @@ namespace App2d.Tests.Game;
 public sealed class PersonAnimationDirectorTests
 {
     private static readonly HeroMoves Moves = new(Roster.Hero);
-    private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1 };
+    private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
+
+    [Theory]
+    [InlineData(HeroWeapon.Sword, "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData(HeroWeapon.Spear, HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData(HeroWeapon.Pistol, "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
+    public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(HeroWeapon weapon, string action, int rightGrip, int leftGrip)
+    {
+        var clip = Moves.Swing(action).Clip;
+        var kind = weapon == HeroWeapon.Pistol ? AttackKind.Shot : AttackKind.Melee;
+        var elapsed = clip.Duration * .55f;
+        var state = Standing with { Action = new(kind, elapsed, clip.Duration, action) };
+        var right = new Driver().Step(state with { Weapons = new(HeroWeapon.None, weapon) });
+        var left = new Driver().Step(state with { Weapons = new(weapon, HeroWeapon.None) });
+        Assert.Equal(right.Gear, left.Gear);
+        var point = weapon switch
+        {
+            HeroWeapon.Spear => PersonWardrobe.SpearTip,
+            HeroWeapon.Pistol => PersonWardrobe.PistolMuzzle,
+            _ => PersonWardrobe.SwordTip
+        };
+        var rightPose = CharacterPose.Sample(Moves.Skeleton, right.Clip, right.Seconds, overlay: right.Overlay);
+        var leftPose = CharacterPose.Sample(Moves.Skeleton, left.Clip, left.Seconds, overlay: left.Overlay);
+        Assert.InRange((rightPose.MountPoint(rightGrip, point) - leftPose.MountPoint(leftGrip, point)).Length(), 0, .0001f);
+        Assert.NotEqual(leftPose.World[PersonSkeleton.LeftHand], leftPose.World[PersonSkeleton.RightHand]);
+    }
 
     [Fact]
     public void SpellsTemporarilyShowGunOrHealingPose()
@@ -14,7 +39,7 @@ public sealed class PersonAnimationDirectorTests
         var d = new Driver();
         var state = Standing with
         {
-            IsChargingPrimary = true,
+            IsChargingGun = true,
             Spells = new(90, 90, 30, 30, false, 0, .6f, 1, .25f)
         };
         var charging = d.Step(state);
@@ -38,6 +63,10 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(HeroMoves.HealGather, healing.Key);
         Assert.Equal(HeroGear.Sword, healing.Gear);
         Assert.Equal(.7, healing.Seconds, 5);
+        var blast = d.Step(Standing with { Spells = state.Spells with { IsCastingBlast = true, BlastProgress = .5f } });
+        Assert.Equal(HeroCombat.EnergyBlast, blast.Key);
+        Assert.Equal(HeroGear.None, blast.Gear);
+        Assert.Equal(blast.Clip.Duration / 2, blast.Seconds, 5);
         Assert.Equal(HeroMoves.Idle, d.Step(Standing).Key);
     }
 

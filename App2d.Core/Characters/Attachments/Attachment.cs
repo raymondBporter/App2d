@@ -236,11 +236,13 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
             return;
         }
         var curve = Curve(pose.World);
-        Span<float> jointLayers = stackalloc float[Joints.Length];
+        Span<float> jointLayers = Joints.Length <= 128 ? stackalloc float[Joints.Length] : new float[Joints.Length];
         for (var i = 0; i < jointLayers.Length; i++) jointLayers[i] = pose.LayerOf(Joints[i]) + Layer;
-        var amounts = curve.SampleParameters(Sections);
-        var points = new Vector3f[amounts.Length];
-        var layers = new float[amounts.Length];
+        var capacity = curve.SampleCapacity(Sections);
+        Span<float> samples = capacity <= 128 ? stackalloc float[capacity] : new float[capacity];
+        var amounts = curve.SampleParameters(Sections, samples);
+        Span<Vector3f> points = amounts.Length <= 128 ? stackalloc Vector3f[amounts.Length] : new Vector3f[amounts.Length];
+        Span<float> layers = amounts.Length <= 128 ? stackalloc float[amounts.Length] : new float[amounts.Length];
         for (var i = 0; i < amounts.Length; i++)
         {
             var (position, layer) = curve.EvaluateWithAttribute(jointLayers, amounts[i]);
@@ -248,9 +250,8 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
             layers[i] = layer;
         }
         // One ribbon through a bending path leaves no seams at the corners.
-        var path = new LayeredContour(points, layers: layers);
-        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Ribbon(path, edge.Color, width + edge.Width * 2);
-        if (AttachmentPainter.Fill(Material) is { } ink && width > 0) mesh.Ribbon(path, ink, width);
+        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Ribbon(points, layers, edge.Color, width + edge.Width * 2);
+        if (AttachmentPainter.Fill(Material) is { } ink && width > 0) mesh.Ribbon(points, layers, ink, width);
     }
 }
 

@@ -2,56 +2,60 @@ namespace App2d.Simulation;
 
 public sealed partial class Arsenal
 {
+    private enum Cast { None, Heal, Blast }
+
     private readonly Health _spellHealth;
     private readonly SpellTuning _spellTuning;
     private readonly Func<Vector2f> _spellPosition;
+    private readonly PlayerProjectiles _blasts;
+    private readonly Vector2f _blastOrigin;
     private int _energy;
     private double _energyRecharge;
-    private float _healElapsed;
-    private bool _healing, _healNeedsRelease;
-    private bool SpellBusy => _healing || _gun.IsCharging || _gun.CaptureActionState().IsActive;
+    private Cast _cast;
+    private float _castElapsed;
+    private bool _healNeedsRelease;
+    private bool SpellBusy => _cast != Cast.None || _gun.IsCharging || _gun.CaptureActionState().IsActive;
 
     public SpellState CaptureSpellState() => new(_energy, _spellTuning.MaximumEnergy,
-        _spellTuning.ShotCost, _spellTuning.HealCost, _healing,
-        _healElapsed / _spellTuning.HealSeconds, _gun.ChargeProgress, _spellTuning.HealSeconds, _spellTuning.ShotChargeSeconds);
-
-    public void SetSpellInput(bool castHeld, bool castPressed, bool healHeld, bool canHeal, bool canCast, float facing)
+        _spellTuning.ShotCost, _spellTuning.HealCost, _cast == Cast.Heal,
+        _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0,
+        _gun.ChargeProgress, _spellTuning.HealSeconds, _spellTuning.ShotChargeSeconds)
     {
-        var tuning = _spellTuning;
-        if (!healHeld)
-        {
-            _healNeedsRelease = false;
-        }
+        BlastCost = _spellTuning.BlastCost,
+        IsCastingBlast = _cast == Cast.Blast,
+        BlastProgress = _cast == Cast.Blast ? _castElapsed / _spellTuning.BlastSeconds : 0,
+        Blasts = _blasts.Capture()
+    };
 
-        if (!healHeld || !canHeal)
-        {
-            CancelHealing();
-        }
+    public void SetHealInput(bool healHeld, bool canHeal) => SetSpellInput(healHeld, false, canHeal);
 
-        _gun.SetInput(castHeld, canCast && !_healing && !IsMeleeAttackActive && _energy >= tuning.ShotCost);
-        if (castPressed)
-        {
-            _gun.Use(facing);
-        }
+    internal void SetSpellInput(bool healHeld, bool blastPressed, bool canCast)
+    {
+        if (!healHeld) _healNeedsRelease = false;
+        if (!canCast || (_cast == Cast.Heal && !healHeld)) CancelCast();
+        if (!canCast || SpellBusy || IsMeleeAttackActive || !_spellHealth.IsAlive) return;
 
-        if (healHeld && canHeal && !_healNeedsRelease && !SpellBusy && !IsMeleeAttackActive &&
-            _energy >= tuning.HealCost && _spellHealth is { IsAlive: true } health && health.Current < health.Maximum)
+        if (blastPressed && _energy >= _spellTuning.BlastCost)
         {
-            _healing = true;
-            _healElapsed = 0;
+            _cast = Cast.Blast;
+        }
+        else if (healHeld && !_healNeedsRelease && _energy >= _spellTuning.HealCost && _spellHealth.Current < _spellHealth.Maximum)
+        {
+            _cast = Cast.Heal;
             Publish(new HealStarted(_spellPosition()));
         }
     }
 
     public void CancelHealing()
     {
-        if (_healing)
-        {
-            Publish(new HealCancelled(_spellPosition()));
-        }
+        if (_cast == Cast.Heal) CancelCast();
+    }
 
-        _healing = false;
-        _healElapsed = 0;
+    internal void CancelCast()
+    {
+        if (_cast == Cast.Heal) Publish(new HealCancelled(_spellPosition()));
+        _cast = Cast.None;
+        _castElapsed = 0;
     }
 
     private bool SpendEnergy(int amount)
@@ -75,28 +79,33 @@ public sealed partial class Arsenal
         _energyRecharge -= restored;
     }
 
-    private void UpdateHealing(float deltaSeconds)
+    // Resolve incoming damage first so a hit on the release tick can still interrupt the spell.
+    internal void ResolveCast(float facing)
     {
-        if (!_healing || _spellHealth is not { IsAlive: true } health)
+        if (_cast == Cast.None) return;
+        var healing = _cast == Cast.Heal;
+        var duration = healing ? _spellTuning.HealSeconds : _spellTuning.BlastSeconds;
+        if (_castElapsed + .000001f < duration) return;
+        if (!_spellHealth.IsAlive || (healing && _spellHealth.Current >= _spellHealth.Maximum) ||
+            !SpendEnergy(healing ? _spellTuning.HealCost : _spellTuning.BlastCost))
         {
+            CancelCast();
             return;
         }
 
-        var t = _spellTuning;
-        _healElapsed += deltaSeconds;
-        if (_healElapsed + .000001f < t.HealSeconds)
+        _cast = Cast.None;
+        _castElapsed = 0;
+        var owner = _spellPosition();
+        if (healing)
         {
-            return;
+            var amount = _spellHealth.Heal(Math.Max(1, (int)MathF.Round(_spellHealth.Maximum * _spellTuning.HealFraction)));
+            Publish(new HealCompleted(owner, amount));
         }
-
-        if (health.Current >= health.Maximum || !SpendEnergy(t.HealCost))
+        else
         {
-            CancelHealing();
-            return;
+            var origin = owner + new Vector2f(facing * _blastOrigin.X, _blastOrigin.Y);
+            Publish(new EnergyBlastFired(origin));
+            _blasts.Launch(owner, origin, facing);
         }
-        var amount = health.Heal(Math.Max(1, (int)MathF.Round(health.Maximum * t.HealFraction)));
-        Publish(new HealCompleted(_spellPosition(), amount));
-        _healElapsed = 0;
-        _healing = false; // A held input starts the next cycle on the next simulation tick.
     }
 }

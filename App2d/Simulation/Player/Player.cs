@@ -100,10 +100,10 @@ public sealed class Player : ICombatant
         Id, Position, Body.LinearVelocity, Facing, Health.Current, Health.Maximum,
         InvulnerabilitySeconds, LandingSpeedThisFrame, BalanceDirection,
         IsGrounded, IsWallGripping, IsDashing, IsClimbingLadder,
-        IsSustainingJump, JumpPower, _actions?.IsChargingPrimary == true)
+        IsSustainingJump, JumpPower, _actions?.IsChargingGun == true)
     {
         Action = _actions?.CaptureActionState() ?? default,
-        EquippedWeapon = _actions?.EquippedWeapon ?? HeroWeapon.None,
+        Weapons = _actions?.Weapons ?? default,
         GroundVelocity = _motor.GroundVelocity,
         Spells = _actions?.CaptureSpellState() ?? default
     };
@@ -148,7 +148,8 @@ public sealed class Player : ICombatant
         }
 
         var intent = MovementIntent.Derive(command, previous);
-        var primaryPressed = command.PrimaryHeld && !previous.PrimaryHeld;
+        var leftPressed = command.LeftWeaponHeld && !previous.LeftWeaponHeld;
+        var rightPressed = command.RightWeaponHeld && !previous.RightWeaponHeld;
 
         if (MathF.Abs(command.MoveX) > 0.01f)
         {
@@ -157,13 +158,13 @@ public sealed class Player : ICombatant
 
         var previousWallDirection = _motor.IsWallGripping ? _motor.WallDirection : 0f;
         _motor.UpdateBeforePhysics(intent, Facing, deltaSeconds);
-        var canHeal = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
+        var canCast = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
             MathF.Abs(command.MoveX) < .01f && MathF.Abs(command.ClimbY) < .01f &&
-            !command.JumpHeld && !command.DashHeld && !command.PrimaryHeld && !command.CastHeld &&
+            !command.JumpHeld && !command.DashHeld && !command.LeftWeaponHeld && !command.RightWeaponHeld &&
             MathF.Abs(Body.LinearVelocity.X - _motor.GroundVelocity.X) < 1f;
-        _actions?.SetSpellInput(command.CastHeld, command.CastHeld && !previous.CastHeld,
-            command.HealHeld, canHeal, !IsDashing && !IsClimbingLadder && !command.DashHeld, Facing);
-        if (primaryPressed && _actions is not null)
+        _actions?.SetSpellInput(command.HealHeld, command.BlastHeld && !previous.BlastHeld, canCast);
+        _actions?.SetPistolInput(command, !IsDashing && !IsClimbingLadder && !command.DashHeld);
+        if ((leftPressed || rightPressed) && _actions is not null)
         {
             var isWallAttack = _motor.IsWallGripping;
             var attackFacing = isWallAttack
@@ -171,11 +172,9 @@ public sealed class Player : ICombatant
                 : Facing;
             var isDownAttack = command.DownHeld && !_motor.IsGrounded &&
                 !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
-            Face(isDownAttack
-                ? _actions.UseDownwardPrimary(attackFacing)
-                : _actions.UsePrimary(attackFacing));
+            Face(_actions.UseWeapon(leftPressed ? WeaponHand.Left : WeaponHand.Right, attackFacing, isDownAttack));
         }
-        if (_actions?.IsChargingPrimary == true)
+        if (_actions?.IsChargingGun == true)
         {
             var wallDirection = _motor.IsWallGripping ? _motor.WallDirection : previousWallDirection;
             if (wallDirection != 0f)
@@ -186,6 +185,12 @@ public sealed class Player : ICombatant
     }
 
     public void UpdateAfterPhysics(float deltaSeconds)
+    {
+        UpdateMotionAndWeapons(deltaSeconds);
+        _actions?.ResolveCast(Facing);
+    }
+
+    internal void UpdateMotionAndWeapons(float deltaSeconds)
     {
         if (!_simulationEnabled)
         {
@@ -207,10 +212,10 @@ public sealed class Player : ICombatant
 
         if (!IsGrounded || IsDashing || IsClimbingLadder || IsWallGripping)
         {
-            _actions?.CancelHealing();
+            _actions?.CancelCast();
         }
 
-        _actions?.UpdateAfterPhysics(deltaSeconds, Facing);
+        _actions?.AdvanceWeapons(deltaSeconds, Facing);
         if (_actions?.ConsumeDownAttackBounce() == true)
         {
             _motor.BounceFromDownAttack();
@@ -255,7 +260,7 @@ public sealed class Player : ICombatant
         }
 
         Health.Damage(damage);
-        _actions?.InterruptPrimary();
+        _actions?.InterruptActions();
         _motor.DetachFromLadder();
         InvulnerabilitySeconds = 0.9f;
         Body.LinearVelocity = knockback;

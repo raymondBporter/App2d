@@ -54,6 +54,12 @@ public class Character
     public ImmutableArray<Attachment> Drawn(CharacterPose pose, Func<Worn, bool>? shows = null)
     {
         var drawn = ImmutableArray.CreateBuilder<Attachment>();
+        AppendDrawn(drawn, pose, shows);
+        return drawn.ToImmutable();
+    }
+
+    internal void AppendDrawn(ImmutableArray<Attachment>.Builder drawn, CharacterPose pose, Func<Worn, bool>? shows)
+    {
         drawn.AddRange(Body);
         foreach (var worn in Worn)
         {
@@ -63,7 +69,6 @@ public class Character
             else if (worn.Animation is { } animation) drawn.AddRange(animation.Sample(pose.AttachmentStates.GetValueOrDefault(worn.Name), pose.Clock));
             else drawn.AddRange(worn.Pieces);
         }
-        return drawn.ToImmutable();
     }
 
     /// <summary>Whether a worn item defines this state.</summary>

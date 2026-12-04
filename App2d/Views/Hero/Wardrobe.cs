@@ -7,7 +7,7 @@ using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
 namespace App2d.Views;
 
-internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulders, UpperArms, Forearms, Neck, Head, Weapon }
+internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulders, UpperArms, Forearms, Neck, Head, LeftWeapon, RightWeapon }
 
 /// <summary>
 /// Something the player can wear: its pieces on the hero's mounts, and the same thing on its own for an icon.
@@ -15,9 +15,10 @@ internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulder
 internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, ImmutableArray<Attachment> Worn, ImmutableArray<Attachment> Icon)
 {
     public WeaponArt? Weapon { get; init; }
+    public bool Fits(WardrobeSlot slot) => Weapon is null ? slot == Slot : slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon;
 }
 
-internal sealed record WeaponArt(HeroWeapon Kind, ImmutableArray<Attachment> Held, ImmutableArray<Attachment> AcrossBack);
+internal sealed record WeaponArt(HeroWeapon Kind, ImmutableArray<Attachment> RightHand, ImmutableArray<Attachment> LeftHand, ImmutableArray<Attachment> StowedFromBehind);
 
 /// <summary>
 /// The player's inventory and equipped items. The current pose determines where each weapon is drawn.
@@ -30,6 +31,7 @@ internal sealed class Wardrobe
 
     private readonly WardrobeItem?[] _inventory = new WardrobeItem?[Columns * Rows];
     private readonly WardrobeItem?[] _equipped = new WardrobeItem?[Enum.GetValues<WardrobeSlot>().Length];
+    private readonly ImmutableArray<Attachment>.Builder _drawing = ImmutableArray.CreateBuilder<Attachment>();
     public Wardrobe(HeroMoves moves)
     {
         Moves = moves;
@@ -42,7 +44,7 @@ internal sealed class Wardrobe
             new("glove-steel", "Steel glove", WardrobeSlot.Gloves, [.. PersonWardrobe.GloveSteel(LeftHandArt), .. PersonWardrobe.GloveSteel(RightHandArt)], PersonWardrobe.GloveSteel(0)),
             new("copper-greaves", "Copper greaves", WardrobeSlot.Shins,
                 [.. PersonWardrobe.CopperGreaves(LeftShinArt), .. PersonWardrobe.CopperGreaves(RightShinArt).Select(piece => piece.Mirrored())], PersonWardrobe.CopperGreaves(0)),
-            WeaponItem("spear", "Spear", HeroWeapon.Spear, RightGrip, mount => PersonWardrobe.Spear(mount)),
+            WeaponItem("spear", "Spear", HeroWeapon.Spear, WardrobeSlot.LeftWeapon, RightGrip, SpearSling, SpearSlingBackView, mount => PersonWardrobe.Spear(mount)),
         ];
         WardrobeItem[] plate =
         [
@@ -60,13 +62,15 @@ internal sealed class Wardrobe
         ];
         spares.CopyTo(_inventory, 0);
         foreach (var item in plate) _equipped[(int)item.Slot] = item;
-        var sword = WeaponItem("sword", "Sword", HeroWeapon.Sword, SwordHand, mount => PersonWardrobe.Sword(mount));
-        _equipped[(int)WardrobeSlot.Weapon] = sword;
-        Items = [.. spares, .. plate, sword];
+        var sword = WeaponItem("sword", "Sword", HeroWeapon.Sword, WardrobeSlot.LeftWeapon, SwordHand, Back, BackView, mount => PersonWardrobe.Sword(mount));
+        var pistol = WeaponItem("pistol", "Pistol", HeroWeapon.Pistol, WardrobeSlot.RightWeapon, GunHand, Holster, Holster, mount => PersonWardrobe.Pistol(mount));
+        _equipped[(int)sword.Slot] = sword;
+        _equipped[(int)pistol.Slot] = pistol;
+        Items = [.. spares, .. plate, sword, pistol];
     }
 
-    private static WardrobeItem WeaponItem(string id, string name, HeroWeapon kind, int grip, Func<int, ImmutableArray<Attachment>> make) =>
-        new(id, name, WardrobeSlot.Weapon, make(Back), make(0)) { Weapon = new(kind, make(grip), make(BackView)) };
+    private static WardrobeItem WeaponItem(string id, string name, HeroWeapon kind, WardrobeSlot slot, int grip, int stowed, int behind, Func<int, ImmutableArray<Attachment>> make) =>
+        new(id, name, slot, make(stowed), make(0)) { Weapon = new(kind, make(grip), make(grip == RightGrip ? LeftGrip : LeftWeaponHand), make(behind)) };
 
     private static WardrobeItem PlateItem(string name, WardrobeSlot slot, Func<int, ImmutableArray<Attachment>> make, int mount, int? otherMount = null)
     {
@@ -79,12 +83,25 @@ internal sealed class Wardrobe
     public IReadOnlyList<WardrobeItem> Items { get; }
     public IReadOnlyList<WardrobeItem?> Inventory => _inventory;
     public WardrobeItem? Equipped(WardrobeSlot slot) => Enum.IsDefined(slot) ? _equipped[(int)slot] : null;
-    public HeroWeapon EquippedWeapon => Equipped(WardrobeSlot.Weapon)?.Weapon?.Kind ?? HeroWeapon.None;
+    public WeaponLoadout Weapons => new(Equipped(WardrobeSlot.LeftWeapon)?.Weapon?.Kind ?? HeroWeapon.None,
+        Equipped(WardrobeSlot.RightWeapon)?.Weapon?.Kind ?? HeroWeapon.None);
     public event Action? Changed;
+
+    public bool Equip(int cell)
+    {
+        if (!ValidCell(cell) || _inventory[cell] is not { } item) return false;
+        var slot = item.Slot;
+        if (item.Weapon is not null && Equipped(slot) is not null)
+        {
+            var other = slot == WardrobeSlot.LeftWeapon ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
+            if (Equipped(other) is null) slot = other;
+        }
+        return Equip(cell, slot);
+    }
 
     public bool Equip(int cell, WardrobeSlot slot)
     {
-        if (!Enum.IsDefined(slot) || !ValidCell(cell) || _inventory[cell] is not { } item || item.Slot != slot) return false;
+        if (!Enum.IsDefined(slot) || !ValidCell(cell) || _inventory[cell] is not { } item || !item.Fits(slot)) return false;
         (_inventory[cell], _equipped[(int)slot]) = (_equipped[(int)slot], item);
         Changed?.Invoke();
         return true;
@@ -94,7 +111,7 @@ internal sealed class Wardrobe
     {
         if (!Enum.IsDefined(slot)) return false;
         if (cell == -1) cell = Array.FindIndex(_inventory, item => item is null);
-        if (!ValidCell(cell) || _equipped[(int)slot] is not { } worn || (_inventory[cell] is { } replacement && replacement.Slot != slot))
+        if (!ValidCell(cell) || _equipped[(int)slot] is not { } worn || (_inventory[cell] is { } replacement && !replacement.Fits(slot)))
             return false;
         (_inventory[cell], _equipped[(int)slot]) = (worn, _inventory[cell]);
         Changed?.Invoke();
@@ -108,23 +125,26 @@ internal sealed class Wardrobe
         return true;
     }
 
+    public bool SwapEquipped(WardrobeSlot from, WardrobeSlot to)
+    {
+        if (from == to || !Enum.IsDefined(to) || Equipped(from) is not { } item || !item.Fits(to)) return false;
+        (_equipped[(int)from], _equipped[(int)to]) = (_equipped[(int)to], item);
+        Changed?.Invoke();
+        return true;
+    }
+
     private static bool ValidCell(int cell) => cell >= 0 && cell < Columns * Rows;
 
     /// <summary>
-    /// Draws the sword in hand between the clip's draw and sheathe markers, and the spear in hand during a thrust.
-    /// The equipped weapon rides on the back at other times. A closed helmet covers the face and hair.
+    /// Draws the active weapon in its equipped hand. Stowed blades ride on the back and the pistol rides at the hip.
     /// </summary>
     public ImmutableArray<Attachment> Dress(CharacterPose pose, SkeletonClip2D clip, float seconds, HeroGear gear)
     {
         var helmetOn = Equipped(WardrobeSlot.Head) is not null;
-        var drawn = ImmutableArray.CreateBuilder<Attachment>();
-        drawn.AddRange(Moves.Hero.Drawn(pose, worn => worn.Mount switch
-        {
-            SwordHand => false,
-            GunHand => gear == HeroGear.Gun,
-            HeadArt => !helmetOn,
-            _ => true,
-        }));
+        _drawing.Clear();
+        Moves.Hero.AppendDrawn(_drawing, pose, helmetOn
+            ? static worn => worn.Mount is not (SwordHand or GunHand or HeadArt)
+            : static worn => worn.Mount is not (SwordHand or GunHand));
         foreach (var item in _equipped)
         {
             if (item is null) continue;
@@ -132,12 +152,13 @@ internal sealed class Wardrobe
             if (item.Weapon is { } weapon)
             {
                 var inHand = (weapon.Kind == HeroWeapon.Sword && gear == HeroGear.Sword && clip.SwordInHand(seconds))
-                    || (weapon.Kind == HeroWeapon.Spear && gear == HeroGear.Spear);
-                if (inHand) pieces = weapon.Held;
-                else if (clip.SeenFromBehind(seconds)) pieces = weapon.AcrossBack;
+                    || (weapon.Kind == HeroWeapon.Spear && gear == HeroGear.Spear)
+                    || (weapon.Kind == HeroWeapon.Pistol && gear == HeroGear.Gun);
+                if (inHand) pieces = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon)) ? weapon.LeftHand : weapon.RightHand;
+                else if (clip.SeenFromBehind(seconds)) pieces = weapon.StowedFromBehind;
             }
-            drawn.AddRange(pieces);
+            _drawing.AddRange(pieces);
         }
-        return drawn.ToImmutable();
+        return _drawing.ToImmutable();
     }
 }

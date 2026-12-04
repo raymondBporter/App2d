@@ -451,6 +451,21 @@ public static class HeroClips
         AttachmentStates = [PersonFace.State(Track.Constant("focused"))],
     };
 
+    public static SkeletonClip2D LeftPunch { get; } = Punch("player-left-punch", LeftArm, RightArm);
+    public static SkeletonClip2D RightPunch { get; } = Punch("player-right-punch", RightArm, LeftArm);
+
+    private static SkeletonClip2D Punch(string name, int strikingArm, int guardArm) => new(name, .24f)
+    {
+        Joints = [new(Chest, Move: new(Smooth, new(0, default), new(.09f, new(.10f, 0)), new(.24f, default)))],
+        Limbs =
+        [
+            new(strikingArm, Target: new(Smooth, new(0, new(.08f, .26f)), new(.05f, new(.04f, .42f)),
+                new(.09f, new(.62f, .6f)), new(.13f, new(.62f, .6f)), new(.24f, new(.08f, .26f)))),
+            new(guardArm, Target: new(Smooth, new(0, new(.08f, .26f)), new(.09f, new(.12f, .43f)), new(.24f, new(.08f, .26f)))),
+        ],
+        Markers = [new("strike", .09f), new("recover", .14f)],
+    };
+
     public static SkeletonClip2D GunCharge { get; } = new("player-gun-charge", 1f)
     {
         Joints =
@@ -530,6 +545,23 @@ public static class HeroClips
         ],
         Markers = [new("fire", 0f)],
         AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
+    };
+
+    public static SkeletonClip2D EnergyBlast { get; } = new(HeroCombat.EnergyBlast, .6f)
+    {
+        Joints =
+        [
+            new(Hips, Move: new(Smooth, new(0f, Vector2f.Zero), new(.42f, new(-.05f, -.07f)), new(.6f, new(.04f, -.03f)))),
+            new(Chest, Turn: new(SmoothTurn, new(0f, 0f), new(.42f, .14f), new(.6f, -.16f))),
+        ],
+        Limbs =
+        [
+            new(LeftArm, Target: new(Smooth, new(0f, new(.12f, .25f)), new(.42f, new(.21f, .54f)), new(.6f, new(.41f, .49f)))),
+            new(RightArm, Target: new(Smooth, new(0f, new(.10f, .23f)), new(.42f, new(.10f, .46f)), new(.6f, new(.64f, .54f)))),
+        ],
+        Contacts = [new(LeftLeg, 0f, .6f, new(-.052f, 0f)), new(RightLeg, 0f, .6f, new(.052f, 0f))],
+        Markers = [new("fire", .6f)],
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(.49f, "determined")))],
     };
 
     public static SkeletonClip2D HealGather { get; } = new("player-heal-gather", 1f)

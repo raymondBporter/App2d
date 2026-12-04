@@ -6,8 +6,11 @@ namespace App2d.Views;
 
 public static class PlayerHud
 {
-    public static void Draw(Renderer2D renderer, int currentHealth, int maximumHealth, SpellState spells, bool charging)
+    public static void Draw(Renderer2D renderer, PlayerState player)
     {
+        var currentHealth = player.HitPoints;
+        var maximumHealth = player.MaximumHitPoints;
+        var spells = player.Spells;
         Ensure.ThrowIfNull(renderer);
         Ensure.Positive(maximumHealth);
 
@@ -55,7 +58,7 @@ public static class PlayerHud
         }
 
         const float energyTop = top + panelHeight + 10f;
-        renderer.DrawScreenRoundedRectangle(new(left, energyTop, left + 350, energyTop + 92), 9, panelColor);
+        renderer.DrawScreenRoundedRectangle(new(left, energyTop, left + 350, energyTop + 100), 9, panelColor);
         renderer.DrawScreenText($"ENERGY  {spells.Energy}/{spells.MaximumEnergy}", new(left + 12, energyTop + 22), accentColor);
         const float energyLeft = left + 12;
         renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, left + 338, energyTop + 43), 4, emptyHealthColor);
@@ -65,13 +68,25 @@ public static class PlayerHud
             renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, energyLeft + fill, energyTop + 43), 4, accentColor);
         }
 
-        renderer.DrawScreenText("Y / Q  SHOT", new(left + 12, energyTop + 66), spells.Energy >= spells.ShotCost ? GameUiTheme.Text : GameUiTheme.DisabledText);
-        renderer.DrawScreenText("B / R  HEAL", new(left + 182, energyTop + 66), spells.Energy >= spells.HealCost && currentHealth < maximumHealth ? GameUiTheme.Text : GameUiTheme.DisabledText);
-        var progress = charging ? spells.ChargeProgress : spells.IsHealing ? spells.HealProgress : 0;
-        if (progress > 0)
+        DrawWeapon(left + 12, "LB/F", player.Weapons.Left);
+        DrawWeapon(left + 182, "RB/Q", player.Weapons.Right);
+        DrawSpell(left + 12, "X/C  BLAST", spells.Energy >= spells.BlastCost, spells.BlastProgress);
+        DrawSpell(left + 182, "B/R  HEAL", spells.Energy >= spells.HealCost && currentHealth < maximumHealth, spells.HealProgress);
+
+        void DrawSpell(float x, string label, bool ready, float progress)
         {
-            var x = left + (charging ? 12 : 182);
-            renderer.DrawScreenRoundedRectangle(new(x, energyTop + 75, x + 145 * progress, energyTop + 80), 2, accentColor);
+            renderer.DrawScreenText(label, new(x, energyTop + 89), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
+            if (progress > 0)
+                renderer.DrawScreenRoundedRectangle(new(x, energyTop + 92, x + 145 * progress, energyTop + 95), 1, accentColor);
+        }
+
+        void DrawWeapon(float x, string keys, HeroWeapon weapon)
+        {
+            var name = weapon == HeroWeapon.None ? "PUNCH" : weapon.ToString().ToUpperInvariant();
+            var ready = weapon != HeroWeapon.Pistol || spells.Energy >= spells.ShotCost;
+            renderer.DrawScreenText($"{keys}  {name}", new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
+            if (weapon == HeroWeapon.Pistol && player.IsChargingGun)
+                renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * spells.ChargeProgress, energyTop + 72), 1, accentColor);
         }
     }
 }

@@ -19,32 +19,26 @@ public static class ClosestPoint2D
     /// <param name="origin">A point on the line.</param>
     /// <param name="direction">A finite, nonzero direction; unit length is not required.</param>
     /// <returns>The perpendicular foot of the point on the line.</returns>
-    public static Vector2f OnLine(Vector2f point, Vector2f origin, Vector2f direction)
-    {
-        Ensure.Finite(point);
-        Ensure.Finite(origin);
-        Ensure.NonZero(direction);
-        var delta = point - origin;
-        var axis = direction;
-        var parameter = delta.Dot(axis) / axis.LengthSquared();
-        return origin + axis * parameter;
-    }
+    public static Vector2f OnLine(Vector2f point, Vector2f origin, Vector2f direction) =>
+        Project(point, origin, direction, forwardOnly: false);
 
     /// <summary>The closest point on a forward ray, clamped at its origin.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="origin">The ray origin.</param>
     /// <param name="direction">A finite, nonzero direction; unit length is not required.</param>
     /// <returns>The nearest point on the ray.</returns>
-    public static Vector2f OnRay(Vector2f point, Vector2f origin, Vector2f direction)
-    {
+    public static Vector2f OnRay(Vector2f point, Vector2f origin, Vector2f direction) =>
+        Project(point, origin, direction, forwardOnly: true);
 
+    private static Vector2f Project(Vector2f point, Vector2f origin, Vector2f direction, bool forwardOnly)
+    {
         Ensure.Finite(point);
         Ensure.Finite(origin);
         Ensure.NonZero(direction);
-        var delta = point - origin;
-        var axis = direction;
-        var parameter = Math.Max(0, delta.Dot(axis) / axis.LengthSquared());
-        return origin + axis * parameter;
+        var start = origin.ToVector2d();
+        var axis = direction.ToVector2d();
+        var parameter = (point.ToVector2d() - start).Dot(axis) / axis.LengthSquared();
+        return (start + axis * (forwardOnly ? Math.Max(0, parameter) : parameter)).ToVector2f();
     }
 
     /// <summary>The closest point on a segment, including its endpoints. A point-like segment returns its start.</summary>

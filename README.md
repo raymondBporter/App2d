@@ -25,8 +25,11 @@ plays the campaign from the saved game. To play one level on its own, without sa
 dotnet run --project App2d -- --level cavern
 ```
 
-Keys: `A`/`D` move, `Space` jump, `Shift` dash, `F` melee attack, hold `Q` to charge a shot, hold `R` to heal, `P` pause.
-The hero starts with a sword. Open equipment with `F7` and double-click the spear or drag it to the Weapon slot. The other weapon goes back into your inventory.
+`A`/`D` move, `Space` jumps, `Shift` dashes, hold `R` to heal, and `P` pauses.
+Use the left weapon with `F`, left click, or `LB`. Use the right weapon with `Q`, right click, or `RB`.
+The hero starts with a sword on the left, a pistol on the right, and a spear in inventory. Hold the pistol's button to charge a shot. Either empty slot throws a punch.
+Tap `C` or gamepad `X` for Energy Blast. Stand still for 0.6 seconds to launch a lightning orb in the direction you face. Hold `R` or gamepad `B` for one second to heal 20% of maximum health. Each completed cast costs 30 energy. Moving, using a weapon, or taking damage interrupts the cast and preserves the energy.
+Open equipment with `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
 Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump arcs, `F5` debug panel, `F7` equipment.
 
 ## The game

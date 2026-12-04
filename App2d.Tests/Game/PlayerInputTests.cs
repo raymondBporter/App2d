@@ -5,9 +5,13 @@ namespace App2d.Tests.Game;
 public sealed class PlayerInputTests
 {
     [Theory]
-    [InlineData(GamepadButton2D.Y, true)]
-    [InlineData(GamepadButton2D.B, false)]
-    public void XboxFaceButtonsHoldSpellsAndReleaseCleanly(GamepadButton2D button, bool shot)
+    [InlineData(GamepadButton2D.LeftShoulder)]
+    [InlineData(GamepadButton2D.RightShoulder)]
+    [InlineData(GamepadButton2D.X)]
+    [InlineData(GamepadButton2D.B)]
+    [InlineData(GamepadButton2D.A)]
+    [InlineData(GamepadButton2D.Y)]
+    public void ControllerWeaponsSpellsAndJumpHaveIndependentBindings(GamepadButton2D button)
     {
         var input = new InputState();
         var mapper = new PlayerInput();
@@ -16,9 +20,11 @@ public sealed class PlayerInputTests
             IsConnected = true
         });
         var command = mapper.Capture(input);
-        Assert.Equal(shot, command.CastHeld);
-        Assert.Equal(!shot, command.HealHeld);
-        Assert.False(command.PrimaryHeld);
+        Assert.Equal(button == GamepadButton2D.LeftShoulder, command.LeftWeaponHeld);
+        Assert.Equal(button == GamepadButton2D.RightShoulder, command.RightWeaponHeld);
+        Assert.Equal(button == GamepadButton2D.X, command.BlastHeld);
+        Assert.Equal(button == GamepadButton2D.B, command.HealHeld);
+        Assert.Equal(button == GamepadButton2D.A, command.JumpHeld);
         input.SetGamepad(default);
         Assert.Equal(default, mapper.Capture(input));
     }
@@ -81,16 +87,16 @@ public sealed class PlayerInputTests
         var input = new InputState();
         var mapper = new PlayerInput();
         input.SetKey(Keys.F, true);
-        Assert.True(mapper.Capture(input).PrimaryHeld);
+        Assert.True(mapper.Capture(input).LeftWeaponHeld);
         input.EndFrame();
         input.SetMouseButton(MouseButtons.Left, true);
-        Assert.True(mapper.Capture(input).PrimaryHeld);
+        Assert.True(mapper.Capture(input).LeftWeaponHeld);
         input.EndFrame();
         input.SetKey(Keys.F, false);
-        Assert.True(mapper.Capture(input).PrimaryHeld); // The mouse still holds the logical button.
+        Assert.True(mapper.Capture(input).LeftWeaponHeld); // The mouse still holds the logical button.
         input.EndFrame();
         input.SetMouseButton(MouseButtons.Left, false);
-        Assert.False(mapper.Capture(input).PrimaryHeld);
+        Assert.False(mapper.Capture(input).LeftWeaponHeld);
     }
 
     [Fact]
@@ -148,9 +154,6 @@ public sealed class PlayerInputTests
             input.SetKey(key, true);
         }
 
-        var pad = new GamepadState2D(default, GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder,
-            GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder, default);
-        input.SetGamepad(pad);
         Assert.Equal(default, mapper.Capture(input));
     }
 
@@ -160,7 +163,7 @@ public sealed class PlayerInputTests
         var input = new InputState();
         var mapper = new PlayerInput();
         input.SetKey(Keys.F, true);
-        Assert.True(mapper.Capture(input).PrimaryHeld);
+        Assert.True(mapper.Capture(input).LeftWeaponHeld);
         input.SetSuppressed(true);
         Assert.Equal(default, mapper.Capture(input));
         input.SetSuppressed(false);
@@ -168,7 +171,7 @@ public sealed class PlayerInputTests
         Assert.Equal(default, mapper.Capture(input));
         input.SetKey(Keys.F, false);
         input.SetKey(Keys.F, true);
-        Assert.True(mapper.Capture(input).PrimaryHeld);
+        Assert.True(mapper.Capture(input).LeftWeaponHeld);
     }
 
     [Fact]
@@ -198,7 +201,7 @@ public sealed class PlayerInputTests
         Assert.Equal(default, mapper.Capture(input));
         input.SetMouseButton(MouseButtons.Left, false);
         input.SetMouseButton(MouseButtons.Left, true);
-        Assert.True(mapper.Capture(input).PrimaryHeld);
+        Assert.True(mapper.Capture(input).LeftWeaponHeld);
     }
 
     [Fact]

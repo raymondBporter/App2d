@@ -16,6 +16,17 @@ public static class CurveDistance2D
 
     public static float Distance(ICurve2D curve, Vector2f point) => Distance(point, curve);
 
+    /// <summary>Distance over a cubic interval with the control points passed by value.</summary>
+    public static float Distance(Vector2f point, CubicBezier2D curve, float from, float to)
+    {
+        Ensure.InRange(from, 0f, 1f);
+        Ensure.InRange(to, from, 1f);
+        var target = point.ToVector2d();
+        if (from == to) return (float)(curve.Evaluate(from).ToVector2d() - target).Length();
+        return (float)Math.Sqrt(CubicDistanceSquared(target, curve.Start.ToVector2d(), curve.Control1.ToVector2d(),
+            curve.Control2.ToVector2d(), curve.End.ToVector2d(), from, to));
+    }
+
     /// <summary>Distance to the part of a curve between two ordered parameters in [0, 1]. Equal parameters measure to that one point.</summary>
     public static float Distance(Vector2f point, ICurve2D curve, float from, float to)
     {

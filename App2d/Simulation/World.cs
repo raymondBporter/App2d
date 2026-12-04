@@ -112,7 +112,7 @@ public sealed class World : IDisposable
         Player.Damaged += () => _events.Add(new PlayerDamaged());
         Player.Died += () => _events.Add(new PlayerDied());
         Arsenal.WeaponOccurred += _events.Add;
-        Arsenal.MeleeAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Melee));
+        Arsenal.MeleeAttackStarted += _ => _events.Add(new PlayerAttacked(Arsenal.CaptureActionState().Kind));
         Arsenal.DownAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Downward));
         Arsenal.ShotStarted += () => _events.Add(new PlayerAttacked(AttackKind.Shot));
     }
@@ -138,8 +138,8 @@ public sealed class World : IDisposable
         _pendingTravel = destination;
     }
 
-    /// <summary>Stops whatever the player is in the middle of: a swing, a charging shot, a heal. Call when play is paused.</summary>
-    public void InterruptPlayer() => Arsenal.InterruptPrimary();
+    /// <summary>Interrupts the player's current weapon action or spell cast when play is paused.</summary>
+    public void InterruptPlayer() => Arsenal.InterruptActions();
 
     /// <summary>Advances one tick. The command is what the player holds this tick; presses and releases are worked out from the tick before.</summary>
     public void Step(PlayerCommand command)
@@ -172,7 +172,7 @@ public sealed class World : IDisposable
         // A dead player only records the command, so a held button is not a fresh press when it comes back.
         Player.ApplyCommand(command, dt);
         Physics.Step(dt);
-        Player.UpdateAfterPhysics(dt);
+        Player.UpdateMotionAndWeapons(dt);
         Level.Enemies.SyncAfterPhysics();
 
         if (restarting)
@@ -191,6 +191,7 @@ public sealed class World : IDisposable
             }
             else
             {
+                Arsenal.ResolveCast(Player.Facing);
                 UpdateProgress(dt);
             }
         }

@@ -220,20 +220,35 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
     /// <summary>Uniform base samples plus exact span/fillet boundaries and corner midpoints.</summary>
     public float[] SampleParameters(int sections)
     {
-        Ensure.Positive(sections);
-        var samples = new SortedSet<float>(Enumerable.Range(0, sections + 1).Select(i => i / (float)sections));
+        var capacity = SampleCapacity(sections);
+        Span<float> buffer = capacity <= 128 ? stackalloc float[capacity] : new float[capacity];
+        return SampleParameters(sections, buffer).ToArray();
+    }
+
+    internal int SampleCapacity(int sections) =>
+        checked(Ensure.Positive(sections) + 1 + 3 * Math.Max(0, Points.Length - 2));
+
+    internal ReadOnlySpan<float> SampleParameters(int sections, Span<float> buffer)
+    {
+        var count = 0;
+        for (var i = 0; i <= sections; i++) buffer[count++] = i / (float)sections;
         if (Length > 1e-8f)
         {
             var distance = _distance!;
             var trim = _trim!;
             for (var i = 1; i < Points.Length - 1; i++)
             {
-                samples.Add((distance[i] - trim[i]) / Length);
-                samples.Add(distance[i] / Length);
-                samples.Add((distance[i] + trim[i]) / Length);
+                buffer[count++] = (distance[i] - trim[i]) / Length;
+                buffer[count++] = distance[i] / Length;
+                buffer[count++] = (distance[i] + trim[i]) / Length;
             }
         }
-        return [.. samples];
+        var samples = buffer[..count];
+        samples.Sort();
+        var unique = 1;
+        for (var i = 1; i < samples.Length; i++)
+            if (!samples[i].Equals(samples[unique - 1])) samples[unique++] = samples[i];
+        return samples[..unique];
     }
 
     /// <summary>Straight runs and quadratic fillets, cached with the measured lengths.</summary>

@@ -27,17 +27,30 @@ public sealed partial class Arsenal
             duration => MeleeAttackStarted?.Invoke(duration), Publish,
             duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
             hero);
-        _gun = new Gun(ids, ownerBody, collision, worldLayer, targetLayer,
-            ownerFaction, combat, () => ShotStarted?.Invoke(), Publish, muzzle, hero.Shot,
-            _spellTuning.ShotChargeSeconds, _spellTuning.ShotRecoverySeconds,
-            () => SpendEnergy(_spellTuning.ShotCost));
+        var bullets = new PlayerProjectiles(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
+            hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
+        _gun = new(bullets, muzzle, _spellPosition,
+            spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
+            () => ShotStarted?.Invoke(), Publish);
+        _blasts = new(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
+            hero.Projectile(HeroCombat.EnergyBlast), (position, _) => Publish(new EnergyBlastImpact(position)));
+        _blastOrigin = hero.BlastOrigin();
     }
 
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
     public GunState CaptureWeaponState() => _gun.CaptureState();
-    public HeroWeapon EquippedWeapon => _melee.Equipped;
-    public void EquipWeapon(HeroWeapon weapon) => _melee.Equip(weapon);
+    public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
+    public void EquipWeapons(WeaponLoadout weapons)
+    {
+        if (Weapons == weapons) return;
+        if (!Enum.IsDefined(weapons.Left) || !Enum.IsDefined(weapons.Right) ||
+            (weapons.Left == weapons.Right && weapons.Left != HeroWeapon.None))
+            throw new ArgumentOutOfRangeException(nameof(weapons));
+        _melee.Reset();
+        _gun.CancelCharge();
+        Weapons = weapons;
+    }
     public AttackState CaptureActionState() => _melee.IsAttackActive
         ? _melee.CaptureActionState() : _gun.CaptureActionState();
 
@@ -46,12 +59,12 @@ public sealed partial class Arsenal
     public event Action? ShotStarted;
 
     public bool ConsumeDownAttackBounce() => _melee.ConsumeBounce();
-    public bool IsChargingPrimary => _gun.IsCharging;
-    public void InterruptPrimary()
+    public bool IsChargingGun => _gun.IsCharging;
+    public void InterruptActions()
     {
         _gun.CancelCharge();
         _melee.Reset();
-        CancelHealing();
+        CancelCast();
         _healNeedsRelease = true;
     }
 
@@ -68,10 +81,10 @@ public sealed partial class Arsenal
         {
             yield return hitbox;
         }
+        foreach (var hitbox in _blasts.ActiveHitboxes) yield return hitbox;
     }
 
-    public IEnumerable<SpatialObject2D> GetActiveSwordHitboxes() =>
-        EquippedWeapon == HeroWeapon.Sword ? _melee.ActiveHitboxes : [];
+    public IEnumerable<SpatialObject2D> GetActiveSwordHitboxes() => _melee.SwordHitboxes;
 
     public void BeginFrame(float deltaSeconds)
     {
@@ -81,23 +94,41 @@ public sealed partial class Arsenal
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
+        AdvanceWeapons(deltaSeconds, facing);
+        ResolveCast(facing);
+    }
+
+    internal void AdvanceWeapons(float deltaSeconds, float facing)
+    {
         RechargeEnergy(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _gun.UpdateAfterPhysics(deltaSeconds, facing);
-        UpdateHealing(deltaSeconds);
+        _blasts.Update(deltaSeconds);
+        if (_cast != Cast.None) _castElapsed += deltaSeconds;
     }
 
     public void Reset()
     {
         _melee.Reset();
         _gun.Reset();
-        CancelHealing();
+        _blasts.Reset();
+        CancelCast();
         _healNeedsRelease = true;
         _energy = _spellTuning.StartingEnergy;
         _energyRecharge = 0;
     }
 
-    public float UsePrimary(float facing) => SpellBusy ? facing : _melee.Use(facing);
+    public void SetPistolInput(PlayerCommand command, bool canShoot)
+    {
+        var held = (Weapons.Left == HeroWeapon.Pistol && command.LeftWeaponHeld) ||
+            (Weapons.Right == HeroWeapon.Pistol && command.RightWeaponHeld);
+        _gun.SetInput(held, canShoot && _cast == Cast.None && !_melee.IsAttackActive && _energy >= _spellTuning.ShotCost);
+    }
 
-    public float UseDownwardPrimary(float facing) => SpellBusy ? facing : _melee.UseDownward(facing);
+    public float UseWeapon(WeaponHand hand, float facing, bool downward = false)
+    {
+        var weapon = Weapons[hand];
+        if (weapon == HeroWeapon.Pistol) return _gun.Use(facing);
+        return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
+    }
 }

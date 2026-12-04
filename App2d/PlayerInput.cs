@@ -15,16 +15,18 @@ public sealed class PlayerInput
     private static readonly ButtonBinding Down = new([Keys.S, Keys.Down], GamepadButton2D.DPadDown);
     private static readonly ButtonBinding Jump = new([Keys.Space], GamepadButton2D.A);
     private static readonly ButtonBinding Dash = new([Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey], GamepadButton2D.RightTrigger);
-    private static readonly ButtonBinding Primary = new([Keys.F], GamepadButton2D.X, MouseButtons.Left);
-    private static readonly ButtonBinding Cast = new([Keys.Q], GamepadButton2D.Y, MouseButtons.Right);
+    private static readonly ButtonBinding LeftWeapon = new([Keys.F], GamepadButton2D.LeftShoulder, MouseButtons.Left);
+    private static readonly ButtonBinding RightWeapon = new([Keys.Q], GamepadButton2D.RightShoulder, MouseButtons.Right);
+    private static readonly ButtonBinding Blast = new([Keys.C], GamepadButton2D.X);
     private static readonly ButtonBinding Heal = new([Keys.R], GamepadButton2D.B);
     // E is reserved for Interact once gameplay has an interaction command.
 
     private InputButtonState _jump;
     private InputButtonState _dash;
-    private InputButtonState _primary;
-    private InputButtonState _cast;
+    private InputButtonState _leftWeapon;
+    private InputButtonState _rightWeapon;
     private InputButtonState _heal;
+    private InputButtonState _blast;
 
     public PlayerCommand Capture(InputState input)
     {
@@ -37,9 +39,10 @@ public sealed class PlayerInput
 
         _jump = Jump.Read(input, _jump);
         _dash = Dash.Read(input, _dash);
-        _primary = Primary.Read(input, _primary);
-        _cast = Cast.Read(input, _cast);
+        _leftWeapon = LeftWeapon.Read(input, _leftWeapon);
+        _rightWeapon = RightWeapon.Read(input, _rightWeapon);
         _heal = Heal.Read(input, _heal);
+        _blast = Blast.Read(input, _blast);
         var moveX = Axis(Left, Right, input, input.Gamepad.LeftStick.X);
         var climbY = Axis(Down, Up, input, input.Gamepad.LeftStick.Y);
         var downHeld = Down.Read(input).Held || input.Gamepad.LeftStick.Y < -0.5f;
@@ -50,14 +53,15 @@ public sealed class PlayerInput
             JumpHeld: Pulse(_jump),
             DashHeld: Pulse(_dash),
             DownHeld: downHeld,
-            PrimaryHeld: Pulse(_primary),
-            CastHeld: Pulse(_cast),
-            HealHeld: Pulse(_heal));
+            LeftWeaponHeld: Pulse(_leftWeapon),
+            RightWeaponHeld: Pulse(_rightWeapon),
+            HealHeld: Pulse(_heal),
+            BlastHeld: Pulse(_blast));
     }
 
     public void Reset()
     {
-        _jump = _dash = _primary = _cast = _heal = default;
+        _jump = _dash = _leftWeapon = _rightWeapon = _heal = _blast = default;
     }
 
     /// <summary>A tap that begins and ends inside one tick still reaches the simulation as a one-tick hold.</summary>

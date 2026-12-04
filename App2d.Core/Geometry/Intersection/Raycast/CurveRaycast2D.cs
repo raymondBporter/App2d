@@ -20,6 +20,14 @@ public static class CurveRaycast2D
         return TryIntersect(ray.Origin, ray.Direction, curve, maxDistance, out hit);
     }
 
+    /// <summary>Queries a polynomial curve by value, preserving the original ray parameter in Distance.</summary>
+    public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float maxDistance, out RayHit2D hit)
+        where TCurve : struct, ICurve2D, IPolynomialCurve2D
+    {
+        Raycast2D.ValidateParameters(origin, direction, maxDistance);
+        return Spans(origin, direction, curve.GetPolynomialSpans(), 0, 1, maxDistance, out hit);
+    }
+
     /// <summary>Queries a curve with any finite nonzero direction; Distance is the original ray parameter.</summary>
     public static bool TryIntersect(Vector2f origin, Vector2f direction, ICurve2D curve, float maxDistance, out RayHit2D hit)
     {

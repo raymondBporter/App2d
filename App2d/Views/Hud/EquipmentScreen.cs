@@ -26,7 +26,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     private double _clock;
     private Vector2 _origin;
     private float _scale;
-    private string _message = "Drag to equip. Double-click an item to equip it, or right-click a slot to remove it.";
+    private string _message = "Drag a weapon to either hand. Right-click to unequip. An empty hand punches.";
 
     private static readonly Color4b Panel = new(18, 24, 35), Stage = new(24, 33, 48), CellFill = new(29, 41, 58);
     private static readonly Color4b Border = new(59, 78, 98), Accent = new(126, 221, 197), Muted = new(147, 166, 185);
@@ -40,7 +40,6 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     [
         (WardrobeSlot.Shoulders, "Shoulders"), (WardrobeSlot.UpperArms, "Upper arms"),
         (WardrobeSlot.Forearms, "Forearms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Shoes, "Feet"),
-        (WardrobeSlot.Weapon, "Weapon"),
     ];
 
     public bool IsOpen { get; private set; }
@@ -104,9 +103,11 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
 
         _hovered = null;
         for (var i = 0; i < LeftSlots.Length; i++)
-            DrawCell(draw, new(0, LeftSlots[i].Slot), At(46, 158 + i * 77), 54, LeftSlots[i].Label);
+            DrawCell(draw, new(0, LeftSlots[i].Slot), At(46, 126 + i * 72), 50, LeftSlots[i].Label);
         for (var i = 0; i < RightSlots.Length; i++)
-            DrawCell(draw, new(0, RightSlots[i].Slot), At(446, 158 + i * 77), 54, RightSlots[i].Label);
+            DrawCell(draw, new(0, RightSlots[i].Slot), At(446, 126 + i * 72), 50, RightSlots[i].Label);
+        DrawCell(draw, new(0, WardrobeSlot.LeftWeapon), At(46, 558), 50, "Left weapon");
+        DrawCell(draw, new(0, WardrobeSlot.RightWeapon), At(446, 558), 50, "Right weapon");
 
         Text(draw, At(570, 111), "Inventory", 23, Color4b.White);
         for (var i = 0; i < wardrobe.Inventory.Count; i++)
@@ -137,7 +138,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         if (hovered) _hovered = cell;
         var edge = hovered ? Accent : Border;
         if (_dragging && _pressed is { } source && Item(source) is { } dragged && cell.Slot is { } targetSlot)
-            edge = dragged.Slot == targetSlot ? Accent : WrongSlot;
+            edge = dragged.Fits(targetSlot) ? Accent : WrongSlot;
         draw.AddRectFilled(min, max, CellFill.PackedValue, 7 * _scale);
         draw.AddRect(min, max, edge.PackedValue, 7 * _scale, ImDrawFlags.None, (hovered || _dragging ? 2 : 1) * _scale);
         if (item is not null)
@@ -148,7 +149,8 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         }
         else if (cell.Slot is not null)
         {
-            Text(draw, min + new Vector2(9, (width - 14) / 2) * _scale, "Empty", 14, Muted);
+            var empty = cell.Slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon ? "Punch" : "Empty";
+            Text(draw, min + new Vector2(7, (width - 14) / 2) * _scale, empty, 14, Muted);
         }
         if (label is not null) Text(draw, min - new Vector2(0, 18) * _scale, label, 13, Gold);
 
@@ -158,7 +160,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         if (hovered && item is not null && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             if (cell.Slot is { } equipped) wardrobe.Unequip(equipped);
-            else wardrobe.Equip(cell.Index, item.Slot);
+            else wardrobe.Equip(cell.Index);
             _pressed = null;
         }
         if (hovered && cell.Slot is { } worn && ImGui.IsMouseClicked(ImGuiMouseButton.Right) && wardrobe.Unequip(worn))
@@ -188,7 +190,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
                 if (ImGui.IsMouseReleased(ImGuiMouseButton.Left) && _hovered is { } target && target != pressed)
                 {
                     var changed = target.Slot is { } slot
-                        ? pressed.Slot is null && wardrobe.Equip(pressed.Index, slot)
+                        ? pressed.Slot is { } from ? wardrobe.SwapEquipped(from, slot) : wardrobe.Equip(pressed.Index, slot)
                         : pressed.Slot is { } worn ? wardrobe.Unequip(worn, target.Index) : wardrobe.Move(pressed.Index, target.Index);
                     _message = changed ? "Loadout updated." : "That item belongs in a different slot.";
                 }
