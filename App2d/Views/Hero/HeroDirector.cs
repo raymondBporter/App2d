@@ -5,12 +5,6 @@ using App2d.Core.Kinematics;
 
 namespace App2d.Views;
 
-/// <summary>Which prop the pose uses. The equipped melee weapon rides on the back when stowed.</summary>
-public enum HeroGear
-{
-    None, Sword, Gun, Spear
-}
-
 /// <summary>
 /// The player's character and its clips by name: one for each role below, and the clip and recovery clip of each of its
 /// actions under the clip's own name. A missing clip is an error naming it.
@@ -21,13 +15,13 @@ public sealed class HeroMoves
     public const string ClimbOn = "climb-on", Climb = "climb", ClimbOff = "climb-off", WallGrip = "wall-grip";
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
     public const string Hit = "hit", Death = "death", Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = "down-attack";
-    public const string GunShot = "gun-shot", GunWallShot = "gun-wall-shot", GunCharge = "gun-charge", HealGather = "heal-gather";
+    public const string BowShot = "bow-shot", BowWallShot = "bow-wall-shot", BowDraw = "bow-draw", HealGather = "heal-gather";
 
     /// <summary>Every role the player's character must have a clip for.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         Idle, Walk, Run, Jump, Fall, Land, Dash, ClimbOn, Climb, ClimbOff, WallGrip, BalanceForward, BalanceBackward, Hit, Death, Celebrate, Sheathe,
-        DownAttack, GunShot, GunWallShot, GunCharge, HealGather,
+        DownAttack, BowShot, BowWallShot, BowDraw, HealGather,
     ];
 
     private readonly Dictionary<string, SkeletonClip2D> _clips = [with(StringComparer.Ordinal)];
@@ -55,14 +49,9 @@ public sealed class HeroMoves
 
     internal HeroFrame EquipHand(HeroFrame frame, HeroWeapon leftWeapon)
     {
-        var useLeft = frame.Gear switch
-        {
-            HeroGear.Sword => leftWeapon == HeroWeapon.Sword && (frame.PropClip.Marker(ClipMarkers.Draw) is not null || frame.PropClip.Marker(ClipMarkers.Sheathe) is not null),
-            HeroGear.Spear => leftWeapon == HeroWeapon.Spear,
-            HeroGear.Gun => leftWeapon == HeroWeapon.Pistol,
-            _ => false
-        };
-        if (!useLeft) return frame;
+        if (frame.Gear == HeroWeapon.None || frame.Gear != leftWeapon) return frame;
+        if (WeaponCatalog.Get(frame.Gear).Style == SwingStyle.Slash && frame.PropClip.Marker(ClipMarkers.Draw) is null
+            && frame.PropClip.Marker(ClipMarkers.Sheathe) is null) return frame;
         var clip = _leftHanded.Get(frame.PropClip);
         return frame.Overlay is { } overlay ? frame with { Overlay = overlay with { Clip = clip } } : frame with { Clip = clip };
     }
@@ -73,7 +62,7 @@ public sealed class HeroMoves
 /// false when the gait could not keep pace with the body (see <see cref="HeroDirector.MaxCadence"/>); contacts
 /// should then follow the clip rather than hold world anchors that would stretch the legs.
 /// </summary>
-public readonly record struct HeroFrame(string Key, SkeletonClip2D Clip, double Seconds, bool Repeat, PoseOverlay? Overlay, HeroGear Gear, bool Planted = true)
+public readonly record struct HeroFrame(string Key, SkeletonClip2D Clip, double Seconds, bool Repeat, PoseOverlay? Overlay, HeroWeapon Gear, bool Planted = true)
 {
     /// <summary>The clip that decides where the sword is and how the character is seen: the overlay's when there is one.</summary>
     public SkeletonClip2D PropClip => Overlay?.Clip ?? Clip;
@@ -107,6 +96,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private string _key = "", _swing = "";
     private string? _swingRecovery, _pendingRecovery;
     private string? _swingAction;
+    private HeroWeapon _swingWeapon;
     private float _swingElapsed;
     private double _recoveryStart;
 
@@ -208,7 +198,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     public HeroFrame Frame()
     {
         var s = _state;
-        var gear = s.Weapons.Contains(HeroWeapon.Sword) ? HeroGear.Sword : HeroGear.None;
+        var gear = s.Weapons.Contains(HeroWeapon.Sword) ? HeroWeapon.Sword : HeroWeapon.None;
         HeroFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);
         double Scaled(string id) => Reald.Clamp01((s.Action.ElapsedSeconds + _sinceState) / s.Action.DurationSeconds) * moves[id].Duration;
 
@@ -224,9 +214,10 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         // Gameplay names the hero action each swing plays (the attack, or the combo swing it chained to); a new one starts
         // when the action changes or its time restarts. What follows it is that action's recovery clip.
-        if (melee && (!_meleeActive || s.Action.Swing != _swingAction || s.Action.ElapsedSeconds < _swingElapsed))
+        if (melee && (!_meleeActive || s.Action.Swing != _swingAction || s.Action.Weapon != _swingWeapon || s.Action.ElapsedSeconds < _swingElapsed))
         {
             var swing = moves.Swing(s.Action.Swing);
+            _swingWeapon = s.Action.Weapon;
             _swingAction = s.Action.Swing;
             _swing = swing.Clip.Name;
             _swingLayered = false;
@@ -234,6 +225,8 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         _meleeActive = melee;
         _swingElapsed = melee ? s.Action.ElapsedSeconds : 0;
+
+        if (melee || _pendingRecovery is not null) gear = _swingWeapon;
 
         HeroFrame frame;
         if (!s.IsAlive)
@@ -244,20 +237,20 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         {
             frame = Play(HeroMoves.Hit, _clock - _reactionStart);
         }
-        else if (s.Action.IsActive && s.Action.Kind == AttackKind.Shot && s.Weapons.Contains(HeroWeapon.Pistol))
+        else if (s.Action.IsActive && s.Action.Kind == AttackKind.Shot && s.Weapons.Contains(HeroWeapon.Bow))
         {
-            gear = HeroGear.Gun;
+            gear = HeroWeapon.Bow;
             _pendingRecovery = null;
-            frame = s.IsWallGripping ? Play(HeroMoves.GunWallShot, Scaled(HeroMoves.GunWallShot))
+            frame = s.IsWallGripping ? Play(HeroMoves.BowWallShot, Scaled(HeroMoves.BowWallShot))
                         : Locomotion(gear) with
                         {
-                            Overlay = new(moves[HeroMoves.GunShot], Scaled(HeroMoves.GunShot), PersonSkeleton.UpperBody)
+                            Overlay = new(moves[HeroMoves.BowShot], Scaled(HeroMoves.BowShot), PersonSkeleton.UpperBody)
                         };
         }
         else if (s.Spells.IsCastingBlast)
         {
             _pendingRecovery = null;
-            gear = HeroGear.None;
+            gear = HeroWeapon.None;
             frame = Play(HeroCombat.EnergyBlast, s.Spells.BlastProgress * moves[HeroCombat.EnergyBlast].Duration);
         }
         else if (s.Spells.IsHealing)
@@ -265,19 +258,19 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
             _pendingRecovery = null;
             frame = Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration);
         }
-        else if (s.IsChargingGun)
+        else if (s.IsDrawingBow)
         {
             _pendingRecovery = null;
             var progress = s.Spells.Enabled ? s.Spells.ChargeProgress : .5f;
             // Wall casting keeps the gripping arm planted; the standing overlay uses both arms.
             frame = s.IsWallGripping
-                ? Play(HeroMoves.GunWallShot, 0) with
+                ? Play(HeroMoves.BowWallShot, 0) with
                 {
-                    Gear = HeroGear.Gun
+                    Gear = HeroWeapon.Bow
                 }
-                : Locomotion(HeroGear.Gun) with
+                : Locomotion(HeroWeapon.Bow) with
                 {
-                    Overlay = new(moves[HeroMoves.GunCharge], progress * moves[HeroMoves.GunCharge].Duration, PersonSkeleton.UpperBody)
+                    Overlay = new(moves[HeroMoves.BowDraw], progress * EnemyClips.BowReleaseTime, PersonSkeleton.UpperBody)
                 };
         }
         else if (s.Action.IsActive && s.Action.Kind == AttackKind.Downward)
@@ -287,8 +280,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         else if (melee)
         {
-            if (s.Action.Swing == HeroCombat.SpearThrust) gear = HeroGear.Spear;
-            if (s.Action.Kind == AttackKind.Punch) gear = HeroGear.None;
+            if (s.Action.Kind == AttackKind.Punch) gear = HeroWeapon.None;
             // Swings plant both feet, which drags the legs out behind a moving body. Once the body moves during a swing,
             // the legs keep their gait and the swing plays over them from the waist up until it ends.
             _pendingRecovery = null;
@@ -327,7 +319,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         return moves.EquipHand(frame, s.Weapons.Left);
     }
 
-    private HeroFrame Locomotion(HeroGear gear)
+    private HeroFrame Locomotion(HeroWeapon gear)
     {
         var s = _state;
         HeroFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);

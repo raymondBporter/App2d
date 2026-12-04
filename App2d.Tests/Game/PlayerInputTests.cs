@@ -5,6 +5,8 @@ namespace App2d.Tests.Game;
 public sealed class PlayerInputTests
 {
     [Theory]
+    [InlineData(GamepadButton2D.LeftTrigger)]
+    [InlineData(GamepadButton2D.RightTrigger)]
     [InlineData(GamepadButton2D.LeftShoulder)]
     [InlineData(GamepadButton2D.RightShoulder)]
     [InlineData(GamepadButton2D.X)]
@@ -20,8 +22,9 @@ public sealed class PlayerInputTests
             IsConnected = true
         });
         var command = mapper.Capture(input);
-        Assert.Equal(button == GamepadButton2D.LeftShoulder, command.LeftWeaponHeld);
-        Assert.Equal(button == GamepadButton2D.RightShoulder, command.RightWeaponHeld);
+        Assert.Equal(button == GamepadButton2D.LeftTrigger, command.LeftWeaponHeld);
+        Assert.Equal(button == GamepadButton2D.RightTrigger, command.RightWeaponHeld);
+        Assert.Equal(button is GamepadButton2D.LeftShoulder or GamepadButton2D.RightShoulder, command.DashHeld);
         Assert.Equal(button == GamepadButton2D.X, command.BlastHeld);
         Assert.Equal(button == GamepadButton2D.B, command.HealHeld);
         Assert.Equal(button == GamepadButton2D.A, command.JumpHeld);
@@ -204,25 +207,21 @@ public sealed class PlayerInputTests
         Assert.True(mapper.Capture(input).LeftWeaponHeld);
     }
 
-    [Fact]
-    public void TriggerDashStaysHeldUntilTriggerCrossesReleaseThreshold()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TriggerAttackIsBlockedOnConnectAndUsesSeparatePressAndReleaseThresholds(bool left)
     {
-        // The simulation derives one press per hold, so hysteresis on the held state is what matters.
         var device = new XboxControllerInput2D();
-        var mapper = new PlayerInput();
-        var input = new InputState();
-        device.Update(0, default, 0);
-        input.SetGamepad(device.Update(0, default, 40));
-        Assert.True(mapper.Capture(input).DashHeld);
-        foreach (byte value in new byte[] { 39, 255, 25 })
-        {
-            input.SetGamepad(device.Update(0, default, value));
-            Assert.True(mapper.Capture(input).DashHeld);
-        }
-        input.SetGamepad(device.Update(0, default, 24));
-        Assert.False(mapper.Capture(input).DashHeld);
-        input.SetGamepad(device.Update(0, default, 40));
-        Assert.True(mapper.Capture(input).DashHeld);
+        var button = left ? GamepadButton2D.LeftTrigger : GamepadButton2D.RightTrigger;
+        GamepadState2D Sample(byte value) => device.Update(0, default, left ? (byte)0 : value, leftTrigger: left ? value : (byte)0);
+        Assert.False(Sample(255).IsDown(button));
+        Assert.False(Sample(0).WasPressed(button));
+        Assert.True(Sample(40).WasPressed(button));
+        Assert.True(Sample(25).IsDown(button));
+        Assert.False(Sample(39).WasPressed(button));
+        Assert.True(Sample(24).WasReleased(button));
+        Assert.True(Sample(40).WasPressed(button));
     }
 
     [Fact]

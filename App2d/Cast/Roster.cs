@@ -12,7 +12,7 @@ namespace App2d.Cast;
 public static partial class Roster
 {
     // The enemies are made by field initializers spread over this class's files; the list is filled here, after all of them.
-    static Roster() => Enemies = [SpearGuard, StalkerPest, CinderGunner, MaulBrute, ClubCaveman, RockThrower, BabyTriceratops, ShieldDefender, FlyingPterosaur, Centaur];
+    static Roster() => Enemies = [SpearGuard, StalkerPest, CinderArcher, MaulBrute, ClubCaveman, RockThrower, BabyTriceratops, ShieldDefender, FlyingPterosaur, Centaur, CentaurArcher];
 
     /// <summary>Every kind of enemy.</summary>
     public static IReadOnlyList<EnemyType> Enemies { get; }

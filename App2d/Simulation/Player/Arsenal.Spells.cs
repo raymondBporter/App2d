@@ -14,12 +14,12 @@ public sealed partial class Arsenal
     private Cast _cast;
     private float _castElapsed;
     private bool _healNeedsRelease;
-    private bool SpellBusy => _cast != Cast.None || _gun.IsCharging || _gun.CaptureActionState().IsActive;
+    private bool SpellBusy => _cast != Cast.None || _bow.IsCharging || _bow.CaptureActionState().IsActive;
 
     public SpellState CaptureSpellState() => new(_energy, _spellTuning.MaximumEnergy,
         _spellTuning.ShotCost, _spellTuning.HealCost, _cast == Cast.Heal,
         _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0,
-        _gun.ChargeProgress, _spellTuning.HealSeconds, _spellTuning.ShotChargeSeconds)
+        _bow.ChargeProgress, _spellTuning.HealSeconds, _spellTuning.ShotChargeSeconds)
     {
         BlastCost = _spellTuning.BlastCost,
         IsCastingBlast = _cast == Cast.Blast,

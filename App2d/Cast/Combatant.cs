@@ -71,7 +71,7 @@ public sealed record HitWindow(string Group, float Start, float Finish, int Coll
 public sealed record ActionCue(string Name, float Seconds, string? Sound = null);
 
 /// <summary>What an action shoots or throws. With a flight time it is lobbed to land on its target after that long.</summary>
-public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0);
+public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool IsArrow = false);
 
 /// <summary>
 /// Something a character does: a clip, the hits it opens and the things that happen along the way. With a
@@ -119,14 +119,14 @@ public sealed class Combatant : Character
     public CharacterAction? Action(string name) => Actions.FirstOrDefault(a => a.Name == name);
 
     /// <summary>The first thing held that shoots.</summary>
-    public Worn? Gun => Worn.FirstOrDefault(w => w.Muzzle is not null);
+    private Worn? RangedWeapon => Worn.FirstOrDefault(w => w.Muzzle is not null);
 
-    /// <summary>Where a shot leaves the gun for a pose, in the world, and the way it flies. Play stays in the plane: a barrel turned toward the viewer shoots forward.</summary>
+    /// <summary>The launch point and aim of the ranged weapon in world space. An aim directly toward the viewer falls back to forward.</summary>
     public (Vector2f Point, Vector2f Axis) Muzzle(CharacterPose pose)
     {
-        var gun = Gun ?? throw new InvalidOperationException($"'{Name}' holds nothing that shoots.");
-        var flat = pose.MountFrame(gun.Mount).XAxis.XY;
+        var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing that shoots.");
+        var flat = pose.MountFrame(weapon.Mount).XAxis.XY;
         var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
-        return (pose.Place(pose.MountPoint(gun.Mount, gun.Muzzle!.Value)), new(axis.X * pose.Facing, axis.Y));
+        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)), new(axis.X * pose.Facing, axis.Y));
     }
 }

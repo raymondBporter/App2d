@@ -79,7 +79,7 @@ internal static class LevelHud
             renderer.DrawScreenRoundedRectangle(new(left, y + 83f, left + fill, y + 94f), 4f, Copper);
         }
 
-        renderer.DrawScreenText(gamepad ? "Menu  Pause" : "P  Pause", new(x + 14f, y + height - 13f), Muted, .68f * textScale);
+        renderer.DrawScreenText(gamepad ? "View  Equipment   /   Menu  Pause" : "F7  Equipment   /   P  Pause", new(x + 14f, y + height - 13f), Muted, .68f * textScale);
     }
 
     public static void DrawScreen(Renderer2D renderer, LevelScreen screen, LevelInfo level, bool hasCheckpoint, bool progressSaved, bool hasNextLevel, bool gamepad)

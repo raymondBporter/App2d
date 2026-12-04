@@ -1,15 +1,15 @@
 {
   "version": 1,
   "name": "Ember Crossing",
-  "briefing": "Cross Fernbank and Stonewatch.\nDefeat the Centaur and raise the signal.",
-  "cleared": "The Centaur fell. The crossing is open.",
+  "briefing": "Cross Fernbank and Stonewatch.\nDefeat both centaurs and raise the signal.",
+  "cleared": "Both centaurs fell. The crossing is open.",
   "zoom": 1.7,
   "backdrop": "dusk",
   "goalGuardian": {
     "mapId": "crossing",
-    "thingId": 13,
-    "objective": "Defeat the Centaur",
-    "hint": "Jump the rush. Punish the skid."
+    "thingIds": [13, 15],
+    "objective": "Defeat both centaurs",
+    "hint": "Jump the rush. Move as the archer draws."
   },
   "zones": [
     {

@@ -10,7 +10,7 @@ namespace App2d.Simulation;
 public sealed partial class Arsenal
 {
     private readonly PlayerMelee _melee;
-    private readonly Gun _gun;
+    private readonly Bow _bow;
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, uint targetLayer, Faction ownerFaction, Combat combat, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
     {
@@ -27,9 +27,9 @@ public sealed partial class Arsenal
             duration => MeleeAttackStarted?.Invoke(duration), Publish,
             duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
             hero);
-        var bullets = new PlayerProjectiles(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
+        var arrows = new PlayerProjectiles(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
             hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
-        _gun = new(bullets, muzzle, _spellPosition,
+        _bow = new(arrows, muzzle, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
             () => ShotStarted?.Invoke(), Publish);
         _blasts = new(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
@@ -39,7 +39,7 @@ public sealed partial class Arsenal
 
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
-    public GunState CaptureWeaponState() => _gun.CaptureState();
+    public BowState CaptureWeaponState() => _bow.CaptureState();
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public void EquipWeapons(WeaponLoadout weapons)
     {
@@ -48,21 +48,21 @@ public sealed partial class Arsenal
             (weapons.Left == weapons.Right && weapons.Left != HeroWeapon.None))
             throw new ArgumentOutOfRangeException(nameof(weapons));
         _melee.Reset();
-        _gun.CancelCharge();
+        _bow.CancelCharge();
         Weapons = weapons;
     }
     public AttackState CaptureActionState() => _melee.IsAttackActive
-        ? _melee.CaptureActionState() : _gun.CaptureActionState();
+        ? _melee.CaptureActionState() : _bow.CaptureActionState();
 
     public event Action<float>? MeleeAttackStarted;
     public event Action<float>? DownAttackStarted;
     public event Action? ShotStarted;
 
     public bool ConsumeDownAttackBounce() => _melee.ConsumeBounce();
-    public bool IsChargingGun => _gun.IsCharging;
+    public bool IsDrawingBow => _bow.IsCharging;
     public void InterruptActions()
     {
-        _gun.CancelCharge();
+        _bow.CancelCharge();
         _melee.Reset();
         CancelCast();
         _healNeedsRelease = true;
@@ -77,7 +77,7 @@ public sealed partial class Arsenal
             yield return hitbox;
         }
 
-        foreach (var hitbox in _gun.ActiveHitboxes)
+        foreach (var hitbox in _bow.ActiveHitboxes)
         {
             yield return hitbox;
         }
@@ -89,7 +89,7 @@ public sealed partial class Arsenal
     public void BeginFrame(float deltaSeconds)
     {
         _melee.BeginFrame(deltaSeconds);
-        _gun.BeginFrame(deltaSeconds);
+        _bow.BeginFrame(deltaSeconds);
     }
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
@@ -102,7 +102,7 @@ public sealed partial class Arsenal
     {
         RechargeEnergy(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
-        _gun.UpdateAfterPhysics(deltaSeconds, facing);
+        _bow.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
         if (_cast != Cast.None) _castElapsed += deltaSeconds;
     }
@@ -110,7 +110,7 @@ public sealed partial class Arsenal
     public void Reset()
     {
         _melee.Reset();
-        _gun.Reset();
+        _bow.Reset();
         _blasts.Reset();
         CancelCast();
         _healNeedsRelease = true;
@@ -118,17 +118,17 @@ public sealed partial class Arsenal
         _energyRecharge = 0;
     }
 
-    public void SetPistolInput(PlayerCommand command, bool canShoot)
+    public void SetBowInput(PlayerCommand command, bool canShoot)
     {
-        var held = (Weapons.Left == HeroWeapon.Pistol && command.LeftWeaponHeld) ||
-            (Weapons.Right == HeroWeapon.Pistol && command.RightWeaponHeld);
-        _gun.SetInput(held, canShoot && _cast == Cast.None && !_melee.IsAttackActive && _energy >= _spellTuning.ShotCost);
+        var held = (Weapons.Left == HeroWeapon.Bow && command.LeftWeaponHeld) ||
+            (Weapons.Right == HeroWeapon.Bow && command.RightWeaponHeld);
+        _bow.SetInput(held, canShoot && _cast == Cast.None && !_melee.IsAttackActive && _energy >= _spellTuning.ShotCost);
     }
 
     public float UseWeapon(WeaponHand hand, float facing, bool downward = false)
     {
         var weapon = Weapons[hand];
-        if (weapon == HeroWeapon.Pistol) return _gun.Use(facing);
+        if (weapon == HeroWeapon.Bow) return _bow.Use(facing);
         return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
     }
 }

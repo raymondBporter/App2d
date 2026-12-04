@@ -9,11 +9,14 @@ public static partial class Roster
     /// <summary>How much damage the player can take.</summary>
     public const int HeroHealth = 30;
 
-    /// <summary>The player's sword combo, spear thrust, pistol and traversal animations.</summary>
+    /// <summary>The player's sword combo, spear thrust, bow and traversal animations.</summary>
     public static Combatant Hero { get; } = CreateHero();
 
     private static Combatant CreateHero()
     {
+        var blade = new Strike(WeaponCatalog.Get(HeroWeapon.Sword).Damage, Sword: true);
+        var arrow = new Projectile(new(.75f, .14f), new(WeaponCatalog.Get(HeroWeapon.Bow).Damage),
+            Speed: 24, Lifetime: 1.5f, Gravity: 5, IsArrow: true);
         var thrust = EnemyClips.Thrust;
         var extended = CharacterPose.Sample(PersonSkeleton.Skeleton, thrust, thrust.Marker("recover")!.Value);
         var grip = extended.MountPoint(PersonSkeleton.RightGrip, default);
@@ -27,7 +30,7 @@ public static partial class Roster
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 new("sword", PersonSkeleton.SwordHand, PersonWardrobe.Sword(PersonSkeleton.SwordHand)),
-                new("pistol", PersonSkeleton.GunHand, PersonWardrobe.Pistol(PersonSkeleton.GunHand), new(.26f, .06f)),
+                new("bow", PersonSkeleton.GunHand, PersonWardrobe.Bow(PersonSkeleton.GunHand), PersonWardrobe.ArrowRest),
                 new("hair-short", PersonSkeleton.HeadArt, PersonWardrobe.HairShort(PersonSkeleton.HeadArt), Behind: PersonWardrobe.HairShortBack(PersonSkeleton.HeadArt)),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
@@ -50,22 +53,27 @@ public static partial class Roster
                 ["celebrate"] = HeroClips.Celebrate,
                 ["sheathe"] = HeroClips.SwordSheathe,
                 ["down-attack"] = HeroClips.SwordDownAttack,
-                ["gun-shot"] = HeroClips.GunShot,
-                ["gun-wall-shot"] = HeroClips.GunWallShot,
-                ["gun-charge"] = HeroClips.GunCharge,
+                ["bow-shot"] = HeroClips.BowShot,
+                ["bow-wall-shot"] = HeroClips.BowWallShot,
+                ["bow-draw"] = EnemyClips.BowAttack,
                 ["heal-gather"] = HeroClips.HealGather,
             },
             Actions =
             [
-                new("attack", HeroClips.SwordSideCut) { Hits = [Hit("blade", HeroClips.SwordSideCut, "strike", "recover", 0, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordSideCut, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
-                new("follow-up", HeroClips.SwordBackhand) { Hits = [Hit("blade", HeroClips.SwordBackhand, "strike", "recover", 1, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordBackhand, "strike", "swing")], Next = "forehand", Recovery = HeroClips.SwordPutAwayBackhand },
-                new("forehand", HeroClips.SwordForehand) { Hits = [Hit("blade", HeroClips.SwordForehand, "strike", "recover", 2, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordForehand, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
-                new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", 3, new(2))], Cues = [Cue("swing", thrust, "strike", "swing")] },
+                new("attack", HeroClips.SwordSideCut) { Hits = [Hit("blade", HeroClips.SwordSideCut, "strike", "recover", 0, blade)], Cues = [Cue("swing", HeroClips.SwordSideCut, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
+                new("follow-up", HeroClips.SwordBackhand) { Hits = [Hit("blade", HeroClips.SwordBackhand, "strike", "recover", 1, blade)], Cues = [Cue("swing", HeroClips.SwordBackhand, "strike", "swing")], Next = "forehand", Recovery = HeroClips.SwordPutAwayBackhand },
+                new("forehand", HeroClips.SwordForehand) { Hits = [Hit("blade", HeroClips.SwordForehand, "strike", "recover", 2, blade)], Cues = [Cue("swing", HeroClips.SwordForehand, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
+                new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", 3, new(WeaponCatalog.Get(HeroWeapon.Spear).Damage))], Cues = [Cue("swing", thrust, "strike", "swing")] },
+                new(HeroCombat.Overhead, EnemyClips.HammerSlam)
+                {
+                    Hits = [Hit("head", EnemyClips.HammerSlam, "strike", "recover", 9, new(WeaponCatalog.Get(HeroWeapon.Hammer).Damage))],
+                    Cues = [Cue("swing", EnemyClips.HammerSlam, "strike", "swing")]
+                },
                 new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", 4, new(1))] },
                 new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", 5, new(1))] },
-                new("shoot", HeroClips.GunShot) { Cues = [Cue("fire", HeroClips.GunShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
+                new("shoot", HeroClips.BowShot) { Cues = [Cue("fire", HeroClips.BowShot, "fire", "shot")], Projectile = arrow },
                 new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("fire", HeroClips.EnergyBlast, "fire", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
-                new("wall-shot", HeroClips.GunWallShot) { Cues = [Cue("fire", HeroClips.GunWallShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
+                new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("fire", HeroClips.BowWallShot, "fire", "shot")], Projectile = arrow },
             ],
             Movement = Box(.55f, 1.705f, new(0, .8525f)),
             Colliders =
@@ -79,9 +87,20 @@ public static partial class Roster
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),
+                OverheadCollider(),
             ],
         };
         return character;
+
+        static CharacterCollider OverheadCollider()
+        {
+            var clip = EnemyClips.HammerSlam;
+            var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, clip, clip.Marker("strike")!.Value);
+            var hand = pose.MountPoint(PersonSkeleton.SwordHand, default);
+            var head = pose.MountPoint(PersonSkeleton.SwordHand, PersonWardrobe.HammerTip);
+            var size = Vector2f.Abs(head - hand) + new Vector2f(.32f, .42f);
+            return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Box(size.X, size.Y), (head + hand) * .5f);
+        }
 
         static CharacterCollider Fist(SkeletonClip2D clip, int hand)
         {

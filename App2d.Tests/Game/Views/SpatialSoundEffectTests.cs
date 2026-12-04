@@ -39,7 +39,7 @@ public sealed class SpatialSoundEffectTests
     {
         var output = new RecordingSink();
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => Vector2f.Zero, SoundEffectCues.Falloff);
-        sounds.PlayAt(SoundEffect.GunImpact, new(900f, 0f));
+        sounds.PlayAt(SoundEffect.ArrowImpact, new(900f, 0f));
         Assert.Empty(output.Voices);
         sounds.PlayAt(SoundEffect.HammerImpact, new(900f, 0f));
         Assert.InRange(Assert.Single(output.Voices).Volume, 0.01f, 1f);
@@ -72,7 +72,7 @@ public sealed class SpatialSoundEffectTests
     {
         var output = new RecordingSink();
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => Vector2f.Zero, SoundEffectCues.Falloff);
-        var voice = sounds.BeginAt(SoundEffect.GunCharge, new(448f, 0f), 0.6f);
+        var voice = sounds.BeginAt(SoundEffect.BowDraw, new(448f, 0f), 0.6f);
         var playback = Assert.Single(output.Voices);
         Assert.Equal(0.3f, playback.Volume, 5);
         var copiedHandle = voice;
@@ -91,7 +91,7 @@ public sealed class SpatialSoundEffectTests
     {
         var output = new RecordingSink();
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => Vector2f.Zero, SoundEffectCues.Falloff);
-        var voice = sounds.BeginAt(SoundEffect.GunCharge, new(2000f, 0f));
+        var voice = sounds.BeginAt(SoundEffect.BowDraw, new(2000f, 0f));
         var playback = Assert.Single(output.Voices);
         Assert.Equal(0f, playback.Volume);
         voice.SetPosition(Vector2f.Zero);
@@ -118,7 +118,7 @@ public sealed class SpatialSoundEffectTests
         var output = new RecordingSink();
         var listener = Vector2f.Zero;
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => listener, SoundEffectCues.Falloff);
-        var handle = sounds.BeginAt(SoundEffect.GunCharge, Vector2f.Zero);
+        var handle = sounds.BeginAt(SoundEffect.BowDraw, Vector2f.Zero);
         var playback = Assert.Single(output.Voices);
         handle.Stop(0.1f);
         Assert.Equal(0.1f, playback.StopFade);
@@ -134,7 +134,7 @@ public sealed class SpatialSoundEffectTests
         var output = new RecordingSink();
         var listener = Vector2f.Zero;
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => listener, SoundEffectCues.Falloff);
-        var handle = sounds.BeginAt(SoundEffect.GunCharge, Vector2f.Zero);
+        var handle = sounds.BeginAt(SoundEffect.BowDraw, Vector2f.Zero);
         var playback = Assert.Single(output.Voices);
         playback.IsPlaying = false;
         Assert.False(handle.IsPlaying);
@@ -156,7 +156,7 @@ public sealed class SpatialSoundEffectTests
         Assert.False(voice.IsPlaying);
         ISoundEffectSink2D<SoundEffect> sink = new LegacySink();
         sink.PlayAt(SoundEffect.EnemyHurt, Vector2f.One);
-        sink.BeginAt(SoundEffect.GunCharge, Vector2f.One);
+        sink.BeginAt(SoundEffect.BowDraw, Vector2f.One);
         Assert.Equal(2, ((LegacySink)sink).Count);
     }
 

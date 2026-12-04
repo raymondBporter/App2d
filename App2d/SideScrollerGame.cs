@@ -144,6 +144,9 @@ public sealed class SideScrollerGame : Game2D
     public override void Update(FrameTime time, InputState input)
     {
         _isControllerConnected = input.Gamepad.IsConnected;
+        if (_paperDollWasOpen == _toolUi.IsPaperDollOpen && !input.IsSuppressed && input.Gamepad.WasPressed(GamepadButton2D.View))
+            _toolUi.ToggleEquipment();
+
         if (_paperDollWasOpen != _toolUi.IsPaperDollOpen)
         {
             _paperDollWasOpen = _toolUi.IsPaperDollOpen;
@@ -343,7 +346,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.GoalGuardian, _isControllerConnected, _session.PlayerState.Position);
+                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.NearestLivingGuardian(_session.PlayerState.Position), _isControllerConnected, _session.PlayerState.Position);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);

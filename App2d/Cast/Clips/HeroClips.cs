@@ -4,7 +4,7 @@ using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast;
 
-/// <summary>The hero's animations, for the person skeleton: getting about, the sword swings and their recoveries, the pistol and the heal. Values are changes from rest, in the skeleton's own units.</summary>
+/// <summary>The hero's animations, for the person skeleton: getting about, the sword swings and their recoveries, the bow and the heal. Values are changes from rest, in the skeleton's own units.</summary>
 public static class HeroClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
@@ -466,23 +466,7 @@ public static class HeroClips
         Markers = [new("strike", .09f), new("recover", .14f)],
     };
 
-    public static SkeletonClip2D GunCharge { get; } = new("player-gun-charge", 1f)
-    {
-        Joints =
-        [
-            new(Head,
-                Move: new(Smooth,
-                    new(0f, new(-0.0076f, -0.0001f)), new(0.45f, new(0.0114f, -0.0002f)), new(1f, new(0.0228f, -0.0007f)))),
-        ],
-        Limbs =
-        [
-            new(LeftArm, Target: new(Smooth, new(0f, new(0.01f, 0.15f)), new(0.45f, new(0.32f, 0.53f)), new(1f, new(0.41f, 0.59f)))),
-            new(RightArm, Target: new(Smooth, new(0f, new(0.615f, 0.63f)), new(1f, new(0.615f, 0.63f)))),
-        ],
-        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.7f, "determined")))],
-    };
-
-    public static SkeletonClip2D GunShot { get; } = new("player-gun-shot", 0.2f)
+    public static SkeletonClip2D BowShot { get; } = new("player-bow-shot", 0.2f)
     {
         Joints =
         [
@@ -499,7 +483,7 @@ public static class HeroClips
         [
             new(LeftArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.01f, 0.05f)), new(0.03f, new(-0.056f, 0.0505f), Smooth), new(0.2f, new(-0.01f, 0.05f)))),
+                    new(0f, new(.04f, .64f)), new(.03f, new(-.08f, .64f), Smooth), new(.2f, new(.15f, .38f)))),
             new(RightArm,
                 Target: Track.Of<Vector2f>(
                     new(0f, new(0.615f, 0.63f)), new(0.03f, new(0.4715f, 0.4497f), Smooth), new(0.2f, new(0.615f, 0.63f)))),
@@ -513,7 +497,7 @@ public static class HeroClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.14f, "focused")))],
     };
 
-    public static SkeletonClip2D GunWallShot { get; } = new("player-gun-wall-shot", 0.3f)
+    public static SkeletonClip2D BowWallShot { get; } = new("player-bow-wall-shot", 0.3f)
     {
         Joints =
         [

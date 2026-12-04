@@ -100,7 +100,7 @@ public sealed class Player : ICombatant
         Id, Position, Body.LinearVelocity, Facing, Health.Current, Health.Maximum,
         InvulnerabilitySeconds, LandingSpeedThisFrame, BalanceDirection,
         IsGrounded, IsWallGripping, IsDashing, IsClimbingLadder,
-        IsSustainingJump, JumpPower, _actions?.IsChargingGun == true)
+        IsSustainingJump, JumpPower, _actions?.IsDrawingBow == true)
     {
         Action = _actions?.CaptureActionState() ?? default,
         Weapons = _actions?.Weapons ?? default,
@@ -163,7 +163,7 @@ public sealed class Player : ICombatant
             !command.JumpHeld && !command.DashHeld && !command.LeftWeaponHeld && !command.RightWeaponHeld &&
             MathF.Abs(Body.LinearVelocity.X - _motor.GroundVelocity.X) < 1f;
         _actions?.SetSpellInput(command.HealHeld, command.BlastHeld && !previous.BlastHeld, canCast);
-        _actions?.SetPistolInput(command, !IsDashing && !IsClimbingLadder && !command.DashHeld);
+        _actions?.SetBowInput(command, !IsDashing && !IsClimbingLadder && !command.DashHeld);
         if ((leftPressed || rightPressed) && _actions is not null)
         {
             var isWallAttack = _motor.IsWallGripping;
@@ -174,7 +174,7 @@ public sealed class Player : ICombatant
                 !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
             Face(_actions.UseWeapon(leftPressed ? WeaponHand.Left : WeaponHand.Right, attackFacing, isDownAttack));
         }
-        if (_actions?.IsChargingGun == true)
+        if (_actions?.IsDrawingBow == true)
         {
             var wallDirection = _motor.IsWallGripping ? _motor.WallDirection : previousWallDirection;
             if (wallDirection != 0f)

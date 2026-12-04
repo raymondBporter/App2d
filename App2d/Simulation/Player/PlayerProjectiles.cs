@@ -9,7 +9,7 @@ namespace App2d.Simulation;
 /// <summary>One kind of player projectile, with reusable hitboxes and collision against actors and terrain.</summary>
 internal sealed class PlayerProjectiles
 {
-    internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage);
+    internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage, float Gravity = 0);
     private readonly Shot _shot;
     private readonly CollisionSystem2D _collision;
     private readonly uint _worldLayer, _targetLayer;
@@ -70,7 +70,7 @@ internal sealed class PlayerProjectiles
     {
         foreach (var projectile in _bullets)
         {
-            projectile.Update(deltaSeconds);
+            projectile.Update(deltaSeconds, _shot.Gravity);
             if (projectile.IsActive)
             {
                 ResolveHit(projectile);

@@ -22,7 +22,7 @@ public readonly record struct PlayerState(
     bool IsClimbingLadder,
     bool IsSustainingJump,
     float JumpPower,
-    bool IsChargingGun)
+    bool IsDrawingBow)
 {
     public AttackState Action { get; init; }
     public WeaponLoadout Weapons { get; init; }

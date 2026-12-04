@@ -11,22 +11,22 @@ public sealed class PersonAnimationDirectorTests
     [Theory]
     [InlineData(HeroWeapon.Sword, "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     [InlineData(HeroWeapon.Spear, HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
-    [InlineData(HeroWeapon.Pistol, "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData(HeroWeapon.Falchion, "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData(HeroWeapon.ShortSpear, HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData(HeroWeapon.Axe, HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData(HeroWeapon.Hammer, HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData(HeroWeapon.Bow, "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
     public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(HeroWeapon weapon, string action, int rightGrip, int leftGrip)
     {
         var clip = Moves.Swing(action).Clip;
-        var kind = weapon == HeroWeapon.Pistol ? AttackKind.Shot : AttackKind.Melee;
+        var kind = weapon == HeroWeapon.Bow ? AttackKind.Shot : AttackKind.Melee;
         var elapsed = clip.Duration * .55f;
-        var state = Standing with { Action = new(kind, elapsed, clip.Duration, action) };
+        var state = Standing with { Action = new(kind, elapsed, clip.Duration, action, weapon) };
         var right = new Driver().Step(state with { Weapons = new(HeroWeapon.None, weapon) });
         var left = new Driver().Step(state with { Weapons = new(weapon, HeroWeapon.None) });
         Assert.Equal(right.Gear, left.Gear);
-        var point = weapon switch
-        {
-            HeroWeapon.Spear => PersonWardrobe.SpearTip,
-            HeroWeapon.Pistol => PersonWardrobe.PistolMuzzle,
-            _ => PersonWardrobe.SwordTip
-        };
+        Assert.Equal(weapon, left.Gear);
+        var point = WeaponCatalog.Get(weapon).Tip;
         var rightPose = CharacterPose.Sample(Moves.Skeleton, right.Clip, right.Seconds, overlay: right.Overlay);
         var leftPose = CharacterPose.Sample(Moves.Skeleton, left.Clip, left.Seconds, overlay: left.Overlay);
         Assert.InRange((rightPose.MountPoint(rightGrip, point) - leftPose.MountPoint(leftGrip, point)).Length(), 0, .0001f);
@@ -34,24 +34,24 @@ public sealed class PersonAnimationDirectorTests
     }
 
     [Fact]
-    public void SpellsTemporarilyShowGunOrHealingPose()
+    public void SpellsTemporarilyShowBowOrHealingPose()
     {
         var d = new Driver();
         var state = Standing with
         {
-            IsChargingGun = true,
+            IsDrawingBow = true,
             Spells = new(90, 90, 30, 30, false, 0, .6f, 1, .25f)
         };
         var charging = d.Step(state);
-        Assert.Equal(HeroGear.Gun, charging.Gear);
-        Assert.Equal(Moves[HeroMoves.GunCharge].Name, charging.Overlay!.Value.Clip.Name);
-        Assert.Equal(.6, charging.Overlay!.Value.Seconds, 5);
+        Assert.Equal(HeroWeapon.Bow, charging.Gear);
+        Assert.Equal(Moves[HeroMoves.BowDraw].Name, charging.Overlay!.Value.Clip.Name);
+        Assert.Equal(.6 * EnemyClips.BowReleaseTime, charging.Overlay!.Value.Seconds, 5);
         var firing = d.Step(Standing with
         {
             Action = new(AttackKind.Shot, .03f, .2f)
         });
-        Assert.Equal(HeroGear.Gun, firing.Gear);
-        Assert.Equal(Moves[HeroMoves.GunShot].Name, firing.Overlay!.Value.Clip.Name);
+        Assert.Equal(HeroWeapon.Bow, firing.Gear);
+        Assert.Equal(Moves[HeroMoves.BowShot].Name, firing.Overlay!.Value.Clip.Name);
         var healing = d.Step(Standing with
         {
             Spells = state.Spells with
@@ -61,11 +61,11 @@ public sealed class PersonAnimationDirectorTests
             }
         });
         Assert.Equal(HeroMoves.HealGather, healing.Key);
-        Assert.Equal(HeroGear.Sword, healing.Gear);
+        Assert.Equal(HeroWeapon.Sword, healing.Gear);
         Assert.Equal(.7, healing.Seconds, 5);
         var blast = d.Step(Standing with { Spells = state.Spells with { IsCastingBlast = true, BlastProgress = .5f } });
         Assert.Equal(HeroCombat.EnergyBlast, blast.Key);
-        Assert.Equal(HeroGear.None, blast.Gear);
+        Assert.Equal(HeroWeapon.None, blast.Gear);
         Assert.Equal(blast.Clip.Duration / 2, blast.Seconds, 5);
         Assert.Equal(HeroMoves.Idle, d.Step(Standing).Key);
     }
@@ -202,7 +202,7 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(cut.Clip.Name, d.Step(Swinging(cut)).Key);
         var mid = d.Step(Swinging(cut, cut.Clip.Duration / 2));
         Assert.Equal(cut.Clip.Duration / 2, mid.Seconds, 3); // the controller's timing maps onto the clip
-        Assert.True(mid.Gear == HeroGear.Sword && mid.Clip.SwordInHand((float)mid.Seconds));
+        Assert.True(mid.Gear == HeroWeapon.Sword && mid.Clip.SwordInHand((float)mid.Seconds));
         // A chained swing starts on the same tick the last one ends: the action changes while melee stays active.
         Assert.Equal(backhand.Clip.Name, d.Step(Swinging(backhand)).Key);
         Assert.Equal(forehand.Clip.Name, d.Step(Swinging(forehand)).Key);
@@ -308,7 +308,7 @@ public sealed class PersonAnimationDirectorTests
     }
 
     [Fact]
-    public void GunShotsLayerTheArmsOverWhateverTheLegsAreDoing()
+    public void BowShotsLayerTheArmsOverWhateverTheLegsAreDoing()
     {
         var d = new Driver();
         var walking = d.Step(Standing with
@@ -317,7 +317,7 @@ public sealed class PersonAnimationDirectorTests
             Action = new(AttackKind.Shot, .05f, .2f)
         });
         Assert.Equal(HeroMoves.Walk, walking.Key);
-        Assert.Equal(Moves[HeroMoves.GunShot].Name, walking.Overlay!.Value.Clip.Name);
+        Assert.Equal(Moves[HeroMoves.BowShot].Name, walking.Overlay!.Value.Clip.Name);
         Assert.Same(PersonSkeleton.UpperBody, walking.Overlay!.Value.Mask);
         var wall = d.Step(Standing with
         {
@@ -325,7 +325,7 @@ public sealed class PersonAnimationDirectorTests
             IsWallGripping = true,
             Action = new(AttackKind.Shot, .05f, .2f)
         });
-        Assert.Equal(HeroMoves.GunWallShot, wall.Key);
+        Assert.Equal(HeroMoves.BowWallShot, wall.Key);
     }
 
     [Fact]

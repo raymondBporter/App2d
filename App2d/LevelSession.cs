@@ -21,7 +21,7 @@ internal sealed class LevelSession : IDisposable
     private readonly FollowCamera _camera;
     private readonly LevelView _level;
     private readonly HeroView _hero;
-    private readonly GunView _weapons;
+    private readonly BowView _weapons;
     private readonly SpellView _spells;
     private readonly EnemiesView _enemies;
     private readonly ContactView _contacts;
@@ -56,7 +56,7 @@ internal sealed class LevelSession : IDisposable
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
-        _enemies = new(scene, _worldSounds, World.Level.Enemies);
+        _enemies = new(scene, textures, _worldSounds, World.Level.Enemies);
         _contacts = new(scene);
         _jumpCloud = new(scene);
         _enemies.Sync();
@@ -205,7 +205,6 @@ internal sealed class LevelSession : IDisposable
         _enemies.Sync();
         _contacts.Advance(deltaSeconds);
         _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
-        _weapons.Advance(deltaSeconds);
         _spells.Advance(deltaSeconds);
         _hero.Advance(deltaSeconds);
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);

@@ -42,7 +42,7 @@ public sealed class CharacterTests
         var pose = CharacterPose.Sample(moves.Skeleton, idle, .5)
             .WithAttachmentState(PersonFace.Slot, "relaxed").WithAttachmentClock(.5);
         var iconPose = CharacterPose.Rest(Wardrobe.IconSkeleton);
-        var dressed = wardrobe.Dress(pose, idle, .5f, HeroGear.None);
+        var dressed = wardrobe.Dress(pose, idle, .5f, HeroWeapon.None);
         var mesh = new LayeredMesh();
 
         foreach (var slot in Enum.GetValues<WardrobeSlot>())
@@ -58,7 +58,7 @@ public sealed class CharacterTests
             Assert.True(mesh.Count > 0, $"{item.Name} has no worn geometry.");
 
             Assert.True(wardrobe.Unequip(slot));
-            var bareSlot = wardrobe.Dress(pose, idle, .5f, HeroGear.None);
+            var bareSlot = wardrobe.Dress(pose, idle, .5f, HeroWeapon.None);
             Assert.All(item.Worn, piece => Assert.DoesNotContain(piece, bareSlot));
             if (slot == WardrobeSlot.Head)
             {
@@ -89,11 +89,11 @@ public sealed class CharacterTests
         var wardrobe = new Wardrobe(new(Roster.Hero));
         Assert.Equal(WeaponLoadout.Starting, wardrobe.Weapons);
         Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
-        Assert.Equal(new(HeroWeapon.Pistol, HeroWeapon.Sword), wardrobe.Weapons);
+        Assert.Equal(new(HeroWeapon.Bow, HeroWeapon.Sword), wardrobe.Weapons);
         Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
         var spear = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), cell => wardrobe.Inventory[cell]?.Id == "spear");
         Assert.True(wardrobe.Equip(spear));
-        Assert.Equal(new(HeroWeapon.Pistol, HeroWeapon.Spear), wardrobe.Weapons);
+        Assert.Equal(new(HeroWeapon.Bow, HeroWeapon.Spear), wardrobe.Weapons);
         Assert.False(wardrobe.SwapEquipped(WardrobeSlot.RightWeapon, WardrobeSlot.Head));
         var carried = wardrobe.Inventory.Concat(Enum.GetValues<WardrobeSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
         Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
@@ -212,7 +212,7 @@ public sealed class CharacterTests
         System.Collections.Immutable.ImmutableArray<Attachment>[] things =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), PersonWardrobe.Sword(mount),
-            PersonWardrobe.Pistol(mount), PersonWardrobe.Sheath(mount), PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairRusset, large: true),
+            PersonWardrobe.Bow(mount), PersonWardrobe.Sheath(mount), PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairRusset, large: true),
             PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];
         foreach (var pieces in things)

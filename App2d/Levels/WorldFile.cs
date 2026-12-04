@@ -71,7 +71,7 @@ public sealed class LevelData(IReadOnlyList<MapData> maps, ImmutableArray<Zone> 
     public ImmutableArray<Zone> Zones { get; } = zones;
 
     public LevelInfo Info { get; init; } = new();
-    public long? GoalGuardianThingId { get; init; }
+    public ImmutableArray<long> GoalGuardianThingIds { get; init; } = [];
     /// <summary>The folder holding <c>world.json</c>; object asset paths resolve under it.</summary>
     public required string Root { get; init; }
     /// <summary>Every map's object things as placements, in map order.</summary>
@@ -155,16 +155,20 @@ public static class WorldFile
                 maps.RemoveAt(index);
                 maps.Insert(0, start);
             }
-            long? guardianId = null;
+            var guardians = ImmutableArray.CreateBuilder<long>();
             if (file.GoalGuardian is { } guardian)
             {
                 var map = maps.Find(m => m.Id == guardian.MapId);
-                if (map is null || !map.PositionThings.Any(thing => thing.ThingId == guardian.ThingId && thing.Enabled))
+                // Version-one manifests may specify a single thingId.
+                IReadOnlyList<long> ids = guardian.ThingIds ?? (guardian.ThingId is { } id ? [id] : []);
+                if (map is null || ids.Count == 0 || ids.Distinct().Count() != ids.Count)
+                    throw new InvalidDataException("Goal guardians need a map and unique placement IDs.");
+                foreach (var thingId in ids)
                 {
-                    throw new InvalidDataException($"Goal guardian {guardian.ThingId} in map '{guardian.MapId}' must be an enabled placement.");
+                    if (!map.PositionThings.Any(thing => thing.ThingId == thingId && thing.Enabled))
+                        throw new InvalidDataException($"Goal guardian {thingId} in map '{guardian.MapId}' must be an enabled placement.");
+                    guardians.Add(map.WorldThingId(thingId));
                 }
-
-                guardianId = map.WorldThingId(guardian.ThingId);
             }
 
             // Named regions drawn over the maps, for music and objectives, live beside the manifest.
@@ -173,7 +177,7 @@ public static class WorldFile
             return new(maps.AsReadOnly(), [.. mapZones, .. regions])
             {
                 Root = root,
-                GoalGuardianThingId = guardianId,
+                GoalGuardianThingIds = guardians.ToImmutable(),
                 Info = new()
                 {
                     Name = file.Name ?? Path.GetFileName(root),
@@ -255,8 +259,9 @@ public static class WorldFile
         public string? StartMapId { get; init; }
         public GoalGuardianDocument? GoalGuardian { get; init; }
     }
-    public sealed record GoalGuardianDocument(string MapId, long ThingId)
+    public sealed record GoalGuardianDocument(string MapId, long? ThingId = null)
     {
+        public IReadOnlyList<long>? ThingIds { get; init; }
         public string? Objective { get; init; }
         public string? Hint { get; init; }
     }

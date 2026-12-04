@@ -26,10 +26,11 @@ dotnet run --project App2d -- --level cavern
 ```
 
 `A`/`D` move, `Space` jumps, `Shift` dashes, hold `R` to heal, and `P` pauses.
-Use the left weapon with `F`, left click, or `LB`. Use the right weapon with `Q`, right click, or `RB`.
-The hero starts with a sword on the left, a pistol on the right, and a spear in inventory. Hold the pistol's button to charge a shot. Either empty slot throws a punch.
+Use the left weapon with `F`, left click, or `LT`. Use the right weapon with `Q`, right click, or `RT`. Either bumper dashes in the usual movement or facing direction.
+The hero starts with a sword and bow. Hold the bow button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
+The sword and falchion share a three-cut combo, the spear and short spear share a thrust, and the bearded axe and war hammer share an overhead swing. The weapon catalog sets each item's art, reach, damage and swing speed.
 Tap `C` or gamepad `X` for Energy Blast. Stand still for 0.6 seconds to launch a lightning orb in the direction you face. Hold `R` or gamepad `B` for one second to heal 20% of maximum health. Each completed cast costs 30 energy. Moving, using a weapon, or taking damage interrupts the cast and preserves the energy.
-Open equipment with `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
+Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
 Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump arcs, `F5` debug panel, `F7` equipment.
 
 ## The game

@@ -25,6 +25,7 @@ public sealed partial class Level : IDisposable
     private IReadOnlyList<ObjectPlacement2D> _objectPlacements;
     private readonly List<LevelObject> _objects = [];
     private readonly List<SavePoint> _savePoints = [];
+    private readonly List<Enemy> _guardians = [];
     private readonly Rect2f? _goalBounds;
     private readonly DirtyChunkTracker2D _dirtyChunks = new();
     private Combatants? _combatants;
@@ -89,9 +90,11 @@ public sealed partial class Level : IDisposable
     public LevelThing? GoalThing { get; }
     /// <summary>The goal's X, or positive infinity when the level has none.</summary>
     public float GoalX => GoalThing?.Position.X ?? float.PositiveInfinity;
-    /// <summary>The enemy that keeps the goal shut while it lives.</summary>
-    public ICombatant? GoalGuardian { get; private set; }
-    public bool IsGoalUnlocked => GoalGuardian is not { IsAlive: true };
+    /// <summary>The enemies that must all fall before the goal opens.</summary>
+    public IReadOnlyList<Enemy> GoalGuardians => _guardians;
+    public bool IsGoalUnlocked => !_guardians.Exists(enemy => enemy.IsAlive);
+    public Enemy? NearestLivingGuardian(Vector2f position) => _guardians.Where(enemy => enemy.IsAlive)
+        .MinBy(enemy => Vector2f.DistanceSquared(enemy.WorldObject.Position, position));
     public IReadOnlyList<LevelObject> Objects => _objects;
     public IReadOnlyList<SavePoint> SavePoints => _savePoints;
     public Enemies Enemies { get; } = new();
@@ -135,7 +138,7 @@ public sealed partial class Level : IDisposable
     }
 
     /// <summary>Places the level's enemies. Called once, after the player exists, so the player's body comes first in the physics world.</summary>
-    public void SpawnEnemies(Combat combat, long? goalGuardianThingId = null)
+    public void SpawnEnemies(Combat combat, ImmutableArray<long> goalGuardianThingIds = default)
     {
         Ensure.ThrowIf(_combatants is not null, "The level's enemies have already been placed.");
         _combatants = combat.Combatants;
@@ -149,15 +152,15 @@ public sealed partial class Level : IDisposable
             var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World, Layers.Enemy);
             combat.Combatants.Register(enemy);
             Enemies.Register(enemy, TileMap.WorldToChunk(enemy.WorldObject.Position));
-            if (thing.ThingId == goalGuardianThingId)
+            if (!goalGuardianThingIds.IsDefaultOrEmpty && goalGuardianThingIds.Contains(thing.ThingId))
             {
-                GoalGuardian = enemy;
+                _guardians.Add(enemy);
             }
         }
 
-        if (goalGuardianThingId is not null && GoalGuardian is null)
+        if (!goalGuardianThingIds.IsDefaultOrEmpty && _guardians.Count != goalGuardianThingIds.Length)
         {
-            throw new InvalidDataException($"Goal guardian {goalGuardianThingId} must name an enabled enemy placement.");
+            throw new InvalidDataException("Each goal guardian must name an enabled enemy placement.");
         }
 
         Enemies.UpdateStreaming(_streamer.IsChunkActive);

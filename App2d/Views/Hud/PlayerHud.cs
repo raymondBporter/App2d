@@ -68,8 +68,8 @@ public static class PlayerHud
             renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, energyLeft + fill, energyTop + 43), 4, accentColor);
         }
 
-        DrawWeapon(left + 12, "LB/F", player.Weapons.Left);
-        DrawWeapon(left + 182, "RB/Q", player.Weapons.Right);
+        DrawWeapon(left + 12, "LT/F", player.Weapons.Left);
+        DrawWeapon(left + 182, "RT/Q", player.Weapons.Right);
         DrawSpell(left + 12, "X/C  BLAST", spells.Energy >= spells.BlastCost, spells.BlastProgress);
         DrawSpell(left + 182, "B/R  HEAL", spells.Energy >= spells.HealCost && currentHealth < maximumHealth, spells.HealProgress);
 
@@ -82,10 +82,10 @@ public static class PlayerHud
 
         void DrawWeapon(float x, string keys, HeroWeapon weapon)
         {
-            var name = weapon == HeroWeapon.None ? "PUNCH" : weapon.ToString().ToUpperInvariant();
-            var ready = weapon != HeroWeapon.Pistol || spells.Energy >= spells.ShotCost;
+            var name = WeaponCatalog.Get(weapon).Name.ToUpperInvariant();
+            var ready = weapon != HeroWeapon.Bow || spells.Energy >= spells.ShotCost;
             renderer.DrawScreenText($"{keys}  {name}", new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
-            if (weapon == HeroWeapon.Pistol && player.IsChargingGun)
+            if (weapon == HeroWeapon.Bow && player.IsDrawingBow)
                 renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * spells.ChargeProgress, energyTop + 72), 1, accentColor);
         }
     }

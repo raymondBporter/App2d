@@ -1,3 +1,4 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Meshes;
@@ -121,19 +122,6 @@ public static class PersonWardrobe
     private static readonly IndexedMesh3D HammerMesh7 = Extrude(0.247f,
         new(0.768f, -0.115f, 0f), new(0.832f, -0.115f, 0f), new(0.844f, -0.103f, 0f), new(0.844f, 0.103f, 0f), new(0.832f, 0.115f, 0f),
         new(0.768f, 0.115f, 0f), new(0.756f, 0.103f, 0f), new(0.756f, -0.103f, 0f));
-    private static readonly IndexedMesh3D PistolMesh1 = Extrude(0.067f, new(-0.063f, -0.123f, 0f), new(-0.005f, -0.116f, 0f), new(0.031f, 0.036f, 0f), new(-0.045f, 0.041f, 0f));
-    private static readonly IndexedMesh3D PistolMesh2 = Extrude(0.079f,
-        new(-0.074f, 0.026f, 0f), new(0.26f, 0.026f, 0f), new(0.26f, 0.084f, 0f), new(0.238f, 0.112f, 0f), new(-0.056f, 0.112f, 0f),
-        new(-0.082f, 0.09f, 0f));
-    private static readonly IndexedMesh3D PistolMesh3 = Extrude(0.068f,
-        new(-0.046f, 0.094f, 0f), new(0.225f, 0.094f, 0f), new(0.231f, 0.1f, 0f), new(0.231f, 0.11f, 0f), new(0.225f, 0.116f, 0f),
-        new(-0.046f, 0.116f, 0f), new(-0.052f, 0.11f, 0f), new(-0.052f, 0.1f, 0f));
-    private static readonly IndexedMesh3D PistolMesh4 = Extrude(0.074f,
-        new(-0.065f, -0.128f, 0f), new(-0.008f, -0.128f, 0f), new(-0.004f, -0.124f, 0f), new(-0.004f, -0.112f, 0f), new(-0.008f, -0.108f, 0f),
-        new(-0.065f, -0.108f, 0f), new(-0.069f, -0.112f, 0f), new(-0.069f, -0.124f, 0f));
-    private static readonly IndexedMesh3D PistolMesh5 = Extrude(0.089f,
-        new(0.201f, 0.03f, 0f), new(0.254f, 0.03f, 0f), new(0.26f, 0.036f, 0f), new(0.26f, 0.083f, 0f), new(0.254f, 0.089f, 0f),
-        new(0.201f, 0.089f, 0f), new(0.195f, 0.083f, 0f), new(0.195f, 0.036f, 0f));
     private static readonly IndexedMesh3D RockThrowerBagMesh1 = Extrude(0.08f,
         new(-0.39f, -0.12f, 0.12f), new(-0.58f, -0.02f, 0.12f), new(-0.56f, 0.25f, 0.12f), new(-0.39f, 0.29f, 0.12f), new(-0.21f, 0.22f, 0.12f),
         new(-0.23f, -0.05f, 0.12f));
@@ -264,17 +252,61 @@ public static class PersonWardrobe
     ];
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
 
-    /// <summary>Pistol.</summary>
-    public static ImmutableArray<Attachment> Pistol(int mount, float layer = 0) =>
+    public static ImmutableArray<Attachment> Falchion(int mount) =>
     [
-        new MountedSolid("pistol/mesh-1", mount, PistolMesh1, Paint("#714b3e", 0.011f), layer),
-        new MountedSolid("pistol/mesh-2", mount, PistolMesh2, Paint("#465963", 0.011f), layer),
-        new MountedSolid("pistol/mesh-3", mount, PistolMesh3, Paint("#dce5e7", 0.011f), layer),
-        new MountedSolid("pistol/mesh-4", mount, PistolMesh4, Paint("#c5a26b", 0.011f), layer),
-        new MountedSolid("pistol/mesh-5", mount, PistolMesh5, Paint("#293941", 0.011f), layer),
+        new MountedSolid("falchion/grip", mount, Extrude(.04f, new(-.13f, -.03f, 0), new(.1f, -.03f, 0), new(.1f, .03f, 0), new(-.13f, .03f, 0)), Paint("#855535", .012f)),
+        new MountedPath("falchion/guard", mount, [new(.08f, -.13f), new(.12f, .12f)], Paint("#dba356", .012f, stroke: .045f)),
+        new MountedSolid("falchion/blade", mount, Extrude(.035f, new(.12f, -.04f, 0), new(.61f, -.09f, 0), new(.78f, -.06f, 0),
+            new(.85f, .09f, 0), new(.67f, .04f, 0), new(.14f, .04f, 0)), Paint("#c4dcde", .016f))
     ];
-    public static readonly Vector2f PistolTip = new(0.26f, 0.06f);
-    public static readonly Vector2f PistolMuzzle = new(0.26f, 0.06f);
+
+    public static ImmutableArray<Attachment> ShortSpear(int mount) =>
+    [
+        new MountedPath("short-spear/shaft", mount, [new(-.43f, 0), new(.65f, 0)], Paint("#a67e52", .012f, stroke: .05f)),
+        new MountedSolid("short-spear/head", mount, Extrude(.035f, new(.56f, 0, 0), new(.63f, -.09f, 0), new(.85f, 0, 0),
+            new(.63f, .09f, 0)), Paint("#c08357", .014f))
+    ];
+
+    public static ImmutableArray<Attachment> Axe(int mount) =>
+    [
+        new MountedPath("axe/haft", mount, [new(-.22f, -.02f), new(.88f, 0)], Paint("#9c6f49", .015f, stroke: .065f)),
+        new MountedSolid("axe/head", mount, Extrude(.05f, new(.72f, .1f, 0), new(.71f, -.09f, 0), new(.58f, -.18f, 0),
+            new(.55f, -.29f, 0), new(.82f, -.24f, 0), new(.96f, -.11f, 0), new(.91f, .1f, 0)), Paint("#9cadaf", .018f))
+    ];
+
+    public static readonly Vector2f ArrowRest = new(.02f, .045f);
+
+    public static ImmutableArray<Attachment> Bow(int mount) => Bow(mount, 0, false);
+
+    public static Worn WearBow(int mount, float scale = 1)
+    {
+        var states = ImmutableDictionary<string, AttachmentState>.Empty
+            .Add("rest", new(Bow(mount, 0, false, scale)))
+            .Add("nocked", new(Bow(mount, 0, true, scale)))
+            .Add("half", new(Bow(mount, .5f, true, scale)))
+            .Add("full", new(Bow(mount, 1, true, scale)));
+        return new("bow", mount, states["rest"].Pieces, ArrowRest * scale)
+        {
+            Animation = new("rest", states, ImmutableDictionary<string, AttachmentAnimation>.Empty)
+        };
+    }
+
+    public static ImmutableArray<Attachment> Bow(int mount, float draw, bool nocked, float scale = 1)
+    {
+        Vector2f upper = new(-.17f, .62f), lower = new(-.17f, -.62f);
+        var nock = new Vector2f(-.17f - .42f * draw, ArrowRest.Y);
+        ImmutableArray<Attachment> bow =
+        [
+            new MountedPath("bow/string", mount, [upper, nock, lower], Paint("#ece3cd", .008f, stroke: .014f)),
+            new MountedPath("bow/limbs", mount, [lower, new(-.04f, -.46f), new(.035f, -.21f), default,
+                new(.035f, .21f), new(-.04f, .46f), upper], Paint("#c18b53", .014f, stroke: .055f)),
+            new MountedPath("bow/grip", mount, [new(0, -.1f), new(0, .1f)], Paint("#634539", .016f, stroke: .075f))
+        ];
+        if (nocked)
+            bow = bow.Add(new MountedPath("bow/nocked-arrow", mount, [nock, nock + new Vector2f(.8f, 0)],
+                Paint("#dbc69d", .018f, stroke: .026f)));
+        return scale == 1 ? bow : [.. bow.Cast<MountedPath>().Select(path => path with { Points = [.. path.Points.Select(p => p * scale)] })];
+    }
 
     /// <summary>Hide stone bag with teal sling.</summary>
     public static ImmutableArray<Attachment> RockThrowerBag(int mount, float layer = 0) =>

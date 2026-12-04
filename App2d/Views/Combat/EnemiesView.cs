@@ -4,12 +4,13 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
+using App2d.Core.Rendering.Textures;
 using System.Numerics;
 
 namespace App2d.Views;
 
 /// <summary>Draws the level's enemies in the pose the simulation gave them, with what they shoot and throw, and plays their sounds.</summary>
-public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> sounds, Enemies enemies) : IDisposable
+public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect> sounds, Enemies enemies) : IDisposable
 {
     private readonly Dictionary<Enemy, View> _views = [];
     private readonly EnemyHitstop _hitstop = new(Hitstop.Curve);
@@ -19,11 +20,12 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
 
     public void Play(EnemyCue cue) => sounds.PlayAt(cue.Cue switch
     {
-        "shot" => SoundEffect.GunFire,
+        "shot" => SoundEffect.BowRelease,
         "heavy" => SoundEffect.HammerImpact,
         "club-windup" => SoundEffect.HammerWindup,
         "rock-search" => SoundEffect.HammerWindup,
         "rock-throw" => SoundEffect.SwordSwing,
+        "arrow-impact" => SoundEffect.ArrowImpact,
         "rock-impact" => SoundEffect.HammerImpact,
         "charge-scrape" or "charge-stop" => SoundEffect.PlayerLandHard,
         "charge-rush" => SoundEffect.HammerWindup,
@@ -49,7 +51,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
                     continue;
                 }
 
-                _views.Add(enemy, view = new(scene, enemy.Character));
+                _views.Add(enemy, view = new(scene, textures, enemy.Character));
             }
 
             view.Update(enemy, _hitstop.Sample(enemy));
@@ -68,7 +70,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
     }
 
     /// <summary>Pooled visuals for an enemy's flying bolts and thrown rocks.</summary>
-    private sealed class BoltViews(Scene2D scene) : IDisposable
+    private sealed class BoltViews(Scene2D scene, TextureCache2D textures) : IDisposable
     {
         private static readonly Vector2f[] RockVertices = [new(-.5f, -.15f), new(-.2f, -.5f), new(.35f, -.4f), new(.5f, .1f), new(.2f, .5f), new(-.35f, .4f)];
         private readonly List<(WorldObject2D Visual, Vector2f Size, bool Rock)> _bolts = [];
@@ -79,7 +81,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
             for (var i = 0; i < count; i++)
             {
                 var bolt = flying[i];
-                var rock = bolt.Gravity > 0;
+                var rock = !bolt.IsArrow;
                 if (i == _bolts.Count)
                 {
                     _bolts.Add(AddBolt(bolt.Size, rock));
@@ -93,6 +95,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
 
                 var visual = _bolts[i].Visual;
                 visual.Position = bolt.Position;
+                if (!rock) visual.Rotation = MathF.Atan2(bolt.Velocity.Y, bolt.Velocity.X);
                 visual.IsVisible = true;
             }
 
@@ -104,19 +107,15 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
 
         private (WorldObject2D Visual, Vector2f Size, bool Rock) AddBolt(Vector2f size, bool rock)
         {
-            IShape2D shape;
+            WorldObject2D visual;
             if (rock)
             {
                 var vertices = new Vector2f[RockVertices.Length];
                 VertexTransforms2D.Transform(RockVertices, vertices, Matrix3x2.CreateScale(size.ToVector2()));
-                shape = ConvexPolygon2D.Builder.Create(vertices);
+                visual = new(ConvexPolygon2D.Builder.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134))) { ZIndex = 2 };
             }
-            else
-            {
-                shape = AxisAlignedRectangle2D.Builder.CreateFromSize(size);
-            }
+            else visual = ArrowVisual.Create(textures, size);
 
-            var visual = new WorldObject2D(shape, new SolidColorShader(rock ? new Color4b(133, 139, 134) : Color4b.OrangeRed)) { ZIndex = 2 };
             scene.Add(visual);
             return (visual, size, rock);
         }
@@ -141,12 +140,12 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
         // What it throws is in its hand only while it winds up, and leaves at the cue that fires it.
         private readonly CharacterAction? _throw;
 
-        public View(Scene2D scene, Combatant character)
+        public View(Scene2D scene, TextureCache2D textures, Combatant character)
         {
             _character = character;
             _scene = scene;
-            _bolts = new(scene);
-            _throw = character.Actions.FirstOrDefault(a => a.Projectile?.Gravity > 0);
+            _bolts = new(scene, textures);
+            _throw = character.Actions.FirstOrDefault(a => a.Projectile is { Gravity: > 0, IsArrow: false });
             _visual = new(AxisAlignedRectangle2D.Builder.CreateFromSize(12, 12, new(0, 2)), _shader)
             {
                 Scale = WorldUnits.WorldUnitsPerAuthoredUnit,

@@ -11,7 +11,6 @@ internal abstract class MeleeWeapon(
     RigidBody2D ownerBody,
     IShape2D hitboxShape,
     MeleeAttackProfile attackProfile,
-    int damage,
     Vector2f knockback,
     Faction ownerFaction,
     uint targetLayer,
@@ -30,12 +29,13 @@ internal abstract class MeleeWeapon(
     // the combo while one runs or its recovery still holds the blade out (see HeroCombat.Chain).
     private float _sinceSwing = float.PositiveInfinity;
     private string? _swing, _nextSwing;
+    private HeroWeapon _weapon, _nextWeapon;
 
     public virtual bool IsAttackActive => _attack.IsInProgress;
     protected ImpactKind SwingImpact => authored?.Impact(_swing) ?? ImpactKind.Sword;
     public virtual AttackState CaptureActionState() => _attack.IsInProgress
         ? new(_swing is HeroCombat.LeftPunch or HeroCombat.RightPunch ? AttackKind.Punch : AttackKind.Melee,
-            _attack.ElapsedSeconds, _attack.DurationSeconds, _swing) : default;
+            _attack.ElapsedSeconds, _attack.DurationSeconds, _swing, _weapon) : default;
 
     public virtual IEnumerable<SpatialObject2D> ActiveHitboxes
     {
@@ -48,9 +48,7 @@ internal abstract class MeleeWeapon(
         }
     }
 
-    public virtual float Use(float facing) => UseSwing(facing);
-
-    protected float UseSwing(float facing, string? action = null)
+    protected float UseSwing(float facing, string? action = null, HeroWeapon weapon = HeroWeapon.Sword)
     {
         var direction = MathF.Sign(facing);
         if (_attack.IsInProgress)
@@ -58,10 +56,11 @@ internal abstract class MeleeWeapon(
             _bufferedAttackDirection = direction;
         }
 
+        _nextWeapon = weapon;
         if (authored is not null)
         {
-            _nextSwing = action ?? authored.Chain(_swing, _attack.IsInProgress ? 0 : _sinceSwing);
-            _attack.NextProfile = authored.Profile(_nextSwing);
+            _nextSwing = action ?? authored.Chain(weapon == _weapon ? _swing : null, _attack.IsInProgress ? 0 : _sinceSwing);
+            _attack.NextProfile = authored.Profile(_nextSwing, weapon);
         }
         if (_attack.TryStart())
         {
@@ -105,7 +104,7 @@ internal abstract class MeleeWeapon(
                 _attack.AttackId,
                 ownerFaction,
                 targetLayer,
-                authored?.Damage(_swing) ?? damage,
+                WeaponCatalog.Get(_weapon).Damage,
                 _ => new Vector2f(_attackDirection * knockback.X, knockback.Y),
                 impactKind: SwingImpact,
                 impactDirection: knockback.X == 0 ? new Vector2f(0, MathF.Sign(knockback.Y)) : new Vector2f(_attackDirection, 0),
@@ -125,6 +124,7 @@ internal abstract class MeleeWeapon(
     private void NotifyAttackStarted()
     {
         _swing = _nextSwing;
+        _weapon = _nextWeapon;
         _attackStarted(_attack.DurationSeconds);
     }
 }

@@ -25,11 +25,11 @@ public enum AttackKind
     Melee, Downward, Shot, Punch
 }
 
-/// <summary>Something the player's sword, pistol or spells did.</summary>
+/// <summary>Something the player's sword, bow or spells did.</summary>
 public abstract record WeaponEvent(Vector2f Position) : WorldEvent;
 public sealed record ChargeStarted(Vector2f Position) : WeaponEvent(Position);
 public sealed record ChargeCancelled(Vector2f Position, float Progress) : WeaponEvent(Position);
-public sealed record GunFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record ArrowFired(Vector2f Position) : WeaponEvent(Position);
 public sealed record BulletImpact(Vector2f Position, EntityId2D ProjectileId) : WeaponEvent(Position);
 public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);

@@ -40,7 +40,7 @@ internal static class LevelFiles
             Zones = level.Zones,
             GiantTrees = level.GiantTrees,
             SavedProgress = progress,
-            GoalGuardianThingId = level.GoalGuardianThingId,
+            GoalGuardianThingIds = level.GoalGuardianThingIds,
         };
     }
 

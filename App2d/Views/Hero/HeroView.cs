@@ -12,7 +12,7 @@ namespace App2d.Views;
 /// <summary>
 /// Draws the player as its character. It watches the player's state; <see cref="HeroDirector"/> picks the clip,
 /// <see cref="PlantedLimbs"/> keeps planted feet planted while the body moves, and <see cref="Wardrobe"/> decides what
-/// is worn and where the sword and pistol are. The figure is scaled so its resting height matches the player's collider.
+/// is worn and where the sword and bow are. The figure is scaled so its resting height matches the player's collider.
 /// </summary>
 public sealed class HeroView : IDisposable
 {
@@ -169,10 +169,10 @@ public sealed class HeroView : IDisposable
     }
 
     /// <summary>The held sword's blade, guard to tip, in the character's own space: along the sword's own axis from the hand.</summary>
-    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, int mount)
+    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, int mount, float reach)
     {
         var hand = pose.MountFrame(mount);
-        return (hand.TransformPoint(new(GuardAlongBlade, 0, 0)), hand.TransformPoint(new(PersonWardrobe.SwordTip.X, 0, 0)));
+        return (hand.TransformPoint(new(GuardAlongBlade, 0, 0)), hand.TransformPoint(new(reach, 0, 0)));
     }
 
     /// <summary>
@@ -189,7 +189,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(Director.Moves.Skeleton, clip, time), mount);
+                var (guard, tip) = Blade(CharacterPose.Sample(Director.Moves.Skeleton, clip, time), mount, PersonWardrobe.SwordTip.X);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;
@@ -205,16 +205,16 @@ public sealed class HeroView : IDisposable
     private void RecordSwoosh(HeroFrame frame, float seconds, CharacterPose pose)
     {
         var clip = frame.PropClip;
-        if (frame.Gear != HeroGear.Sword || !clip.SwordInHand(seconds))
+        if (WeaponCatalog.Get(frame.Gear).Style != SwingStyle.Slash || !clip.SwordInHand(seconds))
         {
             _swoosh.Record((float)_clock, default, default, false);
             return;
         }
-        var mount = _state.Weapons.Left == HeroWeapon.Sword ? PersonSkeleton.LeftWeaponHand : PersonSkeleton.SwordHand;
+        var mount = _state.Weapons.Left == frame.Gear ? PersonSkeleton.LeftWeaponHand : PersonSkeleton.SwordHand;
         var backhand = Backhand(clip, mount);
         _swoosh.Sweep = backhand ? 1 : -1;
         _swoosh.Style = backhand ? SwooshStyle.FollowUp : SwooshStyle.Primary;
-        var (guard, tip) = Blade(pose, mount);
+        var (guard, tip) = Blade(pose, mount, WeaponCatalog.Get(frame.Gear).Tip.X);
         _swoosh.Record((float)_clock, guard, tip, clip.Swooshing(seconds), pose.Posed.MountLayer(mount) + SwooshLayerOffset);
     }
 

@@ -14,9 +14,9 @@ public sealed class PlayerInput
     private static readonly ButtonBinding Up = new([Keys.W, Keys.Up], GamepadButton2D.DPadUp);
     private static readonly ButtonBinding Down = new([Keys.S, Keys.Down], GamepadButton2D.DPadDown);
     private static readonly ButtonBinding Jump = new([Keys.Space], GamepadButton2D.A);
-    private static readonly ButtonBinding Dash = new([Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey], GamepadButton2D.RightTrigger);
-    private static readonly ButtonBinding LeftWeapon = new([Keys.F], GamepadButton2D.LeftShoulder, MouseButtons.Left);
-    private static readonly ButtonBinding RightWeapon = new([Keys.Q], GamepadButton2D.RightShoulder, MouseButtons.Right);
+    private static readonly ButtonBinding Dash = new([Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey], GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder);
+    private static readonly ButtonBinding LeftWeapon = new([Keys.F], GamepadButton2D.LeftTrigger, MouseButtons.Left);
+    private static readonly ButtonBinding RightWeapon = new([Keys.Q], GamepadButton2D.RightTrigger, MouseButtons.Right);
     private static readonly ButtonBinding Blast = new([Keys.C], GamepadButton2D.X);
     private static readonly ButtonBinding Heal = new([Keys.R], GamepadButton2D.B);
     // E is reserved for Interact once gameplay has an interaction command.

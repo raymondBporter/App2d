@@ -159,7 +159,7 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheEditorToolWindowsAndRestartRunOverTheLevel()
     {
-        using var graphics = new GraphicsTestContext();
+        using var graphics = new GraphicsTestContext(width: Width, height: Height);
         using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         using var surface = new FocusedSurface { Size = new(Width, Height) };
@@ -228,6 +228,20 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Equal(LevelScreen.Playing, game.Screen);
         Tap(Keys.F7);
         Assert.True(tools.IsPaperDollOpen);
+        var pausedTick = game.Session.World.Tick;
+        Frames(3);
+        Assert.Equal(pausedTick, game.Session.World.Tick);
+        input.SetGamepad(new(default, GamepadButton2D.View, GamepadButton2D.View, default));
+        Frames(3);
+        Assert.False(tools.IsPaperDollOpen);
+        input.SetGamepad(new(default, GamepadButton2D.View, GamepadButton2D.View, default));
+        Frames(3);
+        Assert.True(tools.IsPaperDollOpen);
+        if (_output is not null)
+        {
+            Directory.CreateDirectory(_output);
+            target.SavePng(Path.Combine(_output, "07-equipment.png"));
+        }
         var wardrobe = game.Session.Wardrobe;
         var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == HeroWeapon.Spear);
         Assert.True(wardrobe.Equip(spearCell, WardrobeSlot.LeftWeapon));

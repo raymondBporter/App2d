@@ -20,7 +20,6 @@ internal sealed class PlayerMelee(
         ownerBody,
         authored.Shape(),
         authored.Profile(null),
-        damage: authored.Damage(),
         knockback: new Vector2f(520f, 285f),
         ownerFaction,
         targetLayer,
@@ -50,14 +49,22 @@ internal sealed class PlayerMelee(
     public float Use(HeroWeapon weapon, WeaponHand hand, float facing, bool downward)
     {
         if (_downAttack.IsAttackActive) return facing;
-        return weapon switch
+        var style = WeaponCatalog.Get(weapon).Style;
+        if (downward && style == SwingStyle.Slash)
         {
-            HeroWeapon.Sword when downward => base.IsAttackActive ? facing : _downAttack.Use(facing),
-            HeroWeapon.Sword => UseSwing(facing),
-            HeroWeapon.Spear => UseSwing(facing, HeroCombat.SpearThrust),
-            HeroWeapon.None => UseSwing(facing, hand == WeaponHand.Left ? HeroCombat.LeftPunch : HeroCombat.RightPunch),
+            if (base.IsAttackActive) return facing;
+            return _downAttack.Use(facing, weapon);
+        }
+
+        var action = style switch
+        {
+            SwingStyle.Slash => null,
+            SwingStyle.Thrust => HeroCombat.SpearThrust,
+            SwingStyle.Overhead => HeroCombat.Overhead,
+            SwingStyle.Punch => hand == WeaponHand.Left ? HeroCombat.LeftPunch : HeroCombat.RightPunch,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon))
         };
+        return UseSwing(facing, action, weapon);
     }
 
     public override void UpdateAfterPhysics(float deltaSeconds, float facing)
@@ -92,21 +99,20 @@ internal sealed class PlayerMelee(
                 inputBufferSeconds: 0f,
                 forwardOffset: 0f,
                 verticalOffset: -32f),
-            damage: 2,
             knockback: new Vector2f(0f, -285f),
             faction, layer, combatSystem, started, emit)
     {
         private bool _hasBounced;
         private bool _bouncePending;
 
-        public override float Use(float facing)
+        public float Use(float facing, HeroWeapon weapon)
         {
             if (!IsAttackActive)
             {
                 _hasBounced = false;
                 _bouncePending = false;
             }
-            return base.Use(facing);
+            return UseSwing(facing, weapon: weapon);
         }
 
         public override void UpdateAfterPhysics(float deltaSeconds, float facing)

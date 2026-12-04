@@ -43,9 +43,9 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     ];
 
     public bool IsOpen { get; private set; }
-    public void Open()
+    public void Toggle()
     {
-        IsOpen = true;
+        IsOpen = !IsOpen;
         _pressed = null;
         _dragging = false;
     }
@@ -58,9 +58,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var shortcut = false;
         if ((canOpen && ImGui.IsKeyPressed(ImGuiKey.F7, false)) || (IsOpen && ImGui.IsKeyPressed(ImGuiKey.Escape, false)))
         {
-            IsOpen = !IsOpen;
-            _pressed = null;
-            _dragging = false;
+            Toggle();
             shortcut = true;
         }
         if (!IsOpen) return shortcut;
@@ -91,9 +89,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         ImGui.SetCursorScreenPos(At(937, 27));
         if (ImGui.Button("Close [F7]", new Vector2(112, 32) * _scale))
         {
-            IsOpen = false;
-            _pressed = null;
-            _dragging = false;
+            Toggle();
             shortcut = true;
         }
         draw.AddLine(At(24, 83), At(1056, 83), Border.PackedValue);
@@ -116,7 +112,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         FinishDrag();
         draw.AddLine(At(24, 634), At(1056, 634), Border.PackedValue);
         Text(draw, At(28, 649), _message, 14, Gold);
-        Text(draw, At(28, 674), "Game paused  /  F7 or Esc to return", 12, Muted);
+        Text(draw, At(28, 674), "Game paused  /  View, F7 or Esc to return", 12, Muted);
         ImGui.End();
         ImGui.PopStyleColor();
         ImGui.PopStyleVar(2);
@@ -232,7 +228,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var pose = CharacterPose.Sample(moves.Skeleton, idle, _clock, repeat: true)
             .WithAttachmentState(PersonFace.Slot, PersonFace.Default).WithAttachmentClock(_clock);
         _drawing.Clear();
-        AttachmentPainter.Paint(_drawing, pose.Posed, wardrobe.Dress(pose, idle, (float)(_clock % idle.Duration), HeroGear.None));
+        AttachmentPainter.Paint(_drawing, pose.Posed, wardrobe.Dress(pose, idle, (float)(_clock % idle.Duration), HeroWeapon.None));
         RenderDrawing(device, _preview, _drawing, .91f);
     }
 

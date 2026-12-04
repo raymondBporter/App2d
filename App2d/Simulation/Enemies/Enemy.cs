@@ -16,6 +16,7 @@ namespace App2d.Simulation;
 public readonly record struct Bolt(Vector2f Position, Vector2f Velocity, Vector2f Size, float Lifetime)
 {
     public float Gravity { get; init; }
+    public bool IsArrow { get; init; }
 }
 
 /// <summary>
@@ -47,6 +48,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
     private int _facing = -1;
     private Vector2f _rootBefore;
     private Vector2f _attackTarget;
+    private readonly bool _shootsArrows;
     private float _retreatRemaining;
     private bool _retreatUsed;
     private bool _chargeBlocked;
@@ -62,6 +64,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         Id = id;
         Type = type;
         _animator = new(type.Character);
+        _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.IsArrow == true;
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
         _physics = physics;
@@ -225,7 +228,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         var inHeight = MathF.Abs(delta.Y) < config.VerticalRange * Scale;
         var inRange = horizontalDistance <= config.Range * Scale && inHeight;
         var canCharge = !inRange && _cooldown <= 0 && config.ChargeRange > 0 && horizontalDistance <= config.ChargeRange * Scale && inHeight;
-        if (config.RespectTerrain && inRange && BarrelBlocked(targetPosition))
+        if (config.RespectTerrain && inRange && AttackPathBlocked(targetPosition))
         {
             inRange = false;
         }
@@ -247,6 +250,14 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         }
 
         Body.LinearVelocity = new(move * config.WalkSpeed * Scale, Body.LinearVelocity.Y);
+    }
+
+    private bool AttackPathBlocked(Vector2f target)
+    {
+        // A mounted archer can see a target below its ledge. Melee needs a clear path at the target's height.
+        if (!_shootsArrows) return BarrelBlocked(target);
+        var aim = target - WorldObject.Position;
+        return aim.LengthSquared() > 0 && _physics.Raycast(new Ray2D(WorldObject.Position, aim), aim.Length(), out _, _worldLayer, includeSensors: false);
     }
 
     private bool ChargeLaneClear(float dt, Vector2f toTarget) => CanAdvance(dt, _facing) &&
@@ -397,7 +408,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
             : axis * shot.Speed * Scale;
         _bolts.Add(new(muzzle, velocity, shot.Size * Scale, shot.Lifetime)
         {
-            Gravity = gravity
+            Gravity = gravity, IsArrow = shot.IsArrow
         });
     }
 
@@ -451,7 +462,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
                 if (_collision.Overlap(shape, _overlaps, _worldLayer, includeSensors: false) > 0)
                 {
                     hit = true;
-                    _events.Add(new EnemyCue(Id, position, bolt.Gravity > 0 ? "rock-impact" : "impact"));
+                    _events.Add(new EnemyCue(Id, position, bolt.IsArrow ? "arrow-impact" : "rock-impact"));
                     break;
                 }
                 if (player.IsAlive && shape.WorldBounds.Intersects(player.WorldObject.WorldBounds))

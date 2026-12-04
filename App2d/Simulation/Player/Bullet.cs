@@ -25,14 +25,16 @@ public sealed class Bullet(SpatialObject2D worldObject)
         RemainingLifetime = lifetime;
     }
 
-    public void Update(float deltaSeconds)
+    public void Update(float deltaSeconds, float gravity = 0)
     {
         if (!IsActive)
         {
             return;
         }
 
-        WorldObject.Position += Velocity * deltaSeconds;
+        var drop = new Vector2f(0, gravity * deltaSeconds);
+        WorldObject.Position += (Velocity - drop * .5f) * deltaSeconds;
+        Velocity -= drop;
         RemainingLifetime = Math.Max(0f, RemainingLifetime - deltaSeconds);
     }
 

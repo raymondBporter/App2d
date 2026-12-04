@@ -10,7 +10,7 @@ internal sealed class XboxControllerInput2D
     private GamepadButton2D _previousButtons;
     private GamepadButton2D _blockedButtons;
     private bool _needsBaseline = true;
-    private bool _rightTriggerDown;
+    private bool _leftTriggerDown, _rightTriggerDown;
 
     public GamepadState2D Capture()
     {
@@ -27,8 +27,10 @@ internal sealed class XboxControllerInput2D
     internal GamepadState2D Update(ushort physicalButtons, Vector2f rawLeftStick, byte rightTrigger, Vector2f rawRightStick = default, byte leftTrigger = 0)
     {
         // Separate thresholds prevent repeated presses around the trigger's activation point.
+        _leftTriggerDown = leftTrigger >= (_leftTriggerDown ? 25 : 40);
         _rightTriggerDown = rightTrigger >= (_rightTriggerDown ? 25 : 40);
         var buttons = (GamepadButton2D)physicalButtons;
+        if (_leftTriggerDown) buttons |= GamepadButton2D.LeftTrigger;
         if (_rightTriggerDown)
         {
             buttons |= GamepadButton2D.RightTrigger;
@@ -59,7 +61,7 @@ internal sealed class XboxControllerInput2D
         _controllerIndex = -1;
         _previousButtons = _blockedButtons = GamepadButton2D.None;
         _needsBaseline = true;
-        _rightTriggerDown = false;
+        _leftTriggerDown = _rightTriggerDown = false;
     }
 
     private bool TryGetGamepad(out XInputGamepad gamepad)

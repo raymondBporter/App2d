@@ -30,8 +30,8 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
-    /// <summary>The enemy that must fall before the goal opens.</summary>
-    public long? GoalGuardianThingId { get; init; }
+    /// <summary>The enemy placements that must fall before the goal opens.</summary>
+    public ImmutableArray<long> GoalGuardianThingIds { get; init; } = [];
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
     public SavedProgress? SavedProgress { get; init; }
 
@@ -92,7 +92,7 @@ public sealed class World : IDisposable
         Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.World, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new Combat(collision, combatants);
-        Level.SpawnEnemies(Combat, setup.GoalGuardianThingId);
+        Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Layers.Enemy, Faction.Player, Combat,

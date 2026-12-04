@@ -47,10 +47,10 @@ public static partial class Roster
         return new("Spear guard", character, new() { WalkSpeed = .9f, Range = 2.1f, Cooldown = 1.1f }) { EditorColor = new(150, 190, 230) };
     }
 
-    /// <summary>A gunner in a spotted hide who shoots a pistol.</summary>
-    public static EnemyType CinderGunner { get; } = CreateCinderGunner();
+    /// <summary>An archer in a spotted hide.</summary>
+    public static EnemyType CinderArcher { get; } = CreateCinderArcher();
 
-    private static EnemyType CreateCinderGunner()
+    private static EnemyType CreateCinderArcher()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
         var character = new Combatant
@@ -61,7 +61,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                new("pistol", PersonSkeleton.GunHand, PersonWardrobe.Pistol(PersonSkeleton.GunHand), new(.26f, .06f)),
+                PersonWardrobe.WearBow(PersonSkeleton.GunHand),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
@@ -79,7 +79,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", EnemyClips.PistolShot) { Cues = [Cue("fire", EnemyClips.PistolShot, "fire", "shot")], Projectile = new(new(.3f, .12f), new(2)) },
+                new("attack", EnemyClips.BowAttack) { Cues = [Cue("fire", EnemyClips.BowAttack, "fire", "shot")], Projectile = new(new(.68f, .13f), new(2), Gravity: 5, FlightSeconds: .65f, IsArrow: true) },
             ],
             Movement = Box(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
@@ -89,7 +89,7 @@ public static partial class Roster
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
-        return new("Cinder gunner", character, new() { WalkSpeed = 1.4f, Range = 4.5f }) { Health = 7, EditorColor = new(240, 210, 110) };
+        return new("Cinder archer", character, new() { WalkSpeed = 1.4f, Range = 4.5f }) { Health = 7, EditorColor = new(240, 210, 110) };
     }
 
     /// <summary>A broad brute who slams a hammer.</summary>

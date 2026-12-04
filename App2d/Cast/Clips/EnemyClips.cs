@@ -110,48 +110,22 @@ public static class EnemyClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")))],
     };
 
-    public static SkeletonClip2D PistolShot { get; } = new("person-pistol-shot", 1.1f)
+    public const float BowReleaseTime = .68f;
+    public static SkeletonClip2D BowAttack { get; } = new("archer-draw-release", 1.1f)
     {
-        Joints =
-        [
-            new(Hips,
-                Move: new(Smooth,
-                    new(0f, new(-0.008f, -0.032f)), new(0.35f, new(-0.016f, -0.024f)), new(0.6f, new(-0.016f, -0.028f), Straight),
-                    new(0.85f, new(-0.016f, -0.024f)), new(1.1f, new(-0.008f, -0.032f)))),
-            new(Chest,
-                Move: new(Smooth,
-                    new(0f, new(0.0195f, -0.0003f)), new(0.35f, new(0f, 0f)), new(0.6f, new(0f, 0f), Straight),
-                    new(0.63f, new(-0.039f, -0.0012f)), new(0.85f, new(0f, 0f)), new(1.1f, new(0.0195f, -0.0003f))),
-                Turn: new(SmoothTurn,
-                    new(0f, -0.03f), new(0.35f, 0f), new(0.6f, 0f, StraightTurn), new(0.63f, 0.06f), new(0.85f, 0f), new(1.1f, -0.03f))),
-            new(Head,
-                Move: new(Smooth,
-                    new(0f, new(-0.0076f, -0.0001f)), new(0.6f, new(-0.0076f, -0.0001f), Straight), new(0.63f, new(-0.019f, -0.0005f)),
-                    new(0.85f, new(-0.0076f, -0.0001f)), new(1.1f, new(-0.0076f, -0.0001f)))),
-            new(RightShoulder,
-                Turn: new(SmoothTurn,
-                    new(0f, 0.03f), new(0.35f, 0f), new(0.6f, 0f, StraightTurn), new(0.63f, 0.32f), new(0.85f, 0f), new(1.1f, 0.03f))),
-        ],
         Limbs =
         [
-            new(LeftArm,
-                Target: new(Smooth,
-                    new(0f, new(0.038f, 0.0518f)), new(0.35f, new(-0.01f, 0.05f)), new(0.6f, new(-0.01f, 0.05f), Straight),
-                    new(0.63f, new(-0.056f, 0.0505f)), new(0.85f, new(-0.01f, 0.05f)), new(1.1f, new(0.038f, 0.0518f)))),
-            new(RightArm,
-                Target: new(Smooth,
-                    new(0f, new(0.05f, 0.065f)), new(0.35f, new(0.615f, 0.63f)), new(0.6f, new(0.615f, 0.63f), Straight),
-                    new(0.63f, new(0.4715f, 0.4497f)), new(0.85f, new(0.615f, 0.63f)), new(1.1f, new(0.05f, 0.065f)))),
+            new(RightArm, Target: Track.Of<Vector2f>(new(0, new(.08f, .12f)), new(.24f, new(.615f, .63f)),
+                new(.73f, new(.615f, .63f)), new(1.1f, new(.08f, .12f)))),
+            new(LeftArm, Target: Track.Of<Vector2f>(new(0, new(.02f, .12f)), new(.24f, new(.47f, .56f)),
+                new(.66f, new(.04f, .64f)), new(.73f, new(-.08f, .64f)), new(1.1f, new(.02f, .12f))))
         ],
-        Mounts =
+        Markers = [new("fire", BowReleaseTime)],
+        AttachmentStates =
         [
-            new(GunHand, Track.Of<Vector3f>(
-                new(0f, new(-0.2094f, 0.1745f, 0f)), new(0.58f, new(-0.2094f, 0.1745f, 0f)), new(0.65f, new(-0.4538f, 0.2443f, 0f)),
-                new(1.1f, new(-0.2094f, 0.1745f, 0f)))),
-        ],
-        Contacts = [new(LeftLeg, 0f, 1.1f, new(-0.052f, 0f)), new(RightLeg, 0f, 1.1f, new(0.052f, 0f))],
-        Markers = [new("fire", 0.6f)],
-        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.6f, "determined"), new(0.85f, "focused")))],
+            PersonFace.State(Track.Constant("focused")),
+            new("bow", Track.Held<string>(new(0, "nocked"), new(.36f, "half"), new(.55f, "full"), new(BowReleaseTime, "rest")))
+        ]
     };
 
     public static SkeletonClip2D Thrust { get; } = new("person-thrust", 0.9f)

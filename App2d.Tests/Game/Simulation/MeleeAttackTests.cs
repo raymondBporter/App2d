@@ -4,13 +4,14 @@ using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
+using App2d.Core.Tiles;
 
 namespace App2d.Tests.Game;
 
 public sealed class MeleeAttack2DTests
 {
     [Fact]
-    public void PistolMuzzleMatchesTheFirePoseForBothStancesAndFacings()
+    public void BowMuzzleMatchesTheFirePoseForBothStancesAndFacings()
     {
         var colliderSize = new Vector2f(22, 56);
         var hero = Roster.Hero;
@@ -27,19 +28,19 @@ public sealed class MeleeAttack2DTests
     }
 
     [Fact]
-    public void SwappedPistolUsesItsOwnButtonAndLocksOutMeleeThroughRecovery()
+    public void SwappedBowUsesItsOwnButtonAndLocksOutMeleeThroughRecovery()
     {
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
-        world.Arsenal.EquipWeapons(new(HeroWeapon.Pistol, HeroWeapon.Sword));
+        world.Arsenal.EquipWeapons(new(HeroWeapon.Bow, HeroWeapon.Sword));
         var left = new PlayerCommand { LeftWeaponHeld = true };
         var right = new PlayerCommand { RightWeaponHeld = true };
         world.Step(left);
-        Assert.True(world.Player.CaptureState().IsChargingGun);
+        Assert.True(world.Player.CaptureState().IsDrawingBow);
         world.Step(left with { RightWeaponHeld = true });
         Assert.False(world.Arsenal.IsMeleeAttackActive);
         var chargeTicks = (int)Math.Ceiling(world.Setup.Spells.ShotChargeSeconds / World.TickSeconds);
         for (var i = 2; i < chargeTicks; i++) world.Step(left);
-        Assert.Contains(world.Events, e => e is GunFired);
+        Assert.Contains(world.Events, e => e is ArrowFired);
         world.Step(right);
         Assert.Equal(AttackKind.Shot, world.Player.CaptureState().Action.Kind);
         var recoveryTicks = (int)Math.Ceiling(world.Setup.Spells.ShotRecoverySeconds / World.TickSeconds);
@@ -47,24 +48,24 @@ public sealed class MeleeAttack2DTests
         world.Step(right);
         Assert.Equal("attack", world.Player.CaptureState().Action.Swing);
         world.Step(left);
-        Assert.False(world.Player.CaptureState().IsChargingGun);
+        Assert.False(world.Player.CaptureState().IsDrawingBow);
     }
 
     [Fact]
-    public void RemovingChargingPistolRequiresANewPressAndEmptyHandsShareTheSwing()
+    public void RemovingChargingBowRequiresANewPressAndEmptyHandsShareTheSwing()
     {
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(),
             [new(1, ThingKind.PlayerSpawn, "Start", true, Vector2f.Zero)]));
         var right = new PlayerCommand { RightWeaponHeld = true };
         world.Step(right);
-        Assert.True(world.Arsenal.IsChargingGun);
+        Assert.True(world.Arsenal.IsDrawingBow);
         world.Arsenal.EquipWeapons(default);
         for (var i = 0; i < 40; i++)
         {
             world.Step(right);
-            Assert.False(world.Arsenal.IsChargingGun);
+            Assert.False(world.Arsenal.IsDrawingBow);
             Assert.False(world.Player.CaptureState().Action.IsActive);
-            Assert.DoesNotContain(world.Events, e => e is GunFired);
+            Assert.DoesNotContain(world.Events, e => e is ArrowFired);
         }
         Assert.Equal(world.Setup.Spells.StartingEnergy, world.Arsenal.CaptureSpellState().Energy);
         world.Step(default);
@@ -94,7 +95,7 @@ public sealed class MeleeAttack2DTests
         arsenal.UpdateAfterPhysics(cut.Hits[0].Start, facing);
         var sword = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
 
-        arsenal.EquipWeapons(new(HeroWeapon.Spear, HeroWeapon.Pistol));
+        arsenal.EquipWeapons(new(HeroWeapon.Spear, HeroWeapon.Bow));
         arsenal.UseWeapon(WeaponHand.Left, facing, downward: true);
         var thrust = Roster.Hero.Action(HeroCombat.SpearThrust)!;
         Assert.Equal(thrust.Name, arsenal.CaptureActionState().Swing);
@@ -109,6 +110,56 @@ public sealed class MeleeAttack2DTests
         var tip = pose.MountPoint(PersonSkeleton.RightGrip, PersonWardrobe.SpearTip);
         var scale = world.Setup.Traversal.PlayerColliderSize.Y / Roster.Hero.Height;
         Assert.Equal(world.Player.Position.X + facing * tip.X * scale, facing > 0 ? spear.Right : spear.Left, 3);
+    }
+
+    [Theory]
+    [InlineData(HeroWeapon.Sword, HeroWeapon.Falchion, "attack")]
+    [InlineData(HeroWeapon.Spear, HeroWeapon.ShortSpear, HeroCombat.SpearThrust)]
+    [InlineData(HeroWeapon.Axe, HeroWeapon.Hammer, HeroCombat.Overhead)]
+    public void TwoWeaponsSharingAClipKeepTheirOwnReachTimingAndBufferedHand(HeroWeapon left, HeroWeapon right, string action)
+    {
+        using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
+        var arsenal = world.Arsenal;
+        arsenal.EquipWeapons(new(left, right));
+        arsenal.UseWeapon(WeaponHand.Left, 1);
+        var first = arsenal.CaptureActionState();
+        var hit = Roster.Hero.Action(action)!.Hits[0];
+        arsenal.UpdateAfterPhysics(hit.Start / WeaponCatalog.Get(left).Speed, 1);
+        var firstBounds = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
+        arsenal.UseWeapon(WeaponHand.Right, 1);
+        Assert.Equal(left, arsenal.CaptureActionState().Weapon);
+        arsenal.UpdateAfterPhysics(first.DurationSeconds - arsenal.CaptureActionState().ElapsedSeconds + .0001f, 1);
+        var second = arsenal.CaptureActionState();
+        Assert.Equal((left, action), (first.Weapon, first.Swing));
+        Assert.Equal((right, action), (second.Weapon, second.Swing));
+        Assert.NotEqual(first.DurationSeconds, second.DurationSeconds);
+        arsenal.UpdateAfterPhysics(hit.Start / WeaponCatalog.Get(right).Speed, 1);
+        var secondBounds = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
+        Assert.True(firstBounds.Right > secondBounds.Right);
+    }
+
+    [Theory]
+    [InlineData(HeroWeapon.Sword, 2)]
+    [InlineData(HeroWeapon.Falchion, 3)]
+    [InlineData(HeroWeapon.Spear, 2)]
+    [InlineData(HeroWeapon.ShortSpear, 2)]
+    [InlineData(HeroWeapon.Axe, 3)]
+    [InlineData(HeroWeapon.Hammer, 5)]
+    public void EachMeleeWeaponDamagesAnEnemyOnce(HeroWeapon weapon, int damage)
+    {
+        var map = TestLevels.Map();
+        map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(TestLevels.Body(), map,
+        [
+            new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Target", true, new(34, 36)) { Enemy = Roster.ClubCaveman }
+        ]));
+        world.Arsenal.EquipWeapons(new(weapon, HeroWeapon.None));
+        world.Step(new() { LeftWeaponHeld = true });
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var ticks = (int)Math.Ceiling(world.Arsenal.CaptureActionState().DurationSeconds / World.TickSeconds);
+        for (var i = 0; i < ticks; i++) world.Step(default);
+        Assert.Equal(enemy.Health.Maximum - damage, enemy.Health.Current);
     }
 
     [Fact]

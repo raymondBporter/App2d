@@ -1,5 +1,7 @@
 using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
+using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
@@ -10,11 +12,12 @@ namespace App2d.Simulation;
 /// The player's action timing and geometry, read from its <see cref="Character"/>. The sword swings are the "attack" action
 /// and the actions its <see cref="CharacterAction.Next"/> chain reaches: each takes its length and its hit's times from its
 /// clip, and hits with a box fixed to the player. A press chains to the next swing while one runs or its recovery clip still
-/// holds the sword out. The gun's muzzle comes from the same pose the player is drawn in. Sizes are scaled by the collider's
+/// holds the sword out. The arrow's origin comes from the same pose the player is drawn in. Sizes are scaled by the collider's
 /// height over the character's drawn height; positions are offsets from the collider's centre, Y up.
 /// </summary>
 public sealed class HeroCombat
 {
+    public const string Overhead = "overhead";
     public const string SpearThrust = "spear-thrust";
     public const string EnergyBlast = "energy-blast";
     public const string LeftPunch = "left-punch", RightPunch = "right-punch";
@@ -22,6 +25,8 @@ public sealed class HeroCombat
     private readonly float _halfHeight;
     private Vector2f? _standingMuzzle, _wallMuzzle;
     private readonly Dictionary<string, IShape2D> _shapes = [with(StringComparer.Ordinal)];
+
+    private readonly Dictionary<(string, HeroWeapon), MeleeAttackProfile> _profiles = [];
 
     public HeroCombat(Combatant character, Vector2f colliderSize)
     {
@@ -59,15 +64,31 @@ public sealed class HeroCombat
     public ImpactKind Impact(string? swing = null) => Swing(swing).Hits[0].Strike.Sword ? ImpactKind.Sword : ImpactKind.Generic;
 
     /// <summary>A swing's timing and its box, centred where the character puts it. A press at any time during the swing is kept for its end, so mashing never drops one.</summary>
-    internal MeleeAttackProfile Profile(string? name)
+    internal MeleeAttackProfile Profile(string? name, HeroWeapon weapon = HeroWeapon.Sword)
     {
         var swing = Swing(name);
         var hit = swing.Hits[0];
+        if (_profiles.TryGetValue((swing.Name, weapon), out var profile)) return profile;
+        var item = WeaponCatalog.Get(weapon);
         var centre = ToWorld(Character.Colliders[hit.Collider].Offset);
-        return new(swing.Clip.Duration, hit.Start, hit.Finish, swing.Clip.Duration, centre.X, centre.Y)
+        var shape = _shapes[swing.Name];
+        var extraReach = item.Style switch
         {
-            Shape = _shapes[swing.Name]
+            SwingStyle.Slash => item.Tip.X - PersonWardrobe.SwordTip.X,
+            SwingStyle.Thrust => item.Tip.X - PersonWardrobe.SpearTip.X,
+            SwingStyle.Overhead => item.Tip.X - PersonWardrobe.HammerTip.X,
+            _ => 0f
         };
+        if (extraReach != 0f)
+        {
+            var size = ShapeBounds2D.Calculate(shape).Size;
+            var extra = extraReach * WorldUnitsPerModelUnit;
+            shape = AxisAlignedRectangle2D.Builder.CreateFromSize(size.X + extra, size.Y);
+            centre += new Vector2f(extra * .5f, 0);
+        }
+        var duration = swing.Clip.Duration / item.Speed;
+        return _profiles[(swing.Name, weapon)] = new(duration, hit.Start / item.Speed, hit.Finish / item.Speed,
+            duration, centre.X, centre.Y) { Shape = shape };
     }
 
     /// <summary>
@@ -84,7 +105,7 @@ public sealed class HeroCombat
 
     /// <summary>The projectile for a hero action, in world units.</summary>
     internal PlayerProjectiles.Shot Projectile(string action) => Character.Action(action)?.Projectile is { } shot
-        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage)
+        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage, shot.Gravity * WorldUnitsPerModelUnit)
         : throw new InvalidDataException($"'{Character.Name}' has no '{action}' action with a projectile.");
 
     internal Vector2f BlastOrigin()
@@ -94,7 +115,7 @@ public sealed class HeroCombat
         return ToWorld(pose.MountPoint(PersonSkeleton.RightGrip, default));
     }
 
-    /// <summary>Where a shot leaves the pistol: the muzzle at the moment the shot fires, standing or gripping a wall.</summary>
+    /// <summary>Where a shot leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>
     public Vector2f Muzzle(float facing, bool wallGrip)
     {
         ref var cached = ref (wallGrip ? ref _wallMuzzle : ref _standingMuzzle);

@@ -29,6 +29,24 @@ public sealed class EmberCrossingTests
         Assert.Equal(world.Player.Health.Maximum - 4, world.Player.Health.Current);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void CentaurArcherDrawsThenHitsAGroundedPlayerOnEitherSide(int side)
+    {
+        using var world = LoadWorld();
+        var archer = Assert.Single(world.Level.GoalGuardians, enemy => enemy.Type == Roster.CentaurArcher);
+        world.Player.Reset(new(archer.WorldObject.Position.X + 140 * side, 34));
+        var fired = false;
+        for (var tick = 0; tick < 215 && world.Player.Health.Current == world.Player.Health.Maximum; tick++)
+        {
+            world.Step(default);
+            fired |= archer.Bolts.Any(bolt => bolt.IsArrow && Math.Sign(bolt.Velocity.X) == side);
+        }
+        Assert.True(fired);
+        Assert.Equal(world.Player.Health.Maximum - 3, world.Player.Health.Current);
+    }
+
     [Fact]
     public void CentaurTelegraphsThenGallopsWithAnIndependentSpearAttack()
     {
@@ -115,10 +133,15 @@ public sealed class EmberCrossingTests
         world.Player.Reset(atFlag);
         world.Step(default);
         Assert.False(world.Level.IsGoalUnlocked);
-        Assert.Same(centaur, world.Level.GoalGuardian);
+        Assert.Equal(2, world.Level.GoalGuardians.Count);
         Assert.False(world.ReachedGoal);
 
         Assert.True(centaur.TakeDamage(centaur.Health.Maximum, Vector2f.Zero));
+        world.Step(default);
+        Assert.False(world.Level.IsGoalUnlocked);
+        Assert.False(world.ReachedGoal);
+        var archer = Assert.Single(world.Level.GoalGuardians, enemy => enemy.Type == Roster.CentaurArcher);
+        Assert.True(archer.TakeDamage(archer.Health.Maximum, Vector2f.Zero));
         world.Player.Reset(atFlag + new Vector2f(0f, 250f));
         world.Step(default);
         Assert.True(world.Level.IsGoalUnlocked);

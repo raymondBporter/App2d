@@ -8,33 +8,39 @@ namespace App2d.Cast;
 /// <summary>The boss: a rider grafted onto a horse, who jabs with a spear up close and gallops with it lowered from afar.</summary>
 public static partial class Roster
 {
-    public static EnemyType Centaur { get; } = CreateCentaur();
+    public static EnemyType Centaur { get; } = CreateCentaur(HeroWeapon.Spear);
+    public static EnemyType CentaurArcher { get; } = CreateCentaur(HeroWeapon.Bow);
 
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;
 
-    private static EnemyType CreateCentaur()
+    private static EnemyType CreateCentaur(HeroWeapon weapon)
     {
         var graft = CentaurRig.Graft;
-        var spearMount = graft.GuestMounts[PersonSkeleton.RightGrip];
+        var item = WeaponCatalog.Get(weapon);
+        var archer = item.Style == SwingStyle.Bow;
+        var hand = archer ? PersonSkeleton.GunHand : PersonSkeleton.RightGrip;
+        var mount = graft.GuestMounts[hand];
         var thrust = CentaurRig.Person(EnemyClips.Thrust);
-        var jab = AimThrust(thrust, spearMount, 1f);
-        var chargeThrust = AimThrust(thrust, spearMount, 2f);
+        var jab = AimThrust(thrust, mount, 1f);
+        var chargeThrust = AimThrust(thrust, mount, 2f);
         var horseScrape = CentaurRig.Horse(QuadrupedClips.QuadrupedScrape);
         var riderGear = Attachment.Renumbered(
             [.. PersonPlateArmor.Cuirass(PersonSkeleton.BodyArt), .. PersonPlateArmor.Pauldron(PersonSkeleton.RightShoulderArt),
                 .. PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)],
             graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
-        var spear = Attachment.Renumbered(PersonWardrobe.Spear(PersonSkeleton.RightGrip), graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
+        var bowAttack = CentaurRig.Person(EnemyClips.BowAttack);
+        var held = archer ? PersonWardrobe.WearBow(mount, CentaurRig.RiderScale) :
+            new(item.Id, mount, Attachment.Renumbered(item.Art(hand), graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale));
         var character = new Combatant
         {
-            Name = "centaur",
+            Name = archer ? "centaur-archer" : "centaur",
             Skeleton = CentaurRig.Skeleton,
             Body = [.. CentaurRig.Body.Select(PaintCoat), .. riderGear],
             Worn =
             [
                 PersonFace.Wear(graft.GuestMounts[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
-                new("spear", spearMount, spear),
+                held,
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
@@ -46,7 +52,15 @@ public static partial class Roster
                 [CharacterAnimator.Hit] = CentaurRig.Person(PersonClips.PersonHit),
                 [CharacterAnimator.Death] = Collapse(),
             },
-            Actions =
+            Actions = archer ?
+            [
+                new(CharacterAnimator.Attack, bowAttack)
+                {
+                    Mask = CentaurRig.Rider, BlendIn = .12f, BlendOut = .16f,
+                    Cues = [Cue("fire", bowAttack, "fire", "shot")],
+                    Projectile = new(new(.72f, .14f), new(3), Gravity: 5, FlightSeconds: .68f, IsArrow: true)
+                }
+            ] :
             [
                 new(CharacterAnimator.Attack, jab)
                 {
@@ -66,14 +80,20 @@ public static partial class Roster
             Movement = Box(1.65f, 2.35f, new(-.22f, 1.175f)),
             Colliders =
             [
-                CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.58f, .34f), spearMount,
-                    PersonWardrobe.SpearTip * CentaurRig.RiderScale),
-                CharacterCollider.OnBody("hooves", ColliderUse.Attack, Box(.98f, 1f), new(.76f, .53f)),
+                .. archer ? Array.Empty<CharacterCollider>() : new[]
+                {
+                    CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.58f, .34f), mount, item.Tip * CentaurRig.RiderScale),
+                    CharacterCollider.OnBody("hooves", ColliderUse.Attack, Box(.98f, 1f), new(.76f, .53f))
+                },
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(1.82f, .85f), graft.HostJoints[QuadrupedSkeleton.Body]),
                 CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Box(.62f, 1.2f), graft.GuestJoints[PersonSkeleton.Hips], new(0, .56f)),
             ],
         };
-        return new("Centaur", character, new()
+        return new(archer ? "Centaur archer" : "Centaur", character, archer ? new()
+        {
+            WalkSpeed = 1.35f, Range = 6.4f, VerticalRange = 2.8f, RetreatRange = 2.2f,
+            Cooldown = .9f, RespectTerrain = true
+        } : new()
         {
             WalkSpeed = 2.35f,
             Range = 2.1f,
@@ -89,7 +109,7 @@ public static partial class Roster
             Cooldown = .72f,
             RespectTerrain = true,
         })
-        { Health = 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
+        { Health = archer ? 16 : 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
     }
 
     private static Attachment PaintCoat(Attachment piece) => piece switch

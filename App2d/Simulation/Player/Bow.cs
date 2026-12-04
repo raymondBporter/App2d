@@ -3,7 +3,7 @@ using App2d.Core.Spatial;
 namespace App2d.Simulation;
 
 /// <summary>Hold to charge one shot, fired automatically as soon as charging completes.</summary>
-internal sealed class Gun(PlayerProjectiles bolts, Func<float, Vector2f> muzzleOffset, Func<Vector2f> ownerPosition,
+internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleOffset, Func<Vector2f> ownerPosition,
     float chargeSeconds, float recoverySeconds, Func<bool> spendEnergy, Action shotStarted, Action<WeaponEvent> publish)
 {
     private float _chargeTime;
@@ -13,10 +13,10 @@ internal sealed class Gun(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
     private bool _canCharge;
     private bool _needsRelease;
 
-    public GunState CaptureState() => new(IsCharging, ChargeProgress, MuzzlePosition, bolts.Capture());
+    public BowState CaptureState() => new(IsCharging, ChargeProgress, MuzzlePosition, bolts.Capture());
 
     public AttackState CaptureActionState() => _secondsSinceShot is { } elapsed
-        ? new(AttackKind.Shot, elapsed, recoverySeconds) : default;
+        ? new(AttackKind.Shot, elapsed, recoverySeconds, Weapon: HeroWeapon.Bow) : default;
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / chargeSeconds);
@@ -100,7 +100,7 @@ internal sealed class Gun(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
         _recoverySeconds = recoverySeconds;
         _secondsSinceShot = 0f;
         shotStarted();
-        publish(new GunFired(muzzle));
+        publish(new ArrowFired(muzzle));
         bolts.Launch(ownerPosition(), muzzle, _direction);
     }
 

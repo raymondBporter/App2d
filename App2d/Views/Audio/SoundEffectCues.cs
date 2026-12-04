@@ -28,10 +28,10 @@ public static class SoundEffectCues
         [SoundEffect.PlayerRespawn] = SoundCue2D.Of(0.70f, "player-respawn"),
         [SoundEffect.GoalReached] = SoundCue2D.Of(0.82f, "goal-reached"),
         // A sustained charge must hold its pitch or it warbles.
-        [SoundEffect.GunCharge] = SoundCue2D.Of(0.45f, "gun-charge") with { PitchJitter = false },
-        [SoundEffect.GunFire] = SoundCue2D.Of(0.72f, "gun-fire"),
-        [SoundEffect.GunCancel] = SoundCue2D.Of(0.34f, "gun-cancel"),
-        [SoundEffect.GunImpact] = SoundCue2D.Of(0.5f, "gun-impact"),
+        [SoundEffect.BowDraw] = SoundCue2D.Of(0.45f, "bow-draw") with { PitchJitter = false },
+        [SoundEffect.BowRelease] = SoundCue2D.Of(0.72f, "bow-release"),
+        [SoundEffect.BowRelax] = SoundCue2D.Of(0.34f, "player-land-soft"),
+        [SoundEffect.ArrowImpact] = SoundCue2D.Of(0.5f, "sword-hit-03"),
         [SoundEffect.HealCharge] = SoundCue2D.Of(0.3f, "heal-charge"),
         [SoundEffect.HealComplete] = SoundCue2D.Of(0.55f, "heal-complete"),
         [SoundEffect.HealCancel] = SoundCue2D.Of(0.25f, "heal-cancel")

@@ -20,6 +20,11 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
     private readonly List<Microsoft.Xna.Framework.Graphics.Texture2D> _previews = [];
     private GraphicsDevice? _device;
     public bool IsPaperDollOpen => _paperDoll?.IsOpen == true;
+    public void ToggleEquipment()
+    {
+        if (!editor.IsActive) _paperDoll?.Toggle();
+    }
+
     public DebugPanelUi DebugPanel { get; } = new(debug);
     public bool CaptureMouse => IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi);
     public bool CaptureKeyboard => IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true;
