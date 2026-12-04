@@ -46,7 +46,9 @@ internal abstract class MeleeWeapon(
         }
     }
 
-    public virtual float Use(float facing)
+    public virtual float Use(float facing) => UseSwing(facing);
+
+    protected float UseSwing(float facing, string? action = null)
     {
         var direction = MathF.Sign(facing);
         if (_attack.IsInProgress)
@@ -56,7 +58,7 @@ internal abstract class MeleeWeapon(
 
         if (authored is not null)
         {
-            _nextSwing = authored.Chain(_swing, _attack.IsInProgress ? 0 : _sinceSwing);
+            _nextSwing = action ?? authored.Chain(_swing, _attack.IsInProgress ? 0 : _sinceSwing);
             _attack.NextProfile = authored.Profile(_nextSwing);
         }
         if (_attack.TryStart())
@@ -67,7 +69,12 @@ internal abstract class MeleeWeapon(
         return facing;
     }
 
-    public virtual void Reset() => _attack.Cancel();
+    public virtual void Reset()
+    {
+        _attack.Cancel();
+        _swing = _nextSwing = null;
+        _sinceSwing = float.PositiveInfinity;
+    }
 
     public virtual void BeginFrame(float deltaSeconds)
     {

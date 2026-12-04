@@ -1,12 +1,23 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A quadratic Bezier curve over normalized progress [0, 1].</summary>
-public readonly partial record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, IInterpolatable<QuadraticBezier2D, float>
+public readonly partial record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, IInterpolatable<QuadraticBezier2D, float>, ISimilarityTransformable2D<QuadraticBezier2D>
 {
     public GeometryKind Kind => GeometryKind.QuadraticBezier;
+
+    public QuadraticBezier2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(pose.TransformPoint(Start), pose.TransformPoint(Control), pose.TransformPoint(End));
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public QuadraticBezier2D(Vector2f start, Vector2f control, Vector2f end)

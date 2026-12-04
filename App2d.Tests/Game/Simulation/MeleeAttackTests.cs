@@ -1,4 +1,7 @@
 using App2d.Core;
+using App2d.Core.Characters;
+using App2d.Core.Characters.Skeletons;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 
@@ -6,6 +9,35 @@ namespace App2d.Tests.Game;
 
 public sealed class MeleeAttack2DTests
 {
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void SpearReachesItsDrawnTipBeyondTheSwordOnEitherSide(int facing)
+    {
+        using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
+        var arsenal = world.Arsenal;
+        arsenal.UsePrimary(facing);
+        var cut = Roster.Hero.Action("attack")!;
+        arsenal.UpdateAfterPhysics(cut.Hits[0].Start, facing);
+        var sword = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
+
+        arsenal.EquipWeapon(HeroWeapon.Spear);
+        arsenal.UseDownwardPrimary(facing);
+        var thrust = Roster.Hero.Action(HeroCombat.SpearThrust)!;
+        Assert.Equal(thrust.Name, arsenal.CaptureActionState().Swing);
+        arsenal.UpdateAfterPhysics(thrust.Hits[0].Start - .01f, facing);
+        Assert.Empty(arsenal.GetActiveAttackHitboxes());
+        arsenal.UpdateAfterPhysics(.03f, facing);
+        var spear = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
+        Assert.True(facing > 0 ? spear.Right > sword.Right : spear.Left < sword.Left);
+        Assert.True(spear.Height < sword.Height);
+
+        var pose = CharacterPose.Sample(Roster.Hero.Skeleton, thrust.Clip, thrust.Hits[0].Finish);
+        var tip = pose.MountPoint(PersonSkeleton.RightGrip, PersonWardrobe.SpearTip);
+        var scale = world.Setup.Traversal.PlayerColliderSize.Y / Roster.Hero.Height;
+        Assert.Equal(world.Player.Position.X + facing * tip.X * scale, facing > 0 ? spear.Right : spear.Left, 3);
+    }
+
     [Fact]
     public void DamageWindowTracksTheVisibleMiddleOfTheSwing()
     {

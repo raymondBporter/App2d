@@ -1,5 +1,4 @@
 using App2d.Core.Geometry.Distance;
-using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
@@ -28,7 +27,7 @@ public static class ShapeTransforms2D
     public static (Vector2f UnitNormal, float Offset) HalfSpace(HalfSpace2D halfSpace, Similarity2D pose)
     {
         // Normals transform by (A⁻¹)ᵀ = A / Scale² for this family, so the direct direction transform is exact once normalized.
-        var normal = Vector2f.Normalize(pose.TransformDirection(halfSpace.Normal));
+        var normal = new Direction2D(pose.TransformDirection(halfSpace.Normal)).Vector;
         var boundary = pose.TransformPoint(halfSpace.Normal * halfSpace.Offset);
         return (normal, Vector2f.Dot(boundary, normal));
     }
@@ -78,128 +77,18 @@ public static class ShapeTransforms2D
         return count;
     }
 
-    /// <summary>A copy of a built-in convex shape uniformly scaled about the local origin.</summary>
-    /// <param name="shape">A built-in convex shape.</param>
-    /// <param name="scale">The finite, positive scale factor.</param>
-    /// <returns>A new shape of the same type with scaled geometry.</returns>
-    /// <exception cref="NotSupportedException">The shape is not a built-in convex type.</exception>
+    /// <summary>A copy of a convex shape uniformly scaled about the origin by a positive factor.</summary>
     public static IConvexShape2D Scaled(IConvexShape2D shape, float scale)
     {
         Ensure.ThrowIfNull(shape);
         Ensure.Positive(scale);
-        return shape switch
-        {
-            Circle2D circle => Circle2D.Builder.Create(circle.Radius * scale, circle.Center * scale),
-            Ellipse2D ellipse => Ellipse2D.Builder.Create(ellipse.Radii * scale, ellipse.Center * scale, ellipse.Axis),
-            Capsule2 capsule => Capsule2.Builder.Create(capsule.Start * scale, capsule.End * scale, capsule.Radius * scale),
-            RoundedRectangle2D rounded => RoundedRectangle2D.Builder.Create(rounded.Center * scale, rounded.HalfSize * scale, rounded.Radius * scale, rounded.Axis),
-            AxisAlignedRectangle2D rectangle => AxisAlignedRectangle2D.Builder.Create(rectangle.Min * scale, rectangle.Max * scale),
-            Rectangle2D rectangle => Rectangle2D.Builder.Create(rectangle.Center * scale, rectangle.HalfSize * scale, rectangle.Axis),
-            Triangle2D triangle => Triangle2D.Builder.Create(triangle.A * scale, triangle.B * scale, triangle.C * scale),
-            ConvexPolygon2D polygon => ScaledPolygon(polygon, scale),
-            _ => throw new NotSupportedException($"Cannot scale {shape.GetType().Name}.")
-        };
+        return shape.Scale(scale);
     }
 
-    private static ConvexPolygon2D ScaledPolygon(ConvexPolygon2D polygon, float scale)
-    {
-        var vertices = polygon.Vertices.ToArray();
-        for (var i = 0; i < vertices.Length; i++)
-        {
-            vertices[i] *= scale;
-        }
-
-        return ConvexPolygon2D.Builder.Create(vertices);
-    }
-
-    /// <summary>
-    /// Translates, rotates, uniformly scales or mirrors a shape. Built-in shapes keep their kind.
-    /// A shape supplied as axis-aligned bounds produces an <see cref="AxisAlignedRectangle2D"/> and requires a pose
-    /// whose axes stay parallel to the world axes.
-    /// </summary>
-    /// <param name="shape">A built-in shape or a shape implementing axis-aligned bounds.</param>
-    /// <param name="pose">A finite pose with a positive scale.</param>
-    /// <returns>A validated shape in the pose's target space.</returns>
-    /// <exception cref="NotSupportedException">The shape is an unknown type or an axis-aligned rectangle under a rotating pose.</exception>
+    /// <summary>Transforms a shape into the target space of the pose.</summary>
     public static IShape2D Posed(IShape2D shape, Similarity2D pose)
     {
         Ensure.ThrowIfNull(shape);
-        Ensure.Finite(pose.XAxis);
-        Ensure.Finite(pose.YAxis);
-        Ensure.Finite(pose.Translation);
-        Ensure.Positive(pose.Scale);
-        switch (shape)
-        {
-            case Circle2D circle:
-                {
-                    var (center, radius) = Circle(circle, pose);
-                    return Circle2D.Builder.Create(radius, center);
-                }
-            case Capsule2 capsule:
-                {
-                    var (start, end, radius) = Capsule(capsule, pose);
-                    return Capsule2.Builder.Create(start, end, radius);
-                }
-            case HalfSpace2D halfSpace:
-                {
-                    var (normal, offset) = HalfSpace(halfSpace, pose);
-                    return HalfSpace2D.Builder.Create(normal, offset);
-                }
-            case Triangle2D triangle:
-                return Triangle2D.Builder.Create(pose.TransformPoint(triangle.A), pose.TransformPoint(triangle.B), pose.TransformPoint(triangle.C));
-            case ConvexPolygon2D polygon:
-                return ConvexPolygon2D.Builder.Create(PosedVertices(polygon.Vertices, pose));
-            case SimplePolygon2D polygon:
-                return SimplePolygon2D.Builder.Create(PosedVertices(polygon.Vertices, pose));
-            // The oriented builders normalize the transformed axis, so a mirrored or scaled pose needs no extra care.
-            case Rectangle2D rectangle:
-                return Rectangle2D.Builder.Create(pose.TransformPoint(rectangle.Center), rectangle.HalfSize * pose.Scale, pose.TransformDirection(rectangle.Axis));
-            case RoundedRectangle2D rounded:
-                return RoundedRectangle2D.Builder.Create(pose.TransformPoint(rounded.Center), rounded.HalfSize * pose.Scale, rounded.Radius * pose.Scale, pose.TransformDirection(rounded.Axis));
-            case Ellipse2D ellipse:
-                return Ellipse2D.Builder.Create(ellipse.Radii * pose.Scale, pose.TransformPoint(ellipse.Center), pose.TransformDirection(ellipse.Axis));
-            case IRect2f rectangle:
-                return PosedAxisAligned(rectangle, pose);
-            case CompositeShape2D composite:
-                {
-                    var parts = new IConvexShape2D[composite.Parts.Length];
-                    for (var i = 0; i < parts.Length; i++)
-                    {
-                        parts[i] = (IConvexShape2D)Posed(composite.Parts[i], pose);
-                    }
-
-                    return CompositeShape2D.Builder.Create(parts, composite.IncludeOverlap, composite.AreaOutlineSegments);
-                }
-            default:
-                throw new NotSupportedException($"Cannot pose {shape.GetType().Name}.");
-        }
-    }
-
-    private static Vector2f[] PosedVertices(ReadOnlySpan<Vector2f> vertices, Similarity2D pose)
-    {
-        var posed = new Vector2f[vertices.Length];
-        for (var i = 0; i < posed.Length; i++)
-        {
-            posed[i] = pose.TransformPoint(vertices[i]);
-        }
-
-        return posed;
-    }
-
-    // Opposite corners stay opposite corners under any pose whose axes are parallel to the world axes: quarter turns and mirrors included.
-    private static AxisAlignedRectangle2D PosedAxisAligned(IRect2f rectangle, Similarity2D pose)
-    {
-        var tolerance = OrientedFrame2D.AxisTolerance * pose.Scale;
-        var x = pose.XAxis;
-        var y = pose.YAxis;
-        var parallel = (MathF.Abs(x.Y) <= tolerance && MathF.Abs(y.X) <= tolerance) || (MathF.Abs(x.X) <= tolerance && MathF.Abs(y.Y) <= tolerance);
-        if (!parallel)
-        {
-            throw new NotSupportedException("AxisAlignedRectangle2D cannot be rotated; use Rectangle2D.");
-        }
-
-        var first = pose.TransformPoint(rectangle.Min);
-        var second = pose.TransformPoint(rectangle.Max);
-        return AxisAlignedRectangle2D.Builder.Create(Vector2f.Min(first, second), Vector2f.Max(first, second));
+        return shape.Transform(pose);
     }
 }

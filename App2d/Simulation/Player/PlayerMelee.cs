@@ -6,7 +6,9 @@ using App2d.Core.Spatial;
 
 namespace App2d.Simulation;
 
-internal sealed class Sword(
+public enum HeroWeapon { Sword, Spear, None }
+
+internal sealed class PlayerMelee(
     EntityIdAllocator2D ids,
     RigidBody2D ownerBody,
     Faction ownerFaction,
@@ -31,6 +33,16 @@ internal sealed class Sword(
     private readonly DownwardSwing _downAttack = new(
         ids.Allocate(), ownerBody, ownerFaction, targetLayer, combat, downAttackStarted, publish, overlapsSpikes);
 
+    public HeroWeapon Equipped { get; private set; } = HeroWeapon.Sword;
+
+    public void Equip(HeroWeapon weapon)
+    {
+        if (weapon == Equipped) return;
+        if (!Enum.IsDefined(weapon)) throw new ArgumentOutOfRangeException(nameof(weapon));
+        Reset();
+        Equipped = weapon;
+    }
+
     public bool ConsumeBounce() => _downAttack.ConsumeBounce();
     public override AttackState CaptureActionState() => _downAttack.IsAttackActive
         ? _downAttack.CaptureActionState() with
@@ -44,11 +56,18 @@ internal sealed class Sword(
     public override IEnumerable<SpatialObject2D> ActiveHitboxes =>
         base.ActiveHitboxes.Concat(_downAttack.ActiveHitboxes);
 
-    public override float Use(float facing) =>
-        _downAttack.IsAttackActive ? facing : base.Use(facing);
+    public override float Use(float facing) => Equipped switch
+    {
+        HeroWeapon.Sword when !_downAttack.IsAttackActive => base.Use(facing),
+        HeroWeapon.Spear => UseSwing(facing, HeroCombat.SpearThrust),
+        _ => facing,
+    };
 
-    public float UseDownward(float facing) =>
-        base.IsAttackActive ? facing : _downAttack.Use(facing);
+    public float UseDownward(float facing)
+    {
+        if (Equipped != HeroWeapon.Sword) return Use(facing);
+        return base.IsAttackActive ? facing : _downAttack.Use(facing);
+    }
 
     public override void UpdateAfterPhysics(float deltaSeconds, float facing)
     {

@@ -1,5 +1,4 @@
 using App2d.Core.Geometry.Meshes;
-using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Validation;
 
@@ -44,9 +43,7 @@ public readonly partial record struct SimplePolygon2D
                 indices[offset + 4] = lowerRight;
                 indices[offset + 5] = lowerLeft;
             }
-            var polygon = new SimplePolygon2D(perimeter);
-            PolygonTriangulationCache2D.StorePrepared(polygon.VertexList, new TriangleMesh2D(perimeter, indices), 1e-8);
-            return polygon.Validated();
+            return FromTriangulation(new TriangleMesh2D(perimeter, indices));
         }
     }
 }

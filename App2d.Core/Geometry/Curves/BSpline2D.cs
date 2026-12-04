@@ -1,5 +1,7 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -9,9 +11,18 @@ namespace App2d.Core.Geometry.Curves;
 /// A clamped uniform B-spline. Cubic is the default; lower degrees are useful
 /// for polylines and higher degrees are supported when enough control points exist.
 /// </summary>
-public readonly partial record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D
+public readonly partial record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<BSpline2D>
 {
     public GeometryKind Kind => GeometryKind.BSpline;
+
+    public BSpline2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(VertexTransforms2D.Transform(ControlPoints, pose), Degree);
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     private readonly Vector2f[]? _controlPoints;

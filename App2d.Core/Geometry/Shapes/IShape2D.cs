@@ -3,6 +3,8 @@ using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Intersection.Raycast;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Spatial;
 
 namespace App2d.Core.Geometry.Shapes;
@@ -14,6 +16,10 @@ namespace App2d.Core.Geometry.Shapes;
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.GeometryJsonConverterFactory))]
 public interface IShape2D : IGeometry2D, IGeometryValue2D
 {
+    new IShape2D Transform(Similarity2D pose);
+    IGeometryValue2D ISimilarityTransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+
     /// <summary>The local-space area; infinite shapes report positive infinity.</summary>
     float Area { get; }
 

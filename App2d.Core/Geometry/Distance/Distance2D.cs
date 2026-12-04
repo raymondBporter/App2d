@@ -18,25 +18,37 @@ public static partial class Distance2D
     /// <param name="first">The first point.</param>
     /// <param name="second">The second point.</param>
     /// <returns>The Euclidean distance.</returns>
-    public static float Distance(Vector2f first, Vector2f second) => Vector2f.Distance(first, second);
+    public static float Distance(Vector2f first, Vector2f second)
+    {
+        return Vector2f.Distance(first, second);
+    }
 
     /// <summary>The squared distance between two points.</summary>
     /// <param name="first">The first point.</param>
     /// <param name="second">The second point.</param>
     /// <returns>The squared Euclidean distance.</returns>
-    public static float DistanceSquared(Vector2f first, Vector2f second) => Vector2f.DistanceSquared(first, second);
+    public static float DistanceSquared(Vector2f first, Vector2f second)
+    {
+        return Vector2f.DistanceSquared(first, second);
+    }
 
     /// <summary>The gap between two intervals; zero when they overlap or touch.</summary>
     /// <param name="first">The first interval.</param>
     /// <param name="second">The second interval.</param>
     /// <returns>The nonnegative gap.</returns>
-    public static float Distance(Interval<float> first, Interval<float> second) => Math.Max(0f, SignedDistance(first, second));
+    public static float Distance(Interval<float> first, Interval<float> second)
+    {
+        return Math.Max(0f, SignedDistance(first, second));
+    }
 
     /// <summary>The signed gap between two intervals: positive when apart, negative by the overlap depth.</summary>
     /// <param name="first">The first interval.</param>
     /// <param name="second">The second interval.</param>
     /// <returns>The gap, or the negated minimum overlap.</returns>
-    public static float SignedDistance(Interval<float> first, Interval<float> second) => SignedDistance(first, second, out _);
+    public static float SignedDistance(Interval<float> first, Interval<float> second)
+    {
+        return SignedDistance(first, second, out _);
+    }
 
     /// <summary>The signed gap between two intervals and the direction that separates them fastest.</summary>
     /// <param name="first">The interval to move.</param>
@@ -57,7 +69,10 @@ public static partial class Distance2D
     /// <param name="end">The segment end.</param>
     /// <param name="degenerateLengthSquared">Squared length below which the segment is treated as its start point.</param>
     /// <returns>The distance to the nearest point of the segment.</returns>
-    public static float DistanceToSegment(Vector2f point, Vector2f start, Vector2f end, float degenerateLengthSquared = float.Epsilon) => MathF.Sqrt(DistanceSquaredToSegment(point, start, end, degenerateLengthSquared));
+    public static float DistanceToSegment(Vector2f point, Vector2f start, Vector2f end, float degenerateLengthSquared = float.Epsilon)
+    {
+        return MathF.Sqrt(DistanceSquaredToSegment(point, start, end, degenerateLengthSquared));
+    }
 
     /// <summary>The squared distance from a point to a segment, including its endpoints.</summary>
     /// <param name="point">The query point.</param>
@@ -65,7 +80,10 @@ public static partial class Distance2D
     /// <param name="end">The segment end.</param>
     /// <param name="degenerateLengthSquared">Squared length below which the segment is treated as its start point.</param>
     /// <returns>The squared distance to the nearest point of the segment.</returns>
-    public static float DistanceSquaredToSegment(Vector2f point, Vector2f start, Vector2f end, float degenerateLengthSquared = float.Epsilon) => Vector2f.DistanceSquared(point, (end - start).LengthSquared() < degenerateLengthSquared ? start : ClosestPoint2D.OnSegment(point, start, end));
+    public static float DistanceSquaredToSegment(Vector2f point, Vector2f start, Vector2f end, float degenerateLengthSquared = float.Epsilon)
+    {
+        return Vector2f.DistanceSquared(point, (end - start).LengthSquared() < degenerateLengthSquared ? start : ClosestPoint2D.OnSegment(point, start, end));
+    }
 
     /// <summary>The distance between two segments; zero when they cross.</summary>
     /// <param name="firstStart">The first segment start.</param>
@@ -73,7 +91,10 @@ public static partial class Distance2D
     /// <param name="secondStart">The second segment start.</param>
     /// <param name="secondEnd">The second segment end.</param>
     /// <returns>The distance between their closest points.</returns>
-    public static float DistanceBetweenSegments(Vector2f firstStart, Vector2f firstEnd, Vector2f secondStart, Vector2f secondEnd) => MathF.Sqrt(DistanceSquaredBetweenSegments(firstStart, firstEnd, secondStart, secondEnd));
+    public static float DistanceBetweenSegments(Vector2f firstStart, Vector2f firstEnd, Vector2f secondStart, Vector2f secondEnd)
+    {
+        return MathF.Sqrt(DistanceSquaredBetweenSegments(firstStart, firstEnd, secondStart, secondEnd));
+    }
 
     /// <summary>The squared distance between two segments; zero when they cross.</summary>
     /// <param name="firstStart">The first segment start.</param>
@@ -92,14 +113,20 @@ public static partial class Distance2D
     /// <param name="center">The circle center.</param>
     /// <param name="radius">The circle radius.</param>
     /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    public static float SignedDistanceToCircle(Vector2f point, Vector2f center, float radius) => Vector2f.Distance(point, center) - radius;
+    public static float SignedDistanceToCircle(Vector2f point, Vector2f center, float radius)
+    {
+        return Vector2f.Distance(point, center) - radius;
+    }
 
     /// <summary>The distance from a point to a filled circle; zero inside.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="center">The circle center.</param>
     /// <param name="radius">The circle radius.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToCircle(Vector2f point, Vector2f center, float radius) => Math.Max(0f, SignedDistanceToCircle(point, center, radius));
+    public static float DistanceToCircle(Vector2f point, Vector2f center, float radius)
+    {
+        return Math.Max(0f, SignedDistanceToCircle(point, center, radius));
+    }
 
     /// <summary>The signed distance between two circles.</summary>
     /// <param name="firstCenter">The first center.</param>
@@ -107,7 +134,10 @@ public static partial class Distance2D
     /// <param name="secondCenter">The second center.</param>
     /// <param name="secondRadius">The second radius.</param>
     /// <returns>The gap when separated, or the negated overlap depth.</returns>
-    public static float SignedDistanceBetweenCircles(Vector2f firstCenter, float firstRadius, Vector2f secondCenter, float secondRadius) => Vector2f.Distance(firstCenter, secondCenter) - (firstRadius + secondRadius);
+    public static float SignedDistanceBetweenCircles(Vector2f firstCenter, float firstRadius, Vector2f secondCenter, float secondRadius)
+    {
+        return Vector2f.Distance(firstCenter, secondCenter) - (firstRadius + secondRadius);
+    }
 
     /// <summary>The distance between two filled circles; zero when they touch or overlap.</summary>
     /// <param name="firstCenter">The first center.</param>
@@ -115,7 +145,10 @@ public static partial class Distance2D
     /// <param name="secondCenter">The second center.</param>
     /// <param name="secondRadius">The second radius.</param>
     /// <returns>The nonnegative gap.</returns>
-    public static float DistanceBetweenCircles(Vector2f firstCenter, float firstRadius, Vector2f secondCenter, float secondRadius) => Math.Max(0f, SignedDistanceBetweenCircles(firstCenter, firstRadius, secondCenter, secondRadius));
+    public static float DistanceBetweenCircles(Vector2f firstCenter, float firstRadius, Vector2f secondCenter, float secondRadius)
+    {
+        return Math.Max(0f, SignedDistanceBetweenCircles(firstCenter, firstRadius, secondCenter, secondRadius));
+    }
 
     /// <summary>The signed distance from a point to an axis-aligned ellipse, exact to float precision.</summary>
     /// <param name="point">The query point.</param>
@@ -133,7 +166,10 @@ public static partial class Distance2D
     /// <param name="center">The ellipse center.</param>
     /// <param name="radii">The positive half-extents along X and Y.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToEllipse(Vector2f point, Vector2f center, Vector2f radii) => Math.Max(0f, SignedDistanceToEllipse(point, center, radii));
+    public static float DistanceToEllipse(Vector2f point, Vector2f center, Vector2f radii)
+    {
+        return Math.Max(0f, SignedDistanceToEllipse(point, center, radii));
+    }
 
     /// <summary>The signed distance from a point to a capsule.</summary>
     /// <param name="point">The query point.</param>
@@ -141,7 +177,10 @@ public static partial class Distance2D
     /// <param name="end">The other spine endpoint.</param>
     /// <param name="radius">The capsule radius.</param>
     /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    public static float SignedDistanceToCapsule(Vector2f point, Vector2f start, Vector2f end, float radius) => DistanceToSegment(point, start, end) - radius;
+    public static float SignedDistanceToCapsule(Vector2f point, Vector2f start, Vector2f end, float radius)
+    {
+        return DistanceToSegment(point, start, end) - radius;
+    }
 
     /// <summary>The distance from a point to a filled capsule; zero inside.</summary>
     /// <param name="point">The query point.</param>
@@ -149,7 +188,10 @@ public static partial class Distance2D
     /// <param name="end">The other spine endpoint.</param>
     /// <param name="radius">The capsule radius.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToCapsule(Vector2f point, Vector2f start, Vector2f end, float radius) => Math.Max(0f, SignedDistanceToCapsule(point, start, end, radius));
+    public static float DistanceToCapsule(Vector2f point, Vector2f start, Vector2f end, float radius)
+    {
+        return Math.Max(0f, SignedDistanceToCapsule(point, start, end, radius));
+    }
 
     /// <summary>The signed distance from a point to an ordered axis-aligned rectangle. Outside distance is Euclidean, including at corners.</summary>
     /// <param name="point">The query point.</param>
@@ -172,40 +214,58 @@ public static partial class Distance2D
     /// <param name="min">The lower-left corner.</param>
     /// <param name="max">The upper-right corner.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToRectangle(Vector2f point, Vector2f min, Vector2f max) => Math.Max(0f, SignedDistanceToRectangle(point, min, max));
+    public static float DistanceToRectangle(Vector2f point, Vector2f min, Vector2f max)
+    {
+        return Math.Max(0f, SignedDistanceToRectangle(point, min, max));
+    }
 
     /// <summary>The squared distance from a point to a filled rectangle; zero inside.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="min">The lower-left corner.</param>
     /// <param name="max">The upper-right corner.</param>
     /// <returns>The nonnegative squared distance.</returns>
-    public static float DistanceSquaredToRectangle(Vector2f point, Vector2f min, Vector2f max) => Vector2f.Max(Vector2f.Max(min - point, point - max), Vector2f.Zero).LengthSquared();
+    public static float DistanceSquaredToRectangle(Vector2f point, Vector2f min, Vector2f max)
+    {
+        return Vector2f.Max(Vector2f.Max(min - point, point - max), Vector2f.Zero).LengthSquared();
+    }
 
     /// <summary>The signed distance from a point to a half-space whose solid side is dot(point, unitNormal) &lt;= offset.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="unitNormal">The unit normal pointing toward free space.</param>
     /// <param name="offset">The signed boundary offset along the normal.</param>
     /// <returns>Negative inside the solid, zero on the boundary, positive in free space.</returns>
-    public static float SignedDistanceToHalfSpace(Vector2f point, Vector2f unitNormal, float offset) => Vector2f.Dot(point, unitNormal) - offset;
+    public static float SignedDistanceToHalfSpace(Vector2f point, Vector2f unitNormal, float offset)
+    {
+        return Vector2f.Dot(point, unitNormal) - offset;
+    }
 
     /// <summary>The distance from a point to the solid side of a half-space; zero inside.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="unitNormal">The unit normal pointing toward free space.</param>
     /// <param name="offset">The signed boundary offset along the normal.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToHalfSpace(Vector2f point, Vector2f unitNormal, float offset) => Math.Max(0f, SignedDistanceToHalfSpace(point, unitNormal, offset));
+    public static float DistanceToHalfSpace(Vector2f point, Vector2f unitNormal, float offset)
+    {
+        return Math.Max(0f, SignedDistanceToHalfSpace(point, unitNormal, offset));
+    }
 
     /// <summary>The signed distance from a point to a convex polygon in either winding.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="vertices">At least three vertices in perimeter order with nonzero area.</param>
     /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    public static float SignedDistanceToConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices) => SignedDistanceToConvexPolygon(point, vertices, out _, out _);
+    public static float SignedDistanceToConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices)
+    {
+        return SignedDistanceToConvexPolygon(point, vertices, out _, out _);
+    }
 
     /// <summary>The distance from a point to a filled convex polygon; zero inside.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="vertices">At least three vertices in perimeter order with nonzero area.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float DistanceToConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices) => Math.Max(0f, SignedDistanceToConvexPolygon(point, vertices));
+    public static float DistanceToConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices)
+    {
+        return Math.Max(0f, SignedDistanceToConvexPolygon(point, vertices));
+    }
 
     /// <summary>The squared distance from a point to a filled convex polygon; zero inside.</summary>
     /// <param name="point">The query point.</param>
@@ -248,25 +308,37 @@ public static partial class Distance2D
     /// <param name="point">The query point.</param>
     /// <param name="rectangle">The rectangle.</param>
     /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    public static float SignedDistance(Vector2f point, Rect2f rectangle) => SignedDistanceToRectangle(point, rectangle.Min, rectangle.Max);
+    public static float SignedDistance(Vector2f point, Rect2f rectangle)
+    {
+        return SignedDistanceToRectangle(point, rectangle.Min, rectangle.Max);
+    }
 
     /// <summary>The signed distance from a rectangle value to a point; argument order does not matter.</summary>
     /// <param name="rectangle">The rectangle.</param>
     /// <param name="point">The query point.</param>
     /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    public static float SignedDistance(Rect2f rectangle, Vector2f point) => SignedDistance(point, rectangle);
+    public static float SignedDistance(Rect2f rectangle, Vector2f point)
+    {
+        return SignedDistance(point, rectangle);
+    }
 
     /// <summary>The distance from a point to a filled rectangle value; zero inside.</summary>
     /// <param name="point">The query point.</param>
     /// <param name="rectangle">The rectangle.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float Distance(Vector2f point, Rect2f rectangle) => Math.Max(0f, SignedDistance(point, rectangle));
+    public static float Distance(Vector2f point, Rect2f rectangle)
+    {
+        return Math.Max(0f, SignedDistance(point, rectangle));
+    }
 
     /// <summary>The distance from a filled rectangle value to a point; argument order does not matter.</summary>
     /// <param name="rectangle">The rectangle.</param>
     /// <param name="point">The query point.</param>
     /// <returns>The nonnegative distance.</returns>
-    public static float Distance(Rect2f rectangle, Vector2f point) => Distance(point, rectangle);
+    public static float Distance(Rect2f rectangle, Vector2f point)
+    {
+        return Distance(point, rectangle);
+    }
 
     /// <summary>The signed distance between two rectangle values. Separated rectangles measure the Euclidean gap, including across corners.</summary>
     /// <param name="first">The first rectangle.</param>
@@ -283,5 +355,8 @@ public static partial class Distance2D
     /// <param name="first">The first rectangle.</param>
     /// <param name="second">The second rectangle.</param>
     /// <returns>The nonnegative gap.</returns>
-    public static float Distance(Rect2f first, Rect2f second) => Math.Max(0f, SignedDistance(first, second));
+    public static float Distance(Rect2f first, Rect2f second)
+    {
+        return Math.Max(0f, SignedDistance(first, second));
+    }
 }

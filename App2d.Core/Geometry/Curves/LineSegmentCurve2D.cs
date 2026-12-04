@@ -1,11 +1,14 @@
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A finite line segment parameterized from start to end over [0, 1].</summary>
 public readonly partial record struct LineSegmentCurve2D :
+    ISimilarityTransformable2D<LineSegmentCurve2D>,
     ICurve2D,
     ITwiceDifferentiableCurve<Vector2f, float>,
     IControlPointCurve<Vector2f, ICurve2D>,
@@ -14,6 +17,15 @@ public readonly partial record struct LineSegmentCurve2D :
     IInterpolatable<LineSegmentCurve2D, float>
 {
     public GeometryKind Kind => GeometryKind.LineSegment;
+
+    public LineSegmentCurve2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(pose.TransformPoint(Start), pose.TransformPoint(End));
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public LineSegmentCurve2D(Vector2f start, Vector2f end)

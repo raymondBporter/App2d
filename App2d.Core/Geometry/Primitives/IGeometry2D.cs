@@ -1,10 +1,11 @@
+using App2d.Core.Geometry.Transforms;
+
 namespace App2d.Core.Geometry.Primitives;
 
 /// <summary>
 /// Geometry in its own coordinate space, including unbounded lines and rays.
-/// No transform, bounds cache, area or convex support mapping is required.
 /// </summary>
-public interface IGeometry2D
+public interface IGeometry2D : ISimilarityTransformable2D<IGeometry2D>
 {
     /// <summary>Tests whether a point lies in or on this geometry.</summary>
     /// <param name="point">A point in the geometry's own coordinate space.</param>

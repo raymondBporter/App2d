@@ -49,6 +49,7 @@ internal sealed class LevelSession : IDisposable
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
         _hero = new(scene, moves, traversal);
+        Wardrobe.Changed += ApplyEquipment;
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
         _weapons = new(scene, textures, _worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
@@ -67,6 +68,13 @@ internal sealed class LevelSession : IDisposable
     public PlayerState PlayerState => _player;
     public Wardrobe Wardrobe => _hero.Wardrobe;
     public bool ShowTraversalDebug { get; set; }
+
+    private void ApplyEquipment()
+    {
+        World.Arsenal.EquipWeapon(Wardrobe.EquippedWeapon);
+        _player = World.Player.CaptureState();
+        _hero.ApplyState(_player, World.Tick);
+    }
 
     /// <summary>While paused the world does not advance. Pausing drops whatever the player was in the middle of and silences ongoing effects.</summary>
     public bool Paused

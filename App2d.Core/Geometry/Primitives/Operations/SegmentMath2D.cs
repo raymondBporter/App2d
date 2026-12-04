@@ -1,3 +1,4 @@
+using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
 namespace App2d.Core.Geometry.Primitives;
@@ -5,6 +6,20 @@ namespace App2d.Core.Geometry.Primitives;
 /// <summary>Operations for 2D segments with single-precision coordinates.</summary>
 public static class SegmentMath2D
 {
+    extension(Segment<Vector2f, float> segment)
+    {
+        public Segment<Vector2f, float> Transform(Similarity2D pose)
+        {
+            pose.Validate();
+            return segment.TransformedBy(pose.ToMatrix());
+        }
+
+        public Segment<Vector2f, float> Scale(float amount, Vector2f centerOfScaling = default) =>
+            segment.Transform(Similarity2D.FromScale(amount, centerOfScaling));
+
+        public Segment<Vector2f, float> Translate(Vector2f offset) => segment.Transform(Similarity2D.FromTranslation(offset));
+    }
+
     extension<TSegment>(TSegment segment) where TSegment : ISegment<TSegment, Vector2f>
     {
         /// <summary>The midpoint of the segment.</summary>

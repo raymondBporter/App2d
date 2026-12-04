@@ -7,22 +7,6 @@ internal static class LinearGeometry2D
 {
     internal const float DefaultPointTolerance = 0.00001f;
 
-    /// <summary>The closest point on a line or forward ray, in double precision.</summary>
-    internal static Vector2d ClosestPoint(Vector2f point, Vector2f origin, Vector2f direction, bool forwardOnly)
-    {
-        Ensure.Finite(point);
-        Ensure.Finite(origin);
-        Ensure.NonZero(direction);
-        var delta = point.ToVector2d() - origin.ToVector2d();
-        var axis = direction.ToVector2d();
-        var parameter = delta.Dot(axis) / axis.LengthSquared();
-        if (forwardOnly)
-        {
-            parameter = Math.Max(0, parameter);
-        }
-
-        return origin.ToVector2d() + axis * parameter;
-    }
 
     /// <summary>The squared distance to a line or forward ray, in double precision.</summary>
     internal static double DistanceSquared(Vector2f point, Vector2f origin, Vector2f direction, bool forwardOnly)

@@ -2,6 +2,8 @@ using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
@@ -9,9 +11,17 @@ namespace App2d.Core.Geometry.Shapes;
 /// A rectangle with circular corners and its own orientation in local space: the inset rectangle at
 /// <see cref="InnerHalfSize"/> expanded by <see cref="Radius"/>, in the frame of <see cref="Center"/> and <see cref="Axis"/>.
 /// </summary>
-public readonly partial record struct RoundedRectangle2D : IConvexShape2D
+public readonly partial record struct RoundedRectangle2D : IConvexShape2D, ISimilarityTransformable2D<RoundedRectangle2D>
 {
     public GeometryKind Kind => GeometryKind.RoundedRectangle;
+
+    public RoundedRectangle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(pose.TransformPoint(Center), HalfSize * pose.Scale, Radius * pose.Scale, pose.TransformDirection(Axis));
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     private readonly Vector2f _axis;
 

@@ -202,6 +202,15 @@ public sealed class GameSmokeTests : IDisposable
             Frames(1);
         }
 
+        void CloseEquipmentAndAttack()
+        {
+            Tap(Keys.F7);
+            Frames(3);
+            Assert.False(tools.IsPaperDollOpen);
+            Assert.False(input.IsKeyboardCapturedByUi);
+            Tap(Keys.F);
+        }
+
         // Dear ImGui holds the keyboard for its first couple of frames, until its empty fallback window goes away.
         Frames(6);
         var sceneAtStart = game.Scene.Count();
@@ -209,6 +218,26 @@ public sealed class GameSmokeTests : IDisposable
         Assert.False(tools.CaptureKeyboard, "With no tool window in use the keyboard belongs to the game.");
         Tap(Keys.Enter);
         Assert.Equal(LevelScreen.Playing, game.Screen);
+        Tap(Keys.F7);
+        Assert.True(tools.IsPaperDollOpen);
+        var wardrobe = game.Session.Wardrobe;
+        var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == HeroWeapon.Spear);
+        Assert.True(wardrobe.Equip(spearCell, WardrobeSlot.Weapon));
+        Assert.Equal(HeroWeapon.Sword, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        CloseEquipmentAndAttack();
+        Assert.Equal(HeroCombat.SpearThrust, game.Session.PlayerState.Action.Swing);
+        Frames(25);
+        Assert.Single(game.Session.World.Arsenal.GetActiveAttackHitboxes());
+        Tap(Keys.F7);
+        Assert.True(wardrobe.Equip(spearCell, WardrobeSlot.Weapon));
+        Assert.Equal(HeroWeapon.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        CloseEquipmentAndAttack();
+        Assert.Equal("attack", game.Session.PlayerState.Action.Swing);
+        Tap(Keys.F7);
+        Assert.True(wardrobe.Unequip(WardrobeSlot.Weapon));
+        CloseEquipmentAndAttack();
+        Assert.False(game.Session.PlayerState.Action.IsActive);
+
         tools.DebugPanel.IsOpen = true;
         Frames(20);
 

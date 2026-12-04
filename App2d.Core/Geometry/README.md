@@ -20,9 +20,13 @@ A filled rectangle is an `IShape2D` with area and containment. Its bounding box 
 | Sample a path | `curve.Evaluate(t)` gives a point. `Curve2D.Tangent`, `Normal` and `ToPolyline` supply a local frame or a sampled path. [Curve2D](Curves/Curve2D.cs) |
 | Measure a shape | `shape.Area`, `shape.Diameter`, `ShapeMassProperties2D` and `ShapeBounds2D`. [Measurements](Measurements/) · [Bounds](Bounds/) |
 | Test points or shapes | `shape.ContainsPoint(point)`, `ShapeDistance2D`, `curve.Distance(point)` and `Intersection2D`. [Containment](Containment/) · [Distance](Distance/) · [Intersection](Intersection/) |
-| Transform geometry | `ShapeTransforms2D.Posed(shape, pose)` produces a shape through translation, rotation, uniform scale or reflection. `VertexTransforms2D.Transform` applies an affine matrix to a vertex buffer. [Transforms](Transforms/) |
+| Transform geometry | With `App2d.Core.Geometry.Transforms` in scope, use `geometry.Scale(amount)`, `geometry.Scale(amount, centerOfScaling)`, `geometry.Translate(offset)`, or `geometry.Transform(pose)` on any shape or curve. Lines, rays and triangle meshes support the same operations. [Transforms](Transforms/) |
 | Get triangles or an outline | `shape.Triangles(scratch)` and `shape.OutlineSegments(scratch)` supply local geometry. Iterate composite parts individually and supply finite clip bounds for a half-space. [Tessellation](Meshes/Tessellation/) |
 | Draw | In an active frame, call `renderer.Draw(shape, localToWorld, material)` with an `IShader2D`. For a color fill or outline use `DrawShape`. For a curve, stroke the points from `Curve2D.ToPolyline` at the desired width. [Shape drawing](../Rendering/Renderer2D.Shapes.cs) |
+
+Scaling fixes the supplied center, or the origin when omitted. A negative amount also turns the geometry 180°. Zero is rejected because it collapses geometry to a point. Scaling and translating an `AxisAlignedRectangle2D` return that concrete type. A similarity that tilts its axes returns a `Rectangle2D` with the actual transformed corners. A `Rect2f` or generic `Rect2` holds bounds, so its transform returns the enclosing axis-aligned box. Conic equations, 2D float segments and vertex triples also support the three operations.
+
+Custom shapes and curves implement `Transform(Similarity2D)` once. The shared scale and translate operations use that implementation.
 
 ### Choose a raycast
 

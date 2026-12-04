@@ -210,6 +210,7 @@ public sealed class Rect2DBoundsTests
 
     private sealed class CountedConvex : IConvexShape2D
     {
+        public IConvexShape2D Transform(Similarity2D pose) => AxisAlignedRectangle2D.Builder.Create(new(-2, -1), new(4, 3)).Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public int SupportCalls { get; private set; }
         public float Area => 24;
@@ -223,6 +224,7 @@ public sealed class Rect2DBoundsTests
 
     private sealed class UnknownShape : IShape2D
     {
+        public IShape2D Transform(Similarity2D pose) => this;
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => 0;
         public bool ContainsPoint(Vector2f point) => false;

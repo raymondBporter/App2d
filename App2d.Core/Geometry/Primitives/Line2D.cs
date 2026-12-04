@@ -1,4 +1,6 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Primitives;
@@ -7,8 +9,16 @@ namespace App2d.Core.Geometry.Primitives;
 /// An infinite line through <see cref="Origin"/> in both directions along a unit <see cref="Direction"/>.
 /// Construct explicitly: the default value has no direction and is rejected by every query.
 /// </summary>
-public readonly record struct Line2D : IGeometry2D
+public readonly record struct Line2D : IGeometry2D, ISimilarityTransformable2D<Line2D>
 {
+    public Line2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return new(pose.TransformPoint(Origin), pose.TransformDirection(Direction));
+    }
+
+    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+
     /// <summary>Creates a line from a point and any finite, nonzero direction; the direction is normalized.</summary>
     /// <param name="origin">A finite point on the line.</param>
     /// <param name="direction">A finite, nonzero direction; length is ignored.</param>

@@ -56,13 +56,19 @@ public sealed class ShapePosed2DTests
     }
 
     [Fact]
-    public void AxisAlignedRectangleAcceptsQuarterTurnsAndRefusesOthers()
+    public void AxisAlignedRectangleStaysAlignedOnQuarterTurnsAndBecomesOrientedWhenTilted()
     {
         var box = AxisAlignedRectangle2D.Builder.Create(new(0, 0), new(2, 1));
         var turned = Assert.IsType<AxisAlignedRectangle2D>(ShapeTransforms2D.Posed(box, Similarity2D.FromAxis(Vector2f.Zero, Vector2f.UnitY)));
         Assert.Equal(new Vector2f(-1, 0), turned.Min, Near);
         Assert.Equal(new Vector2f(0, 2), turned.Max, Near);
-        Assert.Throws<NotSupportedException>(() => ShapeTransforms2D.Posed(box, Similarity2D.FromAxis(Vector2f.Zero, OrientedFrame2D.AxisFromAngle(.5f))));
+        var pose = Similarity2D.FromAxis(new(2, 3), OrientedFrame2D.AxisFromAngle(.5f), mirror: true, scale: 2);
+        var tilted = Assert.IsType<Rectangle2D>(ShapeTransforms2D.Posed(box, pose));
+        foreach (var direction in new[] { Vector2f.UnitX, Vector2f.UnitY, -Vector2f.UnitX, -Vector2f.UnitY })
+        {
+            var expected = pose.TransformPoint(box.GetSupportPoint(pose.TransposeTransformDirection(direction)));
+            Assert.Equal(expected, tilted.GetSupportPoint(direction), Near);
+        }
     }
 
     [Fact]

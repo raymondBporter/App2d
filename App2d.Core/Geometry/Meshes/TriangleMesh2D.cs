@@ -1,21 +1,24 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Meshes;
 
 /// <summary>An indexed set of filled triangles in XY, independent of rendering and authoring.</summary>
-public sealed class TriangleMesh2D
+public sealed class TriangleMesh2D : ISimilarityTransformable2D<TriangleMesh2D>
 {
     private readonly Vector2f[] _vertices;
     private readonly int[] _indices;
     private (int Start, int End)[]? _boundaryEdges;
 
     public TriangleMesh2D(IEnumerable<Vector2f> vertices, IEnumerable<int> indices)
+        : this([.. Ensure.RequireNotNull(vertices)], [.. Ensure.RequireNotNull(indices)]) { }
+
+    private TriangleMesh2D(Vector2f[] vertices, int[] indices)
     {
-        Ensure.ThrowIfNull(vertices);
-        Ensure.ThrowIfNull(indices);
-        _vertices = [.. vertices];
-        _indices = [.. indices];
+        _vertices = vertices;
+        _indices = indices;
         Ensure.ThrowIf(_vertices.Length < 3, "A triangle mesh needs at least three vertices.", nameof(vertices));
         Ensure.ThrowIf(_indices.Length == 0 || _indices.Length % 3 != 0,
             "Triangle indices must form complete triples.", nameof(indices));
@@ -43,6 +46,14 @@ public sealed class TriangleMesh2D
 
     public ReadOnlySpan<Vector2f> Vertices => _vertices;
     public ReadOnlySpan<int> Indices => _indices;
+
+    /// <summary>Transforms each vertex and retains the triangle indices and boundary connectivity.</summary>
+    public TriangleMesh2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return new(VertexTransforms2D.Transform(Vertices, pose), _indices);
+    }
+
     /// <summary>A borrowed, allocation-free view of the mesh's vertex triples in index-buffer order.</summary>
     public IndexedTriangleEnumerable<Vector2f> Triangles => MeshTopology.IndexedTriangles(_vertices, _indices);
     /// <summary>Cached index topology, independent of vertex positions and rendering.</summary>

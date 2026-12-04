@@ -2,6 +2,8 @@ using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
@@ -9,9 +11,17 @@ namespace App2d.Core.Geometry.Shapes;
 /// A filled ellipse with its own orientation in local space: radii along its own axes, in the frame of
 /// <see cref="Center"/> and <see cref="Axis"/>. Every query projects into that frame and runs the axis-aligned math there.
 /// </summary>
-public readonly partial record struct Ellipse2D : IConvexShape2D, IInterpolatable<Ellipse2D, float>
+public readonly partial record struct Ellipse2D : IConvexShape2D, IInterpolatable<Ellipse2D, float>, ISimilarityTransformable2D<Ellipse2D>
 {
     public GeometryKind Kind => GeometryKind.Ellipse;
+
+    public Ellipse2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(Radii * pose.Scale, pose.TransformPoint(Center), pose.TransformDirection(Axis));
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     private readonly Vector2f _axis;
 

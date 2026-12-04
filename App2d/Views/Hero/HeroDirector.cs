@@ -5,10 +5,10 @@ using App2d.Core.Kinematics;
 
 namespace App2d.Views;
 
-/// <summary>What the player is drawn carrying: nothing (the equipment screen), the sword, or the sword on its back and the pistol in hand while it shoots.</summary>
+/// <summary>Which prop the pose uses. The equipped melee weapon rides on the back when stowed.</summary>
 public enum HeroGear
 {
-    None, Sword, Gun
+    None, Sword, Gun, Spear
 }
 
 /// <summary>
@@ -87,8 +87,9 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private double _cycle;
     private bool _outpaced;
     private string? _reaction;
-    private bool _wasClimbing, _wasDashing, _wasGrounded = true, _meleeActive, _sheathePending, _swingLayered;
-    private string _key = "", _swing = "", _recovery = HeroMoves.Sheathe;
+    private bool _wasClimbing, _wasDashing, _wasGrounded = true, _meleeActive, _swingLayered;
+    private string _key = "", _swing = "";
+    private string? _swingRecovery, _pendingRecovery;
     private string? _swingAction;
     private float _swingElapsed;
     private double _recoveryStart;
@@ -112,7 +113,8 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     {
         _reaction = null;
         _reactionStart = _celebrateStart = _climbStart = _climbEnd = _landUntil = double.NegativeInfinity;
-        _sheathePending = _meleeActive = false;
+        _pendingRecovery = null;
+        _meleeActive = false;
         _key = "";
         _hasState = false;
     }
@@ -122,6 +124,11 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     {
         if (_hasState)
         {
+            if (state.EquippedWeapon != _state.EquippedWeapon)
+            {
+                _pendingRecovery = null;
+                _meleeActive = false;
+            }
             // Walk, run and climb advance by distance covered this tick, never faster than MaxCadence times their own pace.
             var dt = Math.Max(0, clock - _clock);
             var (covered, stride) = _key switch
@@ -185,19 +192,19 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     public HeroFrame Frame()
     {
         var s = _state;
-        var gear = HeroGear.Sword;
+        var gear = s.EquippedWeapon == HeroWeapon.Sword ? HeroGear.Sword : HeroGear.None;
         HeroFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);
         double Scaled(string id) => Reald.Clamp01((s.Action.ElapsedSeconds + _sinceState) / s.Action.DurationSeconds) * moves[id].Duration;
 
         var melee = s.Action.IsActive && s.Action.Kind is AttackKind.Melee or AttackKind.Downward;
         if (_meleeActive && !melee)
         {
-            _sheathePending = true;
+            _pendingRecovery = _swingRecovery;
             _recoveryStart = _clock;
         }
-        if (_sheathePending && _clock - _recoveryStart >= moves[_recovery].Duration)
+        if (_pendingRecovery is { } recovery && _clock - _recoveryStart >= moves[recovery].Duration)
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
         }
         // Gameplay names the hero action each swing plays (the attack, or the combo swing it chained to); a new one starts
         // when the action changes or its time restarts. What follows it is that action's recovery clip.
@@ -207,7 +214,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
             _swingAction = s.Action.Swing;
             _swing = swing.Clip.Name;
             _swingLayered = false;
-            _recovery = s.Action.Kind == AttackKind.Downward ? HeroMoves.Sheathe : swing.Recovery?.Name ?? HeroMoves.Sheathe;
+            _swingRecovery = s.Action.Kind == AttackKind.Downward ? HeroMoves.Sheathe : swing.Recovery?.Name;
         }
         _meleeActive = melee;
         _swingElapsed = melee ? s.Action.ElapsedSeconds : 0;
@@ -224,7 +231,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         else if (s.Action.IsActive && s.Action.Kind == AttackKind.Shot)
         {
             gear = HeroGear.Gun;
-            _sheathePending = false;
+            _pendingRecovery = null;
             frame = s.IsWallGripping ? Play(HeroMoves.GunWallShot, Scaled(HeroMoves.GunWallShot))
                         : Locomotion(gear) with
                         {
@@ -233,15 +240,12 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         else if (s.Spells.IsHealing)
         {
-            _sheathePending = false;
-            frame = Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration) with
-            {
-                Gear = HeroGear.Sword
-            };
+            _pendingRecovery = null;
+            frame = Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration);
         }
         else if (s.IsChargingPrimary)
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
             var progress = s.Spells.Enabled ? s.Spells.ChargeProgress : .5f;
             // Wall casting keeps the gripping arm planted; the standing overlay uses both arms.
             frame = s.IsWallGripping
@@ -256,14 +260,15 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         else if (s.Action.IsActive && s.Action.Kind == AttackKind.Downward)
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
             frame = Play(HeroMoves.DownAttack, Scaled(HeroMoves.DownAttack));
         }
         else if (melee)
         {
+            if (s.EquippedWeapon == HeroWeapon.Spear) gear = HeroGear.Spear;
             // Swings plant both feet, which drags the legs out behind a moving body. Once the body moves during a swing,
             // the legs keep their gait and the swing plays over them from the waist up until it ends.
-            _sheathePending = false;
+            _pendingRecovery = null;
             _swingLayered |= !s.IsGrounded || s.IsClimbingLadder || s.IsWallGripping || MathF.Abs(s.LinearVelocity.X) / worldUnitsPerModelUnit > WalkSpeedThreshold;
             frame = _swingLayered ? Locomotion(gear) with
             {
@@ -291,9 +296,9 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
             _outpaced = false;
         }
         // Reactions/traversal that require both arms cancel recovery rather than replaying it later.
-        if (_sheathePending && frame.PropClip.Name != _recovery)
+        if (_pendingRecovery is { } playing && frame.PropClip != moves[playing])
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
         }
 
         return frame;
@@ -308,12 +313,12 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         {
             Planted = id != _key || !_outpaced
         };
-        PoseOverlay? recovery = _sheathePending ? new(moves[_recovery], _clock - _recoveryStart, PersonSkeleton.UpperBody) : null;
+        PoseOverlay? recovery = _pendingRecovery is { } clip ? new(moves[clip], _clock - _recoveryStart, PersonSkeleton.UpperBody) : null;
 
         var speed = MathF.Abs(s.LinearVelocity.X) / worldUnitsPerModelUnit;
         if (s.IsClimbingLadder)
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
             if (_clock - _climbStart < TurnSeconds)
             {
                 return Play(HeroMoves.ClimbOn, _clock - _climbStart);
@@ -328,7 +333,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
 
         if (s.IsWallGripping)
         {
-            _sheathePending = false;
+            _pendingRecovery = null;
             return Play(HeroMoves.WallGrip, Clock(HeroMoves.WallGrip));
         }
         if (!s.IsGrounded)
@@ -340,9 +345,9 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
             var run = speed > RunThreshold;
             return Gait(run ? HeroMoves.Run : HeroMoves.Walk, recovery);
         }
-        if (_sheathePending)
+        if (_pendingRecovery is { } rest)
         {
-            return Play(_recovery, _clock - _recoveryStart);
+            return Play(rest, _clock - _recoveryStart);
         }
 
         if (_clock < _landUntil)

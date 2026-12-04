@@ -1,13 +1,24 @@
 using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled circle in local space.</summary>
-public readonly partial record struct Circle2D : IConvexShape2D
+public readonly partial record struct Circle2D : IConvexShape2D, ISimilarityTransformable2D<Circle2D>
 {
     public GeometryKind Kind => GeometryKind.Circle;
+
+    public Circle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var (center, radius) = ShapeTransforms2D.Circle(this, pose);
+        return Builder.Create(radius, center);
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     /// <summary>Creates a circle.</summary>
     /// <param name="radius">The finite, positive radius.</param>

@@ -25,7 +25,8 @@ plays the campaign from the saved game. To play one level on its own, without sa
 dotnet run --project App2d -- --level cavern
 ```
 
-Keys: `A`/`D` move, `Space` jump, `Shift` dash, `F` sword, hold `Q` to charge a shot, hold `R` to heal, `P` pause.
+Keys: `A`/`D` move, `Space` jump, `Shift` dash, `F` melee attack, hold `Q` to charge a shot, hold `R` to heal, `P` pause.
+The hero starts with a sword. Open equipment with `F7` and double-click the spear or drag it to the Weapon slot. The other weapon goes back into your inventory.
 Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump arcs, `F5` debug panel, `F7` equipment.
 
 ## The game

@@ -25,6 +25,7 @@ public readonly record struct PlayerState(
     bool IsChargingPrimary)
 {
     public AttackState Action { get; init; }
+    public HeroWeapon EquippedWeapon { get; init; }
     public SpellState Spells { get; init; }
 
     /// <summary>The velocity of the ground under the person, in pixels per second: a moving platform's, else zero.</summary>

@@ -1,4 +1,6 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Primitives;
@@ -7,8 +9,16 @@ namespace App2d.Core.Geometry.Primitives;
 /// An origin and a unit direction, extending forward without limit. Distances are in input units.
 /// Construct explicitly: the default value has no direction and is rejected by every query.
 /// </summary>
-public readonly record struct Ray2D : IGeometry2D
+public readonly record struct Ray2D : IGeometry2D, ISimilarityTransformable2D<Ray2D>
 {
+    public Ray2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return new(pose.TransformPoint(Origin), pose.TransformDirection(Direction));
+    }
+
+    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+
     /// <summary>Creates a ray from an origin and any finite, nonzero direction; the direction is normalized.</summary>
     /// <param name="origin">The finite start of the ray.</param>
     /// <param name="direction">A finite, nonzero direction; length is ignored.</param>

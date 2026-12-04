@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Distance;
 
@@ -20,7 +21,13 @@ public static class ClosestPoint2D
     /// <returns>The perpendicular foot of the point on the line.</returns>
     public static Vector2f OnLine(Vector2f point, Vector2f origin, Vector2f direction)
     {
-        return LinearGeometry2D.ClosestPoint(point, origin, direction, forwardOnly: false).ToVector2f();
+        Ensure.Finite(point);
+        Ensure.Finite(origin);
+        Ensure.NonZero(direction);
+        var delta = point - origin;
+        var axis = direction;
+        var parameter = delta.Dot(axis) / axis.LengthSquared();
+        return origin + axis * parameter;
     }
 
     /// <summary>The closest point on a forward ray, clamped at its origin.</summary>
@@ -30,7 +37,14 @@ public static class ClosestPoint2D
     /// <returns>The nearest point on the ray.</returns>
     public static Vector2f OnRay(Vector2f point, Vector2f origin, Vector2f direction)
     {
-        return LinearGeometry2D.ClosestPoint(point, origin, direction, forwardOnly: true).ToVector2f();
+
+        Ensure.Finite(point);
+        Ensure.Finite(origin);
+        Ensure.NonZero(direction);
+        var delta = point - origin;
+        var axis = direction;
+        var parameter = Math.Max(0, delta.Dot(axis) / axis.LengthSquared());
+        return origin + axis * parameter;
     }
 
     /// <summary>The closest point on a segment, including its endpoints. A point-like segment returns its start.</summary>

@@ -1,5 +1,7 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Curves;
@@ -8,27 +10,42 @@ namespace App2d.Core.Geometry.Curves;
 /// Offsets another curve along its local normal by a differentiable profile of the parameter, such as a progress map.
 /// Clamps its parameter to [0, 1].
 /// </summary>
-public sealed class NormalOffsetCurve2D : ICurve2D
+public sealed class NormalOffsetCurve2D : ICurve2D, ISimilarityTransformable2D<NormalOffsetCurve2D>
 {
     private const float JerkStep = 0.001f;
     private readonly ICurve2D _source;
     private readonly IDifferentiableCurve<float, float> _offset;
+    private readonly Similarity2D _pose;
 
     public NormalOffsetCurve2D(ICurve2D source, IDifferentiableCurve<float, float> offset)
+        : this(source, offset, Similarity2D.Identity) { }
+
+    private NormalOffsetCurve2D(ICurve2D source, IDifferentiableCurve<float, float> offset, Similarity2D pose)
     {
         Ensure.ThrowIfNull(source);
         Ensure.ThrowIfNull(offset);
         _source = source;
         _offset = offset;
+        _pose = pose;
     }
 
     public GeometryKind Kind => GeometryKind.NormalOffsetCurve;
+
+    public NormalOffsetCurve2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return new(_source, _offset, _pose.Then(pose));
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public Vector2f Evaluate(float amount)
     {
         amount = Realf.Clamp01(amount);
-        return _source.Evaluate(amount) + Curve2D.Normal(_source, amount) * _offset.Evaluate(amount);
+        var point = _source.Evaluate(amount) + Curve2D.Normal(_source, amount) * _offset.Evaluate(amount);
+        return _pose.TransformPoint(point);
     }
 
     public float Distance(Vector2f point) => CurveDistance2D.SampledDistance(point, this, 128);
@@ -39,7 +56,9 @@ public sealed class NormalOffsetCurve2D : ICurve2D
     /// Where it is at rest the turn needs the third derivative, taken as the slope of the second; that is exact for
     /// curves up to cubic, whose second derivative is a straight line.
     /// </summary>
-    public Vector2f Derivative(float amount)
+    public Vector2f Derivative(float amount) => _pose.TransformDirection(LocalDerivative(amount));
+
+    private Vector2f LocalDerivative(float amount)
     {
         if (_source is not ITwiceDifferentiableCurve<Vector2f, float> source)
             throw new NotSupportedException("Differentiating a normal offset needs a source curve with a second derivative.");

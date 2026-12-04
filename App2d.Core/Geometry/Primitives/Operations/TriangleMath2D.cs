@@ -1,3 +1,4 @@
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
 
@@ -6,6 +7,20 @@ namespace App2d.Core.Geometry.Primitives;
 /// <summary>Operations shared by triangle values and validated triangle shapes, without boxing.</summary>
 public static class TriangleMath2D
 {
+    extension(Triangle<Vector2f> triangle)
+    {
+        public Triangle<Vector2f> Transform(Similarity2D pose)
+        {
+            pose.Validate();
+            return triangle.TransformedBy(pose.ToMatrix());
+        }
+
+        public Triangle<Vector2f> Scale(float amount, Vector2f centerOfScaling = default) =>
+            triangle.Transform(Similarity2D.FromScale(amount, centerOfScaling));
+
+        public Triangle<Vector2f> Translate(Vector2f offset) => triangle.Transform(Similarity2D.FromTranslation(offset));
+    }
+
     public static double SignedAreaTwice<TTriangle>(this TTriangle triangle)
         where TTriangle : ITriangle<TTriangle, Vector2f> =>
         new Vector2d(triangle.A).Orientation(new(triangle.B), new(triangle.C));

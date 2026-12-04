@@ -103,6 +103,7 @@ public sealed class Player : ICombatant
         IsSustainingJump, JumpPower, _actions?.IsChargingPrimary == true)
     {
         Action = _actions?.CaptureActionState() ?? default,
+        EquippedWeapon = _actions?.EquippedWeapon ?? HeroWeapon.None,
         GroundVelocity = _motor.GroundVelocity,
         Spells = _actions?.CaptureSpellState() ?? default
     };

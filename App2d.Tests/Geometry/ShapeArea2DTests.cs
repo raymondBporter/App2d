@@ -1,4 +1,5 @@
 using App2d.Core.Geometry;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Measurements;
@@ -726,6 +727,7 @@ public sealed class ShapeArea2DTests
 
     private sealed class CountingCircle : IConvexShape2D
     {
+        public IConvexShape2D Transform(Similarity2D pose) => Circle2D.Builder.Create(1).Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => MathF.PI;
         public int SupportReads { get; private set; }
@@ -737,11 +739,12 @@ public sealed class ShapeArea2DTests
         }
     }
 
-    internal sealed class PointShape : IConvexShape2D
+    internal sealed class PointShape(Vector2f position = default) : IConvexShape2D
     {
+        public IConvexShape2D Transform(Similarity2D pose) => new PointShape(pose.TransformPoint(position));
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => 0;
-        public bool ContainsPoint(Vector2f point) => point == Vector2f.Zero;
-        public Vector2f GetSupportPoint(Vector2f direction) => Vector2f.Zero;
+        public bool ContainsPoint(Vector2f point) => point == position;
+        public Vector2f GetSupportPoint(Vector2f direction) => position;
     }
 }

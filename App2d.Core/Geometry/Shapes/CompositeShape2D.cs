@@ -1,12 +1,26 @@
 using App2d.Core.Geometry.Measurements;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>Source geometry for a union of convex parts. Construction only snapshots its input.</summary>
-public readonly partial record struct CompositeShape2D : IShape2D
+public readonly partial record struct CompositeShape2D : IShape2D, ISimilarityTransformable2D<CompositeShape2D>
 {
     public GeometryKind Kind => GeometryKind.Composite;
+
+    public CompositeShape2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var parts = new IConvexShape2D[Parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+            parts[i] = ((IConvexShape2D)Parts[i]).Transform(pose);
+
+        return Builder.Create(parts, IncludeOverlap, AreaOutlineSegments);
+    }
+
+    IShape2D IShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     private readonly IShape2D[]? _parts;
     internal object PartsIdentity => _parts!;

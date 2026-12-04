@@ -173,6 +173,7 @@ public sealed class Gjk2DTests
 
     private sealed class CustomDisk : IConvexShape2D
     {
+        public IConvexShape2D Transform(Similarity2D pose) => Circle2D.Builder.Create(1).Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => MathF.PI;
         public bool ContainsPoint(Vector2f point) => point.LengthSquared() <= 1f;

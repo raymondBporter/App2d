@@ -1,3 +1,5 @@
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 using System.Text.Json.Serialization;
 
@@ -8,7 +10,7 @@ namespace App2d.Core.Geometry.Primitives;
 /// Every formula is a member of this struct; nothing forwards to a helper. Another type that has Min and Max
 /// uses them through <see cref="From"/>.
 /// </summary>
-public readonly partial record struct Rect2<TVector, TReal> : IRect2<TVector, TReal>
+public readonly partial record struct Rect2<TVector, TReal> : IRect2<TVector, TReal>, ISimilarityTransformable2D<Rect2<TVector, TReal>>
     where TVector : unmanaged, IVector2<TVector, TReal>
     where TReal : unmanaged, IFloatingPointIeee754<TReal>
 {
@@ -108,6 +110,35 @@ public readonly partial record struct Rect2<TVector, TReal> : IRect2<TVector, TR
     public Rect2<TVector, TReal> Union(Rect2<TVector, TReal> other) => Builder.CreateUnbounded(Lower(Min, other.Min), Upper(Max, other.Max));
 
     public Rect2<TVector, TReal> TranslatedBy(TVector offset) => Builder.CreateUnbounded(Min + offset, Max + offset);
+
+    /// <summary>The enclosing axis-aligned bounds, including one-sided and infinite extents.</summary>
+    public Rect2<TVector, TReal> Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var (left, right) = Project(Min, Max, pose.XAxis.X, pose.YAxis.X, pose.Translation.X);
+        var (bottom, top) = Project(Min, Max, pose.XAxis.Y, pose.YAxis.Y, pose.Translation.Y);
+        return Builder.CreateUnbounded(TVector.Create(left, bottom), TVector.Create(right, top));
+    }
+
+    private static (TReal Min, TReal Max) Project(TVector min, TVector max, float x, float y, float offset)
+    {
+        var lower = TReal.CreateChecked(offset);
+        var upper = lower;
+        // An infinite extent contributes nothing on axes perpendicular to it.
+        if (x != 0)
+        {
+            var weight = TReal.CreateChecked(x);
+            lower += weight * (x > 0 ? min.X : max.X);
+            upper += weight * (x > 0 ? max.X : min.X);
+        }
+        if (y != 0)
+        {
+            var weight = TReal.CreateChecked(y);
+            lower += weight * (y > 0 ? min.Y : max.Y);
+            upper += weight * (y > 0 ? max.Y : min.Y);
+        }
+        return (lower, upper);
+    }
 
     // Per-coordinate TReal.Min/Max, so NaN propagates into builder validation for every vector type.
     private static TVector Lower(TVector a, TVector b) => TVector.Create(TReal.Min(a.X, b.X), TReal.Min(a.Y, b.Y));

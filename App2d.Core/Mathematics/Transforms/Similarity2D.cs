@@ -42,6 +42,25 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     /// <summary>True when the pose flips handedness, such as a character mirrored to face the other way.</summary>
     public bool IsMirrored => new Vector2d(XAxis).Cross(new(YAxis)) < 0d;
 
+    /// <summary>Checks that this pose has finite components and a nonzero scale.</summary>
+    public void Validate()
+    {
+        Ensure.Positive(Scale);
+        Ensure.Finite(XAxis);
+        Ensure.Finite(YAxis);
+        Ensure.Finite(Translation);
+    }
+
+    /// <summary>Uniformly scales about a fixed point. A negative amount also makes a half-turn.</summary>
+    public static Similarity2D FromScale(float amount, Vector2f centerOfScaling = default)
+    {
+        Ensure.NonZero(amount);
+        Ensure.Finite(centerOfScaling);
+        var translation = (centerOfScaling.ToVector2d() * (1d - amount)).ToVector2f();
+        Ensure.Finite(translation);
+        return new(new(amount, 0), new(0, amount), translation, MathF.Abs(amount));
+    }
+
     /// <summary>A pose with unit scale and no rotation, placed at a finite position.</summary>
     /// <param name="translation">Where the local origin lands.</param>
     /// <returns>A translation-only pose.</returns>
@@ -112,6 +131,15 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     /// <summary>The pose as a row-vector matrix.</summary>
     /// <returns>A matrix that transforms points the same way as <see cref="TransformPoint"/>.</returns>
     public Matrix3x2 ToMatrix() => new(XAxis.X, XAxis.Y, YAxis.X, YAxis.Y, Translation.X, Translation.Y);
+
+    /// <summary>Applies this pose followed by the next pose.</summary>
+    public Similarity2D Then(Similarity2D next)
+    {
+        var result = new Similarity2D(next.TransformDirection(XAxis), next.TransformDirection(YAxis),
+            next.TransformPoint(Translation), Scale * next.Scale);
+        result.Validate();
+        return result;
+    }
 
     /// <summary>A new editable affine transform carrying this pose; a mirror becomes a negative X scale.</summary>
     public Affine2D ToAffine()

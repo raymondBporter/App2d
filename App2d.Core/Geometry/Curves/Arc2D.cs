@@ -1,11 +1,27 @@
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A circular arc with a signed sweep; positive angles turn counter-clockwise in Y-up coordinates.</summary>
-public readonly partial record struct Arc2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>
+public readonly partial record struct Arc2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, ISimilarityTransformable2D<Arc2D>
 {
     public GeometryKind Kind => GeometryKind.Arc;
+
+    public Arc2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var mirrored = pose.IsMirrored;
+        var start = StartAngleRadians;
+        if (pose.XAxis.Y != 0 || pose.XAxis.X < 0 || mirrored)
+            start = pose.TransformDirection(Vector2f.Direction(start)).AngleRadians;
+        return Builder.Create(pose.TransformPoint(Center), Radius * pose.Scale, start,
+            mirrored ? -SweepAngleRadians : SweepAngleRadians);
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public Arc2D(Vector2f center, float radius, float startAngleRadians, float sweepAngleRadians)

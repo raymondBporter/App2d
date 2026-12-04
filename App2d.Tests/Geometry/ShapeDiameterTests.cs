@@ -1,4 +1,5 @@
 using App2d.Core.Geometry;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
@@ -105,6 +106,7 @@ public sealed class ShapeDiameterTests
 
     private sealed class CustomDisk : IConvexShape2D
     {
+        public IConvexShape2D Transform(Similarity2D pose) => Circle2D.Builder.Create(1.25f).Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => MathF.PI * 1.25f * 1.25f;
         public bool ContainsPoint(Vector2f point) => point.Length() <= 1.25f;

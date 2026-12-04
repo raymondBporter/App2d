@@ -2,6 +2,8 @@ using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
@@ -10,9 +12,17 @@ namespace App2d.Core.Geometry.Shapes;
 /// <see cref="Axis"/> for its local +X. Every query projects into that frame and runs the axis-aligned math there.
 /// A rectangle that must stay aligned with the world axes is an <see cref="AxisAlignedRectangle2D"/>.
 /// </summary>
-public readonly partial record struct Rectangle2D : IConvexShape2D
+public readonly partial record struct Rectangle2D : IConvexShape2D, ISimilarityTransformable2D<Rectangle2D>
 {
     public GeometryKind Kind => GeometryKind.Rectangle;
+
+    public Rectangle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(pose.TransformPoint(Center), HalfSize * pose.Scale, pose.TransformDirection(Axis));
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     private readonly Vector2f _axis;
 

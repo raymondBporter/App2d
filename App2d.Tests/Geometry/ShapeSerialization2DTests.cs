@@ -1,4 +1,5 @@
 using App2d.Core.Geometry;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Serialization;
@@ -140,8 +141,9 @@ public sealed class ShapeSerialization2DTests
 
     private sealed class CustomShape : IShape2D
     {
+        public IShape2D Transform(Similarity2D pose) => AxisAlignedRectangle2D.UnitRect.Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public float Area => 1;
-        public bool ContainsPoint(Vector2f point) => false;
+        public bool ContainsPoint(Vector2f point) => AxisAlignedRectangle2D.UnitRect.ContainsPoint(point);
     }
 }

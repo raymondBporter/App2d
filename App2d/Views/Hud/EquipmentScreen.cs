@@ -40,6 +40,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     [
         (WardrobeSlot.Shoulders, "Shoulders"), (WardrobeSlot.UpperArms, "Upper arms"),
         (WardrobeSlot.Forearms, "Forearms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Shoes, "Feet"),
+        (WardrobeSlot.Weapon, "Weapon"),
     ];
 
     public bool IsOpen { get; private set; }
@@ -105,7 +106,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         for (var i = 0; i < LeftSlots.Length; i++)
             DrawCell(draw, new(0, LeftSlots[i].Slot), At(46, 158 + i * 77), 54, LeftSlots[i].Label);
         for (var i = 0; i < RightSlots.Length; i++)
-            DrawCell(draw, new(0, RightSlots[i].Slot), At(446, 158 + i * 96), 54, RightSlots[i].Label);
+            DrawCell(draw, new(0, RightSlots[i].Slot), At(446, 158 + i * 77), 54, RightSlots[i].Label);
 
         Text(draw, At(570, 111), "Inventory", 23, Color4b.White);
         for (var i = 0; i < wardrobe.Inventory.Count; i++)

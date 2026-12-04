@@ -65,14 +65,11 @@ public sealed class HeroView : IDisposable
         };
         scene.Add(_visual);
         Wardrobe = new(moves);
-        Wardrobe.Changed += RefreshWardrobe;
     }
 
     public HeroDirector Director { get; }
     public CharacterPose? Pose { get; private set; }
     internal Wardrobe Wardrobe { get; }
-
-    private void RefreshWardrobe() => Update();
 
     public void PresentContact(CombatDamage damage, EntityId2D playerId, long tick) => _hitstop.Present(damage, playerId, tick / 120.0);
     public void ResetContact()

@@ -9,7 +9,7 @@ namespace App2d.Simulation;
 
 public sealed partial class Arsenal
 {
-    private readonly Sword _sword;
+    private readonly PlayerMelee _melee;
     private readonly Gun _gun;
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, uint targetLayer, Faction ownerFaction, Combat combat, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
@@ -23,7 +23,7 @@ public sealed partial class Arsenal
         _spellPosition = () => ownerBody.WorldObject.Position;
         _energy = _spellTuning.StartingEnergy;
 
-        _sword = new Sword(ids, ownerBody, ownerFaction, targetLayer, combat,
+        _melee = new PlayerMelee(ids, ownerBody, ownerFaction, targetLayer, combat,
             duration => MeleeAttackStarted?.Invoke(duration), Publish,
             duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
             hero);
@@ -36,28 +36,30 @@ public sealed partial class Arsenal
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
     public GunState CaptureWeaponState() => _gun.CaptureState();
-    public AttackState CaptureActionState() => _sword.IsAttackActive
-        ? _sword.CaptureActionState() : _gun.CaptureActionState();
+    public HeroWeapon EquippedWeapon => _melee.Equipped;
+    public void EquipWeapon(HeroWeapon weapon) => _melee.Equip(weapon);
+    public AttackState CaptureActionState() => _melee.IsAttackActive
+        ? _melee.CaptureActionState() : _gun.CaptureActionState();
 
     public event Action<float>? MeleeAttackStarted;
     public event Action<float>? DownAttackStarted;
     public event Action? ShotStarted;
 
-    public bool ConsumeDownAttackBounce() => _sword.ConsumeBounce();
+    public bool ConsumeDownAttackBounce() => _melee.ConsumeBounce();
     public bool IsChargingPrimary => _gun.IsCharging;
     public void InterruptPrimary()
     {
         _gun.CancelCharge();
-        _sword.Reset();
+        _melee.Reset();
         CancelHealing();
         _healNeedsRelease = true;
     }
 
-    public bool IsMeleeAttackActive => _sword.IsAttackActive;
+    public bool IsMeleeAttackActive => _melee.IsAttackActive;
 
     public IEnumerable<SpatialObject2D> GetActiveAttackHitboxes()
     {
-        foreach (var hitbox in _sword.ActiveHitboxes)
+        foreach (var hitbox in _melee.ActiveHitboxes)
         {
             yield return hitbox;
         }
@@ -68,25 +70,26 @@ public sealed partial class Arsenal
         }
     }
 
-    public IEnumerable<SpatialObject2D> GetActiveSwordHitboxes() => _sword.ActiveHitboxes;
+    public IEnumerable<SpatialObject2D> GetActiveSwordHitboxes() =>
+        EquippedWeapon == HeroWeapon.Sword ? _melee.ActiveHitboxes : [];
 
     public void BeginFrame(float deltaSeconds)
     {
-        _sword.BeginFrame(deltaSeconds);
+        _melee.BeginFrame(deltaSeconds);
         _gun.BeginFrame(deltaSeconds);
     }
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
         RechargeEnergy(deltaSeconds);
-        _sword.UpdateAfterPhysics(deltaSeconds, facing);
+        _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _gun.UpdateAfterPhysics(deltaSeconds, facing);
         UpdateHealing(deltaSeconds);
     }
 
     public void Reset()
     {
-        _sword.Reset();
+        _melee.Reset();
         _gun.Reset();
         CancelHealing();
         _healNeedsRelease = true;
@@ -94,7 +97,7 @@ public sealed partial class Arsenal
         _energyRecharge = 0;
     }
 
-    public float UsePrimary(float facing) => SpellBusy ? facing : _sword.Use(facing);
+    public float UsePrimary(float facing) => SpellBusy ? facing : _melee.Use(facing);
 
-    public float UseDownwardPrimary(float facing) => SpellBusy ? facing : _sword.UseDownward(facing);
+    public float UseDownwardPrimary(float facing) => SpellBusy ? facing : _melee.UseDownward(facing);
 }

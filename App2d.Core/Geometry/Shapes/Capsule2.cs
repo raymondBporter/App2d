@@ -2,13 +2,24 @@ using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled capsule in local space: every point within <see cref="Radius"/> of the spine segment.</summary>
-public readonly partial record struct Capsule2 : IConvexShape2D
+public readonly partial record struct Capsule2 : IConvexShape2D, ISimilarityTransformable2D<Capsule2>
 {
     public GeometryKind Kind => GeometryKind.Capsule;
+
+    public Capsule2 Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var (start, end, radius) = ShapeTransforms2D.Capsule(this, pose);
+        return Builder.Create(start, end, radius);
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     /// <summary>Creates a capsule.</summary>
     /// <param name="start">The finite spine start; may equal <paramref name="end"/> for a circle.</param>

@@ -1,5 +1,7 @@
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Curves;
@@ -9,9 +11,18 @@ namespace App2d.Core.Geometry.Curves;
 /// not the shortened curve's arc length. Each corner trims at most 48% of either adjacent span, so fillets
 /// cannot overlap. Repeated points and exact reversals remain finite; an exact reversal has no unique tangent.
 /// </summary>
-public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D
+public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<RoundedPolylineCurve2D>
 {
     public GeometryKind Kind => GeometryKind.RoundedPolyline;
+
+    public RoundedPolylineCurve2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(VertexTransforms2D.Transform(Points, pose), Softness);
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
     public Interval<float> Domain => Interval.UnitInterval<float>();
 
     private readonly Vector2f[]? _points;

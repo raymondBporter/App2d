@@ -61,14 +61,14 @@ public sealed record MountedShape(string Name, int Mount, IShape2D Shape, Attach
         if (mounts[Mount] < 0) return null;
         var piece = this with { Mount = mounts[Mount] };
         if (scale == 1) return piece;
-        return piece.Transformed(Similarity2D.FromAxis(default, new(scale, 0), scale: MathF.Abs(scale)));
+        return piece.Transformed(Similarity2D.FromScale(scale));
     }
 
     public override Attachment Mirrored() => Transformed(Similarity2D.FlipX);
 
     private MountedShape Transformed(Similarity2D transform) => this with
     {
-        Shape = ShapeTransforms2D.Posed(Shape, transform),
+        Shape = Shape.Transform(transform),
         Patches = [.. Patches.Select(patch => patch with { Corners = [.. patch.Corners.Select(transform.TransformPoint)] })]
     };
 
@@ -148,7 +148,7 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
 
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) => Corners.Any(c => mounts[c.Mount] < 0) ? null : this with
     {
-        Outline = SimplePolygon2D.Builder.Create(Outline.VertexList.Select(v => v * scale)),
+        Outline = Outline.Scale(scale),
         Corners = [.. Corners.Select(c => c with { Mount = mounts[c.Mount], Point = c.Point * scale })],
         Patches = [.. Patches.Select(p => p with { Corners = [.. p.Corners.Select(c => c * scale)] })],
     };

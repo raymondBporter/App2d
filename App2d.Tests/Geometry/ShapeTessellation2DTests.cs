@@ -207,6 +207,7 @@ public sealed class ShapeTessellation2DTests
 
     private readonly record struct CustomRectangle : IShape2D, IRect2f
     {
+        public IShape2D Transform(Similarity2D pose) => AxisAlignedRectangle2D.Builder.Create(Min, Max).Transform(pose);
         public GeometryKind Kind => GeometryKind.Custom;
         public Vector2f Min => Vector2f.Zero;
         public Vector2f Max => new(3, 2);

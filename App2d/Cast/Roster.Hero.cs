@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
 
 namespace App2d.Cast;
@@ -8,11 +9,15 @@ public static partial class Roster
     /// <summary>How much damage the player can take.</summary>
     public const int HeroHealth = 30;
 
-    /// <summary>The player: a person with a sword, a pistol and short hair. Its sword swings chain one into the next.</summary>
+    /// <summary>The player's sword combo, spear thrust, pistol and traversal animations.</summary>
     public static Combatant Hero { get; } = CreateHero();
 
     private static Combatant CreateHero()
     {
+        var thrust = EnemyClips.Thrust;
+        var extended = CharacterPose.Sample(PersonSkeleton.Skeleton, thrust, thrust.Marker("recover")!.Value);
+        var grip = extended.MountPoint(PersonSkeleton.RightGrip, default);
+        var tip = extended.MountPoint(PersonSkeleton.RightGrip, PersonWardrobe.SpearTip);
         var character = new Combatant
         {
             Name = "hero",
@@ -55,6 +60,7 @@ public static partial class Roster
                 new("attack", HeroClips.SwordSideCut) { Hits = [Hit("blade", HeroClips.SwordSideCut, "strike", "recover", 0, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordSideCut, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
                 new("follow-up", HeroClips.SwordBackhand) { Hits = [Hit("blade", HeroClips.SwordBackhand, "strike", "recover", 1, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordBackhand, "strike", "swing")], Next = "forehand", Recovery = HeroClips.SwordPutAwayBackhand },
                 new("forehand", HeroClips.SwordForehand) { Hits = [Hit("blade", HeroClips.SwordForehand, "strike", "recover", 2, new(2, Sword: true))], Cues = [Cue("swing", HeroClips.SwordForehand, "strike", "swing")], Next = "follow-up", Recovery = HeroClips.SwordPutAway },
+                new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", 3, new(2))], Cues = [Cue("swing", thrust, "strike", "swing")] },
                 new("shoot", HeroClips.GunShot) { Cues = [Cue("fire", HeroClips.GunShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
                 new("wall-shot", HeroClips.GunWallShot) { Cues = [Cue("fire", HeroClips.GunWallShot, "fire", "shot")], Projectile = new(new(.75f, .25f), new(2), Speed: 31, Lifetime: 1.5f) },
             ],
@@ -64,6 +70,7 @@ public static partial class Roster
                 CharacterCollider.OnBody("attack-blade", ColliderUse.Attack, Box(1.274f, .667f), new(1.143f, .874f)),
                 CharacterCollider.OnBody("follow-up-blade", ColliderUse.Attack, Box(1.342f, .559f), new(.937f, .946f)),
                 CharacterCollider.OnBody("forehand-blade", ColliderUse.Attack, Box(1.524f, .667f), new(1.018f, .874f)),
+                CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Box(tip.X - grip.X, .26f), (grip + tip) * .5f),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),

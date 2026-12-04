@@ -1,13 +1,23 @@
 using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled convex polygon in local space, given in perimeter order in either winding.</summary>
-public readonly partial record struct ConvexPolygon2D : IConvexShape2D
+public readonly partial record struct ConvexPolygon2D : IConvexShape2D, ISimilarityTransformable2D<ConvexPolygon2D>
 {
     public GeometryKind Kind => GeometryKind.ConvexPolygon;
+
+    public ConvexPolygon2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(VertexTransforms2D.Transform(Vertices, pose));
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     private const float Epsilon = 0.0001f;
     private readonly Vector2f[]? _vertices;

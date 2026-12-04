@@ -3,6 +3,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using System.Collections.Immutable;
 
@@ -167,24 +168,19 @@ public static class PersonFace
 
     private static Attachment Place(Piece piece, IGeometryValue2D geometry, bool blinks, int mount, float size)
     {
-        Vector2f PlacePoint(Vector2f point) => Origin + (point - Origin) * size;
         var name = Name(piece.Name);
         var layer = Layer + piece.Layer;
-        switch (geometry)
+        switch (geometry.Scale(size, Origin))
         {
-            case Ellipse2D ellipse:
-                var radii = ellipse.Radii * size;
-                if (blinks && IsPupil(piece.Name)) radii *= new Vector2f(1, .8f);
-                return new MountedShape(name, mount, ellipse with { Center = PlacePoint(ellipse.Center), Radii = radii }, piece.Material, layer);
-            case SimplePolygon2D polygon:
-                return new MountedShape(name, mount, SimplePolygon2D.Builder.Create(polygon.VertexList.Select(PlacePoint)), piece.Material, layer);
+            case Ellipse2D ellipse when blinks && IsPupil(piece.Name):
+                return new MountedShape(name, mount, ellipse with { Radii = ellipse.Radii * new Vector2f(1, .8f) }, piece.Material, layer);
+            case IShape2D shape:
+                return new MountedShape(name, mount, shape, piece.Material, layer);
             case LineSegmentCurve2D line:
-                return new MountedPath(name, mount, [PlacePoint(line.Start), PlacePoint(line.End)], piece.Material, layer);
-            case IControlPointCurve<Vector2f, ICurve2D> curve:
-                var placed = new Vector2f[curve.ControlPointCount];
-                for (var i = 0; i < placed.Length; i++) placed[i] = PlacePoint(curve.GetControlPoint(i));
+                return new MountedPath(name, mount, [line.Start, line.End], piece.Material, layer);
+            case ICurve2D curve:
                 var stroke = new Vector2f[CurveSegments + 1];
-                curve.WithControlPoints(placed).Ops.Sample(stroke);
+                curve.Ops.Sample(stroke);
                 return new MountedPath(name, mount, [.. stroke], piece.Material, layer);
             default:
                 throw new InvalidDataException($"Cannot mount {geometry.Kind} on '{piece.Name}'.");

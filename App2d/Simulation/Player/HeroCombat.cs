@@ -14,6 +14,7 @@ namespace App2d.Simulation;
 /// </summary>
 public sealed class HeroCombat
 {
+    public const string SpearThrust = "spear-thrust";
     private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
     private readonly float _halfHeight;
     private readonly Dictionary<string, IShape2D> _shapes = [with(StringComparer.Ordinal)];
@@ -23,13 +24,21 @@ public sealed class HeroCombat
         Character = character;
         WorldUnitsPerModelUnit = colliderSize.Y / character.Height;
         _halfHeight = colliderSize.Y / 2;
-        for (var swing = Swing(null); !_shapes.ContainsKey(swing.Name); swing = swing.Next is { } next ? Swing(next) : swing)
+        CacheChain(Swing(null));
+        if (character.Action(SpearThrust) is { } thrust) CacheChain(thrust);
+    }
+
+    private void CacheChain(CharacterAction swing)
+    {
+        while (!_shapes.ContainsKey(swing.Name))
         {
-            if (swing.Hits is not [var hit] || character.Colliders[hit.Collider] is not { Joint: Skeleton2D.NoParent, Mount: Skeleton2D.NoParent } collider)
+            if (swing.Hits is not [var hit] || Character.Colliders[hit.Collider] is not { Joint: Skeleton2D.NoParent, Mount: Skeleton2D.NoParent } collider)
             {
-                throw new InvalidDataException($"'{character.Name}' action '{swing.Name}' needs exactly one hit whose collider is fixed to the character: the player's sword hit is a box on the player.");
+                throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs exactly one hit whose collider is fixed to the character.");
             }
-            _shapes[swing.Name] = ShapeTransforms2D.Scaled(collider.Shape, WorldUnitsPerModelUnit);
+            _shapes[swing.Name] = collider.Shape.Scale(WorldUnitsPerModelUnit);
+            if (swing.Next is not { } next) break;
+            swing = Swing(next);
         }
     }
 

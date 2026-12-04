@@ -1,13 +1,23 @@
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled triangle in local space. Either perimeter winding is accepted; collinear vertices are rejected.</summary>
-public readonly partial record struct Triangle2D : IConvexShape2D, ITriangle<Triangle2D, Vector2f>
+public readonly partial record struct Triangle2D : IConvexShape2D, ITriangle<Triangle2D, Vector2f>, ISimilarityTransformable2D<Triangle2D>
 {
     public GeometryKind Kind => GeometryKind.Triangle;
+
+    public Triangle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Builder.Create(pose.TransformPoint(A), pose.TransformPoint(B), pose.TransformPoint(C));
+    }
+
+    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
     static Triangle2D ITriangle<Triangle2D, Vector2f>.Create(Vector2f a, Vector2f b, Vector2f c) => Builder.Create(a, b, c);
 
