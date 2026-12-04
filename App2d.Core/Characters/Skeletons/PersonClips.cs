@@ -49,7 +49,7 @@ public static class PersonClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.1f, new(0f, 0f)), new(RightLeg, 0f, 1.1f, new(0f, 0f))],
         Markers = [new("impact", 0.75f)],
-        Expression = Track.Held<string>(new(0f, "hurt"), new(0.75f, "knocked-out")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "hurt"), new(0.75f, "knocked-out")))],
     };
 
     public static SkeletonClip2D PersonHeavyWalk { get; } = new("person-heavy-walk", 1.56f, loop: true)
@@ -121,7 +121,7 @@ public static class PersonClips
                     new(0.3f, new(0f, 0f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 0.3f, new(0f, 0f)), new(RightLeg, 0f, 0.3f, new(0f, 0f))],
-        Expression = Track.Constant("hurt"),
+        AttachmentStates = [PersonFace.State(Track.Constant("hurt"))],
     };
 
     public static SkeletonClip2D PersonIdle { get; } = new("person-idle", 2f, loop: true)

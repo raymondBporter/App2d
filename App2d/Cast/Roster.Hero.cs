@@ -18,9 +18,9 @@ public static partial class Roster
             Name = "hero",
             Skeleton = PersonSkeleton.Skeleton,
             Body = PersonBody.Standard,
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, 1, PersonFace.Layer),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 new("sword", PersonSkeleton.SwordHand, PersonWardrobe.Sword(PersonSkeleton.SwordHand)),
                 new("pistol", PersonSkeleton.GunHand, PersonWardrobe.Pistol(PersonSkeleton.GunHand), new(.26f, .06f)),
                 new("hair-short", PersonSkeleton.HeadArt, PersonWardrobe.HairShort(PersonSkeleton.HeadArt), Behind: PersonWardrobe.HairShortBack(PersonSkeleton.HeadArt)),

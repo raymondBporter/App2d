@@ -10,38 +10,9 @@ namespace App2d.Core.Characters;
 /// mount's axes, on a thing that shoots. <see cref="Behind"/> is what is drawn in its place while the character is seen from behind, such as the
 /// back of its hair.
 /// </summary>
-public sealed record Worn(string Name, int Mount, ImmutableArray<Attachment> Pieces, Vector2f? Muzzle = null, ImmutableArray<Attachment> Behind = default);
-
-/// <summary>
-/// A character's face: its pieces and expressions, the mount it is drawn on, its size and how far in front of that mount it
-/// sits. What each expression draws is built once here and handed out again every frame; only while an eye is part-way
-/// through a blink is it built afresh.
-/// </summary>
-public sealed class CharacterFace
+public sealed record Worn(string Name, int Mount, ImmutableArray<Attachment> Pieces, Vector2f? Muzzle = null, ImmutableArray<Attachment> Behind = default)
 {
-    private readonly Dictionary<string, (FaceExpression Expression, ImmutableArray<Attachment> AtRest)> _expressions = [];
-
-    public CharacterFace(Face face, int mount, float size = 1, float layer = 0, string @default = "relaxed")
-    {
-        (Face, Mount, Size, Layer, Default) = (face, mount, size, layer, @default);
-        foreach (var expression in face.Expressions) _expressions.Add(expression.Name, (expression, face.Attachments(expression, mount, 0, size, layer)));
-    }
-
-    public Face Face { get; }
-    public int Mount { get; }
-    public float Size { get; }
-    public float Layer { get; }
-    /// <summary>The expression worn when nothing asks for another.</summary>
-    public string Default { get; }
-
-    public bool Has(string expression) => _expressions.ContainsKey(expression);
-
-    /// <summary>The pieces to draw for an expression at a moment; <paramref name="seconds"/> drives the blink.</summary>
-    public ImmutableArray<Attachment> Attachments(string expression, double seconds)
-    {
-        var (shown, atRest) = _expressions[expression];
-        return Face.AtRest(shown, seconds) ? atRest : Face.Attachments(shown, Mount, seconds, Size, Layer);
-    }
+    public AnimatedAttachment? Animation { get; init; }
 }
 
 /// <summary>
@@ -56,7 +27,6 @@ public class Character
     public ImmutableArray<Attachment> Body { get; init; } = [];
     /// <summary>What it wears and holds. Whoever draws the character may leave some out at a moment: a rock already thrown.</summary>
     public ImmutableArray<Worn> Worn { get; init; } = [];
-    public CharacterFace? Face { get; init; }
     /// <summary>The clip for each thing it does on its own: "idle", "walk", "hit", "death".</summary>
     public required IReadOnlyDictionary<string, SkeletonClip2D> Roles { get; init; }
 
@@ -79,21 +49,24 @@ public class Character
     }
 
     /// <summary>
-    /// Everything drawn for a pose, in order: the body, the face in the pose's expression, then what is worn and passes
-    /// <paramref name="shows"/>. Seen from behind there is no face, and a worn thing shows its back.
+    /// Everything drawn for a pose: the body and the worn items that pass <paramref name="shows"/>.
     /// </summary>
     public ImmutableArray<Attachment> Drawn(CharacterPose pose, Func<Worn, bool>? shows = null)
     {
         var drawn = ImmutableArray.CreateBuilder<Attachment>();
         drawn.AddRange(Body);
-        if (Face is { } face && !pose.SeenFromBehind && (pose.Expression ?? face.Default) is { Length: > 0 } expression)
-        {
-            drawn.AddRange(face.Attachments(expression, pose.Clock));
-        }
         foreach (var worn in Worn)
         {
-            if (shows?.Invoke(worn) != false) drawn.AddRange(pose.SeenFromBehind && !worn.Behind.IsDefault ? worn.Behind : worn.Pieces);
+            if (shows?.Invoke(worn) == false) continue;
+            if (pose.SeenFromBehind && !worn.Behind.IsDefault) drawn.AddRange(worn.Behind);
+            else if (pose.AttachmentPieces.TryGetValue(worn.Name, out var pieces)) drawn.AddRange(AnimatedAttachment.Visible(pieces));
+            else if (worn.Animation is { } animation) drawn.AddRange(animation.Sample(pose.AttachmentStates.GetValueOrDefault(worn.Name), pose.Clock));
+            else drawn.AddRange(worn.Pieces);
         }
         return drawn.ToImmutable();
     }
+
+    /// <summary>Whether a worn item defines this state.</summary>
+    public bool HasAttachmentState(string slot, string state) =>
+        Worn.Any(item => item.Name == slot && item.Animation?.HasState(state) == true);
 }

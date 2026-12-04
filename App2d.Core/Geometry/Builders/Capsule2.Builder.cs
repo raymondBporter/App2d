@@ -8,9 +8,9 @@ public readonly partial record struct Capsule2
 {
     public void Validate()
     {
-        Ensure.Finite(Start, "start");
-        Ensure.Finite(End, "end");
-        Ensure.Positive(Radius, "radius");
+        Ensure.Finite(Start);
+        Ensure.Finite(End);
+        Ensure.Positive(Radius);
     }
 
     /// <summary>Stateless validated construction.</summary>

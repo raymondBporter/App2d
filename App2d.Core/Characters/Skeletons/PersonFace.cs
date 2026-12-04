@@ -1,22 +1,35 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Curves;
+using System.Collections.Immutable;
 
 namespace App2d.Core.Characters.Skeletons;
 
 /// <summary>The person's face, for the head mount of <see cref="PersonSkeleton"/>: eyes, brows and a mouth, and every expression they can make.</summary>
 public static class PersonFace
 {
-    public static Face Face { get; } = new(new(0.065f, 0f), 3.7f,
+    public const string Slot = "face";
+    public const string Default = "relaxed";
+    public const float WinceSeconds = .38f;
+    private const float Layer = -.122f;
+    private const int CurveSegments = 32;
+    private static readonly Vector2f Origin = new(.065f, 0);
+
+    private sealed record Piece(string Name, AttachmentMaterial Material, float Layer = 0);
+    private sealed record Look(string Name, bool Blinks, params ImmutableArray<(string Piece, IGeometryValue2D Geometry)> Shows);
+
+    private static readonly ImmutableArray<Piece> Pieces =
         [
-            new("left-pupil", new() { Fill = "#222b32" }, 0f, Blink: Track.Of<Vector2f>(new(0f, new(1f, 0.8f)), new(3.54f, new(1f, 0.8f)), new(3.62f, new(1f, 0f)), new(3.7f, new(1f, 0.8f)))),
+            new("left-pupil", new() { Fill = "#222b32" }),
             new("left-white", new() { Fill = "#ffffff" }, -0.002f),
             new("left-dot", new() { Fill = "#222b32" }, -0.004f),
             new("left-lid", new() { Fill = "#222b32", StrokeWidth = 0.027f }),
             new("left-cross", new() { Fill = "#222b32" }),
             new("left-brow", new() { Fill = "#222b32", StrokeWidth = 0.0324f }),
-            new("right-pupil", new() { Fill = "#222b32" }, 0f, Blink: Track.Of<Vector2f>(new(0f, new(1f, 0.8f)), new(3.54f, new(1f, 0.8f)), new(3.62f, new(1f, 0f)), new(3.7f, new(1f, 0.8f)))),
+            new("right-pupil", new() { Fill = "#222b32" }),
             new("right-white", new() { Fill = "#ffffff" }, -0.002f),
             new("right-dot", new() { Fill = "#222b32" }, -0.004f),
             new("right-lid", new() { Fill = "#222b32", StrokeWidth = 0.027f }),
@@ -24,7 +37,8 @@ public static class PersonFace
             new("right-brow", new() { Fill = "#222b32", StrokeWidth = 0.0324f }),
             new("mouth", new() { Fill = "#222b32", StrokeWidth = 0.0311f }),
             new("mouth-open", new() { Fill = "#222b32" }),
-        ],
+        ];
+    private static readonly ImmutableArray<Look> Looks =
         [
             new("relaxed", true,
                 ("left-pupil", Ellipse(-0.0498f, 0.0696f, 0.0252f, 0.0377f)),
@@ -112,7 +126,70 @@ public static class PersonFace
                 ("right-pupil", Ellipse(0.1798f, 0.0696f, 0.0252f, 0.0264f)),
                 ("right-brow", Line(0.1266f, 0.1305f, 0.233f, 0.2059f)),
                 ("mouth", Curve(-0.047f, -0.116f, 0.065f, -0.0168f, 0.177f, -0.116f))),
-        ]);
+        ];
+
+    private static readonly AttachmentAnimation AmbientBlink = Blink(3.7f, 3.54f, 3.62f, AttachmentPlayMode.Loop);
+    private static readonly AttachmentAnimation QuickBlink = Blink(.16f, 0, .08f, AttachmentPlayMode.Once);
+
+    private static bool IsPupil(string piece) => piece is "left-pupil" or "right-pupil";
+    private static string Name(string piece) => Slot + "/" + piece;
+
+    private static AttachmentAnimation Blink(float duration, float open, float closed, AttachmentPlayMode mode)
+    {
+        var scale = Track.Of<Vector2f>(new(open, Vector2f.One), new(closed, new(1, 0)), new(duration, Vector2f.One));
+        return new(duration, [.. Pieces.Where(piece => IsPupil(piece.Name)).Select(piece => AttachmentTrack.ScaleEllipse(Name(piece.Name), scale))], mode);
+    }
+
+    public static AttachmentStateTrack State(Track<string> state) => new(Slot, state);
+
+    public static Worn Wear(int mount, float size = 1, string state = Default)
+    {
+        var states = Looks.ToImmutableDictionary(look => look.Name, look =>
+        {
+            var geometry = look.Shows.ToDictionary(entry => entry.Piece, entry => entry.Geometry);
+            var shown = ImmutableArray.CreateBuilder<Attachment>(geometry.Count);
+            foreach (var piece in Pieces)
+            {
+                if (geometry.TryGetValue(piece.Name, out var value)) shown.Add(Place(piece, value, look.Blinks, mount, size));
+            }
+            return new AttachmentState(shown.MoveToImmutable(), look.Blinks ? AmbientBlink : null);
+        });
+
+        var wincingMouth = states["strained"].Pieces.Single(piece => piece.Name == Name("mouth"));
+        var hurt = states["hurt"].Pieces.ToDictionary(piece => piece.Name);
+        var clips = ImmutableDictionary<string, AttachmentAnimation>.Empty
+            .Add("blink", QuickBlink)
+            .Add("wince", new(WinceSeconds, [.. Pieces.Select(piece => AttachmentTrack.Replace(Name(piece.Name), hurt.GetValueOrDefault(Name(piece.Name))))]))
+            .Add("mouth-wince", new(.18f, [AttachmentTrack.Replace(wincingMouth.Name, wincingMouth), AttachmentTrack.Replace(Name("mouth-open"), null)]));
+
+        return new(Slot, mount, states[state].Pieces, Behind: []) { Animation = new(state, states, clips) };
+    }
+
+    private static Attachment Place(Piece piece, IGeometryValue2D geometry, bool blinks, int mount, float size)
+    {
+        Vector2f PlacePoint(Vector2f point) => Origin + (point - Origin) * size;
+        var name = Name(piece.Name);
+        var layer = Layer + piece.Layer;
+        switch (geometry)
+        {
+            case Ellipse2D ellipse:
+                var radii = ellipse.Radii * size;
+                if (blinks && IsPupil(piece.Name)) radii *= new Vector2f(1, .8f);
+                return new MountedShape(name, mount, ellipse with { Center = PlacePoint(ellipse.Center), Radii = radii }, piece.Material, layer);
+            case SimplePolygon2D polygon:
+                return new MountedShape(name, mount, SimplePolygon2D.Builder.Create(polygon.VertexList.Select(PlacePoint)), piece.Material, layer);
+            case LineSegmentCurve2D line:
+                return new MountedPath(name, mount, [PlacePoint(line.Start), PlacePoint(line.End)], piece.Material, layer);
+            case IControlPointCurve<Vector2f, ICurve2D> curve:
+                var placed = new Vector2f[curve.ControlPointCount];
+                for (var i = 0; i < placed.Length; i++) placed[i] = PlacePoint(curve.GetControlPoint(i));
+                var stroke = new Vector2f[CurveSegments + 1];
+                curve.WithControlPoints(placed).Ops.Sample(stroke);
+                return new MountedPath(name, mount, [.. stroke], piece.Material, layer);
+            default:
+                throw new InvalidDataException($"Cannot mount {geometry.Kind} on '{piece.Name}'.");
+        }
+    }
 
     /// <summary>A filled ellipse: its centre, then its two radii.</summary>
     private static Ellipse2D Ellipse(float x, float y, float radiusX, float radiusY) => Ellipse2D.Builder.Create(new(radiusX, radiusY), new(x, y));
@@ -127,8 +204,4 @@ public static class PersonFace
     /// <summary>A filled polygon through its corners.</summary>
     private static SimplePolygon2D Polygon(params Vector2f[] corners) => SimplePolygon2D.Builder.Create(corners);
 
-    /// <summary>How far the face sits in front of the head it is drawn on.</summary>
-    public const float Layer = -0.122f;
-    /// <summary>The expression a person wears when nothing asks for another.</summary>
-    public const string Default = "relaxed";
 }

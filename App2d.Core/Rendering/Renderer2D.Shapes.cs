@@ -1,17 +1,51 @@
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Intersection;
 using App2d.Core.Geometry.Meshes;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
+using App2d.Core.Rendering.Textures;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
+using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
 
 namespace App2d.Rendering;
 
 public sealed partial class Renderer2D
 {
+    /// <summary>Draws a local shape with the same material and placement it would have in a scene.</summary>
+    public void Draw(IShape2D shape, Matrix3x2 localToWorld, IShader2D material)
+    {
+        RequireFrame();
+        Ensure.ThrowIfNull(shape);
+        Ensure.ThrowIfNull(material);
+        Ensure.Finite(localToWorld);
+        DrawMaterial(shape, View.LocalToDevice(localToWorld), ShapeBounds2D.Calculate(shape), material);
+    }
+
+    private void DrawMaterial(IShape2D shape, Matrix3x2 matrix, Rect2f localBounds, IShader2D material)
+    {
+        switch (material)
+        {
+            case Core.Objects.ObjectShader2D placed:
+                DrawObject(placed, matrix);
+                return;
+            case CharacterShader character:
+                DrawCharacter(matrix, character);
+                return;
+            case SpriteShader2D:
+                Ensure.Finite(localBounds.Min);
+                Ensure.Finite(localBounds.Max);
+                break;
+        }
+
+        SelectMaterial(material);
+        FillShape(shape, matrix, localBounds.IsFinite ? localBounds : GetVisibleLocalBounds(matrix), material);
+    }
+
     /// <summary>Draws a shape in world coordinates, with a fill, an outline, or both.</summary>
     public void DrawShape(IShape2D shape, Color4b? fillColor = null, Color4b? outlineColor = null,
         float screenStrokeWidth = 2f) =>
@@ -73,6 +107,67 @@ public sealed partial class Renderer2D
             FillShape(paint.Shape, matrix, paint.Bounds, paint.Fill);
             // Rounding each corner closes the gap two butt ends leave on the outside of a wide outline.
             if (paint.Outline is { } outline) OutlineShape(paint.Shape, matrix, paint.Bounds, outline, Math.Max(1f, paint.OutlineWidth * pixelsPerUnit), LineCap2D.Round);
+        }
+    }
+
+    private void FillShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
+    {
+        if (shape is CompositeShape2D composite)
+        {
+            foreach (var part in composite.Parts)
+            {
+                FillShape(part, matrix, bounds, shader);
+            }
+
+            return;
+        }
+        if (shape is SimplePolygon2D polygon && polygon.Mesh.TriangleCount >= RetainedShapeTriangleThreshold
+            && TryGetMeshStyle(shader, out _))
+        {
+            DrawMeshCore(polygon.Mesh, matrix, bounds, shader);
+            return;
+        }
+        Span<Vector2f> points = stackalloc Vector2f[260];
+        var hasFirst = false;
+        var firstPoint = Vector2f.Zero;
+        var firstVertex = default(VertexPositionColorTexture);
+        foreach (var triangle in shape.Triangles(points, shape.RoundSegmentsFor(matrix), clipBounds: bounds))
+        {
+            if (!hasFirst || firstPoint != triangle.A)
+            {
+                firstPoint = triangle.A;
+                firstVertex = MaterialVertex(firstPoint, matrix, bounds, shader);
+                hasFirst = true;
+            }
+            Triangle(firstVertex,
+                MaterialVertex(triangle.B, matrix, bounds, shader), MaterialVertex(triangle.C, matrix, bounds, shader));
+        }
+    }
+
+    public void DrawShapeOutline(SpatialObject2D item, Color4b color, float screenStrokeWidth = 2f) =>
+        DrawShape(item, outlineColor: color, screenStrokeWidth: screenStrokeWidth);
+
+    public void DrawShapeOverlay(SpatialObject2D item, Color4b fillColor, Color4b outlineColor, float screenStrokeWidth = 2f) =>
+        DrawShape(item, fillColor, outlineColor, screenStrokeWidth);
+
+    /// <summary>Strokes a shape's outline at a width in device pixels. <paramref name="join"/> caps the start of every segment, which on a closed outline is every corner once.</summary>
+    private void OutlineShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, Color4b color, float width, LineCap2D join = LineCap2D.Butt)
+    {
+        if (shape is CompositeShape2D composite)
+        {
+            foreach (var part in composite.Parts)
+            {
+                OutlineShape(part, matrix, bounds, color, width, join);
+            }
+
+            return;
+        }
+        Span<Vector2f> points = stackalloc Vector2f[260];
+        foreach (var segment in shape.OutlineSegments(points, shape.RoundSegmentsFor(matrix),
+            clipBounds: bounds.IsFinite ? bounds : GetVisibleLocalBounds(matrix)))
+        {
+            var (start, end) = segment.TransformedBy(matrix);
+            Line(start, end, color, width, join, LineCap2D.Butt);
         }
     }
 

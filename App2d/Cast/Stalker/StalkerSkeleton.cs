@@ -1,4 +1,3 @@
-using App2d.Core.Characters.Skeletons;
 using App2d.Core.Kinematics;
 
 namespace App2d.Cast;

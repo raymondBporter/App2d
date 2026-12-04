@@ -9,12 +9,11 @@ public readonly partial record struct Triangle2D
 {
     public void Validate()
     {
-        Ensure.Finite(A, "a");
-        Ensure.Finite(B, "b");
-        Ensure.Finite(C, "c");
+        Ensure.Finite(A);
+        Ensure.Finite(B);
+        Ensure.Finite(C);
         var twice = this.SignedAreaTwice();
         Ensure.NonZero(twice);
-
         Ensure.Positive((float)(Math.Abs(twice) * .5), "area");
     }
 

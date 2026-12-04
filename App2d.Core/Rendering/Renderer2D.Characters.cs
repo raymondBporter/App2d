@@ -12,7 +12,7 @@ public sealed partial class Renderer2D
 
     private LayeredMesh? _characterMesh;
 
-    private void DrawCharacter(WorldObject2D visual, CharacterShader shader)
+    private void DrawCharacter(System.Numerics.Matrix3x2 localToDevice, CharacterShader shader)
     {
         if (shader.Pose is not { } pose)
         {
@@ -22,7 +22,7 @@ public sealed partial class Renderer2D
         _characterRenderer ??= new(_device);
         (_characterMesh ??= new()).Clear();
         AttachmentPainter.Paint(_characterMesh, pose.Posed, shader.Drawn);
-        var world = Matrix.CreateScale(pose.Facing, 1, 1) * LayeredMeshRenderer.ToXnaMatrix(View.LocalToDevice(visual.Transform.Matrix));
+        var world = Matrix.CreateScale(pose.Facing, 1, 1) * LayeredMeshRenderer.ToXnaMatrix(localToDevice);
         var projection = LayeredMeshRenderer.DeviceProjection(_device.Viewport.Width, _device.Viewport.Height);
         LayeredMesh? swoosh = null;
         if (shader.Swoosh is { IsVisible: true } visible)

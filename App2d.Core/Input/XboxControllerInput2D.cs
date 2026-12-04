@@ -19,12 +19,12 @@ internal sealed class XboxControllerInput2D
             Reset();
             return default;
         }
-        return Update(gamepad.Buttons, new Vector2f(gamepad.LeftThumbX, gamepad.LeftThumbY), gamepad.RightTrigger,
-            new Vector2f(gamepad.RightThumbX, gamepad.RightThumbY), gamepad.LeftTrigger);
+        var rawLeftStick = new Vector2f(gamepad.LeftThumbX, gamepad.LeftThumbY);
+        var rawRightStick = new Vector2f(gamepad.RightThumbX, gamepad.RightThumbY);
+        return Update(gamepad.Buttons, rawLeftStick, gamepad.RightTrigger, rawRightStick, gamepad.LeftTrigger);
     }
 
-    internal GamepadState2D Update(ushort physicalButtons, Vector2f rawLeftStick, byte rightTrigger,
-        Vector2f rawRightStick = default, byte leftTrigger = 0)
+    internal GamepadState2D Update(ushort physicalButtons, Vector2f rawLeftStick, byte rightTrigger, Vector2f rawRightStick = default, byte leftTrigger = 0)
     {
         // Separate thresholds prevent repeated presses around the trigger's activation point.
         _rightTriggerDown = rightTrigger >= (_rightTriggerDown ? 25 : 40);
@@ -88,8 +88,9 @@ internal sealed class XboxControllerInput2D
     private static Vector2f ApplyDeadZone(Vector2f stick)
     {
         var magnitude = stick.Length();
-        return magnitude <= StickDeadZone ? Vector2f.Zero : stick / magnitude *
-            Realf.Clamp01((magnitude - StickDeadZone) / (short.MaxValue - StickDeadZone));
+        return magnitude <= StickDeadZone
+            ? Vector2f.Zero
+            : stick / magnitude * Realf.Clamp01((magnitude - StickDeadZone) / (short.MaxValue - StickDeadZone));
     }
 
 #pragma warning disable SYSLIB1054

@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Characters.Skeletons;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast;
@@ -45,7 +46,7 @@ public static class HeroClips
                     new(0.75f, new(0.2784f, 0.2393f)), new(0.875f, new(-0.038f, 0.136f)), new(1f, new(-0.3431f, 0.302f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1f, new(0.016f, 0f)), new(RightLeg, 0f, 1f, new(0.032f, 0f))],
-        Expression = Track.Constant("worried"),
+        AttachmentStates = [PersonFace.State(Track.Constant("worried"))],
     };
 
     public static SkeletonClip2D BalanceForward { get; } = new("player-balance-forward", 1f, loop: true)
@@ -82,7 +83,7 @@ public static class HeroClips
                     new(0.75f, new(-0.182f, 0.9432f)), new(0.875f, new(-0.4147f, 0.7324f)), new(1f, new(-0.4456f, 0.4346f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1f, new(-0.016f, 0f)), new(RightLeg, 0f, 1f, new(0f, 0f))],
-        Expression = Track.Constant("panic"),
+        AttachmentStates = [PersonFace.State(Track.Constant("panic"))],
     };
 
     public static SkeletonClip2D Celebrate { get; } = new("player-celebrate", 1.4f)
@@ -128,7 +129,7 @@ public static class HeroClips
         Contacts = [
             new(LeftLeg, 0f, 0.3f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.3f, new(0.052f, 0f)), new(LeftLeg, 0.62f, 1.4f, new(-0.052f, 0f)),
             new(RightLeg, 0.62f, 1.4f, new(0.052f, 0f))],
-        Expression = Track.Held<string>(new(0f, "happy"), new(0.3f, "delighted")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "happy"), new(0.3f, "delighted")))],
     };
 
     public static SkeletonClip2D Climb { get; } = new("player-climb", 0.8f, loop: true)
@@ -176,7 +177,7 @@ public static class HeroClips
                 Bend: Track.Constant(-1)),
         ],
         Markers = [new("view-back", 0f), new("rung-right", 0f), new("rung-left", 0.4f)],
-        Expression = Track.Constant(""),
+        AttachmentStates = [PersonFace.State(Track.Constant(""))],
     };
 
     public static SkeletonClip2D ClimbOff { get; } = new("player-climb-off", 0.3f)
@@ -254,7 +255,7 @@ public static class HeroClips
                 Bend: Track.Held<int>(new(0f, -1), new(0.21f, 1))),
         ],
         Markers = [new("view-back", 0f), new("view-profile", 0.21f)],
-        Expression = Track.Held<string>(new(0f, ""), new(0.24f, "relaxed")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, ""), new(0.24f, "relaxed")))],
     };
 
     public static SkeletonClip2D ClimbOn { get; } = new("player-climb-on", 0.3f)
@@ -329,7 +330,7 @@ public static class HeroClips
                 Bend: Track.Held<int>(new(0f, 1), new(0.09f, -1))),
         ],
         Markers = [new("view-profile", 0f), new("view-back", 0.09f)],
-        Expression = Track.Held<string>(new(0f, "relaxed"), new(0.06f, "")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "relaxed"), new(0.06f, "")))],
     };
 
     public static SkeletonClip2D Dash { get; } = new("player-dash", 0.28f)
@@ -367,7 +368,7 @@ public static class HeroClips
                     new(0f, new(0.072f, 0.02f)), new(0.04f, new(0.192f, 0.028f)), new(0.16f, new(0.2f, 0.028f)), new(0.28f, new(0.072f, 0.004f)))),
         ],
         Markers = [new("dash-end", 0.16f)],
-        Expression = Track.Constant("determined"),
+        AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
     public static SkeletonClip2D Death { get; } = new("player-death", 1.6f)
@@ -422,7 +423,7 @@ public static class HeroClips
                     new(1.3f, new(0.24f, 0.036f)), new(1.6f, new(0.24f, 0.036f)))),
         ],
         Markers = [new("impact", 0.92f)],
-        Expression = Track.Held<string>(new(0f, "hurt"), new(0.92f, "knocked-out")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "hurt"), new(0.92f, "knocked-out")))],
     };
 
     public static SkeletonClip2D Fall { get; } = new("player-fall", 0.6f, loop: true)
@@ -447,7 +448,7 @@ public static class HeroClips
                 Target: new(Smooth, new(0f, new(0.3969f, 1.0852f)), new(0.3f, new(0.3688f, 1.1196f)), new(0.6f, new(0.3969f, 1.0852f)))),
             new(RightLeg, Target: new(Smooth, new(0f, new(0.072f, 0.188f)), new(0.3f, new(0.056f, 0.148f)), new(0.6f, new(0.072f, 0.188f)))),
         ],
-        Expression = Track.Constant("focused"),
+        AttachmentStates = [PersonFace.State(Track.Constant("focused"))],
     };
 
     public static SkeletonClip2D GunCharge { get; } = new("player-gun-charge", 1f)
@@ -463,7 +464,7 @@ public static class HeroClips
             new(LeftArm, Target: new(Smooth, new(0f, new(0.01f, 0.15f)), new(0.45f, new(0.32f, 0.53f)), new(1f, new(0.41f, 0.59f)))),
             new(RightArm, Target: new(Smooth, new(0f, new(0.615f, 0.63f)), new(1f, new(0.615f, 0.63f)))),
         ],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.7f, "determined")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.7f, "determined")))],
     };
 
     public static SkeletonClip2D GunShot { get; } = new("player-gun-shot", 0.2f)
@@ -494,7 +495,7 @@ public static class HeroClips
                 new(0f, new(-0.2094f, 0.1745f, 0f)), new(0.03f, new(-0.4538f, 0.2443f, 0f)), new(0.2f, new(-0.2094f, 0.1745f, 0f)))),
         ],
         Markers = [new("fire", 0f)],
-        Expression = Track.Held<string>(new(0f, "determined"), new(0.14f, "focused")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.14f, "focused")))],
     };
 
     public static SkeletonClip2D GunWallShot { get; } = new("player-gun-wall-shot", 0.3f)
@@ -528,7 +529,7 @@ public static class HeroClips
                 new(0f, new(-0.2094f, 0.1745f, 0f)), new(0.03f, new(-0.4538f, 0.2443f, 0f)), new(0.3f, new(-0.2094f, 0.1745f, 0f)))),
         ],
         Markers = [new("fire", 0f)],
-        Expression = Track.Constant("determined"),
+        AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
     public static SkeletonClip2D HealGather { get; } = new("player-heal-gather", 1f)
@@ -547,7 +548,7 @@ public static class HeroClips
             new(RightArm, Target: new(Smooth, new(0f, new(0.09f, 0.3f)), new(0.25f, new(0.189f, 0.471f)), new(1f, new(0.1833f, 0.4983f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1f, new(-0.052f, 0f)), new(RightLeg, 0f, 1f, new(0.052f, 0f))],
-        Expression = Track.Constant("focused"),
+        AttachmentStates = [PersonFace.State(Track.Constant("focused"))],
     };
 
     public static SkeletonClip2D Hit { get; } = new("player-hit", 0.35f)
@@ -580,7 +581,7 @@ public static class HeroClips
                     new(0.35f, new(0.0675f, 0.0677f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 0.35f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.35f, new(0.052f, 0f))],
-        Expression = Track.Held<string>(new(0f, "hurt"), new(0.24f, "strained")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "hurt"), new(0.24f, "strained")))],
     };
 
     public static SkeletonClip2D Idle { get; } = new("player-idle", 2.4f, loop: true)
@@ -650,7 +651,7 @@ public static class HeroClips
                     new(0.5f, new(0.032f, 0.332f)))),
         ],
         Markers = [new("launch", 0f), new("apex", 0.3f)],
-        Expression = Track.Held<string>(new(0f, "determined"), new(0.3f, "focused")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.3f, "focused")))],
     };
 
     public static SkeletonClip2D Land { get; } = new("player-land", 0.36f)
@@ -678,7 +679,7 @@ public static class HeroClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.36f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.36f, new(0.052f, 0f))],
         Markers = [new("impact", 0f)],
-        Expression = Track.Held<string>(new(0f, "strained"), new(0.2f, "relaxed")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "strained"), new(0.2f, "relaxed")))],
     };
 
     public static SkeletonClip2D SwordBackhand { get; } = new("player-sword-backhand", 0.25f)
@@ -802,7 +803,7 @@ public static class HeroClips
                 new(0.25f, new(0.5236f, 0f, 0f)))),
         ],
         Markers = [new("sword-draw", 0f), new("strike", 0.02f), new("recover", 0.083f)],
-        Expression = Track.Constant("determined"),
+        AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
     public static SkeletonClip2D SwordForehand { get; } = new("player-sword-forehand", 0.25f)
@@ -1040,7 +1041,7 @@ public static class HeroClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.42f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.42f, new(0.052f, 0f))],
         Markers = [new("sword-sheathe", 0.3f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.3f, "relaxed")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.3f, "relaxed")))],
     };
 
     public static SkeletonClip2D SwordSideCut { get; } = new("player-sword-side-cut", 0.1667f)
@@ -1135,6 +1136,6 @@ public static class HeroClips
                 Target: new(Smooth, new(0f, new(0.3852f, 0.3071f)), new(0.6f, new(0.3953f, 0.3528f)), new(1.2f, new(0.3852f, 0.3071f)))),
             new(RightLeg, Target: new(Smooth, new(0f, new(-0.048f, 0.14f)), new(0.6f, new(-0.032f, 0.124f)), new(1.2f, new(-0.048f, 0.14f)))),
         ],
-        Expression = Track.Constant("strained"),
+        AttachmentStates = [PersonFace.State(Track.Constant("strained"))],
     };
 }

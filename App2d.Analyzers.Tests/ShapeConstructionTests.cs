@@ -27,7 +27,7 @@ public sealed class ShapeConstructionTests
         "new Interval<float>(0f, 1f)",
         "new Circle2D(2)",
         "new Ellipse2D(new Vector2f(2, 1), Vector2f.Zero, Vector2f.UnitX)",
-        "new Capsule2D(Vector2f.Zero, Vector2f.One, 2)",
+        "new Capsule2(Vector2f.Zero, Vector2f.One, 2)",
         "new Rectangle2D(Vector2f.Zero, Vector2f.One, Vector2f.UnitX)",
         "new AxisAlignedRectangle2D(Vector2f.Zero, Vector2f.One)",
         "new RoundedRectangle2D(Vector2f.Zero, new Vector2f(1), 0.5f, Vector2f.UnitX)",

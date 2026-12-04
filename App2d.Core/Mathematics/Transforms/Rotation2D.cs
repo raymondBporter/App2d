@@ -11,7 +11,7 @@ public static class Rotation2D
     /// </summary>
     public static bool TryFindPivot(Vector2f from, Vector2f to, float radians, out Vector2f pivot)
     {
-        ValidateArc(from, to, radians);
+        ValidateEndpointsAndAngle(from, to, radians);
         var half = (double)radians * 0.5d;
         var sinHalf = Math.Sin(half);
         if (Math.Abs(sinHalf) < Angles.MinimumHalfAngleSine)
@@ -39,7 +39,7 @@ public static class Rotation2D
     /// </summary>
     public static Vector2f InterpolateArc(Vector2f from, Vector2f to, float radians, float fraction)
     {
-        ValidateArc(from, to, radians);
+        ValidateEndpointsAndAngle(from, to, radians);
         Ensure.Finite(fraction);
         if (fraction <= 0f)
         {
@@ -68,7 +68,7 @@ public static class Rotation2D
         return new Vector2d(from.X + real * delta.X - imaginary * delta.Y, from.Y + imaginary * delta.X + real * delta.Y).ToVector2f();
     }
 
-    private static void ValidateArc(Vector2f from, Vector2f to, float radians)
+    private static void ValidateEndpointsAndAngle(Vector2f from, Vector2f to, float radians)
     {
         Ensure.Finite(from);
         Ensure.Finite(to);

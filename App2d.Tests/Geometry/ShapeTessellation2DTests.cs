@@ -3,6 +3,8 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
 namespace App2d.Tests.Geometry;
@@ -108,6 +110,10 @@ public sealed class ShapeTessellation2DTests
         var area = 0d;
         foreach (var triangle in rectangle.Triangles(scratch)) area += triangle.GetArea();
         Assert.Equal(rectangle.Area, area);
+
+        var mirrored = Assert.IsType<AxisAlignedRectangle2D>(ShapeTransforms2D.Posed(rectangle, Similarity2D.FlipX));
+        Assert.Equal(new Vector2f(-3, 0), mirrored.Min);
+        Assert.Equal(new Vector2f(0, 2), mirrored.Max);
     }
 
     [Theory]

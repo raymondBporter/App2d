@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Intersection.Raycast;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Spatial;
@@ -8,7 +9,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>
 /// A filled shape in its own coordinate space. Shapes must remain immutable while attached to a <see cref="SpatialObject2D"/>.
-/// Bounds, distance, ray and contact queries live in <see cref="ShapeBounds2D"/>, <see cref="ShapeDistance2D"/> and the collision tables.
+/// Use <see cref="ShapeBounds2D"/> for bounds, <see cref="ShapeDistance2D"/> for distances and <see cref="GeometryRaycast2D"/> for ray hits.
 /// </summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.GeometryJsonConverterFactory))]
 public interface IShape2D : IGeometry2D, IGeometryValue2D

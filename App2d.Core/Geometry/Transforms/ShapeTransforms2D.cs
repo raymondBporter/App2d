@@ -113,13 +113,13 @@ public static class ShapeTransforms2D
     }
 
     /// <summary>
-    /// A copy of a built-in shape carried through a similarity: translated, rotated, uniformly scaled and optionally
-    /// mirrored. Every kind returns its own kind. An <see cref="AxisAlignedRectangle2D"/> accepts only poses whose axes
-    /// stay parallel to the world axes, because its contract is to never rotate.
+    /// Translates, rotates, uniformly scales or mirrors a shape. Built-in shapes keep their kind.
+    /// A shape supplied as axis-aligned bounds produces an <see cref="AxisAlignedRectangle2D"/> and requires a pose
+    /// whose axes stay parallel to the world axes.
     /// </summary>
-    /// <param name="shape">A built-in shape.</param>
+    /// <param name="shape">A built-in shape or a shape implementing axis-aligned bounds.</param>
     /// <param name="pose">A finite pose with a positive scale.</param>
-    /// <returns>A validated shape of the same kind in the pose's target space.</returns>
+    /// <returns>A validated shape in the pose's target space.</returns>
     /// <exception cref="NotSupportedException">The shape is an unknown type or an axis-aligned rectangle under a rotating pose.</exception>
     public static IShape2D Posed(IShape2D shape, Similarity2D pose)
     {
@@ -158,7 +158,7 @@ public static class ShapeTransforms2D
                 return RoundedRectangle2D.Builder.Create(pose.TransformPoint(rounded.Center), rounded.HalfSize * pose.Scale, rounded.Radius * pose.Scale, pose.TransformDirection(rounded.Axis));
             case Ellipse2D ellipse:
                 return Ellipse2D.Builder.Create(ellipse.Radii * pose.Scale, pose.TransformPoint(ellipse.Center), pose.TransformDirection(ellipse.Axis));
-            case AxisAlignedRectangle2D rectangle:
+            case IRect2f rectangle:
                 return PosedAxisAligned(rectangle, pose);
             case CompositeShape2D composite:
                 {
@@ -187,7 +187,7 @@ public static class ShapeTransforms2D
     }
 
     // Opposite corners stay opposite corners under any pose whose axes are parallel to the world axes: quarter turns and mirrors included.
-    private static AxisAlignedRectangle2D PosedAxisAligned(AxisAlignedRectangle2D rectangle, Similarity2D pose)
+    private static AxisAlignedRectangle2D PosedAxisAligned(IRect2f rectangle, Similarity2D pose)
     {
         var tolerance = OrientedFrame2D.AxisTolerance * pose.Scale;
         var x = pose.XAxis;

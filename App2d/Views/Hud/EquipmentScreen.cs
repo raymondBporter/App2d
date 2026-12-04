@@ -1,6 +1,7 @@
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Characters.Skeletons;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.EditorUi;
@@ -225,7 +226,8 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         }
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var pose = CharacterPose.Sample(moves.Skeleton, idle, _clock, repeat: true).Showing("relaxed", _clock);
+        var pose = CharacterPose.Sample(moves.Skeleton, idle, _clock, repeat: true)
+            .WithAttachmentState(PersonFace.Slot, PersonFace.Default).WithAttachmentClock(_clock);
         _drawing.Clear();
         AttachmentPainter.Paint(_drawing, pose.Posed, wardrobe.Dress(pose, idle, (float)(_clock % idle.Duration), HeroGear.None));
         RenderDrawing(device, _preview, _drawing, .91f);

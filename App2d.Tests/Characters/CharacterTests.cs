@@ -1,6 +1,7 @@
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
 
@@ -38,7 +39,8 @@ public sealed class CharacterTests
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         var idle = moves[HeroMoves.Idle];
-        var pose = CharacterPose.Sample(moves.Skeleton, idle, .5).Showing("relaxed", .5);
+        var pose = CharacterPose.Sample(moves.Skeleton, idle, .5)
+            .WithAttachmentState(PersonFace.Slot, "relaxed").WithAttachmentClock(.5);
         var iconPose = CharacterPose.Rest(Wardrobe.IconSkeleton);
         var dressed = wardrobe.Dress(pose, idle, .5f, HeroGear.None);
         var mesh = new LayeredMesh();
@@ -60,9 +62,8 @@ public sealed class CharacterTests
             Assert.All(item.Worn, piece => Assert.DoesNotContain(piece, bareSlot));
             if (slot == WardrobeSlot.Head)
             {
-                var face = moves.Hero.Face!.Attachments("relaxed", .5);
-                var hair = moves.Hero.Worn.Single(item => item.Mount == PersonSkeleton.HeadArt).Pieces;
-                Assert.All(face.Concat(hair), piece =>
+                var head = moves.Hero.Worn.Where(item => item.Mount == PersonSkeleton.HeadArt).SelectMany(item => item.Pieces);
+                Assert.All(head, piece =>
                 {
                     Assert.DoesNotContain(piece, dressed);
                     Assert.Contains(piece, bareSlot);
@@ -172,6 +173,22 @@ public sealed class CharacterTests
     private const int SkeletonGraftGone = App2d.Core.Kinematics.SkeletonGraft2D.Gone;
 
     [Fact]
+    public void MountedShapesMirrorAndScaleTheirGeometryAndPaintTogether()
+    {
+        var circle = Circle2D.Builder.Create(2, new(3, 4));
+        var piece = new MountedShape("mark", 0, circle, new())
+        {
+            Patches = [new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])]
+        };
+        var mirrored = Assert.IsType<MountedShape>(piece.Mirrored());
+        var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered([], [7], 2));
+        Assert.Equal(7, scaled.Mount);
+        Assert.Equal(Circle2D.Builder.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
+        Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], scaled.Patches.Single().Corners.ToArray());
+        Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered([], [7])).Shape);
+    }
+
+    [Fact]
     public void FlippingAPieceTwiceGivesItBack()
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
@@ -195,44 +212,47 @@ public sealed class CharacterTests
     }
 
     [Fact]
-    public void AFaceKeepsWhatEachExpressionDrawsAndBuildsItAfreshOnlyMidBlink()
+    public void TheFaceReusesItsBaseGeometryAndHidesFromBehindLikeOtherWornItems()
     {
-        foreach (var character in Cast().Where(c => c.Face is not null))
+        foreach (var character in Cast().Where(c => c.HasAttachmentState(PersonFace.Slot, "relaxed")))
         {
-            var face = character.Face!;
-            var rest = CharacterPose.Rest(character.Skeleton);
-            foreach (var expression in face.Face.Expressions)
+            var face = character.Worn.Single(item => item.Name == PersonFace.Slot);
+            var animation = face.Animation!;
+            foreach (var (state, look) in animation.States)
             {
-                Assert.True(face.Has(expression.Name));
-                // With the eyes open the very same pieces are handed out frame after frame.
-                Assert.True(face.Attachments(expression.Name, 1.25) == face.Attachments(expression.Name, 2.5));
-                // Kept or built afresh, before, during and after a blink, a face paints the same.
-                foreach (var clock in new[] { 0, 1.25, 3.58, 3.62, 3.66, 7.3 })
-                {
-                    var (kept, fresh) = (new LayeredMesh(4096), new LayeredMesh(4096));
-                    AttachmentPainter.Paint(kept, rest.Posed, face.Attachments(expression.Name, clock));
-                    AttachmentPainter.Paint(fresh, rest.Posed, face.Face.Attachments(expression, face.Mount, clock, face.Size, face.Layer));
-                    Assert.Equal(fresh.Count, kept.Count);
-                    for (var i = 0; i < kept.Count; i++) Assert.True((kept.Vertices[i].Position - fresh.Vertices[i].Position).Length() < 1e-6f, $"{character.Name}, {expression.Name} at {clock}");
-                }
+                Assert.True(look.Pieces == animation.Sample(state, 1.25));
+                Assert.True(look.Pieces == animation.Sample(state, 2.5));
             }
-            // "relaxed" blinks: two pupils and a mouth, and only the mouth at the moment the eyes are shut. "happy" does not.
-            Assert.Equal(3, face.Attachments("relaxed", 1).Length);
-            Assert.Single(face.Attachments("relaxed", 3.62));
-            Assert.Equal(3, face.Attachments("happy", 3.62).Length);
-            Assert.False(face.Has("no-such-expression"));
+            Assert.Equal(3, animation.Sample("relaxed", 1).Length);
+            Assert.Single(animation.Sample("relaxed", 3.62));
+            Assert.Equal(3, animation.Sample("happy", 3.62).Length);
+            Assert.False(animation.HasState("no-such-state"));
+
+            var back = new Core.Animation.SkeletonClip2D("back", 1) { Markers = [new(ClipMarkers.BackView, 0)] };
+            var pose = CharacterPose.Sample(character.Skeleton, back, 0);
+            Assert.All(face.Pieces, piece => Assert.DoesNotContain(piece, character.Drawn(pose)));
         }
     }
 
     [Fact]
-    public void AFaceRefusesAnExpressionItCannotDraw()
+    public void AOneShotMouthWincePlaysOverBlinkingEyesAndReleasesToTheBaseState()
     {
-        static Face With(FaceExpression expression) => new(default, 1, [new("eye", new() { Fill = "#000000" })], [expression]);
-        var eye = App2d.Core.Geometry.Shapes.Ellipse2D.Builder.Create(new(1, 2));
-        Assert.Single(new CharacterFace(With(new("open", false, ("eye", eye))), 0).Attachments("open", 0));
-        // A piece the face does not have, and a kind of geometry a face has no way to place.
-        Assert.Throws<InvalidDataException>(() => new CharacterFace(With(new("open", false, ("nose", eye))), 0));
-        Assert.Throws<InvalidDataException>(() => new CharacterFace(With(new("open", false, ("eye", App2d.Core.Geometry.Shapes.Circle2D.Builder.Create(1)))), 0));
+        var hero = Roster.Hero;
+        var player = new AttachmentAnimator(hero);
+        var rest = CharacterPose.Rest(hero.Skeleton);
+        var animation = hero.Worn.Single(item => item.Name == PersonFace.Slot).Animation!;
+        var relaxedMouth = Assert.Single(animation.States["relaxed"].Pieces, piece => piece.Name == "face/mouth");
+        var strainedMouth = Assert.Single(animation.States["strained"].Pieces, piece => piece.Name == "face/mouth");
+        player.Sample(rest.WithAttachmentClock(3.54));
+        Assert.True(player.PlayAnimation("mouth-wince", PersonFace.Slot, blendSeconds: 0));
+
+        var closed = player.Sample(rest.WithAttachmentClock(3.62));
+        Assert.Same(strainedMouth, Assert.Single(hero.Drawn(closed), piece => piece.Name.StartsWith("face/", StringComparison.Ordinal)));
+        var opened = player.Sample(rest.WithAttachmentClock(3.71));
+        Assert.Contains(hero.Drawn(opened), piece => piece.Name == "face/left-pupil");
+        Assert.Contains(strainedMouth, hero.Drawn(opened));
+        var finished = player.Sample(rest.WithAttachmentClock(3.75));
+        Assert.Contains(relaxedMouth, hero.Drawn(finished));
     }
 
     [Fact]

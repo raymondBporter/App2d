@@ -36,6 +36,9 @@ public readonly record struct LimbSample2D(Vector2f Move, int Bend, Vector2f? Pl
 /// </summary>
 public readonly record struct MountTrack2D(int Mount, Track<Vector3f> Turn);
 
+/// <summary>Keys that select a worn item's state by name. An empty state hides the item.</summary>
+public readonly record struct AttachmentStateTrack(string Slot, Track<string> State);
+
 /// <summary>The joints, limbs and mounts a layered clip takes over, such as the upper body over a walk.</summary>
 public sealed record SkeletonMask2D(ImmutableArray<int> Joints, ImmutableArray<int> Limbs, ImmutableArray<int> Mounts)
 {
@@ -64,11 +67,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     public ImmutableArray<ClipMarker2D> Markers { get; init; } = [];
     /// <summary>How far the character has moved along the ground. Null stays in place.</summary>
     public Track<Vector2f>? Travel { get; init; }
-    /// <summary>
-    /// A named look the clip asks for over time, such as a face's expression; each key holds until the next. An empty name
-    /// asks for no face at all. Null when the clip asks for nothing.
-    /// </summary>
-    public Track<string>? Expression { get; init; }
+    public ImmutableArray<AttachmentStateTrack> AttachmentStates { get; init; } = [];
 
     /// <summary>The time of the first marker with this name, or null.</summary>
     public float? Marker(string name)
@@ -96,7 +95,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         Contacts = rides ? [] : [.. Contacts.Where(c => limbs[c.Limb] >= 0).Select(c => c with { Limb = limbs[c.Limb] })],
         Markers = Markers,
         Travel = rides ? null : Travel,
-        Expression = Expression,
+        AttachmentStates = AttachmentStates,
     };
 
     public Vector2f TravelAt(Skeleton2D skeleton, float time) => (Travel?.Sample(time) ?? default) * skeleton.TravelScale;

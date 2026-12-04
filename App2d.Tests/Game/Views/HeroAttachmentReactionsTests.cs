@@ -1,59 +1,59 @@
 
 namespace App2d.Tests.Game;
 
-public sealed class PersonFaceTests
+public sealed class HeroAttachmentReactionsTests
 {
     private static PlayerState Standing => new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
 
     [Fact]
     public void DamageOverridesCelebrationAndDeathOverridesDamage()
     {
-        var face = new HeroFace();
+        var face = new HeroAttachmentReactions();
         face.Celebrate();
         face.Hit();
         face.Update(Standing, .02f);
-        Assert.Equal("hurt", face.Expression);
+        Assert.Equal("hurt", face.State);
         face.Update(Standing with
         {
             HitPoints = 0
         }, 0);
-        Assert.Equal("knocked-out", face.Expression);
+        Assert.Equal("knocked-out", face.State);
         face.Reset();
         face.Update(Standing, .1f);
-        Assert.Equal("relaxed", face.Expression);
+        Assert.Equal("relaxed", face.State);
     }
 
     [Fact]
     public void SustainedDescentEscalatesButWallGripAndLandingEndPanic()
     {
-        var face = new HeroFace();
+        var face = new HeroAttachmentReactions();
         var falling = Standing with
         {
             IsGrounded = false,
             LinearVelocity = new Vector2f(0, -100)
         };
         face.Update(falling, .3f);
-        Assert.Equal("surprised", face.Expression);
+        Assert.Equal("surprised", face.State);
         face.Update(falling, .4f);
-        Assert.Equal("panic", face.Expression);
+        Assert.Equal("panic", face.State);
         face.Update(falling with
         {
             IsWallGripping = true
         }, .01f);
-        Assert.Equal("strained", face.Expression);
+        Assert.Equal("strained", face.State);
         face.Update(falling, .1f);
-        Assert.NotEqual("panic", face.Expression);
+        Assert.NotEqual("panic", face.State);
         face.Land();
         face.Update(Standing, .01f);
-        Assert.Equal("strained", face.Expression);
+        Assert.Equal("strained", face.State);
         face.Update(Standing, .4f);
-        Assert.Equal("relaxed", face.Expression);
+        Assert.Equal("relaxed", face.State);
     }
 
     [Fact]
     public void ObservationsDoNotAdvanceReactionTimeAndLowHealthReturnsAfterHit()
     {
-        var face = new HeroFace();
+        var face = new HeroAttachmentReactions();
         var injured = Standing with
         {
             HitPoints = 5
@@ -64,8 +64,8 @@ public sealed class PersonFaceTests
             face.Update(injured, 0);
         }
 
-        Assert.Equal("hurt", face.Expression);
+        Assert.Equal("hurt", face.State);
         face.Update(injured, .4f);
-        Assert.Equal("worried", face.Expression);
+        Assert.Equal("worried", face.State);
     }
 }

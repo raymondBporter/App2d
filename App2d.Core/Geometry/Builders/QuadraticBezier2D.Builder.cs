@@ -8,9 +8,9 @@ public readonly partial record struct QuadraticBezier2D
 {
     public void Validate()
     {
-        Ensure.Finite(Start, "start");
-        Ensure.Finite(Control, "control");
-        Ensure.Finite(End, "end");
+        Ensure.Finite(Start);
+        Ensure.Finite(Control);
+        Ensure.Finite(End);
     }
 
     /// <summary>Stateless validated construction.</summary>

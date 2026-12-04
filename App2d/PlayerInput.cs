@@ -63,8 +63,8 @@ public sealed class PlayerInput
     /// <summary>A tap that begins and ends inside one tick still reaches the simulation as a one-tick hold.</summary>
     private static bool Pulse(InputButtonState button) => button.Held || button.Pressed;
 
-    private static float Axis(ButtonBinding negative, ButtonBinding positive,
-        InputState input, float analog) =>
-        Math.Clamp((positive.Read(input).Held ? 1f : 0f) -
-            (negative.Read(input).Held ? 1f : 0f) + analog, -1f, 1f);
+    private static float Axis(ButtonBinding negative, ButtonBinding positive, InputState input, float analog)
+    {
+        return Math.Clamp((positive.Read(input).Held ? 1f : 0f) - (negative.Read(input).Held ? 1f : 0f) + analog, -1f, 1f);
+    }
 }

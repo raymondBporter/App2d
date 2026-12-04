@@ -1,7 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
 using App2d.Core.Kinematics;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
@@ -113,7 +112,7 @@ internal sealed class Wardrobe
         var inHand = gear == HeroGear.Sword && clip.SwordInHand(seconds);
         var helmetOn = Equipped(WardrobeSlot.Head) is not null;
         var drawn = ImmutableArray.CreateBuilder<Attachment>();
-        drawn.AddRange(Moves.Hero.Drawn(helmetOn ? pose.Showing("", pose.Clock) : pose, worn => worn.Mount switch
+        drawn.AddRange(Moves.Hero.Drawn(pose, worn => worn.Mount switch
         {
             SwordHand => inHand,
             GunHand => gear == HeroGear.Gun,

@@ -1,8 +1,8 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
-using static App2d.Core.Characters.Attachments.Paints;
 using static App2d.Cast.StalkerSkeleton;
+using static App2d.Core.Characters.Attachments.Paints;
 
 namespace App2d.Cast;
 

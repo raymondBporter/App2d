@@ -3,6 +3,7 @@ using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
@@ -37,9 +38,6 @@ public abstract record Attachment(string Name, AttachmentMaterial Material, floa
     /// <summary>Every piece that still has somewhere to be drawn, renumbered.</summary>
     public static ImmutableArray<Attachment> Renumbered(ImmutableArray<Attachment> pieces, ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>
         [.. pieces.Select(p => p.Renumbered(joints, mounts, scale)).OfType<Attachment>()];
-
-    /// <summary>A point flipped left to right.</summary>
-    internal static Vector2f Flip(Vector2f point) => new(-point.X, point.Y);
 }
 
 /// <summary>A second colour painted over part of a shape and cut to its outline: a belly, a wing's bone. Its corners are in the shape's own axes and must be convex.</summary>
@@ -58,22 +56,21 @@ public sealed record MountedShape(string Name, int Mount, IShape2D Shape, Attach
     /// <summary>Further colours painted over the fill, under the edge.</summary>
     public ImmutableArray<PaintPatch> Patches { get; init; } = [];
 
-    public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>
-        mounts[Mount] < 0 ? null : Reshaped(point => point * scale) with { Mount = mounts[Mount] };
-
-    public override Attachment Mirrored() => Reshaped(Flip);
-
-    /// <summary>This shape with every point moved. A round shape stays round; anything else becomes a polygon of its outline.</summary>
-    private MountedShape Reshaped(Func<Vector2f, Vector2f> move)
+    public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1)
     {
-        var corners = new Vector2f[Shape.GetOutlineVertCount(RoundSegments)];
-        Shape.GetOutlineVerts(corners, RoundSegments);
-        // Every move made here is a flip or an even scaling, so an ellipse keeps its axes: its radii follow one unit step.
-        IShape2D moved = Shape is Ellipse2D { AngleRadians: 0 } ellipse
-            ? Ellipse2D.Builder.Create(ellipse.Radii * (move(Vector2f.UnitY) - move(Vector2f.Zero)).Y, move(ellipse.Center))
-            : SimplePolygon2D.Builder.Create(corners.Select(move));
-        return this with { Shape = moved, Patches = [.. Patches.Select(p => p with { Corners = [.. p.Corners.Select(move)] })] };
+        if (mounts[Mount] < 0) return null;
+        var piece = this with { Mount = mounts[Mount] };
+        if (scale == 1) return piece;
+        return piece.Transformed(Similarity2D.FromAxis(default, new(scale, 0), scale: MathF.Abs(scale)));
     }
+
+    public override Attachment Mirrored() => Transformed(Similarity2D.FlipX);
+
+    private MountedShape Transformed(Similarity2D transform) => this with
+    {
+        Shape = ShapeTransforms2D.Posed(Shape, transform),
+        Patches = [.. Patches.Select(patch => patch with { Corners = [.. patch.Corners.Select(transform.TransformPoint)] })]
+    };
 
     /// <summary>Adds the shape's outline in the skeleton's own space, for a mount that lies flat.</summary>
     public void Trace(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> world, List<Vector2f> points)
@@ -260,7 +257,7 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
 /// <summary>A line of straight segments drawn in a mount's own axes, such as the wrap on a sword's grip.</summary>
 public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f> Points, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
-    public override Attachment Mirrored() => this with { Points = [.. Points.Select(Flip)] };
+    public override Attachment Mirrored() => this with { Points = [.. Points.Select(Similarity2D.FlipX.TransformPoint)] };
 
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>
         mounts[Mount] < 0 ? null : this with { Mount = mounts[Mount], Points = [.. Points.Select(p => p * scale)] };

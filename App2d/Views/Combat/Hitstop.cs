@@ -98,7 +98,8 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
 
         reaction.Reverse ??= reaction.Direction * live.Facing > 0;
         var delayed = reaction.Planted.Sample(enemy.Character.Skeleton, clip, curve.Sample(seconds), false, live.Position, live.Facing, reversed: reaction.Reverse.Value);
-        return delayed.Showing(reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt", live.Clock);
+        return delayed.WithAttachmentPresentation(live)
+            .WithAttachmentState(PersonFace.Slot, reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt");
     }
 
     private sealed class Reaction(string role, float direction)

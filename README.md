@@ -11,6 +11,8 @@ A 2D engine library and a side-scroller that shows it in action.
 | `App2d.Tests` | Tests for Core and the game. |
 | `App2d.Analyzers*` | Roslyn analyzers that keep geometry construction and vector use consistent. |
 
+Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the available shapes, curves and operations.
+
 ## Running
 
 ```powershell

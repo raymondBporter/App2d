@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Core.Characters;
+using App2d.Core.Characters.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
@@ -105,7 +106,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
     public IReadOnlyList<Bolt> Bolts => _bolts;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
     private Vector2f Root => WorldObject.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
-    private string? Expression => !IsAlive ? "knocked-out" : _hurt > 0 ? "hurt" : null;
+    private (string Slot, string State)? AttachmentReaction => !IsAlive ? (PersonFace.Slot, "knocked-out") : _hurt > 0 ? (PersonFace.Slot, "hurt") : null;
 
     public void SetSimulationEnabled(bool isEnabled)
     {
@@ -352,7 +353,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         // A reaction role wins; otherwise dead, or airborne without an action, holds the current pose as the explicit fallback.
         var reaction = _reaction.Role(Character, IsAlive);
         var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
-        _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch, Expression);
+        _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch, AttachmentReaction);
         if (airborne)
         {
             _animator.Lift();

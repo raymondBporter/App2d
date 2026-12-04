@@ -1,5 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
+using App2d.Core.Characters.Attachments;
 
 namespace App2d.Simulation;
 
@@ -18,12 +19,14 @@ public sealed class CharacterAnimator
     internal const string Charge = "charge", ChargeWindup = "charge-windup", ChargeRush = "charge-rush", ChargeBrake = "charge-brake";
 
     private readonly PlantedLimbs _planted = new();
+    private readonly AttachmentAnimator _attachments;
     private bool _fresh, _reversed;
 
     public CharacterAnimator(Combatant character)
     {
         Character = character;
-        Pose = CharacterPose.Sample(character.Skeleton, Clip(Idle), 0, true);
+        _attachments = new(character);
+        Pose = _attachments.Sample(CharacterPose.Sample(character.Skeleton, Clip(Idle), 0, true));
     }
 
     public Combatant Character { get; }
@@ -36,7 +39,7 @@ public sealed class CharacterAnimator
     /// <summary>Goes up each time an action starts; a hit is counted once per target for each value.</summary>
     public int ActionSequence { get; private set; }
     public int Facing { get; private set; } = 1;
-    /// <summary>Time since the character was made. Nothing restarts it, so a blink never jumps when the role changes.</summary>
+    /// <summary>Time since the character was made, independent of the role or action.</summary>
     public double Clock { get; private set; }
     public CharacterPose Pose { get; private set; }
     public bool ActionComplete => Action is { } action && ActionTime >= action.Clip.Duration;
@@ -44,6 +47,9 @@ public sealed class CharacterAnimator
     public bool Locomoting => Action is null || Action.Mask is not null;
 
     private SkeletonClip2D Clip(string role) => Character.Clip(role) ?? throw new InvalidOperationException($"'{Character.Name}' has no '{role}' clip.");
+
+    public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
+        _attachments.PlayAnimation(name, slot, mode, blendSeconds);
 
     /// <summary>Starts an action the character has. One it does not have is refused.</summary>
     public bool TryStart(string action)
@@ -88,10 +94,11 @@ public sealed class CharacterAnimator
 
     /// <summary>
     /// Advances one step and poses the character at <paramref name="position"/>. <paramref name="groundDistance"/> is how far
-    /// it moved along the ground this step. <paramref name="hold"/> freezes the role where it is. <paramref name="expression"/>
-    /// asks the face for a look; without one the clip's own is used.
+    /// it moved along the ground this step. <paramref name="hold"/> freezes the role where it is.
+    /// <paramref name="attachmentState"/> can override a state selected by the clip.
     /// </summary>
-    public void Step(float dt, Vector2f position, int facing, string role, float groundDistance, bool hold, List<CharacterEvent> events, string? expression = null)
+    public void Step(float dt, Vector2f position, int facing, string role, float groundDistance, bool hold, List<CharacterEvent> events,
+        (string Slot, string State)? attachmentState = null)
     {
         Facing = facing;
         Clock += dt;
@@ -135,7 +142,9 @@ public sealed class CharacterAnimator
             ? _planted.Sample(skeleton, whole.Clip, ActionTime, false, position, Facing)
             : _planted.Sample(skeleton, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,
                 Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null, _reversed);
-        Pose = Character.Face is { } face && expression is not null && face.Has(expression) ? pose.Showing(expression, Clock) : pose.Showing(pose.Expression, Clock);
+        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State))
+            pose = pose.WithAttachmentState(state.Slot, state.State);
+        Pose = _attachments.Sample(pose.WithAttachmentClock(Clock));
     }
 
     /// <summary>The hits open at any moment of the latest step.</summary>

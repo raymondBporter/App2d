@@ -2,9 +2,7 @@ using App2d.Core;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
-using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
@@ -113,26 +111,7 @@ public sealed partial class Renderer2D : IDisposable
             return;
         }
 
-        if (worldObject.Shader is Core.Objects.ObjectShader2D placed)
-        {
-            DrawObject(placed, View.LocalToDevice(worldObject.Transform.Matrix));
-            return;
-        }
-        if (worldObject.Shader is CharacterShader character)
-        {
-            DrawCharacter(worldObject, character);
-            return;
-        }
-        var matrix = View.LocalToDevice(worldObject.Transform.Matrix);
-        var bounds = worldObject.LocalBounds.IsFinite ? worldObject.LocalBounds : GetVisibleLocalBounds(matrix);
-        if (worldObject.Shader is SpriteShader2D)
-        {
-            Ensure.Finite(worldObject.LocalBounds.Min);
-            Ensure.Finite(worldObject.LocalBounds.Max);
-        }
-
-        SelectMaterial(worldObject.Shader);
-        FillShape(worldObject.Shape, matrix, bounds, worldObject.Shader);
+        DrawMaterial(worldObject.Shape, View.LocalToDevice(worldObject.Transform.Matrix), worldObject.LocalBounds, worldObject.Shader);
     }
 
     private void SelectMaterial(IShader2D shader)
@@ -281,40 +260,6 @@ public sealed partial class Renderer2D : IDisposable
         return Vertex(Vector2f.Transform(local, matrix), shader.GetVertexColor(local, bounds), uv);
     }
 
-    private void FillShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
-    {
-        if (shape is CompositeShape2D composite)
-        {
-            foreach (var part in composite.Parts)
-            {
-                FillShape(part, matrix, bounds, shader);
-            }
-
-            return;
-        }
-        if (shape is SimplePolygon2D polygon && polygon.Mesh.TriangleCount >= RetainedShapeTriangleThreshold
-            && TryGetMeshStyle(shader, out _))
-        {
-            DrawMeshCore(polygon.Mesh, matrix, bounds, shader);
-            return;
-        }
-        Span<Vector2f> points = stackalloc Vector2f[260];
-        var hasFirst = false;
-        var firstPoint = Vector2f.Zero;
-        var firstVertex = default(VertexPositionColorTexture);
-        foreach (var triangle in shape.Triangles(points, shape.RoundSegmentsFor(matrix), clipBounds: bounds))
-        {
-            if (!hasFirst || firstPoint != triangle.A)
-            {
-                firstPoint = triangle.A;
-                firstVertex = MaterialVertex(firstPoint, matrix, bounds, shader);
-                hasFirst = true;
-            }
-            Triangle(firstVertex,
-                MaterialVertex(triangle.B, matrix, bounds, shader), MaterialVertex(triangle.C, matrix, bounds, shader));
-        }
-    }
-
     public void DrawScreenRoundedRectangle(ScreenRectangle2D bounds, float radius, Color4b color, float strokeWidth = 0f)
     {
         RequireFrame();
@@ -450,11 +395,7 @@ public sealed partial class Renderer2D : IDisposable
         if (outlineColor is { } outline && worldStrokeWidth > 0f)
         {
             var screenWidth = Math.Max(1f, worldStrokeWidth * View.PixelsPerWorldUnit);
-            for (var i = 0; i < points.Length; i++)
-            {
-                var next = (i + 1) % points.Length;
-                Line(Vector2f.Transform(points[i], matrix), Vector2f.Transform(points[next], matrix), outline, screenWidth);
-            }
+            StrokePolygon(points, matrix, outline, screenWidth);
         }
     }
 
@@ -537,33 +478,6 @@ public sealed partial class Renderer2D : IDisposable
         {
             Line(View.WorldToDevice(new(visible.Left, y * spacing)), View.WorldToDevice(new(visible.Right, y * spacing)),
                 y == 0 ? DebugTheme.GridAxis : y % majorLineEvery == 0 ? DebugTheme.GridMajor : DebugTheme.GridMinor, y == 0 ? 2 : 1);
-        }
-    }
-
-    public void DrawShapeOutline(SpatialObject2D item, Color4b color, float screenStrokeWidth = 2f) =>
-        DrawShape(item, outlineColor: color, screenStrokeWidth: screenStrokeWidth);
-
-    public void DrawShapeOverlay(SpatialObject2D item, Color4b fillColor, Color4b outlineColor, float screenStrokeWidth = 2f) =>
-        DrawShape(item, fillColor, outlineColor, screenStrokeWidth);
-
-    /// <summary>Strokes a shape's outline at a width in device pixels. <paramref name="join"/> caps the start of every segment, which on a closed outline is every corner once.</summary>
-    private void OutlineShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, Color4b color, float width, LineCap2D join = LineCap2D.Butt)
-    {
-        if (shape is CompositeShape2D composite)
-        {
-            foreach (var part in composite.Parts)
-            {
-                OutlineShape(part, matrix, bounds, color, width, join);
-            }
-
-            return;
-        }
-        Span<Vector2f> points = stackalloc Vector2f[260];
-        foreach (var segment in shape.OutlineSegments(points, shape.RoundSegmentsFor(matrix),
-            clipBounds: bounds.IsFinite ? bounds : GetVisibleLocalBounds(matrix)))
-        {
-            var (start, end) = segment.TransformedBy(matrix);
-            Line(start, end, color, width, join, LineCap2D.Butt);
         }
     }
 

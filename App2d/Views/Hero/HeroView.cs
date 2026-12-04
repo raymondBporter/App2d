@@ -1,6 +1,7 @@
 using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
+using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
@@ -21,7 +22,8 @@ public sealed class HeroView : IDisposable
     private readonly PlantedLimbs _planted = new();
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
-    private readonly HeroFace _face = new();
+    private readonly HeroAttachmentReactions _reactions = new();
+    private readonly AttachmentAnimator _attachments;
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -45,6 +47,7 @@ public sealed class HeroView : IDisposable
     public HeroView(Scene2D scene, HeroMoves moves, Traversal traversal)
     {
         _scene = scene;
+        _attachments = new(moves.Hero);
         _halfHeight = traversal.PlayerColliderSize.Y / 2;
         _worldUnitsPerModelUnit = traversal.PlayerColliderSize.Y / moves.Hero.Height;
         Director = new(moves, _worldUnitsPerModelUnit)
@@ -81,25 +84,31 @@ public sealed class HeroView : IDisposable
     {
         _hitstop.Reset();
         Director.PlayHit();
-        _face.Hit();
+        _reactions.Hit();
+        PlayAnimation("wince", PersonFace.Slot);
     }
-    public void PlayLanding() => _face.Land();
+    public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
+        _attachments.PlayAnimation(name, slot, mode, blendSeconds);
+
+    public void PlayLanding() => _reactions.Land();
     public void PlayCelebrate()
     {
         Director.PlayCelebrate();
-        _face.Celebrate();
+        _reactions.Celebrate();
     }
     public void PlayDeath()
     {
         _hitstop.Reset();
         Director.PlayDeath();
+        _attachments.StopAnimations(PersonFace.Slot);
     }
     public void Reset()
     {
         ResetContact();
         Director.Reset();
         _planted.Clear();
-        _face.Reset();
+        _reactions.Reset();
+        _attachments.Reset();
         _swoosh.Reset();
         _drawnKey = "";
         _stateClock = double.NaN;
@@ -124,7 +133,7 @@ public sealed class HeroView : IDisposable
     {
         _clock += dt;
         Director.Advance(dt);
-        _face.Update(_state, dt);
+        _reactions.Update(_state, dt);
         Update();
     }
 
@@ -135,7 +144,7 @@ public sealed class HeroView : IDisposable
     private void Update(HeroFrame? animationSample = null)
     {
         var s = _state;
-        _face.Update(s, 0);
+        _reactions.Update(s, 0);
         var frame = animationSample ?? Director.Frame();
         if (animationSample is null)
         {
@@ -150,10 +159,9 @@ public sealed class HeroView : IDisposable
         }
         var hero = Director.Moves.Hero;
         var facing = s.Facing < 0 ? -1 : 1;
-        // The face shows what the player's state asks for and blinks on this presentation's own clock; the clip decides
-        // whether the player is seen from behind, which hides it.
         var pose = _planted.Sample(hero.Skeleton, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, Feet(s) / _worldUnitsPerModelUnit, facing, frame.Overlay, hold: frame.Planted)
-            .Showing(_face.Expression, _clock);
+            .WithAttachmentState(PersonFace.Slot, _reactions.State).WithAttachmentClock(_clock);
+        pose = _attachments.Sample(pose);
         Pose = pose;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _shader.Pose = pose;

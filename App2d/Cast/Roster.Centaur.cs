@@ -31,8 +31,11 @@ public static partial class Roster
             Name = "centaur",
             Skeleton = CentaurRig.Skeleton,
             Body = [.. CentaurRig.Body.Select(PaintCoat), .. riderGear],
-            Face = new(PersonFace.Face, graft.GuestMounts[PersonSkeleton.HeadArt], CentaurRig.RiderScale, PersonFace.Layer, "angry"),
-            Worn = [new("spear", spearMount, spear)],
+            Worn =
+            [
+                PersonFace.Wear(graft.GuestMounts[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
+                new("spear", spearMount, spear),
+            ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = CentaurRig.Idle,
@@ -85,7 +88,8 @@ public static partial class Roster
             BrakeSeconds = .34f,
             Cooldown = .72f,
             RespectTerrain = true,
-        }) { Health = 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
+        })
+        { Health = 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
     }
 
     private static Attachment PaintCoat(Attachment piece) => piece switch
@@ -111,7 +115,7 @@ public static partial class Roster
                 new(.32f * timeScale, new(0f, 0f, -.25f)), new(.4f * timeScale, new(0f, 0f, -.82f)),
                 new(.58f * timeScale, new(0f, 0f, -.82f)), new(source.Duration * timeScale, new(0f, 0f, -.37f))))],
             Markers = [.. source.Markers.Select(marker => marker with { Time = marker.Time * timeScale })],
-            Expression = ScaleTime(source.Expression, timeScale),
+            AttachmentStates = [.. source.AttachmentStates.Select(track => track with { State = ScaleTime(track.State, timeScale)! })],
         };
 
     private static Track<T>? ScaleTime<T>(Track<T>? track, float timeScale) => track is null || timeScale == 1f ? track :
@@ -128,7 +132,7 @@ public static partial class Roster
                 Turn: Track.Linear(new(0f, 0f), new(.24f, .24f), new(.73f, -.13f)))],
             Limbs = [.. rider.Limbs],
             Mounts = rider.Mounts,
-            Expression = rider.Expression,
+            AttachmentStates = rider.AttachmentStates,
         };
     }
 }

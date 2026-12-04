@@ -62,6 +62,28 @@ public sealed class ShapeRenderingTests
     }
 
     [Fact]
+    public void ShapeTransformAndMaterialDrawTheSamePixelsAsTheSceneObject()
+    {
+        var shape = CreateShape(nameof(SimplePolygon2D));
+        var material = new LinearGradientShader(Color4b.Red, Color4b.Blue);
+        var item = new WorldObject2D(shape, material) { Position = new(18, -5), Rotation = .3f };
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
+        renderer.BeginFrame(128, 128, default);
+        renderer.Clear(Color4b.Transparent);
+        renderer.Draw(item);
+        renderer.EndFrame();
+        var expected = graphics.ReadPixels();
+        Assert.Contains(expected, pixel => pixel.R > 0 && pixel.B > 0);
+
+        renderer.BeginFrame(128, 128, default);
+        renderer.Clear(Color4b.Transparent);
+        renderer.Draw(shape, item.Transform.Matrix, material);
+        renderer.EndFrame();
+        Assert.Equal(expected, graphics.ReadPixels());
+    }
+
+    [Fact]
     public void DirectShapeSupportsOutlineOnlyAndLocalTransform()
     {
         using var graphics = new GraphicsTestContext();

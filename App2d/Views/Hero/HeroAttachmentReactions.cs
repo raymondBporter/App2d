@@ -1,21 +1,21 @@
+using App2d.Core.Characters.Skeletons;
+
 namespace App2d.Views;
 
 /// <summary>
-/// Presentation-only reactions, independent of body animation resets: the semantic expression the Person asks its face for
-/// (P7c). The face itself is the animated library part instanced on the model; its asset binds each word to a pose, blinks on
-/// its own layer and hides for a back view through the clip's selection channel, so nothing here draws or blends features.
+/// Selects the hero's attachment state from gameplay and short-lived reactions.
 /// </summary>
-public sealed class HeroFace
+public sealed class HeroAttachmentReactions
 {
     private float _hit, _landing, _celebrate, _fall;
-    public string Expression { get; private set; } = "relaxed";
-    public void Hit() => _hit = .38f;
+    public string State { get; private set; } = PersonFace.Default;
+    public void Hit() => _hit = PersonFace.WinceSeconds;
     public void Land() => _landing = .3f;
     public void Celebrate() => _celebrate = 1.8f;
     public void Reset()
     {
         _hit = _landing = _celebrate = _fall = 0;
-        Expression = "relaxed";
+        State = PersonFace.Default;
     }
     public void Update(PlayerState state, float dt)
     {
@@ -23,7 +23,7 @@ public sealed class HeroFace
         _landing = MathF.Max(0, _landing - dt);
         _celebrate = MathF.Max(0, _celebrate - dt);
         _fall = state.IsAlive && !state.IsGrounded && !state.IsWallGripping && !state.IsClimbingLadder && state.LinearVelocity.Y < 0 ? _fall + dt : 0;
-        Expression = !state.IsAlive ? "knocked-out"
+        State = !state.IsAlive ? "knocked-out"
             : _hit > 0 ? "hurt"
             : _celebrate > 0 ? "delighted"
             : state.IsChargingPrimary ? "determined"
@@ -33,6 +33,6 @@ public sealed class HeroFace
             : _landing > 0 ? "strained"
             : state.HitPoints <= state.MaximumHitPoints * .3f ? "worried"
             : state.IsClimbingLadder || MathF.Abs(state.LinearVelocity.X) > 5 ? "focused"
-            : "relaxed";
+            : PersonFace.Default;
     }
 }

@@ -12,7 +12,11 @@ public static class RaycastQueries2D
         float maxDistance,
         out RaycastHit2D<T> hit,
         RayQueryFilter2D<T>? filter = null)
-        where T : SpatialObject2D
+        where T : SpatialObject2D =>
+        Raycast(worldObjects, ray, maxDistance, out hit, filter, SelectObject);
+
+    internal static bool Raycast<T, TState>(IEnumerable<T> worldObjects, Ray2D ray, float maxDistance,
+        out RaycastHit2D<T> hit, TState state, Func<T, TState, SpatialObject2D?> select) where T : class
     {
         Ensure.ThrowIfNull(worldObjects);
         ray.Validate();
@@ -21,21 +25,17 @@ public static class RaycastQueries2D
         var found = false;
         var nearestDistance = maxDistance;
         hit = default;
-        foreach (var worldObject in worldObjects)
+        foreach (var item in worldObjects)
         {
-            if (filter is not null && !filter(worldObject) ||
-                !SpatialRaycast2D.TryIntersect(
-                    ray,
-                    worldObject,
-                    nearestDistance,
-                    out var geometry))
+            if (select(item, state) is not { } placement ||
+                !SpatialRaycast2D.TryIntersect(ray, placement, nearestDistance, out var geometry))
             {
                 continue;
             }
 
             found = true;
             nearestDistance = geometry.Distance;
-            hit = new(worldObject, geometry);
+            hit = new(item, geometry);
         }
 
         return found;
@@ -47,7 +47,11 @@ public static class RaycastQueries2D
         float maxDistance,
         Span<RaycastHit2D<T>> hits,
         RayQueryFilter2D<T>? filter = null)
-        where T : SpatialObject2D
+        where T : SpatialObject2D =>
+        RaycastAll(worldObjects, ray, maxDistance, hits, filter, SelectObject);
+
+    internal static int RaycastAll<T, TState>(IEnumerable<T> worldObjects, Ray2D ray, float maxDistance,
+        Span<RaycastHit2D<T>> hits, TState state, Func<T, TState, SpatialObject2D?> select) where T : class
     {
         Ensure.ThrowIfNull(worldObjects);
         ray.Validate();
@@ -58,25 +62,24 @@ public static class RaycastQueries2D
         }
 
         var hitCount = 0;
-        foreach (var worldObject in worldObjects)
+        foreach (var item in worldObjects)
         {
-            if (filter is not null && !filter(worldObject) ||
-                !SpatialRaycast2D.TryIntersect(
-                    ray,
-                    worldObject,
-                    maxDistance,
-                    out var geometry))
+            if (select(item, state) is not { } placement ||
+                !SpatialRaycast2D.TryIntersect(ray, placement, maxDistance, out var geometry))
             {
                 continue;
             }
 
-            InsertSorted(hits, ref hitCount, new(worldObject, geometry));
+            InsertSorted(hits, ref hitCount, new(item, geometry));
         }
 
         return hitCount;
     }
 
-    internal static void InsertSorted<T>(
+    private static SpatialObject2D? SelectObject<T>(T worldObject, RayQueryFilter2D<T>? filter) where T : SpatialObject2D =>
+        filter is null || filter(worldObject) ? Ensure.RequireNotNull(worldObject) : null;
+
+    private static void InsertSorted<T>(
         Span<RaycastHit2D<T>> hits,
         ref int hitCount,
         RaycastHit2D<T> candidate)

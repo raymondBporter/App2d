@@ -21,6 +21,9 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     /// <summary>The pose that leaves everything where it is.</summary>
     public static Similarity2D Identity { get; } = new(Vector2f.UnitX, Vector2f.UnitY, Vector2f.Zero, 1f);
 
+    /// <summary>Negates X and preserves Y, reflecting across the local Y axis.</summary>
+    public static Similarity2D FlipX { get; } = new(-Vector2f.UnitX, Vector2f.UnitY, Vector2f.Zero, 1f);
+
     /// <summary>The image of local +X, of length <see cref="Scale"/>.</summary>
     public Vector2f XAxis { get; }
 

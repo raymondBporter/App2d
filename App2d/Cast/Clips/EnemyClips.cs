@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Characters.Skeletons;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast;
@@ -60,7 +61,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.8f, new(-0.112f, 0f)), new(RightLeg, 0f, 1.8f, new(0.112f, 0f))],
         Markers = [new("windup", 0.1f), new("strike", 0.78f), new("recover", 0.95f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")))],
     };
 
     public static SkeletonClip2D HammerSlam { get; } = new("person-hammer-slam", 1.5f)
@@ -106,7 +107,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.5f, new(-0.112f, 0f)), new(RightLeg, 0f, 1.5f, new(0.112f, 0f))],
         Markers = [new("windup", 0.1f), new("strike", 0.78f), new("recover", 0.95f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")))],
     };
 
     public static SkeletonClip2D PistolShot { get; } = new("person-pistol-shot", 1.1f)
@@ -150,7 +151,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.1f, new(-0.052f, 0f)), new(RightLeg, 0f, 1.1f, new(0.052f, 0f))],
         Markers = [new("fire", 0.6f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.6f, "determined"), new(0.85f, "focused")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.6f, "determined"), new(0.85f, "focused")))],
     };
 
     public static SkeletonClip2D Thrust { get; } = new("person-thrust", 0.9f)
@@ -176,7 +177,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.9f, new(0f, 0f)), new(RightLeg, 0f, 0.9f, new(0f, 0f))],
         Markers = [new("windup", 0.05f), new("strike", 0.4f), new("recover", 0.58f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.36f, "determined"), new(0.7f, "focused")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.36f, "determined"), new(0.7f, "focused")))],
     };
 
     public static SkeletonClip2D RockThrowerThrow { get; } = new("rock-thrower-throw", 1.85f)
@@ -213,7 +214,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.85f, new(-0.112f, 0f)), new(RightLeg, 0f, 1.85f, new(0.112f, 0f))],
         Markers = [new("search", 0.15f), new("lift", 0.55f), new("aim", 0.8f), new("release", 1.14f), new("recover", 1.3f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(1.14f, "angry")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(1.14f, "angry")))],
     };
 
     public static SkeletonClip2D ShieldDefenderBash { get; } = new("shield-defender-bash", 1.4f)
@@ -237,7 +238,7 @@ public static class EnemyClips
         ],
         Contacts = [new(LeftLeg, 0f, 1.4f, new(0f, 0f)), new(RightLeg, 0f, 1.4f, new(0f, 0f))],
         Markers = [new("pullback", 0.2f), new("strike", 0.55f), new("recover", 0.7f)],
-        Expression = Track.Held<string>(new(0f, "focused"), new(0.45f, "determined"), new(0.55f, "angry")),
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.45f, "determined"), new(0.55f, "angry")))],
     };
 
     public static SkeletonClip2D ShieldDefenderIdle { get; } = new("shield-defender-idle", 2f, loop: true)

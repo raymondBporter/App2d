@@ -2,6 +2,8 @@
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Physics;
+using App2d.Core.Physics.Queries;
 using App2d.Core.Spatial;
 
 namespace App2d.Tests.Collision;
@@ -47,6 +49,30 @@ public sealed class CollisionQueries2DTests
         Assert.Equal(3f, hit.Distance, 5);
         Assert.Equal(new Vector2f(3f, 0f), hit.Point);
         Assert.Equal(new Vector2f(-1f, 0f), hit.Normal);
+    }
+
+    [Fact]
+    public void BodyRaycastsKeepTheNearestMatchingBodiesInDistanceOrder()
+    {
+        var world = new PhysicsWorld2D();
+        RigidBody2D Add(float x) => world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1)) { Position = new(x, 0) }, BodyMotionType2D.Static);
+        Add(12);
+        var middle = Add(8);
+        var first = Add(5);
+        Add(4).IsCollider = false;
+        Add(3).IsSensor = true;
+        Add(2).CollisionLayer = 2;
+        var excluded = Add(1);
+
+        var ray = new Ray2D(default, Vector2f.UnitX);
+        bool Include(RigidBody2D body) => body != excluded;
+        Assert.True(world.Raycast(ray, 20, out var nearest, 1, false, Include));
+        Assert.Same(first, nearest.Item);
+        var hits = new RaycastHit2D<RigidBody2D>[2];
+        Assert.Equal(2, world.RaycastAll(ray, 20, hits, 1, false, Include));
+        Assert.Equal(nearest, hits[0]);
+        Assert.Same(middle, hits[1].Item);
+        Assert.Equal(7f, hits[1].Distance);
     }
 
     [Fact]

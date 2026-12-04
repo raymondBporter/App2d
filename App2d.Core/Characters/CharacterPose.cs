@@ -39,8 +39,10 @@ public sealed class CharacterPose
     public Vector2f Position { get; init; }
     /// <summary>1 facing +X, -1 facing -X.</summary>
     public int Facing { get; init; } = 1;
-    /// <summary>The expression the clip asked for at this moment; empty to hide the face, null when it asked for nothing.</summary>
-    public string? Expression { get; init; }
+    /// <summary>States selected for worn slots. An empty state hides its item.</summary>
+    public ImmutableDictionary<string, string> AttachmentStates { get; init; } = ImmutableDictionary<string, string>.Empty;
+    internal ImmutableDictionary<string, ImmutableArray<Attachment>> AttachmentPieces { get; init; } =
+        ImmutableDictionary<string, ImmutableArray<Attachment>>.Empty;
     /// <summary>Whether the clip shows the character from behind at this moment.</summary>
     public bool SeenFromBehind { get; init; }
 
@@ -58,14 +60,35 @@ public sealed class CharacterPose
     /// <summary>A point given in a mount's own axes, such as a blade's tip, in the character's own space. The depth is dropped.</summary>
     public Vector2f MountPoint(int mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
 
-    /// <summary>The character's own clock when the pose was made, for a face that blinks.</summary>
+    /// <summary>The character's own clock when the pose was made, for independently timed attachments.</summary>
     public double Clock { get; init; }
 
-    /// <summary>The same pose showing an expression at a moment of the character's clock.</summary>
-    public CharacterPose Showing(string? expression, double clock) => new(Skeleton, Local, World, Layers, Turns) { Position = Position, Facing = Facing, Expression = expression, SeenFromBehind = SeenFromBehind, Clock = clock };
+    public CharacterPose WithAttachmentState(string slot, string state) =>
+        Copy(Position, Facing, Clock, AttachmentStates.SetItem(slot, state), AttachmentPieces.Remove(slot));
+
+    public CharacterPose WithAttachmentClock(double clock) => Copy(Position, Facing, clock, AttachmentStates, AttachmentPieces);
+
+    /// <summary>Carry live attachment playback onto a resampled body pose.</summary>
+    public CharacterPose WithAttachmentPresentation(CharacterPose live) =>
+        Copy(Position, Facing, live.Clock, live.AttachmentStates, live.AttachmentPieces);
+
+    internal CharacterPose WithAttachmentPieces(ImmutableDictionary<string, ImmutableArray<Attachment>> pieces) =>
+        Copy(Position, Facing, Clock, AttachmentStates, pieces);
 
     /// <summary>The same pose somewhere else.</summary>
-    public CharacterPose At(Vector2f position, int facing) => new(Skeleton, Local, World, Layers, Turns) { Position = position, Facing = facing, Expression = Expression, SeenFromBehind = SeenFromBehind, Clock = Clock };
+    public CharacterPose At(Vector2f position, int facing) => Copy(position, facing, Clock, AttachmentStates, AttachmentPieces);
+
+    private CharacterPose Copy(Vector2f position, int facing, double clock, ImmutableDictionary<string, string> states,
+        ImmutableDictionary<string, ImmutableArray<Attachment>> pieces) =>
+        new(Skeleton, Local, World, Layers, Turns)
+        {
+            Position = position,
+            Facing = facing,
+            Clock = clock,
+            SeenFromBehind = SeenFromBehind,
+            AttachmentStates = states,
+            AttachmentPieces = pieces
+        };
 
     /// <summary>The skeleton at rest.</summary>
     public static CharacterPose Rest(Skeleton2D skeleton) => From(skeleton, skeleton.RestPose(), new float[skeleton.Count], new Vector3f[skeleton.Mounts.Length]);
@@ -123,7 +146,9 @@ public sealed class CharacterPose
         }
         SkeletonClip2D.Place(skeleton, local, limbs);
         var pose = From(skeleton, local, keyed, turns);
-        return new(skeleton, pose.Local, pose.World, pose.Layers, pose.Turns) { Expression = clip.Expression?.Sample(time), SeenFromBehind = clip.SeenFromBehind(time) };
+        var states = ImmutableDictionary<string, string>.Empty;
+        foreach (var track in clip.AttachmentStates) states = states.SetItem(track.Slot, track.State.Sample(time));
+        return new(skeleton, pose.Local, pose.World, pose.Layers, pose.Turns) { AttachmentStates = states, SeenFromBehind = clip.SeenFromBehind(time) };
     }
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>

@@ -18,9 +18,9 @@ public static partial class Roster
             Name = "spear-guard",
             Skeleton = skeleton,
             Body = PersonBody.Build(1.12f, .8f, .92f, shirt: "#d9e2ef"),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, .92f, PersonFace.Layer),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, .92f),
                 new("spear", PersonSkeleton.RightGrip, PersonWardrobe.Spear(PersonSkeleton.RightGrip)),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
@@ -58,9 +58,9 @@ public static partial class Roster
             Name = "cinder-gunner",
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#b97549", spottedHide: true),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, 1.05f, PersonFace.Layer, "smug"),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
                 new("pistol", PersonSkeleton.GunHand, PersonWardrobe.Pistol(PersonSkeleton.GunHand), new(.26f, .06f)),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
@@ -103,9 +103,9 @@ public static partial class Roster
             Name = "maul-brute",
             Skeleton = skeleton,
             Body = PersonBody.Build(1.05f, 1.45f, .95f, skin: "#ead6c1", shirt: "#ead6c1"),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, .95f, PersonFace.Layer, "angry"),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, .95f, "angry"),
                 new("hammer", PersonSkeleton.SwordHand, PersonWardrobe.Hammer(PersonSkeleton.SwordHand)),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre, wide: true)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
@@ -148,9 +148,9 @@ public static partial class Roster
             Name = "club-caveman",
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#d7a348", spottedHide: true),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, 1.05f, PersonFace.Layer, "smug"),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
                 new("wooden-club", PersonSkeleton.SwordHand, PersonWardrobe.WoodenClub(PersonSkeleton.SwordHand)),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
@@ -192,9 +192,9 @@ public static partial class Roster
             Name = "rock-thrower",
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#f3dcc6"),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, 1.05f, PersonFace.Layer, "smug"),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
                 new("throwing-rock", PersonSkeleton.SwordHand, PersonWardrobe.ThrowingRock(PersonSkeleton.SwordHand), new(0, .17f)),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 new("rock-thrower-bag", PersonSkeleton.BodyArt, PersonWardrobe.RockThrowerBag(PersonSkeleton.BodyArt)),
@@ -236,9 +236,9 @@ public static partial class Roster
             Name = "shield-defender",
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#d7a348", spottedHide: true),
-            Face = new(PersonFace.Face, PersonSkeleton.HeadArt, 1.05f, PersonFace.Layer, "smug"),
             Worn =
             [
+                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
                 new("scavenged-shell", PersonSkeleton.LeftGrip, PersonWardrobe.ScavengedShell(PersonSkeleton.LeftGrip)),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),

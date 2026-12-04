@@ -8,7 +8,7 @@ public readonly partial record struct BSpline2D
 {
     public void Validate()
     {
-        Ensure.Positive(Degree, "degree");
+        Ensure.Positive(Degree);
         Ensure.ThrowIf(ControlPoints.Length <= Degree, $"A degree-{Degree} B-spline needs at least {(long)Degree + 1} control points.", "controlPoints");
         foreach (var point in ControlPoints) Ensure.Finite(point, "controlPoints");
     }

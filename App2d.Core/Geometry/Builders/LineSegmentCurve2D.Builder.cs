@@ -8,8 +8,8 @@ public readonly partial record struct LineSegmentCurve2D
 {
     public void Validate()
     {
-        Ensure.Finite(Start, "start");
-        Ensure.Finite(End, "end");
+        Ensure.Finite(Start);
+        Ensure.Finite(End);
     }
 
     /// <summary>Stateless validated construction.</summary>

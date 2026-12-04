@@ -9,8 +9,8 @@ public readonly partial record struct Circle2D
 {
     public void Validate()
     {
-        Ensure.Positive(Radius, "radius");
-        Ensure.Finite(Center, "center");
+        Ensure.Positive(Radius);
+        Ensure.Finite(Center);
     }
 
     /// <summary>Stateless validated construction.</summary>
