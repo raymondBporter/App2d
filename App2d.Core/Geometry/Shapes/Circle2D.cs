@@ -20,19 +20,14 @@ public readonly partial record struct Circle2D : IConvexShape2D, ISimilarityTran
 
     IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
 
-    /// <summary>Creates a circle.</summary>
-    /// <param name="radius">The finite, positive radius.</param>
-    /// <param name="center">The finite local center.</param>
     public Circle2D(float radius, Vector2f center = default)
     {
         Radius = radius;
         Center = center;
     }
 
-    /// <summary>The radius.</summary>
     public float Radius { get; init; }
 
-    /// <summary>The local center.</summary>
     public Vector2f Center { get; init; }
 
     /// <inheritdoc/>

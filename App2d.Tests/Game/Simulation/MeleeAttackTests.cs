@@ -240,7 +240,6 @@ public sealed class MeleeAttack2DTests
 
     private static MeleeAttack CreateAttack() =>
         new(
-            EntityId2D.Create(),
             new SpatialObject2D(
                 AxisAlignedRectangle2D.Builder.CreateFromSize(56f, 72f)),
             new MeleeAttackProfile(

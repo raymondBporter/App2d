@@ -21,6 +21,10 @@ public sealed class PhysicsWorld2D
     private readonly PhysicsColliderPairFilter _physicsColliderPairFilter;
     private bool _isStepping;
 
+    /// <summary>Reused by the raycast queries.</summary>
+    internal List<Collider2D> RayColliders { get; } = [];
+    internal List<RigidBody2D> RayBodies { get; } = [];
+
     public PhysicsWorld2D()
         : this(new CollisionSystem2D())
     {
@@ -45,7 +49,8 @@ public sealed class PhysicsWorld2D
     public CollisionSystem2D CollisionSystem { get; }
     public IReadOnlyList<RigidBody2D> Bodies => _bodies;
     public IReadOnlyList<PhysicsContact2D> LastContacts => _lastContacts;
-    public int LastCandidatePairCount => CollisionSystem.LastCandidatePairCount;
+    /// <summary>The pairs the broad phases handed the last contact pass of a step, after filtering.</summary>
+    public int LastCandidatePairCount { get; private set; }
     public IList<IPhysicsConstraint2D> Constraints => _constraints;
 
     public RigidBody2D AddBody(SpatialObject2D worldObject, BodyMotionType2D motionType, int? restoredColliderId = null)
@@ -241,6 +246,7 @@ public sealed class PhysicsWorld2D
         {
             var foundContact = false;
             CollisionSystem.CollectContacts(_collisionContacts, _physicsColliderPairFilter);
+            LastCandidatePairCount = CollisionSystem.LastCandidatePairCount;
             foreach (var pair in _collisionContacts)
             {
                 if (pair.First.UserData is not RigidBody2D firstBody ||

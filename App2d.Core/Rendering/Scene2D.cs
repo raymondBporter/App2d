@@ -1,44 +1,105 @@
+using App2d.Core.Validation;
+using App2d.Rendering;
 using System.Collections;
 
 namespace App2d.Core.Rendering;
 
-public sealed class Scene2D : IEnumerable<WorldObject2D>
+/// <summary>
+/// Everything that is drawn, in the order it is drawn. Each thing is added to a layer: lower layers are drawn first, and
+/// within a layer things are drawn in the order they were added. That is the whole rule for order among things. Order
+/// within a thing belongs to the thing: a <see cref="RenderGroup2D"/> for parts, or whatever its own
+/// <see cref="IRenderable2D.Draw"/> does.
+/// </summary>
+public sealed class Scene2D : IEnumerable<IRenderable2D>
 {
-    private readonly List<WorldObject2D> _objects = [];
-    private List<WorldObject2D>? _drawOrder;
+    // Kept in draw order.
+    private readonly List<(IRenderable2D Item, int Layer)> _entries = [];
 
-    public void Add(WorldObject2D worldObject)
+    public int Count => _entries.Count;
+
+    /// <summary>Every shape in the scene, in draw order, including those inside groups.</summary>
+    public IEnumerable<WorldObject2D> WorldObjects => _entries.SelectMany(entry => Leaves(entry.Item));
+
+    public void Add(IRenderable2D item, int layer = 0)
     {
-        if (!_objects.Contains(worldObject))
+        Ensure.ThrowIfNull(item);
+        Ensure.ThrowIf(Contains(item), "The item is already in the scene.", nameof(item));
+        // After everything already on its layer, before the first thing on a higher one.
+        var index = _entries.Count;
+        while (index > 0 && _entries[index - 1].Layer > layer)
         {
-            worldObject.ZIndexChanged += InvalidateDrawOrder;
+            index--;
         }
 
-        _objects.Add(worldObject);
-        InvalidateDrawOrder();
+        _entries.Insert(index, (item, layer));
     }
 
-    public bool Remove(WorldObject2D worldObject)
+    public bool Remove(IRenderable2D item)
     {
-        if (!_objects.Remove(worldObject))
+        for (var index = 0; index < _entries.Count; index++)
         {
-            return false;
+            if (ReferenceEquals(_entries[index].Item, item))
+            {
+                _entries.RemoveAt(index);
+                return true;
+            }
         }
 
-        if (!_objects.Contains(worldObject))
-        {
-            worldObject.ZIndexChanged -= InvalidateDrawOrder;
-        }
-
-        InvalidateDrawOrder();
-        return true;
+        return false;
     }
 
-    internal IReadOnlyList<WorldObject2D> GetDrawOrder() => _drawOrder ??= [.. _objects.OrderBy(worldObject => worldObject.ZIndex)];
+    public bool Contains(IRenderable2D item)
+    {
+        foreach (var entry in _entries)
+        {
+            if (ReferenceEquals(entry.Item, item))
+            {
+                return true;
+            }
+        }
 
-    public List<WorldObject2D>.Enumerator GetEnumerator() => _objects.GetEnumerator();
-    IEnumerator<WorldObject2D> IEnumerable<WorldObject2D>.GetEnumerator() => GetEnumerator();
+        return false;
+    }
+
+    /// <summary>The layer an item was added to.</summary>
+    public int LayerOf(IRenderable2D item)
+    {
+        foreach (var entry in _entries)
+        {
+            if (ReferenceEquals(entry.Item, item))
+            {
+                return entry.Layer;
+            }
+        }
+
+        throw Ensure.CreateInvalid("The item is not in the scene.", nameof(item));
+    }
+
+    internal void Draw(Renderer2D renderer)
+    {
+        // By index: something that draws may not add to or remove from the scene, and this says so by throwing.
+        var count = _entries.Count;
+        for (var index = 0; index < count; index++)
+        {
+            _entries[index].Item.Draw(renderer);
+            Ensure.ThrowIf(_entries.Count != count, "The scene changed while it was being drawn.");
+        }
+    }
+
+    public IEnumerator<IRenderable2D> GetEnumerator()
+    {
+        foreach (var entry in _entries)
+        {
+            yield return entry.Item;
+        }
+    }
+
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    private void InvalidateDrawOrder() => _drawOrder = null;
+    private static IEnumerable<WorldObject2D> Leaves(IRenderable2D item) => item switch
+    {
+        WorldObject2D worldObject => [worldObject],
+        RenderGroup2D group => group.SelectMany(Leaves),
+        _ => []
+    };
 }

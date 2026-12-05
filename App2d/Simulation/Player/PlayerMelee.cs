@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
@@ -6,29 +7,10 @@ using App2d.Core.Spatial;
 
 namespace App2d.Simulation;
 
-internal sealed class PlayerMelee(
-    EntityIdAllocator2D ids,
-    RigidBody2D ownerBody,
-    Faction ownerFaction,
-    uint targetLayer,
-    Combat combat,
-    Action<float> attackStarted,
-    Action<WeaponEvent> publish,
-    Action<float> downAttackStarted,
-    Func<Rect2f, bool> overlapsSpikes, HeroCombat authored) : MeleeWeapon(
-        ids.Allocate(),
-        ownerBody,
-        authored.Shape(),
-        authored.Profile(null),
-        knockback: new Vector2f(520f, 285f),
-        ownerFaction,
-        targetLayer,
-        combat,
-        attackStarted,
-        publish, authored)
+internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D ownerBody, Faction ownerFaction, Action<float> attackStarted, Action<WeaponEvent> publish, Action<float> downAttackStarted, Func<Rect2f, bool> overlapsSpikes, HeroCombat authored)
+    : MeleeWeapon(collision, ownerBody, authored.Shape(), authored.Profile(null), knockback: new Vector2f(520f, 285f), ownerFaction, attackStarted, publish, authored)
 {
-    private readonly DownwardSwing _downAttack = new(
-        ids.Allocate(), ownerBody, ownerFaction, targetLayer, combat, downAttackStarted, publish, overlapsSpikes);
+    private readonly DownwardSwing _downAttack = new(collision, ownerBody, ownerFaction, downAttackStarted, publish, overlapsSpikes);
 
     public bool ConsumeBounce() => _downAttack.ConsumeBounce();
     public override AttackState CaptureActionState() => _downAttack.IsAttackActive
@@ -79,16 +61,8 @@ internal sealed class PlayerMelee(
         _downAttack.Reset();
     }
 
-    private sealed class DownwardSwing(
-        EntityId2D sourceId,
-        RigidBody2D body,
-        Faction faction,
-        uint layer,
-        Combat combatSystem,
-        Action<float> started,
-        Action<WeaponEvent> emit,
-        Func<Rect2f, bool> spikeOverlap) : MeleeWeapon(
-            sourceId, body,
+    private sealed class DownwardSwing(CollisionSystem2D collision, RigidBody2D body, Faction faction, Action<float> started, Action<WeaponEvent> emit, Func<Rect2f, bool> spikeOverlap)
+        : MeleeWeapon(collision, body,
             AxisAlignedRectangle2D.Builder.CreateFromSize(64f, 48f),
             new MeleeAttackProfile(
                 durationSeconds: 0.25f,
@@ -100,7 +74,7 @@ internal sealed class PlayerMelee(
                 forwardOffset: 0f,
                 verticalOffset: -32f),
             knockback: new Vector2f(0f, -285f),
-            faction, layer, combatSystem, started, emit)
+            faction, started, emit)
     {
         private bool _hasBounced;
         private bool _bouncePending;

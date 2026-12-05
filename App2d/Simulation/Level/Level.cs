@@ -15,7 +15,7 @@ namespace App2d.Simulation;
 /// </summary>
 public sealed partial class Level : IDisposable
 {
-    private const uint Everything = Layers.World | Layers.Player | Layers.Enemy;
+    private const uint Everything = uint.MaxValue;
     private readonly float _tileSize;
     private readonly Traversal _traversal;
     private readonly PhysicsWorld2D _physics;
@@ -149,7 +149,7 @@ public sealed partial class Level : IDisposable
                 continue;
             }
 
-            var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World, Layers.Enemy);
+            var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World);
             combat.Combatants.Register(enemy);
             Enemies.Register(enemy, TileMap.WorldToChunk(enemy.WorldObject.Position));
             if (!goalGuardianThingIds.IsDefaultOrEmpty && goalGuardianThingIds.Contains(thing.ThingId))

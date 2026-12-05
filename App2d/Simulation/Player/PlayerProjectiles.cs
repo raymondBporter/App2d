@@ -6,77 +6,33 @@ using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
-/// <summary>One kind of player projectile, with reusable hitboxes and collision against actors and terrain.</summary>
+/// <summary>One kind of thing the player shoots: what a shot is, the barrel it leaves by and the name each one flies under.</summary>
 internal sealed class PlayerProjectiles
 {
     internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage, float Gravity = 0);
     private readonly Shot _shot;
     private readonly CollisionSystem2D _collision;
-    private readonly uint _worldLayer, _targetLayer;
-    private readonly Faction _ownerFaction;
-    private readonly Combat _combat;
+    private readonly uint _worldLayer;
     private readonly Action<Vector2f, EntityId2D> _impact;
     private readonly EntityIdSequence2D _projectileIds;
-    private readonly List<Bullet> _bullets = [];
+    private readonly Bullets _bullets;
     private readonly List<CollisionOverlap2D> _overlaps = [];
 
-    public PlayerProjectiles(EntityIdAllocator2D ids, CollisionSystem2D collision, uint worldLayer, uint targetLayer,
-        Faction ownerFaction, Combat combat, Shot shot, Action<Vector2f, EntityId2D> impact)
+    public PlayerProjectiles(EntityIdAllocator2D ids, CollisionSystem2D collision, EntityId2D owner, uint worldLayer, Shot shot, Action<Vector2f, EntityId2D> impact)
     {
         _projectileIds = new(ids, 1 << 20);
         _collision = collision;
         _worldLayer = worldLayer;
-        _targetLayer = targetLayer;
-        _ownerFaction = ownerFaction;
-        _combat = combat;
         _shot = shot;
         _impact = impact;
-        for (var index = 0; index < 16; index++)
-        {
-            _bullets.Add(new Bullet(new SpatialObject2D(
-                AxisAlignedRectangle2D.Builder.CreateFromSize(_shot.Size))));
-        }
+        _bullets = new(collision, owner, Faction.Player, static (bullet, _) => new(bullet.Velocity.X < 0 ? -450f : 450f, 140f), (bullet, _) => _impact(bullet.Position, bullet.Id));
     }
 
-    public ImmutableArray<BulletState> Capture()
-    {
-        var flying = ImmutableArray<BulletState>.Empty;
-        foreach (var bullet in _bullets)
-        {
-            if (bullet.IsActive)
-            {
-                flying = flying.Add(new(bullet.Id, bullet.WorldObject.Position, bullet.Velocity, bullet.Origin));
-            }
-        }
+    public ImmutableArray<BulletState> Capture() => [.. _bullets.Flying.Select(bullet => new BulletState(bullet.Id, bullet.Position, bullet.Velocity, bullet.Origin))];
 
-        return flying;
-    }
+    public IEnumerable<SpatialObject2D> ActiveHitboxes => _bullets.Flying.Select(bullet => bullet.WorldObject);
 
-    public IEnumerable<SpatialObject2D> ActiveHitboxes
-    {
-        get
-        {
-            foreach (var bullet in _bullets)
-            {
-                if (bullet.IsActive)
-                {
-                    yield return bullet.WorldObject;
-                }
-            }
-        }
-    }
-
-    public void Update(float deltaSeconds)
-    {
-        foreach (var projectile in _bullets)
-        {
-            projectile.Update(deltaSeconds, _shot.Gravity);
-            if (projectile.IsActive)
-            {
-                ResolveHit(projectile);
-            }
-        }
-    }
+    public void Update(float deltaSeconds) => _bullets.Advance(deltaSeconds);
 
     public void Launch(Vector2f owner, Vector2f origin, float direction)
     {
@@ -91,41 +47,9 @@ internal sealed class PlayerProjectiles
             _impact(origin, EntityId2D.None);
             return;
         }
-        foreach (var projectile in _bullets)
-        {
-            // Availability is simulation state; a fading client trail cannot delay a shot.
-            if (projectile.IsActive)
-            {
-                continue;
-            }
 
-            projectile.Launch(origin + new Vector2f(direction * _shot.Size.X * 0.5f, 0f),
-                new Vector2f(direction * _shot.Speed, 0f), lifetime: _shot.Lifetime, origin: origin, id: _projectileIds.Next());
-            ResolveHit(projectile);
-            break;
-        }
+        _bullets.Launch(origin + new Vector2f(direction * _shot.Size.X * 0.5f, 0f), new Vector2f(direction * _shot.Speed, 0f), _shot.Size, _shot.Lifetime, _shot.Damage, _shot.Gravity, origin, _projectileIds.Next());
     }
 
-    private void ResolveHit(Bullet projectile)
-    {
-        var direction = MathF.Sign(projectile.Velocity.X);
-        var hit = _combat.TryDamageFirst(projectile.WorldObject, _ownerFaction,
-            _targetLayer, damage: _shot.Damage, direction < 0 ? static _ => new(-450f, 140f) : static _ => new(450f, 140f));
-        if (!hit)
-        {
-            hit = _collision.Overlap(projectile.WorldObject, _overlaps,
-                _worldLayer, includeSensors: false) > 0;
-        }
-
-        if (hit)
-        {
-            projectile.Deactivate();
-            _impact(projectile.WorldObject.Position, projectile.Id);
-        }
-    }
-
-    public void Reset()
-    {
-        foreach (var projectile in _bullets) projectile.Deactivate();
-    }
+    public void Reset() => _bullets.Clear();
 }

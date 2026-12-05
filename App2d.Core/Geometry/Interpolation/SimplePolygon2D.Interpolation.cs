@@ -10,7 +10,9 @@ public readonly partial record struct SimplePolygon2D
     {
         var from = start.Vertices;
         var to = end.Vertices;
-        if (from.Length != to.Length) throw new ArgumentException($"Polygons of {from.Length} and {to.Length} corners cannot be interpolated corner to corner.", nameof(end));
+        if (from.Length != to.Length) 
+            throw new ArgumentException($"Polygons of {from.Length} and {to.Length} corners cannot be interpolated corner to corner.", nameof(end));
+        
         var corners = new Vector2f[from.Length];
         for (var i = 0; i < corners.Length; i++) corners[i] = Vector2f.Lerp(from[i], to[i], amount);
         return new(corners);

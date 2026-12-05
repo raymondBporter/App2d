@@ -8,12 +8,34 @@ using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
-/// <summary>Collision layers shared by everything in a world.</summary>
+/// <summary>
+/// The collision layers of a world. A collider's layer says what it is, and its mask which layers it meets; two colliders
+/// touch only when each one's mask takes the other's layer. That table is the whole of who can hit whom: nothing else
+/// filters by kind.
+/// </summary>
 public static class Layers
 {
+    /// <summary>Terrain, platforms and placed objects.</summary>
     public const uint World = 1u << 0;
+    /// <summary>The player's body: what moves through the world and, having no finer shape, where the player is hit.</summary>
     public const uint Player = 1u << 1;
+    /// <summary>An enemy's body: what moves through the world. Enemies are hit on <see cref="EnemyHurt"/>, not here.</summary>
     public const uint Enemy = 1u << 2;
+    /// <summary>Where an enemy can be hit.</summary>
+    public const uint EnemyHurt = 1u << 3;
+    /// <summary>What an enemy stops a blow with, while it is up.</summary>
+    public const uint EnemyGuard = 1u << 4;
+    /// <summary>What the player hits with: swings, arrows, spells.</summary>
+    public const uint PlayerAttack = 1u << 5;
+    /// <summary>What an enemy hits with: its swings and what it shoots or throws.</summary>
+    public const uint EnemyAttack = 1u << 6;
+
+    /// <summary>The player's body meets the world and what enemies hit with.</summary>
+    public const uint PlayerMask = World | EnemyAttack;
+    /// <summary>The layer a side's attacks are on.</summary>
+    public static uint Attack(Faction side) => side == Faction.Player ? PlayerAttack : EnemyAttack;
+    /// <summary>The layers a side's attacks land on.</summary>
+    public static uint Targets(Faction side) => side == Faction.Player ? EnemyHurt | EnemyGuard : Player;
 }
 
 /// <summary>Where a returning player resumes: the checkpoint and health they saved with.</summary>
@@ -89,13 +111,13 @@ public sealed class World : IDisposable
             : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
         Level.UpdateStreaming(Respawn.Position);
 
-        Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.World, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
+        Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new Combat(collision, combatants);
         Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
-        Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Layers.Enemy, Faction.Player, Combat,
+        Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells);
         Player.AttachActions(Arsenal);
 
@@ -209,7 +231,10 @@ public sealed class World : IDisposable
             }
         }
 
-        Level.Enemies.ResolvePlayerHits(Player);
+        // Everything is where it ends this tick: weapons swung, enemies posed, shots flown. Now who hit whom.
+        Level.Enemies.AdvanceShots();
+        Combat.Resolve();
+        Player.BounceFromDownAttack();
         if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.WorldObject.WorldBounds, out var sourceX))
         {
             Player.TryTakeDamageFromX(1, sourceX, 180f, 300f);

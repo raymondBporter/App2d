@@ -12,13 +12,19 @@ public static class ShapeTransforms2D
     /// <param name="circle">The local circle.</param>
     /// <param name="pose">The local-to-world similarity.</param>
     /// <returns>The transformed center and the uniformly scaled radius.</returns>
-    public static (Vector2f Center, float Radius) Circle(Circle2D circle, Similarity2D pose) => (pose.TransformPoint(circle.Center), circle.Radius * pose.Scale);
+    public static (Vector2f Center, float Radius) Circle(Circle2D circle, Similarity2D pose)
+    {
+        return (pose.TransformPoint(circle.Center), circle.Radius * pose.Scale);
+    }
 
     /// <summary>The world spine and radius of a posed capsule.</summary>
     /// <param name="capsule">The local capsule.</param>
     /// <param name="pose">The local-to-world similarity.</param>
     /// <returns>The transformed endpoints and the uniformly scaled radius.</returns>
-    public static (Vector2f Start, Vector2f End, float Radius) Capsule(Capsule2 capsule, Similarity2D pose) => (pose.TransformPoint(capsule.Start), pose.TransformPoint(capsule.End), capsule.Radius * pose.Scale);
+    public static (Vector2f Start, Vector2f End, float Radius) Capsule(Capsule2 capsule, Similarity2D pose)
+    {
+        return (pose.TransformPoint(capsule.Start), pose.TransformPoint(capsule.End), capsule.Radius * pose.Scale);
+    }
 
     /// <summary>The world unit normal and offset of a posed half-space.</summary>
     /// <param name="halfSpace">The local half-space.</param>

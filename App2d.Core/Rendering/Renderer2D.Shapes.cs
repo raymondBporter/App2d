@@ -33,9 +33,6 @@ public sealed partial class Renderer2D
             case Core.Objects.ObjectShader2D placed:
                 DrawObject(placed, matrix);
                 return;
-            case CharacterShader character:
-                DrawCharacter(matrix, character);
-                return;
             case SpriteShader2D:
                 Ensure.Finite(localBounds.Min);
                 Ensure.Finite(localBounds.Max);

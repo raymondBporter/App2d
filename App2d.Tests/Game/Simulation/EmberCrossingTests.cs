@@ -1,4 +1,6 @@
 using App2d.Core.Characters.Skeletons;
+using App2d.Core.Collision;
+using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives;
 
 namespace App2d.Tests.Game;
@@ -185,5 +187,35 @@ public sealed class EmberCrossingTests
         Assert.Equal(first.CheckpointId, continued.Respawn.CheckpointId);
         Assert.Equal(checkpoint.Position, continued.Player.Position);
         Assert.True(Assert.Single(continued.Level.SavePoints, point => point.Spec.ThingId == first.CheckpointId).IsActive);
+    }
+
+    [Fact]
+    public void TheLevelPlaysOutTheSameWhicheverBroadPhasesHoldItsColliders()
+    {
+        static List<(Vector2f, int)> Play(Action<CollisionSystem2D> configure)
+        {
+            using var world = LoadWorld();
+            configure(world.Physics.CollisionSystem);
+            world.Player.Reset(new(FindCentaur(world).WorldObject.Position.X - 150f, 34f));
+            var trace = new List<(Vector2f, int)>();
+            for (var tick = 0; tick < 600; tick++)
+            {
+                world.Step(new PlayerCommand(1f, 0f, tick / 45 % 2 == 0, false, false, tick / 30 % 3 == 0));
+                trace.Add((world.Player.Position, world.Player.Health.Current));
+                trace.AddRange(world.Level.Enemies.All.Select(enemy => (enemy.WorldObject.Position, enemy.Health.Current)));
+            }
+
+            Assert.Contains(world.Level.Enemies.All, enemy => enemy.Health.Current < enemy.Health.Maximum);
+            return trace;
+        }
+
+        var expected = Play(_ => { });
+
+        Assert.Equal(expected, Play(collision => collision.DynamicBroadPhase = new SweepAndPruneBroadPhase2D<Collider2D>()));
+        Assert.Equal(expected, Play(collision =>
+        {
+            collision.StaticBroadPhase = new SweepAndPruneBroadPhase2D<Collider2D>();
+            collision.DynamicBroadPhase = new BruteForceBroadPhase2D<Collider2D>();
+        }));
     }
 }

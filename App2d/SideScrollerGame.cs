@@ -1,6 +1,8 @@
 using App2d.Core;
 using App2d.Core.Assets;
 using App2d.Core.Audio;
+using App2d.Core.Collision;
+using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
@@ -314,8 +316,6 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
-    public override void Render(Renderer2D renderer) => _session.Draw(renderer);
-
     public override void RenderWorldDebug(Renderer2D renderer)
     {
         base.RenderWorldDebug(renderer);
@@ -374,6 +374,10 @@ public sealed class SideScrollerGame : Game2D
         DebugPanel.Section("Draw")
             .Toggle("Zones", () => _showZones, value => _showZones = value, "Draw the level's zone boundaries; the player's zone is gold.")
             .Toggle("Traversal metrics", () => _session.ShowTraversalDebug, value => _session.ShowTraversalDebug = value, "Draw jump arcs and tile-relative movement metrics (also F3).");
+        DebugPanel.Section("Collision")
+            .Choice("Static broad phase", () => BroadPhaseName(Collision.StaticBroadPhase), value => { if (value != BroadPhaseName(Collision.StaticBroadPhase)) Collision.StaticBroadPhase = CreateBroadPhase(value); }, BroadPhaseNames, "How terrain and everything else that stays put is searched. Goes back to grid when the level restarts.")
+            .Choice("Dynamic broad phase", () => BroadPhaseName(Collision.DynamicBroadPhase), value => { if (value != BroadPhaseName(Collision.DynamicBroadPhase)) Collision.DynamicBroadPhase = CreateBroadPhase(value); }, BroadPhaseNames, "How everything that moves is searched. Goes back to grid when the level restarts.")
+            .Readout("Now", () => $"Tick: {_session.TickMilliseconds:F3} ms\nIn play: {Collision.StaticBroadPhase.Count} static, {Collision.DynamicBroadPhase.Count} dynamic\nPairs: {Collision.LastCandidatePairCount} from the broad phases, {Collision.LastNarrowPhaseTestCount} tested exactly");
         DebugPanel.Section("Level")
             .Button("Restart level", () =>
             {
@@ -387,6 +391,23 @@ public sealed class SideScrollerGame : Game2D
                 return $"Loaded {trees.Length} giant trees with {trees.Sum(tree => tree.Branches.Length)} branch platforms.";
             }, "Reload giant-trees.json: positions and dimensions are in tiles; ranges are [min, max].");
     }
+
+    private static readonly string[] BroadPhaseNames = ["grid", "sweep", "brute force"];
+    private CollisionSystem2D Collision => _session.World.Physics.CollisionSystem;
+
+    private static string BroadPhaseName(IBroadPhase2D<Collider2D> broadPhase) => broadPhase switch
+    {
+        GridBroadPhase2D<Collider2D> => "grid",
+        SweepAndPruneBroadPhase2D<Collider2D> => "sweep",
+        _ => "brute force"
+    };
+
+    private static IBroadPhase2D<Collider2D> CreateBroadPhase(string name) => name switch
+    {
+        "grid" => new GridBroadPhase2D<Collider2D>(),
+        "sweep" => new SweepAndPruneBroadPhase2D<Collider2D>(),
+        _ => new BruteForceBroadPhase2D<Collider2D>()
+    };
 
     public override void Dispose()
     {

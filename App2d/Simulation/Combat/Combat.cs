@@ -1,186 +1,205 @@
 using App2d.Core;
 using App2d.Core.Collision;
+using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation;
 
+/// <summary>
+/// What an attack collider does to what it touches. Every collider that can hurt something carries one as its
+/// <see cref="Collider2D.UserData"/>: a sword swing, an enemy's club, an arrow in flight. Its owner keeps it up to date and
+/// switches the collider on while the attack is live; <see cref="Combat.Resolve"/> does the rest.
+/// </summary>
+public sealed class Attack(EntityId2D attacker, Faction faction, HitLedger? ledger = null)
+{
+    /// <summary>Who is attacking: the one credited with the hit.</summary>
+    public EntityId2D Attacker { get; } = attacker.IsValid ? attacker : throw Ensure.CreateInvalid("An attack needs a valid attacker.", nameof(attacker));
+    public Faction Faction { get; } = faction;
+    /// <summary>Which swing or shot this is. With a ledger, one sequence lands on each target once per <see cref="Group"/>, however long they touch.</summary>
+    public int Sequence { get; set; }
+    public string Group { get; set; } = "";
+    public int Damage { get; set; } = 1;
+    public ImpactKind Impact { get; set; }
+    /// <summary>The sound it makes when it lands, when it has one of its own.</summary>
+    public string? Sound { get; set; }
+    /// <summary>Where it comes from: the side a guard has to face to stop it.</summary>
+    public Vector2f From { get; set; }
+    /// <summary>The way the blow travels, for what is drawn at the contact. Zero uses the knockback's direction.</summary>
+    public Vector2f Direction { get; set; }
+    public Func<ICombatant, Vector2f> Knockback { get; set; } = static _ => Vector2f.Zero;
+    /// <summary>Called for each thing the attack lands on, in the tick it lands.</summary>
+    public Action<AttackLanding>? Landed { get; set; }
+
+    internal bool TryHit(EntityId2D target) => ledger?.TryHit(Sequence, Group, target) ?? true;
+
+    /// <summary>A knockback up and away from where the blow came from.</summary>
+    public static Vector2f Away(ICombatant target, float fromX, float horizontal = 220f, float vertical = 170f)
+    {
+        float direction = MathF.Sign(target.WorldObject.Position.X - fromX);
+        if (direction == 0f)
+        {
+            direction = target is Player player ? -player.Facing : 1f;
+        }
+
+        return new(direction * horizontal, vertical);
+    }
+}
+
+/// <summary>
+/// One attack landing on one thing: a combatant, or the world when <see cref="Target"/> is null. A guard that took it
+/// instead of the body is <see cref="Blocked"/>; a target that shrugged it off (invulnerable, say) is not <see cref="Damaged"/>.
+/// </summary>
+public readonly record struct AttackLanding(Attack Attack, ICombatant? Target, Vector2f Position, bool Blocked, bool Damaged);
+
+/// <summary>Remembers whom one attacker has hit, so one swing reaches each target once per hit group, however long the overlap lasts.</summary>
+public sealed class HitLedger
+{
+    private readonly HashSet<(int Sequence, string Group, EntityId2D Target)> _hits = [];
+
+    public bool TryHit(int sequence, string group, EntityId2D target)
+    {
+        _hits.RemoveWhere(h => h.Sequence != sequence);
+        return _hits.Add((sequence, group, target));
+    }
+
+    public void Clear() => _hits.Clear();
+}
+
+/// <summary>
+/// Turns touching colliders into hits. Nothing asks "did my sword reach an enemy": every attack collider is registered in
+/// the collision system on its side's attack layer, every place a combatant can be hit or can guard is on a layer those
+/// attacks are masked to meet, and once a tick <see cref="Resolve"/> reads the touching pairs and settles each one.
+/// </summary>
 public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
 {
     private readonly CollisionSystem2D _collision = Ensure.RequireNotNull(collision);
-    private readonly List<CollisionOverlap2D> _overlaps = [];
+    private readonly List<CollisionPair2D> _touches = [];
+    private readonly List<Reach> _reaches = [];
+    private readonly AttackPairs _attackPairs = new();
 
     public Combatants Combatants { get; } = Ensure.RequireNotNull(combatants);
     public int DefeatedEnemies { get; private set; }
     public event Action<CombatDamage>? DamageResolved;
 
     /// <summary>
-    /// Resolves one attack shape against every combatant it reaches through the shared collision queries, once per attack
-    /// source, attack instance and hit group per target: a registered hurt collider, or the plain body of a combatant without
-    /// registered hurt geometry. A front guard blocks instead of damaging; only an accepted hit raises <see cref="DamageResolved"/> with its contact.
+    /// Settles every attack that touches something this tick. An attack reaches a target once, however many of its
+    /// colliders it crosses; a guard it touches from the side the guard faces takes it instead of the body. The player's
+    /// attacks go first, so an enemy struck out of its swing does not land that swing in the same tick, and a combatant
+    /// comes before the world, so an arrow that reaches a wall and an enemy together hits the enemy.
     /// </summary>
-    public bool ResolveAttack(
-        SpatialObject2D hitbox,
-        EntityId2D attackSourceId,
-        int attackId,
-        Faction attackerFaction,
-        uint targetLayer,
-        int damage,
-        Func<ICombatant, Vector2f> knockback,
-        bool stopAfterFirstHit = false,
-        ImpactKind impactKind = ImpactKind.Generic,
-        Vector2f impactDirection = default,
-        EntityId2D attackerId = default,
-        string? hitGroup = null)
+    public void Resolve()
     {
-        Ensure.ThrowIfNull(hitbox);
-        Ensure.ThrowIf(!attackSourceId.IsValid, "An attack source ID is required.", nameof(attackSourceId));
-        Ensure.ThrowIfNull(knockback);
-
-        var hitAny = false;
-        _collision.Overlap(hitbox, _overlaps, targetLayer, includeSensors: true);
-        foreach (var (combatant, hurtCollider) in Candidates(_overlaps, GetCombatant))
+        _collision.CollectContacts(_touches, _attackPairs);
+        _reaches.Clear();
+        foreach (var touch in _touches)
         {
-            if (!combatant.IsAlive ||
-                combatant.Faction == attackerFaction)
-            {
-                continue;
-            }
-
-            var force = knockback(combatant);
-            var direction = impactDirection == Vector2f.Zero ? force : impactDirection;
-            if (direction.LengthSquared() > 0)
-            {
-                direction = Vector2f.Normalize(direction);
-            }
-
-            var attackerPosition = Combatants.Find(attackerId.IsValid ? attackerId : attackSourceId)?.WorldObject.Position;
-            var blocked = combatant is ICombatGuard protectedTarget && protectedTarget.CanBlock(hitbox.WorldBounds, direction, attackerPosition);
-            if (hurtCollider is null && combatant is IRegisteredHurt && !blocked)
-            {
-                continue; // only its body or guard was reached, not its hurt geometry
-            }
-
-            if (!combatant.TryRegisterHit(attackSourceId, attackId, hitGroup))
-            {
-                continue;
-            }
-
-            var position = hurtCollider is { } reached ? hitbox.WorldBounds.OverlapCenter(reached.WorldObject.WorldBounds)
-                : Vector2f.Clamp(hitbox.WorldBounds.Center, combatant.WorldObject.WorldBounds.Min, combatant.WorldObject.WorldBounds.Max);
-            var contact = new CombatContact(attackSourceId, attackId, position, direction, impactKind)
-            {
-                AttackerId = attackerId.IsValid ? attackerId : attackSourceId
-            };
-            // Physical contact can still bounce a downward attack off an invulnerable target.
-            // Only accepted damage emits the contact fact used by audiovisual feedback.
-            if (combatant is not ICombatGuard guard || !guard.TryBlock(hitbox.WorldBounds, direction, attackerPosition))
-            {
-                Damage(combatant, damage, force, contact);
-            }
-
-            hitAny = true;
-            if (stopAfterFirstHit)
-            {
-                break;
-            }
-        }
-
-        return hitAny;
-    }
-
-    public bool TryDamageFirst(
-        SpatialObject2D hitbox,
-        Faction attackerFaction,
-        uint targetLayer,
-        int damage,
-        Func<ICombatant, Vector2f> knockback)
-    {
-        Ensure.ThrowIfNull(hitbox);
-        Ensure.ThrowIfNull(knockback);
-
-        _collision.Overlap(hitbox, _overlaps, targetLayer, includeSensors: true);
-        foreach (var (combatant, hurtCollider) in Candidates(_overlaps, GetCombatant))
-        {
-            if (!combatant.IsAlive || combatant.Faction == attackerFaction)
-            {
-                continue;
-            }
-
-            var force = knockback(combatant);
-            var reachedHurt = hurtCollider is not null || combatant is not IRegisteredHurt;
-            if (!reachedHurt && (combatant is not ICombatGuard protection || !protection.CanBlock(hitbox.WorldBounds, force, null)))
-            {
-                continue;
-            }
-
-            if (combatant is not ICombatGuard guard || !guard.TryBlock(hitbox.WorldBounds, force, null))
-            {
-                Damage(combatant, damage, force);
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private ICombatant? GetCombatant(Collider2D collider) => Combatants.Find(collider.EntityId);
-
-    /// <summary>
-    /// The combatants an attack shape reaches, each once, with the registered hurt collider it reached when there is one:
-    /// plain bodies and registered hurt/guard colliders through the ordinary broad phase, deduplicated by target entity, never
-    /// per hurt collider.
-    /// </summary>
-    private static List<(ICombatant Combatant, Collider2D? Hurt)> Candidates(IEnumerable<CollisionOverlap2D> overlaps, Func<Collider2D, ICombatant?> combatantOf)
-    {
-        var reached = new List<(ICombatant Combatant, Collider2D? Hurt)>();
-        foreach (var overlap in overlaps)
-        {
-            var attached = overlap.Collider.UserData as PlacedCollider;
-            if (attached is { Use: not (ColliderUse.Hurt or ColliderUse.Guard) })
-            {
-                continue;
-            }
-
-            if (combatantOf(overlap.Collider) is not { } c)
-            {
-                continue;
-            }
-
-            var hurt = attached?.Use == ColliderUse.Hurt ? overlap.Collider : null;
-            var index = reached.FindIndex(r => ReferenceEquals(r.Combatant, c));
+            var (attack, other) = touch.First.UserData is Attack ? (touch.First, touch.Second) : (touch.Second, touch.First);
+            var guard = (other.CollisionLayer & Layers.EnemyGuard) != 0u;
+            var index = _reaches.FindIndex(reach => ReferenceEquals(reach.Attack, attack) && reach.Target == other.EntityId);
             if (index < 0)
             {
-                reached.Add((c, hurt));
+                _reaches.Add(new(attack, other.EntityId, guard ? null : other, guard ? other : null));
             }
-            else if (hurt is not null && reached[index].Hurt is null)
+            else if (guard)
             {
-                reached[index] = (c, hurt);
+                _reaches[index] = _reaches[index] with { Guard = _reaches[index].Guard ?? other };
+            }
+            else
+            {
+                _reaches[index] = _reaches[index] with { Body = _reaches[index].Body ?? other };
             }
         }
-        return reached;
+
+        for (var turn = 0; turn < 4; turn++)
+        {
+            // Index by index: a landing may stagger an enemy or stop an arrow, but never adds a reach.
+            for (var index = 0; index < _reaches.Count; index++)
+            {
+                var reach = _reaches[index];
+                var attack = (Attack)reach.Attack.UserData!;
+                var target = Combatants.Find(reach.Target);
+                if (turn == (attack.Faction == Faction.Player ? 0 : 2) + (target is null ? 1 : 0))
+                {
+                    Land(reach, attack, target);
+                }
+            }
+        }
     }
 
-    private void Damage(ICombatant combatant, int damage, Vector2f knockback, CombatContact? contact = null)
+    private void Land(Reach reach, Attack attack, ICombatant? target)
     {
-        var wasAlive = combatant.IsAlive;
-        if (!combatant.TakeDamage(damage, knockback))
+        // Something earlier this tick ended it: the arrow already hit, or its owner was struck out of the swing.
+        if (!reach.Attack.IsEnabled)
         {
             return;
         }
 
-        var killed = wasAlive && !combatant.IsAlive;
-        if (killed && combatant.Faction == Faction.Enemy)
+        var bounds = reach.Attack.WorldObject.WorldBounds;
+        if (target is null)
+        {
+            attack.Landed?.Invoke(new(attack, null, bounds.OverlapCenter(reach.Body!.WorldObject.WorldBounds), false, false));
+            return;
+        }
+
+        if (!target.IsAlive || target.Faction == attack.Faction)
+        {
+            return;
+        }
+
+        var blocked = reach.Guard is not null && target.GuardFaces(attack.From);
+        if ((!blocked && reach.Body is null) || !attack.TryHit(target.Id))
+        {
+            return;
+        }
+
+        var position = bounds.OverlapCenter((blocked ? reach.Guard! : reach.Body!).WorldObject.WorldBounds);
+        var damaged = false;
+        if (blocked)
+        {
+            target.OnBlocked(position);
+        }
+        else
+        {
+            damaged = Damage(target, attack, position);
+        }
+
+        attack.Landed?.Invoke(new(attack, target, position, blocked, damaged));
+    }
+
+    private bool Damage(ICombatant target, Attack attack, Vector2f position)
+    {
+        var knockback = attack.Knockback(target);
+        var wasAlive = target.IsAlive;
+        if (!target.TakeDamage(attack.Damage, knockback))
+        {
+            return false;
+        }
+
+        var killed = wasAlive && !target.IsAlive;
+        if (killed && target.Faction == Faction.Enemy)
         {
             DefeatedEnemies++;
         }
 
-        DamageResolved?.Invoke(new CombatDamage(combatant.Id, combatant.Faction,
-            combatant.WorldObject.Position, killed)
+        var direction = attack.Direction == Vector2f.Zero ? knockback : attack.Direction;
+        if (direction.LengthSquared() > 0)
         {
-            Contact = contact
+            direction = Vector2f.Normalize(direction);
+        }
+
+        DamageResolved?.Invoke(new CombatDamage(target.Id, target.Faction, target.WorldObject.Position, killed)
+        {
+            Contact = new CombatContact(attack.Attacker, attack.Sequence, position, direction, attack.Impact)
         });
+        return true;
+    }
+
+    /// <summary>One attack collider and the one thing it reaches: where it can be hurt, its guard, or both.</summary>
+    private readonly record struct Reach(Collider2D Attack, EntityId2D Target, Collider2D? Body, Collider2D? Guard);
+
+    private sealed class AttackPairs : IPairFilter2D<Collider2D>
+    {
+        public bool ShouldTest(Collider2D first, Collider2D second) => first.UserData is Attack || second.UserData is Attack;
     }
 }

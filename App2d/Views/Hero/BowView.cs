@@ -38,7 +38,7 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
             if (i == _arrows.Count)
             {
                 var arrow = ArrowVisual.Create(textures, new(30f, 7f));
-                scene.Add(arrow);
+                scene.Add(arrow, DrawLayers.Shots);
                 _arrows.Add(arrow);
             }
             var projectile = state.Projectiles[i];
@@ -74,5 +74,5 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
 internal static class ArrowVisual
 {
     public static WorldObject2D Create(TextureCache2D textures, Vector2f size) =>
-        new(AxisAlignedRectangle2D.Builder.CreateFromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png"))) { ZIndex = 2 };
+        new(AxisAlignedRectangle2D.Builder.CreateFromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png")));
 }

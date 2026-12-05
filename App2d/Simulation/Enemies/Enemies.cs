@@ -50,11 +50,12 @@ public sealed class Enemies
         }
     }
 
-    public void ResolvePlayerHits(Player player)
+    /// <summary>Flies what the enemies have shot or thrown one step.</summary>
+    public void AdvanceShots()
     {
         foreach (var enemy in _all)
         {
-            enemy.ResolvePlayerHit(player);
+            enemy.AdvanceShots();
         }
     }
 

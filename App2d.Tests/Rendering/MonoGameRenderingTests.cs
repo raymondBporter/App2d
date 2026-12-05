@@ -184,11 +184,8 @@ public sealed class MonoGameRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var scene = new Scene2D
         {
-            new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64),
-            new SolidColorShader(Color4b.Lime))
-            { ZIndex = 1 },
-            new WorldObject2D(Rectangle2D.Builder.CreateFromSize(96, 96),
-            new LinearGradientShader(Color4b.Red, Color4b.Blue))
+            { new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64), new SolidColorShader(Color4b.Lime)), 1 },
+            new WorldObject2D(Rectangle2D.Builder.CreateFromSize(96, 96), new LinearGradientShader(Color4b.Red, Color4b.Blue))
         };
         renderer.BeginFrame(128, 128, default);
         renderer.Clear(Color4b.Transparent);

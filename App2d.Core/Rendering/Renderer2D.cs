@@ -83,24 +83,11 @@ public sealed partial class Renderer2D : IDisposable
     /// <summary>Device pixels per world unit for the current camera, for strokes that should scale with zoom.</summary>
     public float PixelsPerWorldUnit => _frameActive ? View.PixelsPerWorldUnit : _camera.PixelsPerWorldUnit;
 
+    /// <summary>Draws everything in the scene, in the scene's order.</summary>
     public void Draw(Scene2D scene)
     {
-        foreach (var item in scene.GetDrawOrder())
-        {
-            Draw(item);
-        }
-    }
-
-    /// <summary>Draws only the objects whose z-index falls in the inclusive range, so other passes can interleave.</summary>
-    public void Draw(Scene2D scene, int minimumZIndex, int maximumZIndex)
-    {
-        foreach (var item in scene.GetDrawOrder())
-        {
-            if (item.ZIndex >= minimumZIndex && item.ZIndex <= maximumZIndex)
-            {
-                Draw(item);
-            }
-        }
+        RequireFrame();
+        Ensure.RequireNotNull(scene).Draw(this);
     }
 
     public void Draw(WorldObject2D worldObject)

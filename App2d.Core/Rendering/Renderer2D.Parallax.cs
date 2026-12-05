@@ -28,7 +28,7 @@ public sealed partial class Renderer2D
         try
         {
             View = layerView;
-            foreach (var item in layer.Scene.GetDrawOrder())
+            foreach (var item in layer.Scene.WorldObjects)
             {
                 if (!item.IsVisible)
                 {

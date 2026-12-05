@@ -1,3 +1,5 @@
+using App2d.Core.Collision;
+using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
@@ -33,7 +35,7 @@ internal sealed class HexWheelSimulation
         IShape2D sharedShape = Hexagon;
         var tileInertia = (float)ShapeMassProperties2D.Calculate(sharedShape, 1f).WithMass(1f).MomentOfInertia;
         var center = new Vector2f(0f, GroundY + OuterRadius + tileRadius + dropHeight);
-        World.CollisionSystem.CellSize = 2f * tileRadius;
+        World.CollisionSystem.DynamicBroadPhase = new GridBroadPhase2D<Collider2D>(2f * tileRadius);
         var floor = World.AddBody(new(HalfSpace2D.Builder.Create(Vector2f.UnitY, GroundY)), BodyMotionType2D.Static);
         floor.Friction = .95f;
         floor.Restitution = 0f;

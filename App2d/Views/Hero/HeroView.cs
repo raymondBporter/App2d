@@ -3,7 +3,7 @@ using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
-using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 
@@ -17,8 +17,7 @@ namespace App2d.Views;
 public sealed class HeroView : IDisposable
 {
     private readonly Scene2D _scene;
-    private readonly WorldObject2D _visual;
-    private readonly CharacterShader _shader;
+    private readonly CharacterVisual2D _visual;
     private readonly PlantedLimbs _planted = new();
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
@@ -54,16 +53,13 @@ public sealed class HeroView : IDisposable
         {
             HardLandingSpeed = traversal.HardLandingSpeed
         };
-        _shader = new()
+        _visual = new()
         {
-            Swoosh = _swoosh
-        };
-        _visual = new(AxisAlignedRectangle2D.Builder.CreateFromSize(10, 10, new(0, 2)), _shader)
-        {
+            Swoosh = _swoosh,
             Scale = _worldUnitsPerModelUnit,
-            ZIndex = 1
+            Extent = Rect2f.Builder.Create(new(-5, -3), new(5, 7))
         };
-        scene.Add(_visual);
+        scene.Add(_visual, DrawLayers.Hero);
         Wardrobe = new(moves);
     }
 
@@ -161,8 +157,8 @@ public sealed class HeroView : IDisposable
         pose = _attachments.Sample(pose);
         Pose = pose;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
-        _shader.Pose = pose;
-        _shader.Drawn = Wardrobe.Dress(pose, frame.PropClip, seconds, frame.Gear);
+        _visual.Pose = pose;
+        _visual.Drawn = Wardrobe.Dress(pose, frame.PropClip, seconds, frame.Gear);
         RecordSwoosh(frame, seconds, pose);
         _visual.Position = Feet(s);
         _visual.IsVisible = _enabled && Visible();

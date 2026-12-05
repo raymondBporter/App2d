@@ -20,12 +20,12 @@ public sealed class CombatContactPresentationTests
         });
         Assert.Empty(scene);
         effects.Present(Hit(Vector2f.UnitX));
-        var right = scene.Select(v => v.Position).ToArray();
-        Assert.All(scene, v => Assert.True(v.IsVisible));
+        var right = scene.WorldObjects.Select(v => v.Position).ToArray();
+        Assert.All(scene.WorldObjects, v => Assert.True(v.IsVisible));
         effects.Advance(.2f);
-        Assert.All(scene, v => Assert.False(v.IsVisible));
+        Assert.All(scene.WorldObjects, v => Assert.False(v.IsVisible));
         effects.Present(Hit(-Vector2f.UnitX));
-        var left = scene.Select(v => v.Position).ToArray();
+        var left = scene.WorldObjects.Select(v => v.Position).ToArray();
         Assert.Equal(right.Length, left.Length);
         for (var i = 0; i < right.Length; i++)
         {
@@ -33,7 +33,7 @@ public sealed class CombatContactPresentationTests
         }
 
         effects.Reset();
-        Assert.All(scene, v => Assert.False(v.IsVisible));
+        Assert.All(scene.WorldObjects, v => Assert.False(v.IsVisible));
         effects.Dispose();
         Assert.Empty(scene);
     }
@@ -44,13 +44,13 @@ public sealed class CombatContactPresentationTests
         var scene = new Scene2D();
         using var effects = new ContactView(scene);
         effects.Present(Hit(Vector2f.UnitX));
-        var expected = scene.Select(v => (v.Position, v.Rotation)).ToArray();
+        var expected = scene.WorldObjects.Select(v => (v.Position, v.Rotation)).ToArray();
         effects.Reset();
 
         effects.Present(Hit(Vector2f.Zero));
 
-        Assert.All(scene, v => Assert.True(v.IsVisible));
-        Assert.Equal(expected, scene.Select(v => (v.Position, v.Rotation)).ToArray());
+        Assert.All(scene.WorldObjects, v => Assert.True(v.IsVisible));
+        Assert.Equal(expected, scene.WorldObjects.Select(v => (v.Position, v.Rotation)).ToArray());
     }
 
     [Fact]
@@ -59,16 +59,16 @@ public sealed class CombatContactPresentationTests
         var scene = new Scene2D();
         using var effects = new ContactView(scene);
         effects.Present(Hit(Vector2f.UnitX));
-        var count = scene.Count();
+        var count = scene.WorldObjects.Count();
         effects.Present(Hit(-Vector2f.UnitX, true));
-        Assert.Equal(count * 2, scene.Count());
+        Assert.Equal(count * 2, scene.WorldObjects.Count());
         effects.Advance(.13f);
-        Assert.Equal(count, scene.Count(v => v.IsVisible));
+        Assert.Equal(count, scene.WorldObjects.Count(v => v.IsVisible));
         effects.Enabled = false;
         effects.Advance(0);
-        Assert.DoesNotContain(scene, v => v.IsVisible);
+        Assert.DoesNotContain(scene.WorldObjects, v => v.IsVisible);
         effects.Enabled = true;
         effects.Advance(.1f);
-        Assert.DoesNotContain(scene, v => v.IsVisible);
+        Assert.DoesNotContain(scene.WorldObjects, v => v.IsVisible);
     }
 }

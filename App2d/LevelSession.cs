@@ -27,6 +27,8 @@ internal sealed class LevelSession : IDisposable
     private readonly ContactView _contacts;
     private readonly AirJumpCloud _jumpCloud;
     private readonly TraversalDebugView _traversalDebug;
+    private readonly Scene2D _scene;
+    private readonly RenderPass2D _spellPass, _saveFeedbackPass;
     private SoundEffectVoice2D _jumpSound;
     private PlayerState _player;
     private float _saveFeedbackSeconds;
@@ -38,6 +40,7 @@ internal sealed class LevelSession : IDisposable
     {
         Asset = asset;
         _sounds = sounds;
+        _scene = scene;
         _terrain = new(asset.TileMap);
         World = new(LevelFiles.CreateSetup(asset, progress));
         var traversal = World.Setup.Traversal;
@@ -56,6 +59,8 @@ internal sealed class LevelSession : IDisposable
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
+        scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
+        scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
         _enemies = new(scene, textures, _worldSounds, World.Level.Enemies);
         _contacts = new(scene);
         _jumpCloud = new(scene);
@@ -69,6 +74,8 @@ internal sealed class LevelSession : IDisposable
     public PlayerState PlayerState => _player;
     public Wardrobe Wardrobe => _hero.Wardrobe;
     public bool ShowTraversalDebug { get; set; }
+    /// <summary>How long a world tick takes to work out, smoothed over about a second of ticks.</summary>
+    public double TickMilliseconds { get; private set; }
 
     private void ApplyEquipment()
     {
@@ -107,7 +114,9 @@ internal sealed class LevelSession : IDisposable
             ShowTraversalDebug = !ShowTraversalDebug;
         }
 
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         World.Step(_input.Capture(input));
+        TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 120;
         _player = World.Player.CaptureState();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
         _spells.Apply(_player, World.Events);
@@ -247,10 +256,8 @@ internal sealed class LevelSession : IDisposable
         _input.Reset();
     }
 
-    public void Draw(Renderer2D renderer)
+    private void DrawSaveFeedback(Renderer2D renderer)
     {
-        _level.Draw(renderer);
-        _spells.Draw(renderer);
         if (_saveFeedbackSeconds > 0f)
         {
             var progress = 1f - _saveFeedbackSeconds / SaveFeedbackSeconds;
@@ -312,6 +319,8 @@ internal sealed class LevelSession : IDisposable
         _jumpCloud.Dispose();
         _weapons.Dispose();
         _spells.Dispose();
+        _scene.Remove(_spellPass);
+        _scene.Remove(_saveFeedbackPass);
         _hero.Dispose();
         _terrain.Dispose();
         World.Dispose();

@@ -95,11 +95,7 @@ public sealed class ContactView(Scene2D scene) : IDisposable
     {
         foreach (var burst in _bursts)
         {
-            foreach (var (edge, fill) in burst.Pieces)
-            {
-                scene.Remove(edge);
-                scene.Remove(fill);
-            }
+            scene.Remove(burst.Visual);
         }
 
         _bursts.Clear();
@@ -113,6 +109,8 @@ public sealed class ContactView(Scene2D scene) : IDisposable
     private sealed class Burst
     {
         public readonly (WorldObject2D Edge, WorldObject2D Fill)[] Pieces;
+        // Every dark edge of the burst goes down before any light fill, so its shards read as one mark.
+        public readonly RenderGroup2D Visual = [];
         public Vector2f Position;
         public float Age, Duration, Angle, Size;
         public Burst(Scene2D scene)
@@ -120,12 +118,12 @@ public sealed class ContactView(Scene2D scene) : IDisposable
             Pieces = new (WorldObject2D, WorldObject2D)[Angles.Length];
             for (var i = 0; i < Pieces.Length; i++)
             {
-                var edge = new WorldObject2D(Shard, new Ink()) { ZIndex = 5, IsVisible = false };
-                var fill = new WorldObject2D(Shard, new Ink()) { ZIndex = 6, IsVisible = false };
-                scene.Add(edge);
-                scene.Add(fill);
-                Pieces[i] = (edge, fill);
+                Pieces[i] = (new(Shard, new Ink()) { IsVisible = false }, new(Shard, new Ink()) { IsVisible = false });
             }
+
+            foreach (var (edge, _) in Pieces) Visual.Add(edge);
+            foreach (var (_, fill) in Pieces) Visual.Add(fill);
+            scene.Add(Visual, DrawLayers.Effects);
         }
     }
 }

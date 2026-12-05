@@ -12,27 +12,26 @@ public sealed partial class Arsenal
     private readonly PlayerMelee _melee;
     private readonly Bow _bow;
 
-    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, uint targetLayer, Faction ownerFaction, Combat combat, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
+    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
     {
         Ensure.ThrowIfNull(ids);
         Ensure.ThrowIfNull(ownerBody);
         Ensure.ThrowIfNull(collision);
-        Ensure.ThrowIfNull(combat);
         _spellHealth = health;
         _spellTuning = spells.Validate();
         _spellPosition = () => ownerBody.WorldObject.Position;
         _energy = _spellTuning.StartingEnergy;
 
-        _melee = new PlayerMelee(ids, ownerBody, ownerFaction, targetLayer, combat,
+        _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
             duration => MeleeAttackStarted?.Invoke(duration), Publish,
             duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
             hero);
-        var arrows = new PlayerProjectiles(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
+        var arrows = new PlayerProjectiles(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
         _bow = new(arrows, muzzle, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
             () => ShotStarted?.Invoke(), Publish);
-        _blasts = new(ids, collision, worldLayer, targetLayer, ownerFaction, combat,
+        _blasts = new(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile(HeroCombat.EnergyBlast), (position, _) => Publish(new EnergyBlastImpact(position)));
         _blastOrigin = hero.BlastOrigin();
     }

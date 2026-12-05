@@ -12,32 +12,22 @@ using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
-/// <summary>Something an enemy shot or threw, in flight.</summary>
-public readonly record struct Bolt(Vector2f Position, Vector2f Velocity, Vector2f Size, float Lifetime)
-{
-    public float Gravity { get; init; }
-    public bool IsArrow { get; init; }
-}
-
 /// <summary>
 /// One enemy in the level: a character of some <see cref="EnemyType"/> with a physics body, driven toward the player. Its
 /// <see cref="CharacterAnimator"/> produces one pose per tick; its hurt, attack and guard colliders follow that pose and the
 /// view draws the same pose. The body does the moving and the gait follows the ground the body actually covered. The
-/// colliders are synchronized at the end of every <see cref="SyncAfterPhysics"/> and on the tick it takes damage, so the
-/// player's sword reads them as the previous tick left them. An action's "fire" cue launches its projectile from the muzzle
-/// of what the enemy holds, unless terrain crosses the barrel; bolts sweep in small steps so thin walls stop them.
+/// colliders are synchronized at the end of every <see cref="SyncAfterPhysics"/> and on the tick it takes damage, before
+/// <see cref="Combat"/> reads what touches what. An action's "fire" cue launches its projectile from the muzzle of what the
+/// enemy holds, unless terrain crosses the barrel.
 /// </summary>
-public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
+public sealed class Enemy : ICombatant
 {
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private readonly CharacterAnimator _animator;
-    private readonly HitLedger _ledger = new();
-    private readonly Dictionary<(EntityId2D Source, string Group), int> _hitHistory = [];
     private readonly List<EnemyCue> _events = [];
     private readonly List<CharacterEvent> _scratch = [];
-    private readonly List<Bolt> _bolts = [];
+    private readonly Bullets _shots;
     private readonly List<CollisionOverlap2D> _overlaps = [];
-    private readonly List<AcceptedContact> _contacts = [];
     private readonly CollisionSystem2D _collision;
     private readonly PhysicsWorld2D _physics;
     private readonly SpatialObject2D _groundProbe = new(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 8));
@@ -59,7 +49,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
     /// <summary>The movement shape's local bounds: feet at the origin, +X toward facing, authored units.</summary>
     private readonly Rect2f _movement;
 
-    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, uint worldLayer, uint enemyLayer)
+    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, uint worldLayer)
     {
         Id = id;
         Type = type;
@@ -77,12 +67,24 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         };
         Body = physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
         Body.EntityId = id;
-        Body.CollisionLayer = enemyLayer;
+        Body.CollisionLayer = Layers.Enemy;
         Body.CollisionMask = worldLayer;
         Body.Restitution = 0;
         Body.GravityScale = _flight is null ? 1 : 0;
         Health = new(type.Health);
-        Colliders = new(type.Character, physics.CollisionSystem, id, enemyLayer, Scale);
+        Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
+        {
+            attack.Knockback = target => Attack.Away(target, WorldObject.Position.X);
+            attack.Landed = landing =>
+            {
+                if (landing.Damaged)
+                {
+                    _events.Add(new EnemyCue(Id, landing.Position, landing.Attack.Sound ?? "hit"));
+                }
+            };
+        });
+        _shots = new(physics.CollisionSystem, id, Faction.Enemy, (shot, target) => Attack.Away(target, shot.Position.X),
+            (shot, landing) => _events.Add(new EnemyCue(Id, shot.Position, landing.Target is not null ? "hit" : shot.IsArrow ? "arrow-impact" : "rock-impact")));
         _rootBefore = Root;
         Evaluate(0, true);
     }
@@ -106,7 +108,8 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
     /// <summary>How far through <see cref="ActionName"/> it is.</summary>
     public double ActionSeconds => _animator.Action is null ? _animator.RoleTime : _animator.ActionTime;
     public bool IsAttacking => _animator.Action?.Name == CharacterAnimator.Attack || IsChargeAction;
-    public IReadOnlyList<Bolt> Bolts => _bolts;
+    /// <summary>What it has shot or thrown that is still in flight. They keep flying after it falls.</summary>
+    public IReadOnlyList<Bullet> Bolts => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
     private Vector2f Root => WorldObject.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
     private (string Slot, string State)? AttachmentReaction => !IsAlive ? (PersonFace.Slot, "knocked-out") : _hurt > 0 ? (PersonFace.Slot, "hurt") : null;
@@ -120,7 +123,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         if (!isEnabled)
         {
             Body.LinearVelocity = Vector2f.Zero;
-            _bolts.Clear();
+            _shots.Clear();
         }
         else
         {
@@ -374,7 +377,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
     }
 
     /// <summary>The pose/collider synchronization point: the registered colliders follow the final pose the animator just produced.</summary>
-    private void SyncColliders() => Colliders.Sync(Pose, _chargeBlocked ? null : _animator.ActiveHits(), IsAlive, GuardUp);
+    private void SyncColliders() => Colliders.Sync(Pose, _chargeBlocked ? null : _animator.ActiveHits(), _animator.ActionSequence, WorldObject.Position, IsAlive, GuardUp);
 
     /// <summary>Whether the shield is up: alive, not staggered and the action has not passed its guard-open event.</summary>
     private bool GuardUp
@@ -406,10 +409,7 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         var velocity = shot.FlightSeconds > 0
             ? (_attackTarget - muzzle) / shot.FlightSeconds + new Vector2f(0, gravity * shot.FlightSeconds / 2)
             : axis * shot.Speed * Scale;
-        _bolts.Add(new(muzzle, velocity, shot.Size * Scale, shot.Lifetime)
-        {
-            Gravity = gravity, IsArrow = shot.IsArrow
-        });
+        _shots.Launch(muzzle, velocity, shot.Size * Scale, shot.Lifetime, shot.Strike.Damage, gravity, isArrow: shot.IsArrow);
     }
 
     /// <summary>Terrain between the body's centre line and the muzzle: a gun poked through a wall never fires beyond it.</summary>
@@ -429,86 +429,12 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         return false;
     }
 
-    /// <summary>Moves each bolt in small swept steps: terrain stops it, the player takes its damage once, and old bolts expire.</summary>
-    private void AdvanceBolts(Player player)
+    /// <summary>Flies what it has shot or thrown one step.</summary>
+    public void AdvanceShots()
     {
-        if (_bolts.Count == 0)
+        if (_enabled)
         {
-            return;
-        }
-
-        var flying = _bolts.ToArray();
-        _bolts.Clear();
-        var damage = Character.Actions.FirstOrDefault(a => a.Projectile is not null)?.Projectile!.Strike.Damage ?? 0;
-        foreach (var bolt in flying)
-        {
-            var lifetime = bolt.Lifetime - _dt;
-            if (lifetime <= 0)
-            {
-                continue;
-            }
-
-            var acceleration = new Vector2f(0, -bolt.Gravity);
-            var distance = bolt.Velocity * _dt + acceleration * (_dt * _dt / 2);
-            var steps = Math.Max(1, (int)MathF.Ceiling(distance.Length() / 4));
-            var shape = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(bolt.Size));
-            var position = bolt.Position;
-            var hit = false;
-            for (var step = 1; step <= steps; step++)
-            {
-                var t = _dt * step / steps;
-                position = bolt.Position + bolt.Velocity * t + acceleration * (t * t / 2);
-                shape.Position = position;
-                if (_collision.Overlap(shape, _overlaps, _worldLayer, includeSensors: false) > 0)
-                {
-                    hit = true;
-                    _events.Add(new EnemyCue(Id, position, bolt.IsArrow ? "arrow-impact" : "rock-impact"));
-                    break;
-                }
-                if (player.IsAlive && shape.WorldBounds.Intersects(player.WorldObject.WorldBounds))
-                {
-                    player.TryTakeDamageFromX(damage, bolt.Position.X);
-                    hit = true;
-                    _events.Add(new EnemyCue(Id, position, "hit"));
-                    break;
-                }
-            }
-            if (!hit)
-            {
-                _bolts.Add(bolt with
-                {
-                    Position = position,
-                    Velocity = bolt.Velocity + acceleration * _dt,
-                    Lifetime = lifetime
-                });
-            }
-        }
-    }
-
-    /// <summary>Lands this tick's open hits and flying bolts on the player.</summary>
-    public void ResolvePlayerHit(Player player)
-    {
-        if (!_enabled)
-        {
-            return;
-        }
-
-        AdvanceBolts(player); // bolts already in flight keep going after their shooter falls
-        if (!IsAlive || _chargeBlocked)
-        {
-            return;
-        }
-
-        // The shared resolution against the player's body collider: once per attack instance and hit group; the player's own
-        // reception (invulnerability, dashing, knockback from the attacker's side) decides whether the contact is accepted.
-        CombatContacts.Resolve(Colliders, _animator.ActionSequence, _animator.ActiveHits(), player.Body.CollisionLayer, _ledger,
-            (_, collider) => collider.EntityId == player.Id && player.IsAlive ? (player.Id, false) : null, _contacts, _overlaps);
-        foreach (var contact in _contacts)
-        {
-            if (player.TryTakeDamageFromX(contact.Strike.Damage, WorldObject.Position.X))
-            {
-                _events.Add(new EnemyCue(Id, contact.Position, contact.Strike.Sound ?? "hit"));
-            }
+            _shots.Advance(_dt);
         }
     }
 
@@ -525,60 +451,15 @@ public sealed class Enemy : ICombatant, IRegisteredHurt, ICombatGuard
         }
     }
 
-    public bool TryRegisterHit(EntityId2D source, int attack, string? hitGroup = null)
+    /// <summary>Its guard faces a blow from the side it is turned to.</summary>
+    public bool GuardFaces(Vector2f from) => (from.X - WorldObject.Position.X) * _facing > 0;
+
+    public void OnBlocked(Vector2f position)
     {
-        var key = (source, hitGroup ?? "");
-        if (_hitHistory.GetValueOrDefault(key, -1) == attack)
-        {
-            return false;
-        }
-
-        _hitHistory[key] = attack;
-        return true;
-    }
-
-    /// <summary>The registered guard collider's bounds while it is enabled (up), as the last synchronization left it.</summary>
-    private Rect2f? GuardBounds()
-    {
-        if (!_enabled || Type.Guard < 0)
-        {
-            return null;
-        }
-
-        var shield = Colliders.At(Type.Guard);
-        return shield.Enabled ? shield.Bounds : null;
-    }
-
-    public bool OverlapsGuard(Rect2f attackBounds) => GuardBounds() is { } bounds && bounds.Intersects(attackBounds);
-
-    public bool CanBlock(Rect2f attackBounds, Vector2f incomingDirection, Vector2f? attackerPosition)
-    {
-        var fromFront = attackerPosition is { } source
-            ? (source.X - WorldObject.Position.X) * _facing > 0
-            : incomingDirection.X != 0 ? incomingDirection.X * _facing < 0
-            : (attackBounds.Center.X - WorldObject.Position.X) * _facing > 0;
-        if (!fromFront)
-        {
-            return false;
-        }
-
-        return OverlapsGuard(attackBounds);
-    }
-
-    public bool TryBlock(Rect2f attackBounds, Vector2f incomingDirection, Vector2f? attackerPosition)
-    {
-        if (!CanBlock(attackBounds, incomingDirection, attackerPosition))
-        {
-            return false;
-        }
-
-        var bounds = GuardBounds()!.Value;
-        var point = (Vector2f.Max(bounds.Min, attackBounds.Min) + Vector2f.Min(bounds.Max, attackBounds.Max)) / 2;
         if (Type.BlockSound is { } blockSound)
         {
-            _events.Add(new EnemyCue(Id, point, blockSound));
+            _events.Add(new EnemyCue(Id, position, blockSound));
         }
-        return true;
     }
 
     public bool TakeDamage(int damage, Vector2f knockback)

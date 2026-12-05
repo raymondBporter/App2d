@@ -1,31 +1,51 @@
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Grids;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Collision;
 
+/// <summary>
+/// The colliders of a world, and the questions asked of them: what a rectangle, shape or ray reaches, and which colliders
+/// touch each other this step.
+/// <para>
+/// Colliders are kept in two sets by <see cref="Collider2D.Mobility"/>, each in a broad phase of its own, so each set can
+/// use the structure that suits how it behaves and either can be swapped for another to compare. Contacts are found
+/// between a dynamic collider and a static one and between two dynamic ones; two static colliders never make a pair. A
+/// disabled collider is in neither set.
+/// </para>
+/// <para>
+/// The broad phases only narrow things down by rectangle. Layers, masks, sensors and the pair filter are applied here, and
+/// everything handed back is in collider ID order, so the outcome is the same whichever broad phases are plugged in.
+/// </para>
+/// </summary>
 public sealed class CollisionSystem2D
 {
-    private const int MaximumCellsPerCollider = 4_096;
-    private const int MaximumRetainedCells = 1_024;
+    private static readonly Comparison<Collider2D> ById = static (first, second) => first.Id.CompareTo(second.Id);
+    private static readonly Comparison<BroadPhasePair2D<Collider2D>> ByIds = static (first, second) =>
+        first.First.Id != second.First.Id ? first.First.Id.CompareTo(second.First.Id) : first.Second.Id.CompareTo(second.Second.Id);
 
     private readonly List<Collider2D> _colliders = [];
+    private readonly List<Collider2D> _pending = [];
+    private readonly List<BroadPhasePair2D<Collider2D>> _broadPairs = [];
     private readonly List<BroadPhasePair2D<Collider2D>> _candidatePairs = [];
     private readonly List<Collider2D> _queryCandidates = [];
-    private readonly Dictionary<Vector2i, List<Collider2D>> _staticCells = [];
-    private readonly Dictionary<Vector2i, List<Collider2D>> _dynamicCells = [];
-    private readonly List<Collider2D> _staticOverflow = [];
-    private readonly List<Collider2D> _dynamicOverflow = [];
-    private readonly List<Vector2i> _staleCells = [];
     private readonly CombinedPairFilter _combinedFilter = new();
+    private IBroadPhase2D<Collider2D> _staticBroadPhase;
+    private IBroadPhase2D<Collider2D> _dynamicBroadPhase;
     private int _nextColliderId = 1;
-    private int _queryStamp;
-    private GridGeometry2D _grid = new(256f);
-    private bool _staticIndexDirty = true;
-    private bool _dynamicIndexDirty = true;
+
+    /// <summary>A grid for each set: quick to query, and cheap for the things that barely move.</summary>
+    public CollisionSystem2D() : this(new GridBroadPhase2D<Collider2D>(), new GridBroadPhase2D<Collider2D>())
+    {
+    }
+
+    public CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase, IBroadPhase2D<Collider2D> dynamicBroadPhase)
+    {
+        _staticBroadPhase = RequireUnused(staticBroadPhase, null);
+        _dynamicBroadPhase = RequireUnused(dynamicBroadPhase, staticBroadPhase);
+    }
 
     public IReadOnlyList<Collider2D> Colliders => _colliders;
     public IPairFilter2D<Collider2D> PairFilter { get; set; } = new DefaultColliderPairFilter2D();
@@ -34,21 +54,18 @@ public sealed class CollisionSystem2D
     public int LastNarrowPhaseTestCount { get; private set; }
     public int LastBoundsQueryCandidateCount { get; private set; }
 
-    public float CellSize
+    /// <summary>Where the static colliders are kept. Setting it moves them all into the new one, which must be empty.</summary>
+    public IBroadPhase2D<Collider2D> StaticBroadPhase
     {
-        get => _grid.CellSize.Width;
-        set
-        {
-            Ensure.Positive(value);
-            if (CellSize == value)
-            {
-                return;
-            }
+        get => _staticBroadPhase;
+        set => Replace(ref _staticBroadPhase, RequireUnused(value, _dynamicBroadPhase), ColliderMobility2D.Static);
+    }
 
-            _grid = new(value);
-            _staticIndexDirty = true;
-            _dynamicIndexDirty = true;
-        }
+    /// <summary>Where the dynamic colliders are kept. Setting it moves them all into the new one, which must be empty.</summary>
+    public IBroadPhase2D<Collider2D> DynamicBroadPhase
+    {
+        get => _dynamicBroadPhase;
+        set => Replace(ref _dynamicBroadPhase, RequireUnused(value, _staticBroadPhase), ColliderMobility2D.Dynamic);
     }
 
     public Collider2D AddCollider(SpatialObject2D worldObject, ColliderMobility2D mobility = ColliderMobility2D.Static, int? restoredId = null)
@@ -59,7 +76,7 @@ public sealed class CollisionSystem2D
         _nextColliderId = Math.Max(_nextColliderId, id + 1);
         var collider = new Collider2D(this, id, worldObject, mobility);
         _colliders.Add(collider);
-        MarkIndexDirty(mobility);
+        OnChanged(collider);
         return collider;
     }
 
@@ -71,23 +88,22 @@ public sealed class CollisionSystem2D
             return false;
         }
 
+        Withdraw(collider, collider.Mobility);
         collider.Detach();
-        MarkIndexDirty(collider.Mobility);
         return true;
     }
 
-    public void RefreshCollider(Collider2D collider)
-    {
-        RequireOwned(collider);
-        MarkIndexDirty(collider.Mobility);
-    }
-
+    /// <summary>
+    /// Every pair of touching colliders the filters allow, with its contact: each dynamic collider against the static ones
+    /// it reaches, then the dynamic ones against each other. A dynamic collider comes first in a pair with a static one;
+    /// of two dynamic ones the lower ID comes first.
+    /// </summary>
     public void CollectContacts(List<CollisionPair2D> contacts, IPairFilter2D<Collider2D>? additionalFilter = null)
     {
         Ensure.ThrowIfNull(contacts);
         contacts.Clear();
         _candidatePairs.Clear();
-        SynchronizeIndexes();
+        Synchronize();
         _combinedFilter.Primary = PairFilter;
         _combinedFilter.Additional = additionalFilter;
 
@@ -98,20 +114,30 @@ public sealed class CollisionSystem2D
                 continue;
             }
 
-            QueryBoundsCore(first.WorldObject.WorldBounds, _queryCandidates);
+            _queryCandidates.Clear();
+            _staticBroadPhase.Query(first.WorldObject.WorldBounds, _queryCandidates);
             foreach (var second in _queryCandidates)
             {
-                if (ReferenceEquals(first, second) ||
-                    (second.Mobility == ColliderMobility2D.Dynamic && first.Id >= second.Id) ||
-                    !_combinedFilter.ShouldTest(first, second))
+                if (_combinedFilter.ShouldTest(first, second))
                 {
-                    continue;
+                    _candidatePairs.Add(new(first, second));
                 }
-
-                _candidatePairs.Add(new BroadPhasePair2D<Collider2D>(first, second));
             }
         }
 
+        _broadPairs.Clear();
+        _dynamicBroadPhase.CollectPairs(_broadPairs);
+        foreach (var pair in _broadPairs)
+        {
+            var (first, second) = pair.First.Id < pair.Second.Id ? (pair.First, pair.Second) : (pair.Second, pair.First);
+            if (_combinedFilter.ShouldTest(first, second))
+            {
+                _candidatePairs.Add(new(first, second));
+            }
+        }
+
+        // Whoever resolves the contacts does it in this order, so it must not depend on how a broad phase walks its items.
+        _candidatePairs.Sort(ByIds);
         LastCandidatePairCount = _candidatePairs.Count;
         LastNarrowPhaseTestCount = 0;
         foreach (var pair in _candidatePairs)
@@ -151,8 +177,8 @@ public sealed class CollisionSystem2D
     }
 
     /// <summary>
-    /// Enabled colliders whose bounds meet <paramref name="bounds"/>. The filter is the query-side half of the pair rule:
-    /// the collider's layer must be in <paramref name="layerMask"/>, and, when the caller declares its own
+    /// Enabled colliders whose bounds meet <paramref name="bounds"/>, in ID order. The filter is the query-side half of the
+    /// pair rule: the collider's layer must be in <paramref name="layerMask"/>, and, when the caller declares its own
     /// <paramref name="queryLayer"/>, the collider's mask must accept that layer too, which makes a declared query filter
     /// exactly as <see cref="CollectContacts"/>'s default pair filter does (<see cref="Collider2D.CanCollideWith"/>). An
     /// undeclared query (the default) stays one-sided, as the terrain probes always were, and finds colliders whose own mask is empty.
@@ -165,14 +191,16 @@ public sealed class CollisionSystem2D
             RequireOwned(excluded);
         }
 
-        SynchronizeIndexes();
-        QueryBoundsCore(bounds, results);
+        Synchronize();
+        results.Clear();
+        _staticBroadPhase.Query(bounds, results);
+        _dynamicBroadPhase.Query(bounds, results);
         LastBoundsQueryCandidateCount = results.Count;
 
         for (var index = results.Count - 1; index >= 0; index--)
         {
             var collider = results[index];
-            if (!collider.IsEnabled || ReferenceEquals(collider, excluded) ||
+            if (ReferenceEquals(collider, excluded) ||
                 (collider.CollisionLayer & layerMask) == 0u ||
                 (queryLayer is { } layer && (collider.CollisionMask & layer) == 0u) ||
                 (!includeSensors && collider.IsSensor))
@@ -181,7 +209,37 @@ public sealed class CollisionSystem2D
             }
         }
 
+        if (results.Count > 1)
+        {
+            results.Sort(ById);
+        }
+
         return results.Count;
+    }
+
+    /// <summary>
+    /// The colliders a ray could reach within <paramref name="maxDistance"/>, in ID order, with the same filter as
+    /// <see cref="QueryBounds"/>: those whose bounds meet the rectangle around that stretch of the ray. The caller casts the
+    /// ray against each to find out which it really hits.
+    /// </summary>
+    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, uint layerMask = uint.MaxValue, bool includeSensors = true)
+    {
+        ray.Validate();
+        Ensure.NonNegative(maxDistance, allowInfinity: true);
+        var bounds = Rect2f.Unbounded;
+        if (float.IsFinite(maxDistance))
+        {
+            var end = ray.Origin + ray.Direction * maxDistance;
+            // A little slack, so a hit right at either end is not lost to rounding.
+            var slack = new Vector2f(MathF.Max(1e-3f, maxDistance * 1e-5f));
+            var (min, max) = (Vector2f.Min(ray.Origin, end) - slack, Vector2f.Max(ray.Origin, end) + slack);
+            if (NumericValidation.IsFinite(min) && NumericValidation.IsFinite(max))
+            {
+                bounds = Rect2f.Builder.Create(min, max);
+            }
+        }
+
+        return QueryBounds(bounds, results, layerMask, includeSensors);
     }
 
     /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
@@ -203,174 +261,91 @@ public sealed class CollisionSystem2D
         return overlaps.Count;
     }
 
-    internal void OnMobilityChanged(ColliderMobility2D previous, ColliderMobility2D current)
+    internal void OnMobilityChanged(Collider2D collider, ColliderMobility2D previous)
     {
-        MarkIndexDirty(previous);
-        MarkIndexDirty(current);
+        Withdraw(collider, previous);
+        OnChanged(collider);
     }
 
-    internal void OnTransformChanged(Collider2D collider) => MarkIndexDirty(collider.Mobility);
-
-    private void SynchronizeIndexes()
+    /// <summary>The collider moved or was switched on or off: its broad phase is brought up to date before the next question.</summary>
+    internal void OnChanged(Collider2D collider)
     {
-        if (_staticIndexDirty)
+        if (!collider.IsSyncPending)
         {
-            RebuildIndex(
-                ColliderMobility2D.Static,
-                _staticCells,
-                _staticOverflow);
-            _staticIndexDirty = false;
-        }
-
-        if (_dynamicIndexDirty)
-        {
-            RebuildIndex(
-                ColliderMobility2D.Dynamic,
-                _dynamicCells,
-                _dynamicOverflow);
-            _dynamicIndexDirty = false;
+            collider.IsSyncPending = true;
+            _pending.Add(collider);
         }
     }
 
-    private void RebuildIndex(ColliderMobility2D mobility, Dictionary<Vector2i, List<Collider2D>> cells, List<Collider2D> overflow)
+    private void Synchronize()
     {
-        foreach (var bucket in cells.Values)
+        if (_pending.Count == 0)
         {
-            bucket.Clear();
+            return;
         }
 
-        overflow.Clear();
-        foreach (var collider in _colliders)
+        foreach (var collider in _pending)
         {
-            if (collider.Mobility != mobility)
+            collider.IsSyncPending = false;
+            if (collider.IsDetached)
             {
                 continue;
             }
 
-            AddToIndex(collider, cells, overflow);
+            if (!collider.IsEnabled)
+            {
+                Withdraw(collider, collider.Mobility);
+            }
+            else if (collider.Proxy < 0)
+            {
+                collider.Proxy = BroadPhaseOf(collider.Mobility).Add(collider, collider.WorldObject.WorldBounds);
+            }
+            else
+            {
+                BroadPhaseOf(collider.Mobility).Move(collider.Proxy, collider.WorldObject.WorldBounds);
+            }
         }
 
-        // Buckets are kept for reuse, but drop empties once the index grows
-        // large so a wandering world can't retain cells forever.
-        if (cells.Count <= MaximumRetainedCells)
+        _pending.Clear();
+    }
+
+    private void Withdraw(Collider2D collider, ColliderMobility2D mobility)
+    {
+        if (collider.Proxy >= 0)
+        {
+            BroadPhaseOf(mobility).Remove(collider.Proxy);
+            collider.Proxy = -1;
+        }
+    }
+
+    private void Replace(ref IBroadPhase2D<Collider2D> current, IBroadPhase2D<Collider2D> replacement, ColliderMobility2D mobility)
+    {
+        if (ReferenceEquals(current, replacement))
         {
             return;
         }
 
-        _staleCells.Clear();
-        foreach (var (cell, bucket) in cells)
-        {
-            if (bucket.Count == 0)
-            {
-                _staleCells.Add(cell);
-            }
-        }
-        foreach (var cell in _staleCells)
-        {
-            cells.Remove(cell);
-        }
-    }
-
-    private void AddToIndex(Collider2D collider, Dictionary<Vector2i, List<Collider2D>> cells, List<Collider2D> overflow)
-    {
-        var bounds = collider.WorldObject.WorldBounds;
-        if (!_grid.TryGetCellRange(bounds, out var range) ||
-            range.CellCount > MaximumCellsPerCollider)
-        {
-            overflow.Add(collider);
-            return;
-        }
-
-        foreach (var cell in range)
-        {
-            if (!cells.TryGetValue(cell, out var bucket))
-            {
-                bucket = [];
-                cells.Add(cell, bucket);
-            }
-            bucket.Add(collider);
-        }
-    }
-
-    private void QueryBoundsCore(Rect2f bounds, List<Collider2D> results)
-    {
-        results.Clear();
-        var stamp = NextQueryStamp();
-        if (!_grid.TryGetCellRange(bounds, out var range) ||
-            range.CellCount > MaximumCellsPerCollider)
-        {
-            foreach (var collider in _colliders)
-            {
-                TryAddQueryCandidate(collider, bounds, stamp, results);
-            }
-
-            return;
-        }
-
-        QueryCells(_staticCells, range, bounds, stamp, results);
-        QueryCells(_dynamicCells, range, bounds, stamp, results);
-        foreach (var collider in _staticOverflow)
-        {
-            TryAddQueryCandidate(collider, bounds, stamp, results);
-        }
-
-        foreach (var collider in _dynamicOverflow)
-        {
-            TryAddQueryCandidate(collider, bounds, stamp, results);
-        }
-    }
-
-    private static void QueryCells(Dictionary<Vector2i, List<Collider2D>> cells, GridCellRange2D range, Rect2f bounds, int stamp, List<Collider2D> results)
-    {
-        foreach (var cell in range)
-        {
-            if (cells.TryGetValue(cell, out var bucket))
-            {
-                foreach (var collider in bucket)
-                {
-                    TryAddQueryCandidate(collider, bounds, stamp, results);
-                }
-            }
-        }
-    }
-
-    private static void TryAddQueryCandidate(Collider2D collider, Rect2f bounds, int stamp, List<Collider2D> results)
-    {
-        if (collider.QueryStamp == stamp ||
-            !bounds.Intersects(collider.WorldObject.WorldBounds))
-        {
-            return;
-        }
-        collider.QueryStamp = stamp;
-        results.Add(collider);
-    }
-
-    private int NextQueryStamp()
-    {
-        if (_queryStamp != int.MaxValue)
-        {
-            return ++_queryStamp;
-        }
-
+        current.Clear();
+        current = replacement;
         foreach (var collider in _colliders)
         {
-            collider.QueryStamp = 0;
+            if (collider.Mobility == mobility)
+            {
+                collider.Proxy = -1;
+                OnChanged(collider);
+            }
         }
-
-        _queryStamp = 1;
-        return _queryStamp;
     }
 
-    private void MarkIndexDirty(ColliderMobility2D mobility)
+    private IBroadPhase2D<Collider2D> BroadPhaseOf(ColliderMobility2D mobility) =>
+        mobility == ColliderMobility2D.Static ? _staticBroadPhase : _dynamicBroadPhase;
+
+    private static IBroadPhase2D<Collider2D> RequireUnused(IBroadPhase2D<Collider2D> broadPhase, IBroadPhase2D<Collider2D>? other)
     {
-        if (mobility == ColliderMobility2D.Static)
-        {
-            _staticIndexDirty = true;
-        }
-        else
-        {
-            _dynamicIndexDirty = true;
-        }
+        Ensure.ThrowIfNull(broadPhase);
+        Ensure.ThrowIf(ReferenceEquals(broadPhase, other), "The static and dynamic colliders need a broad phase each.", nameof(broadPhase));
+        Ensure.ThrowIf(broadPhase.Count != 0, "A broad phase must be empty when a collision system takes it.", nameof(broadPhase));
+        return broadPhase;
     }
 
     private void RequireOwned(Collider2D collider)
@@ -386,5 +361,4 @@ public sealed class CollisionSystem2D
 
         public bool ShouldTest(Collider2D first, Collider2D second) => Primary.ShouldTest(first, second) && (Additional?.ShouldTest(first, second) != false);
     }
-
 }

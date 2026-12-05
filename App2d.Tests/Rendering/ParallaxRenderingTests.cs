@@ -72,8 +72,7 @@ public sealed class ParallaxRenderingTests
         near.Scene.Add(Rectangle(256f, 256f, Color4b.Red));
         var far = new ParallaxLayer2D(4f);
         var distantVisual = Rectangle(256f, 256f, Color4b.Blue);
-        distantVisual.ZIndex = int.MaxValue;
-        far.Scene.Add(distantVisual);
+        far.Scene.Add(distantVisual, int.MaxValue);
         ParallaxBackground2D background = [near, far];
         Assert.Equal(Color4b.Red, RenderCenter());
         near.Depth = 8f;
@@ -117,8 +116,7 @@ public sealed class ParallaxRenderingTests
         var withoutBackground = Render();
         var layer = new ParallaxLayer2D(4f);
         var distantVisual = Rectangle(512f, 512f, Color4b.Magenta);
-        distantVisual.ZIndex = int.MaxValue;
-        layer.Scene.Add(distantVisual);
+        layer.Scene.Add(distantVisual, int.MaxValue);
         game.Background.Add(layer);
         var withBackground = Render();
         Assert.Equal(At(withoutBackground, 64, 64), At(withBackground, 64, 64));
@@ -153,7 +151,7 @@ public sealed class ParallaxRenderingTests
         public override void Render(Renderer2D renderer)
         {
             _tree.Render(renderer, Camera.VisibleWorldBounds, default);
-            renderer.Draw(Scene, int.MinValue, 0);
+            renderer.Draw(Scene);
         }
     }
 }

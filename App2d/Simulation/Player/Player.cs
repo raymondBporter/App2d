@@ -20,7 +20,6 @@ public sealed class Player : ICombatant
     private const float DefaultDamageKnockbackY = 170f;
 
     private readonly PlayerLocomotion _motor;
-    private readonly Dictionary<(EntityId2D Source, string Group), int> _lastAttackIds = [];
     private Arsenal? _actions;
     private PlayerCommand _previousCommand;
     private float _footstepSeconds;
@@ -33,7 +32,7 @@ public sealed class Player : ICombatant
         Traversal traversal,
         Vector2f spawnPoint,
         uint bodyLayer,
-        uint worldLayer,
+        uint bodyMask,
         Faction faction,
         int maximumHealth = 5,
         float mass = 1f,
@@ -59,7 +58,7 @@ public sealed class Player : ICombatant
         Body.Restitution = 0f;
         Body.Mass = mass;
         Body.CollisionLayer = bodyLayer;
-        Body.CollisionMask = worldLayer;
+        Body.CollisionMask = bodyMask;
         Body.EntityId = Id;
         Health = new Health(maximumHealth);
         Faction = faction;
@@ -216,12 +215,18 @@ public sealed class Player : ICombatant
         }
 
         _actions?.AdvanceWeapons(deltaSeconds, Facing);
-        if (_actions?.ConsumeDownAttackBounce() == true)
+        BounceFromDownAttack();
+        UpdateFootsteps(deltaSeconds);
+    }
+
+    /// <summary>Bounces off whatever a downward swing landed on: spikes as the swing moves, an enemy once combat has been settled.</summary>
+    internal void BounceFromDownAttack()
+    {
+        if (IsAlive && _actions?.ConsumeDownAttackBounce() == true)
         {
             _motor.BounceFromDownAttack();
             DownAttackBouncedThisFrame = true;
         }
-        UpdateFootsteps(deltaSeconds);
     }
 
     public void Face(float direction)
@@ -234,20 +239,6 @@ public sealed class Player : ICombatant
         Facing = MathF.Sign(direction);
         var scale = WorldObject.Transform.Scale;
         WorldObject.Transform.Scale = new Vector2f(Facing, scale.Y);
-    }
-
-    public bool TryRegisterHit(EntityId2D attackSourceId, int attackId, string? hitGroup = null)
-    {
-        Ensure.ThrowIf(!attackSourceId.IsValid, "An attack source ID is required.", nameof(attackSourceId));
-        var key = (attackSourceId, hitGroup ?? "");
-        if (_lastAttackIds.TryGetValue(key, out var lastAttackId) &&
-            lastAttackId == attackId)
-        {
-            return false;
-        }
-
-        _lastAttackIds[key] = attackId;
-        return true;
     }
 
     public bool TakeDamage(int damage, Vector2f knockback)
@@ -335,7 +326,6 @@ public sealed class Player : ICombatant
         Body.AngularVelocity = 0f;
         _motor.Reset();
         _actions?.Reset();
-        _lastAttackIds.Clear();
         Face(Facing);
         _footstepSeconds = 0f;
         LandingSpeedThisFrame = 0f;

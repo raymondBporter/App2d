@@ -27,10 +27,10 @@ public sealed class WeaponPresentationTests
         Assert.Equal(new Vector2f(80f, 5f), voice.Position);
         view.Suspend();
         Assert.False(voice.IsPlaying);
-        Assert.DoesNotContain(scene, item => item.IsVisible);
+        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
         view.ApplyState(BowState.Empty, []);
         Assert.Single(sounds.Voices);
-        Assert.DoesNotContain(scene, item => item.IsVisible);
+        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class WeaponPresentationTests
         var boltTexture = textures.Load("effects/bow/arrow.png");
         var state = new BowState(false, 0f, Vector2f.Zero, [first]);
         view.ApplyState(state, []);
-        var visual = Assert.Single(scene, item => item.IsVisible);
+        var visual = Assert.Single(scene.WorldObjects, item => item.IsVisible);
         var second = first with
         {
             Id = EntityId2D.Create(),
@@ -54,20 +54,20 @@ public sealed class WeaponPresentationTests
         {
             Projectiles = [second]
         }, [new BulletImpact(first.Position, first.Id)]);
-        Assert.Same(visual, Assert.Single(scene, item => item.IsVisible));
+        Assert.Same(visual, Assert.Single(scene.WorldObjects, item => item.IsVisible));
         Assert.Equal(second.Position, visual.Position);
-        Assert.Single(scene, item => item.IsVisible && ((SpriteShader2D)item.Shader).Texture == boltTexture);
+        Assert.Single(scene.WorldObjects, item => item.IsVisible && ((SpriteShader2D)item.Shader).Texture == boltTexture);
         view.ApplyState(state with
         {
             Projectiles = [second]
         }, []);
-        Assert.Single(scene, item => item.IsVisible);
+        Assert.Single(scene.WorldObjects, item => item.IsVisible);
         view.ApplyState(BowState.Empty, [new ArrowFired(Vector2f.Zero),
             new BulletImpact(new Vector2f(40f, 0f), EntityId2D.Create())]);
         Assert.Equal(2, sounds.Played.Count(p => p.Effect == SoundEffect.ArrowImpact));
         Assert.Contains((SoundEffect.BowRelease, Vector2f.Zero), sounds.Played);
         view.ApplyState(BowState.Empty, []);
-        Assert.DoesNotContain(scene, item => item.IsVisible);
+        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
         view.Dispose();
         Assert.Empty(scene);
     }

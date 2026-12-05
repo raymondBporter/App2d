@@ -11,7 +11,8 @@ namespace App2d.Views;
 
 /// <summary>
 /// Draws a level: its terrain, vegetation, placed objects, checkpoints and goal. Terrain is drawn for whatever the camera
-/// sees, whether or not the simulation has that chunk loaded; everything else is read from the level as it is now.
+/// sees, whether or not the simulation has that chunk loaded; everything else is read from the level as it is now. Each of
+/// them is in the scene on its own layer of <see cref="DrawLayers"/>; drawing the scene draws the level.
 /// </summary>
 public sealed class LevelView : IDisposable
 {
@@ -25,7 +26,8 @@ public sealed class LevelView : IDisposable
     private readonly List<(SavePoint Point, SavePointView Visual)> _checkpoints = [];
     private readonly Dictionary<TileChunk2D, ChunkView> _chunks = [];
     private readonly Dictionary<(string Id, float Size), TerrainTileset> _tilesets = [];
-    private readonly List<WorldObject2D> _goal = [];
+    private readonly RenderGroup2D _goal = [];
+    private readonly List<RenderPass2D> _passes = [];
     private readonly VegetationView _vegetation;
     private WorldObject2D? _goalFlag;
     private long _revision = -1;
@@ -37,6 +39,10 @@ public sealed class LevelView : IDisposable
         _terrain = terrain;
         _level = level;
         _vegetation = new(terrain);
+        AddPass(DrawLayers.Trees, renderer => _vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds));
+        AddPass(DrawLayers.Terrain, DrawTerrain);
+        AddPass(DrawLayers.BackGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
+        AddPass(DrawLayers.FrontGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
         _terrain.ChunkChanged += InvalidateTerrain;
         Sync();
         foreach (var point in level.SavePoints)
@@ -52,25 +58,22 @@ public sealed class LevelView : IDisposable
         Sync();
     }
 
-    public void DrawTrees(Renderer2D renderer, Rect2f visible) => _vegetation.DrawTrees(renderer, visible);
-    public void DrawGrass(Renderer2D renderer, Rect2f visible, VegetationLayer layer) => _vegetation.DrawGrass(renderer, visible, layer);
-
-    public void Draw(Renderer2D renderer)
+    private void AddPass(int layer, Action<Renderer2D> draw)
     {
-        var visible = renderer.View.VisibleWorldBounds;
-        DrawTrees(renderer, visible);
-        renderer.Draw(_scene, int.MinValue, 0);
-        foreach (var cell in _terrain.QueryTerrain(visible))
+        var pass = new RenderPass2D(draw);
+        _passes.Add(pass);
+        _scene.Add(pass, layer);
+    }
+
+    private void DrawTerrain(Renderer2D renderer)
+    {
+        foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
         {
             foreach (var visual in GetTerrainVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))
             {
                 renderer.Draw(visual);
             }
         }
-
-        DrawGrass(renderer, visible, VegetationLayer.Back);
-        renderer.Draw(_scene, 1, int.MaxValue);
-        DrawGrass(renderer, visible, VegetationLayer.Front);
     }
 
     private void InvalidateTerrain(TileChunk2D chunk) => _chunks.Remove(chunk);
@@ -120,8 +123,8 @@ public sealed class LevelView : IDisposable
         {
             if (!_objects.ContainsKey(item))
             {
-                var visual = new WorldObject2D(item.Placement.Asset.Bounds(), new ObjectShader2D(item.Placement.Asset)) { ZIndex = 1 };
-                _scene.Add(visual);
+                var visual = new WorldObject2D(item.Placement.Asset.Bounds(), new ObjectShader2D(item.Placement.Asset));
+                _scene.Add(visual, DrawLayers.Props);
                 _objects.Add(item, visual);
             }
         }
@@ -175,8 +178,7 @@ public sealed class LevelView : IDisposable
         _goal.Add(pole);
         _goal.Add(flag);
         _goalFlag = flag;
-        _scene.Add(pole);
-        _scene.Add(flag);
+        _scene.Add(_goal, DrawLayers.Scenery);
     }
 
     public void Dispose()
@@ -193,12 +195,13 @@ public sealed class LevelView : IDisposable
         }
 
         _checkpoints.Clear();
-        foreach (var visual in _goal)
+        _scene.Remove(_goal);
+        foreach (var pass in _passes)
         {
-            _scene.Remove(visual);
+            _scene.Remove(pass);
         }
 
-        _goal.Clear();
+        _passes.Clear();
         _vegetation.Dispose();
         _terrain.ChunkChanged -= InvalidateTerrain;
         _chunks.Clear();

@@ -12,7 +12,8 @@ internal sealed class SavePointView : IDisposable
     private readonly WorldObject2D _orb;
     private readonly Vector2f _basePosition;
     private readonly Scene2D _scene;
-    private readonly List<WorldObject2D> _visuals = [];
+    // Back to front: stone, pedestal, glow, orb.
+    private readonly RenderGroup2D _visuals = [];
     private float _animationSeconds;
 
     public SavePointView(Scene2D scene, Vector2f basePosition)
@@ -25,7 +26,6 @@ internal sealed class SavePointView : IDisposable
             AxisAlignedRectangle2D.Builder.CreateFromSize(58f, 14f),
             new LinearGradientShader(new Color4b(68, 77, 96), new Color4b(31, 38, 54)))
         {
-            ZIndex = 1,
             Position = _basePosition + new Vector2f(0f, 7f)
         };
         Add(baseStone);
@@ -40,7 +40,6 @@ internal sealed class SavePointView : IDisposable
             ]),
             new LinearGradientShader(new Color4b(91, 103, 125), new Color4b(37, 45, 62)))
         {
-            ZIndex = 1,
             Position = _basePosition + new Vector2f(0f, 12f)
         };
         Add(pedestal);
@@ -49,7 +48,6 @@ internal sealed class SavePointView : IDisposable
             new SolidColorShader(new Color4b(93, 224, 255, 38)))
         {
             IsVisible = false,
-            ZIndex = 1,
             Position = _basePosition + new Vector2f(0f, OrbHeight)
         };
         Add(_glow);
@@ -64,10 +62,10 @@ internal sealed class SavePointView : IDisposable
             ]),
             InactiveOrbShader())
         {
-            ZIndex = 2,
             Position = _basePosition + new Vector2f(0f, OrbHeight)
         };
         Add(_orb);
+        _scene.Add(_visuals, DrawLayers.Props);
         SetActive(false);
     }
 
@@ -104,20 +102,9 @@ internal sealed class SavePointView : IDisposable
         _orb.Shader = active ? ActiveOrbShader() : InactiveOrbShader();
     }
 
-    private void Add(WorldObject2D visual)
-    {
-        _scene.Add(visual);
-        _visuals.Add(visual);
-    }
-    public void Dispose()
-    {
-        foreach (var visual in _visuals)
-        {
-            _scene.Remove(visual);
-        }
+    private void Add(WorldObject2D visual) => _visuals.Add(visual);
 
-        _visuals.Clear();
-    }
+    public void Dispose() => _scene.Remove(_visuals);
 
     private static LinearGradientShader ActiveOrbShader() => new(new Color4b(245, 255, 255), new Color4b(44, 193, 255));
 

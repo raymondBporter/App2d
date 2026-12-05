@@ -8,8 +8,10 @@ namespace App2d.Simulation;
 /// <summary>
 /// A timed melee overlap placed directly in front of its owner.
 /// </summary>
-internal sealed class MeleeAttack(EntityId2D sourceId, SpatialObject2D worldObject, MeleeAttackProfile profile)
+internal sealed class MeleeAttack(SpatialObject2D worldObject, MeleeAttackProfile profile)
 {
+    // One placed hit box per shape, so a swing that comes round again uses the box it had before.
+    private readonly Dictionary<IShape2D, SpatialObject2D> _hitboxes = new(ReferenceEqualityComparer.Instance) { [worldObject.Shape] = worldObject };
     private float _elapsedSeconds;
     private float _inputBufferSeconds;
 
@@ -20,10 +22,7 @@ internal sealed class MeleeAttack(EntityId2D sourceId, SpatialObject2D worldObje
 
     /// <summary>The hit box; a profile with its own <see cref="MeleeAttackProfile.Shape"/> swaps it in when its swing starts.</summary>
     public SpatialObject2D WorldObject { get; private set; } = worldObject;
-    // Identity belongs to this action source, not its owner: punch and kick
-    // can have the same attack sequence number without suppressing each other.
-    public EntityId2D SourceId { get; } = sourceId.IsValid ? sourceId
-        : throw Ensure.CreateInvalid("A melee attack requires a valid source ID.", nameof(sourceId));
+    /// <summary>Which swing this is: one more each time one starts.</summary>
     public int AttackId { get; private set; }
     public float DurationSeconds => Profile.DurationSeconds;
     public float ElapsedSeconds => _elapsedSeconds;
@@ -108,7 +107,12 @@ internal sealed class MeleeAttack(EntityId2D sourceId, SpatialObject2D worldObje
         Profile = profile;
         if (profile.Shape is { } shape && !ReferenceEquals(shape, WorldObject.Shape))
         {
-            WorldObject = new(shape);
+            if (!_hitboxes.TryGetValue(shape, out var hitbox))
+            {
+                _hitboxes.Add(shape, hitbox = new(shape));
+            }
+
+            WorldObject = hitbox;
         }
     }
 

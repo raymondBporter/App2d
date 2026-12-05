@@ -15,6 +15,7 @@ public sealed class AirJumpCloud : IDisposable
     private readonly Scene2D _scene;
     private readonly (WorldObject2D Shade, WorldObject2D Fill)[] _puffs;
     private readonly WorldObject2D[] _wisps = new WorldObject2D[9];
+    private readonly RenderGroup2D _visuals = [];
     private readonly Vector2f[] _wispOrigins = new Vector2f[3];
     private static readonly Vector2f[] Offsets = [new(-19, -5), new(18, -5), new(-9, -2), new(9, -1), new(0, 0)];
     private static readonly float[] Radii = [10, 11, 13, 12, 14];
@@ -26,21 +27,20 @@ public sealed class AirJumpCloud : IDisposable
     {
         _scene = scene;
         _puffs = new (WorldObject2D, WorldObject2D)[Offsets.Length];
-        // Draw all shadows before all fills so overlapping lobes form one cloud.
         for (var i = 0; i < _puffs.Length; i++)
         {
-            var shade = new WorldObject2D(Circle2D.Builder.Create(1), new CloudInk()) { ZIndex = 5, IsVisible = false };
-            var fill = new WorldObject2D(Circle2D.Builder.Create(1), new CloudInk()) { ZIndex = 6, IsVisible = false };
-            scene.Add(shade);
-            scene.Add(fill);
-            _puffs[i] = (shade, fill);
+            _puffs[i] = (new(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false }, new(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false });
         }
+        // All shadows go down before all fills, so overlapping lobes form one cloud.
+        foreach (var (shade, _) in _puffs) _visuals.Add(shade);
+        foreach (var (_, fill) in _puffs) _visuals.Add(fill);
         // Fixed pool: three clouds, each made of three soft lobes. No per-jump allocations.
         for (var i = 0; i < _wisps.Length; i++)
         {
-            _wisps[i] = new WorldObject2D(Circle2D.Builder.Create(1), new CloudInk()) { ZIndex = 6, IsVisible = false };
-            scene.Add(_wisps[i]);
+            _wisps[i] = new WorldObject2D(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false };
+            _visuals.Add(_wisps[i]);
         }
+        scene.Add(_visuals, DrawLayers.Effects);
     }
 
     public void Present(Vector2f feet)
@@ -105,11 +105,7 @@ public sealed class AirJumpCloud : IDisposable
 
     public void Reset() { _age = Duration; Draw(); }
 
-    public void Dispose()
-    {
-        foreach (var (shade, fill) in _puffs) { _scene.Remove(shade); _scene.Remove(fill); }
-        foreach (var wisp in _wisps) _scene.Remove(wisp);
-    }
+    public void Dispose() => _scene.Remove(_visuals);
 
     private sealed class CloudInk : IShader2D { public Color BaseColor { get; set; } }
 }

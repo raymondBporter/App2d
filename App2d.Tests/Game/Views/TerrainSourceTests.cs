@@ -117,7 +117,7 @@ public sealed class ViewportTerrainSource2DTests
         var snapshot = terrain.GetChunk(chunk);
         var visuals = view.GetTerrainVisuals(snapshot);
         Assert.NotEmpty(visuals);
-        Assert.Empty(scene);
+        Assert.Empty(scene.WorldObjects);
 
         // Simulation streaming far from the camera does not disturb what was built for the view.
         level.UpdateStreaming(map.WorldBounds.Max - new Vector2f(1));
@@ -131,7 +131,7 @@ public sealed class ViewportTerrainSource2DTests
         var updated = terrain.GetChunk(chunk);
         Assert.True(updated.Revision > snapshot.Revision);
         Assert.Empty(view.GetTerrainVisuals(updated));
-        Assert.Empty(scene);
+        Assert.Empty(scene.WorldObjects);
     }
 
     [Fact]
@@ -187,13 +187,13 @@ public sealed class ViewportTerrainSource2DTests
         camera.Position = new(144, 176);
         // Rows below the top of the tile contain terrain artwork, below any grass blades.
         Assert.Contains(Render().Skip(32 * 128), color => color != clear);
-        Assert.Empty(scene);
+        Assert.Empty(scene.WorldObjects);
 
         Color4b[] Render()
         {
             renderer.BeginFrame(128, 128, default);
             renderer.Clear(clear);
-            world.Draw(renderer);
+            renderer.Draw(scene);
             renderer.EndFrame();
             return graphics.ReadPixels();
         }

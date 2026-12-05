@@ -75,7 +75,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         private static readonly Vector2f[] RockVertices = [new(-.5f, -.15f), new(-.2f, -.5f), new(.35f, -.4f), new(.5f, .1f), new(.2f, .5f), new(-.35f, .4f)];
         private readonly List<(WorldObject2D Visual, Vector2f Size, bool Rock)> _bolts = [];
 
-        public void Update(IReadOnlyList<Bolt> flying, bool visible)
+        public void Update(IReadOnlyList<Bullet> flying, bool visible)
         {
             var count = visible ? flying.Count : 0;
             for (var i = 0; i < count; i++)
@@ -112,11 +112,11 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             {
                 var vertices = new Vector2f[RockVertices.Length];
                 VertexTransforms2D.Transform(RockVertices, vertices, Matrix3x2.CreateScale(size.ToVector2()));
-                visual = new(ConvexPolygon2D.Builder.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134))) { ZIndex = 2 };
+                visual = new(ConvexPolygon2D.Builder.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134)));
             }
             else visual = ArrowVisual.Create(textures, size);
 
-            scene.Add(visual);
+            scene.Add(visual, DrawLayers.Shots);
             return (visual, size, rock);
         }
 
@@ -133,8 +133,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     private sealed class View : IDisposable
     {
         private readonly Scene2D _scene;
-        private readonly WorldObject2D _visual;
-        private readonly CharacterShader _shader = new();
+        private readonly CharacterVisual2D _visual;
         private readonly BoltViews _bolts;
         private readonly Combatant _character;
         // What it throws is in its hand only while it winds up, and leaves at the cue that fires it.
@@ -146,12 +145,8 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             _scene = scene;
             _bolts = new(scene, textures);
             _throw = character.Actions.FirstOrDefault(a => a.Projectile is { Gravity: > 0, IsArrow: false });
-            _visual = new(AxisAlignedRectangle2D.Builder.CreateFromSize(12, 12, new(0, 2)), _shader)
-            {
-                Scale = WorldUnits.WorldUnitsPerAuthoredUnit,
-                ZIndex = 1
-            };
-            scene.Add(_visual);
+            _visual = new() { Scale = WorldUnits.WorldUnitsPerAuthoredUnit };
+            scene.Add(_visual, DrawLayers.Enemies);
         }
 
         public void Update(Enemy enemy, CharacterPose pose)
@@ -160,8 +155,8 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             _bolts.Update(enemy.Bolts, enemy.IsEnabled);
             if (!enemy.IsEnabled) return;
             var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Fire)!.Seconds;
-            _shader.Pose = pose;
-            _shader.Drawn = _character.Drawn(pose, worn => worn.Muzzle is null || _throw is null || holding);
+            _visual.Pose = pose;
+            _visual.Drawn = _character.Drawn(pose, worn => worn.Muzzle is null || _throw is null || holding);
             _visual.Position = WorldUnits.AuthoredToWorld(pose.Position);
         }
 
