@@ -2,6 +2,7 @@ using App2d.Core;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Spatial;

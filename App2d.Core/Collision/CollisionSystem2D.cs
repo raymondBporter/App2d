@@ -3,6 +3,7 @@ using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Core.Collision;
 
@@ -20,7 +21,7 @@ namespace App2d.Core.Collision;
 /// everything handed back is in collider ID order, so the outcome is the same whichever broad phases are plugged in.
 /// </para>
 /// </summary>
-public sealed class CollisionSystem2D
+public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase, IBroadPhase2D<Collider2D> dynamicBroadPhase)
 {
     private static readonly Comparison<Collider2D> ById = static (first, second) => first.Id.CompareTo(second.Id);
     private static readonly Comparison<BroadPhasePair2D<Collider2D>> ByIds = static (first, second) =>
@@ -32,19 +33,13 @@ public sealed class CollisionSystem2D
     private readonly List<BroadPhasePair2D<Collider2D>> _candidatePairs = [];
     private readonly List<Collider2D> _queryCandidates = [];
     private readonly CombinedPairFilter _combinedFilter = new();
-    private IBroadPhase2D<Collider2D> _staticBroadPhase;
-    private IBroadPhase2D<Collider2D> _dynamicBroadPhase;
+    private IBroadPhase2D<Collider2D> _staticBroadPhase = RequireUnused(staticBroadPhase, null);
+    private IBroadPhase2D<Collider2D> _dynamicBroadPhase = RequireUnused(dynamicBroadPhase, staticBroadPhase);
     private int _nextColliderId = 1;
 
     /// <summary>A grid for each set: quick to query, and cheap for the things that barely move.</summary>
     public CollisionSystem2D() : this(new GridBroadPhase2D<Collider2D>(), new GridBroadPhase2D<Collider2D>())
     {
-    }
-
-    public CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase, IBroadPhase2D<Collider2D> dynamicBroadPhase)
-    {
-        _staticBroadPhase = RequireUnused(staticBroadPhase, null);
-        _dynamicBroadPhase = RequireUnused(dynamicBroadPhase, staticBroadPhase);
     }
 
     public IReadOnlyList<Collider2D> Colliders => _colliders;
@@ -177,13 +172,12 @@ public sealed class CollisionSystem2D
     }
 
     /// <summary>
-    /// Enabled colliders whose bounds meet <paramref name="bounds"/>, in ID order. The filter is the query-side half of the
-    /// pair rule: the collider's layer must be in <paramref name="layerMask"/>, and, when the caller declares its own
-    /// <paramref name="queryLayer"/>, the collider's mask must accept that layer too, which makes a declared query filter
-    /// exactly as <see cref="CollectContacts"/>'s default pair filter does (<see cref="Collider2D.CanCollideWith"/>). An
-    /// undeclared query (the default) stays one-sided, as the terrain probes always were, and finds colliders whose own mask is empty.
+    /// Enabled colliders whose bounds meet <paramref name="bounds"/>, in ID order. Each collider must belong to at
+    /// least one layer in <paramref name="layerMask"/> (all layers by default). If the caller supplies a
+    /// <paramref name="queryLayer"/>, the collider's mask must overlap it too, as in <see cref="Collider2D.CanCollideWith"/>.
+    /// Omitting the query layer lets terrain probes find colliders even when their own mask is empty.
     /// </summary>
-    public int QueryBounds(Rect2f bounds, List<Collider2D> results, uint layerMask = uint.MaxValue, bool includeSensors = true, Collider2D? excluded = null, uint? queryLayer = null)
+    public int QueryBounds(Rect2f bounds, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
     {
         Ensure.ThrowIfNull(results);
         if (excluded is not null)
@@ -197,12 +191,13 @@ public sealed class CollisionSystem2D
         _dynamicBroadPhase.Query(bounds, results);
         LastBoundsQueryCandidateCount = results.Count;
 
+        var acceptedLayers = layerMask ?? CollisionMask.All;
         for (var index = results.Count - 1; index >= 0; index--)
         {
             var collider = results[index];
             if (ReferenceEquals(collider, excluded) ||
-                (collider.CollisionLayer & layerMask) == 0u ||
-                (queryLayer is { } layer && (collider.CollisionMask & layer) == 0u) ||
+                !acceptedLayers.Overlaps(collider.CollisionLayer) ||
+                (queryLayer is { } layer && !collider.CollisionMask.Overlaps(layer)) ||
                 (!includeSensors && collider.IsSensor))
             {
                 results.RemoveAt(index);
@@ -222,7 +217,7 @@ public sealed class CollisionSystem2D
     /// <see cref="QueryBounds"/>: those whose bounds meet the rectangle around that stretch of the ray. The caller casts the
     /// ray against each to find out which it really hits.
     /// </summary>
-    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, uint layerMask = uint.MaxValue, bool includeSensors = true)
+    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true)
     {
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
@@ -243,7 +238,7 @@ public sealed class CollisionSystem2D
     }
 
     /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
-    public int Overlap(SpatialObject2D query, List<CollisionOverlap2D> overlaps, uint layerMask = uint.MaxValue, bool includeSensors = true, Collider2D? excluded = null, uint? queryLayer = null)
+    public int Overlap(SpatialObject2D query, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
     {
         Ensure.ThrowIfNull(query);
         Ensure.ThrowIfNull(overlaps);

@@ -1,7 +1,7 @@
 using App2d.Core.Validation;
 using System.Runtime.CompilerServices;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 internal static class AssetId
 {

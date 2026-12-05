@@ -154,7 +154,7 @@ public sealed class SecondDerivativeTests
         var twice = new NormalOffsetCurve2D(once, ProgressMapf.Constant(1f));
 
         Assert.Equal(new Vector2f(5, 2), twice.Evaluate(.5f));
-        Assert.Throws<NotSupportedException>(() => twice.Derivative(.5f));
+        Assert.Throws<NotSupportedException>(() => { twice.Derivative(.5f); });
     }
 
     [Fact]

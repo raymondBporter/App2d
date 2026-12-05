@@ -1,8 +1,11 @@
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Enemies;
+using App2d.Views.Hero;
 
-namespace App2d.Views;
+namespace App2d.Views.Combat;
 
 /// <summary>Code-only tuning for confirmed sword contact. All durations are seconds; simulation always stays live.</summary>
 public static class Hitstop

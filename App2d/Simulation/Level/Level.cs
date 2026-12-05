@@ -1,12 +1,17 @@
 using App2d.Core;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Enemies;
+using App2d.Simulation.Player;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>
 /// A level in play: its terrain, loaded into physics around whoever it follows, and what stands in it: moving objects, save
@@ -15,7 +20,6 @@ namespace App2d.Simulation;
 /// </summary>
 public sealed partial class Level : IDisposable
 {
-    private const uint Everything = uint.MaxValue;
     private readonly float _tileSize;
     private readonly Traversal _traversal;
     private readonly PhysicsWorld2D _physics;
@@ -32,7 +36,13 @@ public sealed partial class Level : IDisposable
     private long _revision;
     private bool _disposed;
 
-    public Level(Traversal traversal, IChunkedTileMap2D tileMap, PhysicsWorld2D physics, EntityIdAllocator2D ids, IReadOnlyList<LevelThing>? things = null, IEnumerable<Zone>? zones = null, IEnumerable<GiantTree>? giantTrees = null, IReadOnlyList<ObjectPlacement2D>? objects = null)
+    public Level(Traversal traversal,
+        IChunkedTileMap2D tileMap,
+        PhysicsWorld2D physics, EntityIdAllocator2D ids,
+        IReadOnlyList<LevelThing>? things = null,
+        IEnumerable<Zone>? zones = null,
+        IEnumerable<GiantTree>? giantTrees = null,
+        IReadOnlyList<ObjectPlacement2D>? objects = null)
     {
         _traversal = Ensure.RequireNotNull(traversal);
         TileMap = Ensure.RequireNotNull(tileMap);
@@ -71,7 +81,7 @@ public sealed partial class Level : IDisposable
             _goalBounds = Rect2f.Builder.Create(goal.Position + new Vector2f(-_tileSize, -_tileSize), goal.Position + new Vector2f(_tileSize, _tileSize * 4f));
         }
 
-        _streamer = new ChunkStreamer(physics, TileMap, Layers.World, Everything);
+        _streamer = new ChunkStreamer(physics, TileMap, Layers.World, CollisionMask.All);
         UpdateStreaming(SpawnPoint);
         CreateObjects();
         CreateGiantTreeBranches();
@@ -112,7 +122,7 @@ public sealed partial class Level : IDisposable
     }
     public IReadOnlyList<LevelObject> Objects => _objects;
     public IReadOnlyList<SavePoint> SavePoints => _savePoints;
-    public Enemies Enemies { get; } = new();
+    public Enemies.Enemies Enemies { get; } = new();
     /// <summary>Goes up whenever what is placed in the level changes: its terrain, objects or trees.</summary>
     public long Revision => _revision;
     public int ActiveChunkCount => _streamer.ActiveChunkCount;
@@ -121,7 +131,8 @@ public sealed partial class Level : IDisposable
 
     public bool CanReachGoal(Rect2f playerBounds) => IsGoalUnlocked && _goalBounds is { } goal && goal.Intersects(playerBounds);
 
-    public LevelThing? FindSavePoint(long thingId) => _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint && thing.ThingId == thingId);
+    public LevelThing? FindSavePoint(long thingId) =>
+        _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint && thing.ThingId == thingId);
 
     /// <summary>Whether the bounds touch a spike tile, and the X of the middle of the tile they touch.</summary>
     public bool TryGetSpikeSource(Rect2f actorBounds, out float sourceX)
@@ -153,7 +164,7 @@ public sealed partial class Level : IDisposable
     }
 
     /// <summary>Places the level's enemies. Called once, after the player exists, so the player's body comes first in the physics world.</summary>
-    public void SpawnEnemies(Combat combat, ImmutableArray<long> goalGuardianThingIds = default)
+    public void SpawnEnemies(Combat.Combat combat, ImmutableArray<long> goalGuardianThingIds = default)
     {
         Ensure.ThrowIf(_combatants is not null, "The level's enemies have already been placed.");
         _combatants = combat.Combatants;
@@ -246,7 +257,7 @@ public sealed partial class Level : IDisposable
     {
         foreach (var placement in _objectPlacements)
         {
-            _objects.Add(new(_ids.Allocate(), placement, _physics, Layers.World, Everything));
+            _objects.Add(new(_ids.Allocate(), placement, _physics, Layers.World, CollisionMask.All));
         }
 
         UpdateObjectStreaming();

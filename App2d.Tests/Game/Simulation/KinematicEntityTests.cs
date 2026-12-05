@@ -1,11 +1,12 @@
 using App2d.Core;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Progress;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class KinematicEntity2DTests
 {
@@ -15,7 +16,7 @@ public sealed class KinematicEntity2DTests
         var physics = new PhysicsWorld2D { Gravity = Vector2f.Zero };
         var motion = new OrbitMotion();
         using var entity = new KinematicEntity2D(EntityId2D.Create(), physics,
-            Circle2D.Builder.Create(2f), motion, collisionLayer: 1, collisionMask: uint.MaxValue);
+            Circle2D.Builder.Create(2f), motion, collisionLayer: CollisionMask.DefaultLayer, collisionMask: CollisionMask.All);
 
         Assert.Equal(BodyMotionType2D.Kinematic, entity.Body.MotionType);
         Assert.Equal(new Vector2f(10f, 0f), entity.WorldObject.Position);
@@ -102,7 +103,7 @@ public sealed class KinematicEntity2DTests
         var physics = new PhysicsWorld2D();
         var progress = Easingd.FromCurve(curve);
         var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10, 0)), 1, progress, repeat: false);
-        using var entity = new KinematicEntity2D(EntityId2D.Create(), physics, Circle2D.Builder.Create(1), motion, 1, uint.MaxValue);
+        using var entity = new KinematicEntity2D(EntityId2D.Create(), physics, Circle2D.Builder.Create(1), motion, CollisionMask.DefaultLayer, CollisionMask.All);
 
         Assert.Equal(new Vector2f(10, 0), motion.Position(.9999999d));
         Assert.Equal(new Vector2f(10, 0), entity.Update(.9999999f));

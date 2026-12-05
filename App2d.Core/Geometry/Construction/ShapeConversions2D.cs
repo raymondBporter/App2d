@@ -1,6 +1,7 @@
 using App2d.Core.Geometry.Meshes;
+using App2d.Core.Geometry.Shapes;
 
-namespace App2d.Core.Geometry.Shapes;
+namespace App2d.Core.Geometry.Construction;
 
 /// <summary>Explicit bridges from mesh data to runtime shapes.</summary>
 public static class ShapeConversions2D

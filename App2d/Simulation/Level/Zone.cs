@@ -1,7 +1,8 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>A named rectangular region in world units, independent of any zone consumer.</summary>
 public sealed record Zone

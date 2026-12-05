@@ -1,4 +1,4 @@
-using App2d.Core.Geometry;
+using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Serialization;
 
@@ -120,10 +120,10 @@ public sealed class RoundedPolylineCurve2DTests
             Assert.Equal(amounts, borrowed.SampleParameters(12, buffer[..borrowed.SampleCapacity(12)]).ToArray());
             foreach (var amount in amounts)
             {
-                var expected = curve.EvaluateWithAttribute(values, amount);
+                var (Position, Value) = curve.EvaluateWithAttribute(values, amount);
                 var actual = borrowed.EvaluateWithAttribute(values, amount);
-                Assert.Equal(expected.Position, actual.Position);
-                Assert.Equal(expected.Value, actual.Value);
+                Assert.Equal(Position, actual.Position);
+                Assert.Equal(Value, actual.Value);
             }
         }
     }

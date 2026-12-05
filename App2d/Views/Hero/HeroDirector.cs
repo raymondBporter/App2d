@@ -1,9 +1,11 @@
+using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Kinematics;
+using App2d.Simulation.Player;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>
 /// The player's character and its clips by name: one for each role below, and the clip and recovery clip of each of its
@@ -51,7 +53,11 @@ public sealed class HeroMoves
     {
         if (frame.Gear == HeroWeapon.None || frame.Gear != leftWeapon) return frame;
         if (WeaponCatalog.Get(frame.Gear).Style == SwingStyle.Slash && frame.PropClip.Marker(ClipMarkers.Draw) is null
-            && frame.PropClip.Marker(ClipMarkers.Sheathe) is null) return frame;
+            && frame.PropClip.Marker(ClipMarkers.Sheathe) is null)
+        {
+            return frame;
+        }
+
         var clip = _leftHanded.Get(frame.PropClip);
         return frame.Overlay is { } overlay ? frame with { Overlay = overlay with { Clip = clip } } : frame with { Clip = clip };
     }

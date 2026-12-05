@@ -1,8 +1,9 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
 
-namespace App2d.Views;
+namespace App2d.Views.Combat;
 
 /// <summary>Short, directional ink marks from confirmed sword damage. No simulation clocks or actor poses are changed.</summary>
 public sealed class ContactView(Scene2D scene) : IDisposable

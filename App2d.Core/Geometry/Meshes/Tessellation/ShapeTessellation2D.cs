@@ -4,6 +4,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 using System.Numerics;
+using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Core.Geometry.Meshes.Tessellation;
 

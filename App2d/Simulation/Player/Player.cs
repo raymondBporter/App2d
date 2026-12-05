@@ -5,8 +5,9 @@ using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// Shared humanoid simulation. Input, AI, rendering, audio, respawning, and
@@ -31,8 +32,8 @@ public sealed class Player : ICombatant
         PhysicsWorld2D physics,
         Traversal traversal,
         Vector2f spawnPoint,
-        uint bodyLayer,
-        uint bodyMask,
+        CollisionMask bodyLayer,
+        CollisionMask bodyMask,
         Faction faction,
         int maximumHealth = 5,
         float mass = 1f,

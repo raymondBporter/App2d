@@ -1,6 +1,7 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Simulation.Level;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class SavePoint2DTests
 {

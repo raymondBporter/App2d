@@ -1,7 +1,9 @@
 using App2d.Core.Audio;
 using App2d.Rendering;
+using App2d.Simulation.Player;
+using App2d.Views.Audio;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>Deliberately simple cast art. All completion cues come from confirmed simulation events.</summary>
 public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposable

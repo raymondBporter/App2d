@@ -2,7 +2,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>Dimensions in world units. Branch lengths are measured beyond the trunk's edge.</summary>
 public sealed record GiantTreeSettings

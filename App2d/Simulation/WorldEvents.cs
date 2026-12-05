@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Simulation.Combat;
 
 namespace App2d.Simulation;
 

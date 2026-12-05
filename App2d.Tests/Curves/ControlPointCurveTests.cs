@@ -55,7 +55,7 @@ public sealed class ControlPointCurveTests
         Assert.Equal(new CubicBezier<Vector3f, float>(new(9, 0, 0), new(8, 0, 0), new(7, 0, 0), new(6, 0, 0)), cubic.WithControlPoints([new(9, 0, 0), new(8, 0, 0), new(7, 0, 0), new(6, 0, 0)]));
         Assert.Equal(new QuadraticBezier<double, double>(1d, 2d, 3d), scalar.WithControlPoints([1d, 2d, 3d]));
         Assert.Throws<InvalidDataException>(() => scalar.WithControlPoints([1d, 2d]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => cubic.GetControlPoint(4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => { cubic.GetControlPoint(4); });
     }
 
     [Fact]

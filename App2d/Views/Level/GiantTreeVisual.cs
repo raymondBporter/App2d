@@ -1,7 +1,9 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Rendering;
+using App2d.Simulation.Level;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>Massive bark columns, flat branch tops, moss and layered wind-driven foliage.</summary>
 public sealed class GiantTreeVisual

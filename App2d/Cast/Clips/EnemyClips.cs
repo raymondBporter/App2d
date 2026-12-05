@@ -2,7 +2,7 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Skeletons;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Clips;
 
 /// <summary>The attacks and stances of the enemies built on the person skeleton. Values are changes from rest, in the skeleton's own units.</summary>
 public static class EnemyClips

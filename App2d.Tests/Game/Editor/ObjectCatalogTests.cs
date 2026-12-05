@@ -1,5 +1,4 @@
-
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Editor;
 
 public sealed class ObjectAssetCatalog2DTests : IDisposable
 {

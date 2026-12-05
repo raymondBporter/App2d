@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Mathematics.Curves;
 
 namespace App2d.Core.Geometry.Curves;

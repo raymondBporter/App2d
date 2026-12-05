@@ -1,9 +1,10 @@
 using App2d.Core.Json;
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class WorldFileTests : IDisposable
 {

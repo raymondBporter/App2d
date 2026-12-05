@@ -1,6 +1,8 @@
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class SpellCastingTests
 {

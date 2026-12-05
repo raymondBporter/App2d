@@ -44,7 +44,7 @@ public sealed class ShapeConstructionAnalyzer : DiagnosticAnalyzer
         }
         if (parent.Parent is IInvocationOperation validation &&
             validation.TargetMethod.Name == "Validated" &&
-            validation.TargetMethod.ContainingType.ToDisplayString() == "App2d.Core.Geometry.GeometryValidation2D")
+            validation.TargetMethod.ContainingType.ToDisplayString() == GeometrySymbols.ValidationTypeName)
         {
             return;
         }
@@ -65,6 +65,8 @@ public sealed class ShapeConstructionAnalyzer : DiagnosticAnalyzer
 
 internal static class GeometrySymbols
 {
+    public const string ValidationTypeName = "App2d.Core.Geometry.Builders.GeometryValidation2D";
+
     public static bool IsBuiltInGeometry(INamedTypeSymbol type, Compilation compilation)
     {
         var ns = type.ContainingNamespace.ToDisplayString();

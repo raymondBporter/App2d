@@ -1,4 +1,6 @@
-namespace App2d.Simulation;
+using App2d.Simulation.Combat;
+
+namespace App2d.Simulation.Player;
 
 public sealed partial class Arsenal
 {

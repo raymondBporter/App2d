@@ -12,17 +12,17 @@ public sealed class CurveDomainTests
     [Fact]
     public void GeometryAndBeziersLiveOnTheUnitInterval()
     {
-        Assert.Equal(new Interval<double>(0d, 1d), Square.Domain);
-        Assert.Equal(new Interval<float>(0f, 1f), LineSegmentCurve2D.Create(new(1, 2), new(4, 6)).Domain);
-        Assert.Equal(new Interval<float>(0f, 1f), Easingf.Smooth.Domain);
-        Assert.Equal(new Interval<double>(0d, 1d), Square.Ops.Slice(.2d, .4d).Domain);
+        Assert.Equal(Interval<double>.Builder.Create(0d, 1d), Square.Domain);
+        Assert.Equal(Interval<float>.Builder.Create(0f, 1f), LineSegmentCurve2D.Create(new(1, 2), new(4, 6)).Domain);
+        Assert.Equal(Interval<float>.Builder.Create(0f, 1f), Easingf.Smooth.Domain);
+        Assert.Equal(Interval<double>.Builder.Create(0d, 1d), Square.Ops.Slice(.2d, .4d).Domain);
     }
 
     [Fact]
     public void AProgressMapsDomainIsItsOrderedInputSpan()
     {
-        Assert.Equal(new Interval<float>(2f, 6f), Easingf.Smooth.FromRange(6f, 2f).Domain);
-        Assert.Equal(new Interval<float>(2f, 6f), Easingf.Smooth.FromRange(2f, 6f).Domain);
+        Assert.Equal(Interval<float>.Builder.Create(2f, 6f), Easingf.Smooth.FromRange(6f, 2f).Domain);
+        Assert.Equal(Interval<float>.Builder.Create(2f, 6f), Easingf.Smooth.FromRange(2f, 6f).Domain);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class CurveDomainTests
     {
         var normalized = Easingf.Smooth.FromRange(10f, 20f).Ops.Normalized();
 
-        Assert.Equal(new Interval<float>(0f, 1f), normalized.Domain);
+        Assert.Equal(Interval<float>.Builder.Create(0f, 1f), normalized.Domain);
         Assert.Equal(.5f, normalized.Evaluate(.5f));
         Assert.Equal(Easingf.Smooth.Evaluate(.25f), normalized.Evaluate(.25f), 6);
         Assert.Equal(Easingf.Smooth.Derivative(.25f), normalized.Derivative(.25f), 5);
@@ -81,7 +81,7 @@ public sealed class CurveDomainTests
     {
         var joined = Square.Ops.Concatenate(Identity);
 
-        Assert.Equal(new Interval<double>(0d, 2d), joined.Domain);
+        Assert.Equal(Interval<double>.Builder.Create(0d, 2d), joined.Domain);
         Assert.Equal(.25d, joined.Evaluate(.5d));
         Assert.Equal(1d, joined.Evaluate(1d));
         Assert.Equal(2d, joined.Derivative(1d));
@@ -96,7 +96,7 @@ public sealed class CurveDomainTests
     {
         var joined = Square.Ops.Concatenate(Easingd.Smooth.FromRange(10d, 20d));
 
-        Assert.Equal(new Interval<double>(0d, 11d), joined.Domain);
+        Assert.Equal(Interval<double>.Builder.Create(0d, 11d), joined.Domain);
         Assert.Equal(0d, joined.Evaluate(1.0000001d), 6);
         Assert.Equal(.5d, joined.Evaluate(6d));
         Assert.Equal(1d, joined.Evaluate(11d));
@@ -126,7 +126,7 @@ public sealed class CurveDomainTests
 
     private readonly struct Unbounded : IDifferentiableCurve<double, double>
     {
-        public Interval<double> Domain => new(double.NegativeInfinity, 1d);
+        public Interval<double> Domain => Interval<double>.Builder.Create(double.NegativeInfinity, 1d);
         public double Evaluate(double t) => t;
         public double Derivative(double t) => 1d;
     }

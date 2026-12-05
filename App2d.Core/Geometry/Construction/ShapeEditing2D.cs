@@ -1,7 +1,10 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
 
-namespace App2d.Core.Geometry.Shapes;
+namespace App2d.Core.Geometry.Construction;
 
 /// <summary>Editor conversions between authored shape kinds.</summary>
 public static class ShapeEditing2D

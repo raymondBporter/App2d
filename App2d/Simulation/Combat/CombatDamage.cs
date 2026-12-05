@@ -1,6 +1,6 @@
 using App2d.Core;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 public readonly record struct CombatDamage(EntityId2D TargetId, Faction Faction, Vector2f Position, bool WasKilled)
 {

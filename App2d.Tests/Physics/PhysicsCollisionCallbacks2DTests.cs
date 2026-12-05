@@ -116,7 +116,7 @@ public sealed class PhysicsCollisionCallbacks2DTests
         Assert.Empty(callbacks.Before);
 
         world.PairFilter = new DefaultPhysicsPairFilter2D();
-        actor.CollisionMask = 0u;
+        actor.CollisionMask = CollisionMask.None;
         Assert.False(world.CanCollide(actor, ground));
         world.Step(1f / 60f);
         Assert.Empty(callbacks.Before);

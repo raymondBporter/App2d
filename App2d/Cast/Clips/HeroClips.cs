@@ -1,8 +1,9 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Skeletons;
+using App2d.Simulation.Player;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Clips;
 
 /// <summary>The hero's animations, for the person skeleton: getting about, the sword swings and their recoveries, the bow and the heal. Values are changes from rest, in the skeleton's own units.</summary>
 public static class HeroClips

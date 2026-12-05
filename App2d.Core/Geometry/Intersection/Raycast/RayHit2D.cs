@@ -1,4 +1,4 @@
-namespace App2d.Core.Geometry.Primitives;
+namespace App2d.Core.Geometry.Intersection.Raycast;
 
 /// <summary>The nearest boundary or curve intersection reported by a ray query.</summary>
 /// <param name="Point">The hit point, origin + direction * Distance.</param>

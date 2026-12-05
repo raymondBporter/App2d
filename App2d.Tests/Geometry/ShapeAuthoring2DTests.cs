@@ -1,9 +1,12 @@
 using App2d.Core.Geometry;
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using System.Text.Json;
+using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Tests.Geometry;
 

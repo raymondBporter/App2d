@@ -2,7 +2,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>Client-owned checkpoint beacon animation.</summary>
 internal sealed class SavePointView : IDisposable

@@ -1,10 +1,12 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Level;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 public sealed partial class PlayerLocomotion
 {

@@ -2,7 +2,7 @@ using App2d.Core.Animation;
 using App2d.Core.Kinematics;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>Plays the authored weapon motion with the near arm. Both shoulders trade places in the plane so the
 /// grip, blade tip and muzzle follow the same path the simulation uses. Each arm keeps its own depth.</summary>

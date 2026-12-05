@@ -1,9 +1,10 @@
 using App2d.Core.Audio;
 using App2d.Core.Json;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
 using System.Text.Json;
 
-namespace App2d.Views;
+namespace App2d.Views.Audio;
 
 public readonly record struct MusicSelection(string Piece, string Mood);
 

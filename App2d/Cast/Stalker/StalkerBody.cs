@@ -1,10 +1,10 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
-using static App2d.Cast.StalkerSkeleton;
+using static App2d.Cast.Stalker.StalkerSkeleton;
 using static App2d.Core.Characters.Attachments.Paints;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Stalker;
 
 /// <summary>The stalker's drawn body, as attachments on <see cref="StalkerSkeleton"/>.</summary>
 public static class StalkerBody

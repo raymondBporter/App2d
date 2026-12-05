@@ -1,7 +1,7 @@
 using App2d.Core.Audio;
 using System.Collections.Immutable;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class MusicStreamTests
 {

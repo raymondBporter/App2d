@@ -3,8 +3,9 @@ using App2d.Core.Collision;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 /// <summary>
 /// What an attack collider does to what it touches. Every collider that can hurt something carries one as its
@@ -39,7 +40,7 @@ public sealed class Attack(EntityId2D attacker, Faction faction, HitLedger? ledg
         float direction = MathF.Sign(target.WorldObject.Position.X - fromX);
         if (direction == 0f)
         {
-            direction = target is Player player ? -player.Facing : 1f;
+            direction = target is Player.Player player ? -player.Facing : 1f;
         }
 
         return new(direction * horizontal, vertical);
@@ -102,7 +103,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
         foreach (var touch in _touches)
         {
             var (attack, other) = touch.First.UserData is Attack ? (touch.First, touch.Second) : (touch.Second, touch.First);
-            var guard = (other.CollisionLayer & Layers.EnemyGuard) != 0u;
+            var guard = other.CollisionLayer.Contains(Layers.EnemyGuard);
             var index = FindReach(attack, other.EntityId);
             if (index < 0)
             {

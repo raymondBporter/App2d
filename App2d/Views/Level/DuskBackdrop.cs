@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 internal static class DuskBackdrop
 {

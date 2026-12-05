@@ -5,6 +5,7 @@ using App2d.Core.Json;
 using App2d.Core.Objects;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;

@@ -2,7 +2,7 @@ using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Enemies;
 
 /// <summary>The level's enemies. Each one plays only while the terrain chunk it was placed in is loaded.</summary>
 public sealed class Enemies

@@ -4,13 +4,16 @@ using App2d.Core.Characters.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
 using App2d.Core.Spatial;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Enemies;
 
 /// <summary>
 /// One enemy in the level: a character of some <see cref="EnemyType"/> with a physics body, driven toward the player. Its
@@ -35,7 +38,7 @@ public sealed class Enemy : ICombatant
     private readonly SpatialObject2D _groundProbe = new(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 8));
     private readonly SpatialObject2D _pointProbe = new(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 4));
     private readonly SpatialObject2D _bodyProbe;
-    private readonly uint _worldLayer;
+    private readonly CollisionMask _worldLayer;
     private bool _enabled;
     private float _cooldown, _hurt, _dt;
     private readonly CharacterReaction _reaction;
@@ -56,7 +59,7 @@ public sealed class Enemy : ICombatant
     /// <summary>The movement shape's local bounds: feet at the origin, +X toward facing, authored units.</summary>
     private readonly Rect2f _movement;
 
-    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, uint worldLayer)
+    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, CollisionMask worldLayer)
     {
         Id = id;
         Type = type;

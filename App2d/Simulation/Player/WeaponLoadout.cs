@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 public enum HeroWeapon { None, Sword, Spear, Bow, Falchion, ShortSpear, Axe, Hammer }
 public enum WeaponHand { Left, Right }

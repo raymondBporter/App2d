@@ -1,5 +1,6 @@
+using App2d.Views.Combat;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class ReactionTimeCurveTests
 {

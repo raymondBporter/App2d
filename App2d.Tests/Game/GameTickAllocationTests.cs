@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Core.Input;
+using App2d.Views.Hud;
 
 namespace App2d.Tests.Game;
 

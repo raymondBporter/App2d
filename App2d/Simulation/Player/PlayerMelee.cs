@@ -4,8 +4,9 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D ownerBody, Faction ownerFaction, Action<float> attackStarted, Action<WeaponEvent> publish, Action<float> downAttackStarted, Func<Rect2f, bool> overlapsSpikes, HeroCombat authored)
     : MeleeWeapon(collision, ownerBody, authored.Shape(), authored.Profile(null), knockback: new Vector2f(520f, 285f), ownerFaction, attackStarted, publish, authored)

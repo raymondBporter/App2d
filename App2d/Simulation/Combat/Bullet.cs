@@ -4,7 +4,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 /// <summary>
 /// Something shot or thrown, in flight: an arrow, a rock, a spell. It is an attack collider like any other, so
@@ -102,7 +102,7 @@ public sealed class Bullets(CollisionSystem2D collision, EntityId2D owner, Facti
         collider.IsEnabled = false;
         collider.EntityId = owner;
         collider.CollisionLayer = Layers.Attack(side);
-        collider.CollisionMask = Layers.Targets(side) | Layers.World;
+        collider.CollisionMask = Layers.Targets(side).With(Layers.World);
         var bullet = new Bullet(collider, size);
         collider.UserData = new Attack(owner, side)
         {

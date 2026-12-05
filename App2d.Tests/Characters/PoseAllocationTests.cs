@@ -2,6 +2,7 @@ using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Rendering;
+using App2d.Simulation.Enemies;
 using System.Runtime.InteropServices;
 
 namespace App2d.Tests.Characters;

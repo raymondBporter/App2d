@@ -338,29 +338,28 @@ public sealed class PhysicsWorld2D
 
     private sealed class ContactSet
     {
-        private readonly List<PhysicsContact2D> _contacts = [];
         private readonly Dictionary<(RigidBody2D First, RigidBody2D Second), int> _index = [];
 
         // The list itself: the solver walks it several times a step, and through an interface each walk would allocate an enumerator.
-        public List<PhysicsContact2D> Contacts => _contacts;
+        public List<PhysicsContact2D> Contacts { get; } = [];
 
         public void Upsert(PhysicsContact2D contact)
         {
             var key = (contact.First, contact.Second);
             if (_index.TryGetValue(key, out var position))
             {
-                _contacts[position] = contact;
+                Contacts[position] = contact;
             }
             else
             {
-                _index.Add(key, _contacts.Count);
-                _contacts.Add(contact);
+                _index.Add(key, Contacts.Count);
+                Contacts.Add(contact);
             }
         }
 
         public void Clear()
         {
-            _contacts.Clear();
+            Contacts.Clear();
             _index.Clear();
         }
     }

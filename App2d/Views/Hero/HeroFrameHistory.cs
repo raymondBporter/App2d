@@ -1,4 +1,4 @@
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>Recent animation samples used by hitstop to hold weapon poses across clip transitions.</summary>
 public sealed class HeroFrameHistory

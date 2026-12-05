@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 public sealed class Health
 {

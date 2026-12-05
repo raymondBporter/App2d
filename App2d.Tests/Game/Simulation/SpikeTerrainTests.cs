@@ -1,8 +1,9 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
 using Microsoft.Data.Sqlite;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 /// <summary>
 /// Characterizes spike terrain in the committed cavern level, not the (soon to be deleted)

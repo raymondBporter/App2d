@@ -15,7 +15,6 @@ public readonly record struct GamepadState2D(Vector2f LeftStick, GamepadButton2D
     //public bool IsAllDown(GamepadButton2D buttons) => (Down & buttons) == buttons;
 }
 
-
 [Flags]
 public enum GamepadButton2D
 {

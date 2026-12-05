@@ -4,8 +4,9 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// A timed swing with a hit box in front of its owner. The box is an attack collider, on while the swing can do damage;

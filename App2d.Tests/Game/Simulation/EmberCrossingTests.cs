@@ -2,8 +2,12 @@ using App2d.Core.Characters.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Simulation.Enemies;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 /// <summary>The campaign's first level, played without drawing it.</summary>
 public sealed class EmberCrossingTests

@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;

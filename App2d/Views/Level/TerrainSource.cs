@@ -2,8 +2,9 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Grids;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>
 /// Camera-independent chunk observations and a grid query for the local map.

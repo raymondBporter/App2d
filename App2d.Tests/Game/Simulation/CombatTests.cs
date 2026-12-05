@@ -4,8 +4,10 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Level;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 /// <summary>The one place hits are settled, driven with plain colliders: who an attack lands on, how often, and in what order.</summary>
 public sealed class CombatTests
@@ -63,7 +65,7 @@ public sealed class CombatTests
         public Combat Combat { get; }
         public List<AttackLanding> Landings { get; } = [];
 
-        public Collider2D Sensor(Vector2f position, Vector2f size, uint layer, uint mask, EntityId2D owner = default, object? data = null)
+        public Collider2D Sensor(Vector2f position, Vector2f size, CollisionMask layer, CollisionMask mask, EntityId2D owner = default, object? data = null)
         {
             var collider = Collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(size)) { Position = position }, ColliderMobility2D.Dynamic);
             collider.IsSensor = true;
@@ -81,7 +83,11 @@ public sealed class CombatTests
         {
             var attack = new Attack(attacker.Id, attacker.Faction, new HitLedger())
             {
-                Sequence = 1, Damage = damage, From = attacker.WorldObject.Position, Knockback = target => Attack.Away(target, attacker.WorldObject.Position.X), Landed = Landings.Add
+                Sequence = 1,
+                Damage = damage,
+                From = attacker.WorldObject.Position,
+                Knockback = target => Attack.Away(target, attacker.WorldObject.Position.X),
+                Landed = Landings.Add
             };
             return (Sensor(position, size, Layers.Attack(attacker.Faction), Layers.Targets(attacker.Faction), attacker.Id, attack), attack);
         }

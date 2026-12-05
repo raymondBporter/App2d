@@ -2,7 +2,7 @@ using App2d.Core;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 public interface ICombatant
 {

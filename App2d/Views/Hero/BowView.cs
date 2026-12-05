@@ -2,8 +2,10 @@ using App2d.Core.Audio;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
+using App2d.Simulation.Player;
+using App2d.Views.Audio;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>Shows arrows in flight and plays draw, release and impact sounds once per event.</summary>
 public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect> sounds) : IDisposable

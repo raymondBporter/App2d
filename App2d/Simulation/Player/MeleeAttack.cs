@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// A timed melee overlap placed directly in front of its owner.

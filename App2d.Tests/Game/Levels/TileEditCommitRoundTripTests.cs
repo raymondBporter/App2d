@@ -1,7 +1,7 @@
 using App2d.Core.Tiles;
 using Microsoft.Data.Sqlite;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Levels;
 
 /// <summary>
 /// End-to-end coverage for the tile painter's write-through path: a stroke recorded by

@@ -1,6 +1,8 @@
 using App2d.Core.Rendering;
+using App2d.Simulation.Combat;
+using App2d.Views.Combat;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class CombatContactPresentationTests
 {

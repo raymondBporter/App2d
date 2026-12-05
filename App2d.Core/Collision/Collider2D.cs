@@ -55,16 +55,18 @@ public sealed class Collider2D
         }
     }
     public bool IsSensor { get; set; }
-    public uint CollisionLayer { get; set; } = 1u;
-    public uint CollisionMask { get; set; } = uint.MaxValue;
+    /// <summary>The layers this collider belongs to.</summary>
+    public CollisionMask CollisionLayer { get; set; } = CollisionMask.DefaultLayer;
+    /// <summary>The layers this collider accepts for contact.</summary>
+    public CollisionMask CollisionMask { get; set; } = CollisionMask.All;
     /// <summary>Owning gameplay entity, or None for unowned terrain/geometry.</summary>
     public EntityId2D EntityId { get; set; }
     public object? UserData { get; set; }
 
     public bool CanCollideWith(Collider2D other) =>
         IsEnabled && other.IsEnabled &&
-        (CollisionMask & other.CollisionLayer) != 0u &&
-        (other.CollisionMask & CollisionLayer) != 0u;
+        CollisionMask.Overlaps(other.CollisionLayer) &&
+        other.CollisionMask.Overlaps(CollisionLayer);
 
     internal void Detach()
     {

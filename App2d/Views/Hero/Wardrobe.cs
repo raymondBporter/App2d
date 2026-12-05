@@ -1,11 +1,13 @@
+using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
+using App2d.Simulation.Player;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Skeletons.PersonSkeleton;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulders, UpperArms, Forearms, Neck, Head, LeftWeapon, RightWeapon }
 

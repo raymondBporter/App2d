@@ -4,8 +4,9 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 public sealed partial class Arsenal
 {
@@ -13,7 +14,7 @@ public sealed partial class Arsenal
     private readonly Bow _bow;
     private readonly List<SpatialObject2D> _hitboxes = [];
 
-    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
+    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
     {
         Ensure.ThrowIfNull(ids);
         Ensure.ThrowIfNull(ownerBody);
@@ -46,7 +47,10 @@ public sealed partial class Arsenal
         if (Weapons == weapons) return;
         if (!Enum.IsDefined(weapons.Left) || !Enum.IsDefined(weapons.Right) ||
             (weapons.Left == weapons.Right && weapons.Left != HeroWeapon.None))
+        {
             throw new ArgumentOutOfRangeException(nameof(weapons));
+        }
+
         _melee.Reset();
         _bow.CancelCharge();
         Weapons = weapons;

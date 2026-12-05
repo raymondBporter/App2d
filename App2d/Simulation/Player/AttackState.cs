@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// Authoritative action phase. Duration is gameplay time; a completed shot retains

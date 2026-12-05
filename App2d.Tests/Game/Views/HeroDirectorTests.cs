@@ -1,7 +1,10 @@
+using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
+using App2d.Simulation.Player;
+using App2d.Views.Hero;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class PersonAnimationDirectorTests
 {

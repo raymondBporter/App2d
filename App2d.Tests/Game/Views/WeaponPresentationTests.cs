@@ -2,8 +2,11 @@ using App2d.Core;
 using App2d.Core.Audio;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
+using App2d.Simulation.Player;
+using App2d.Views.Audio;
+using App2d.Views.Hero;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class WeaponPresentationTests
 {

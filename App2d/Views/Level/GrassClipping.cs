@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>Short-lived visual motion only; no rigid bodies or gameplay collisions.</summary>
 internal sealed class GrassClipping(VegetationBladeTip shape, Vector2f velocity, float spin, float phase, float scale)

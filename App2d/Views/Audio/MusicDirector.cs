@@ -1,6 +1,7 @@
 using App2d.Core.Validation;
+using App2d.Simulation.Level;
 
-namespace App2d.Views;
+namespace App2d.Views.Audio;
 
 /// <summary>Picks the music for the zone the player is in, after a short dwell so a border does not make it chatter.</summary>
 public sealed class MusicDirector(Soundtrack soundtrack, Action<string, string> select)

@@ -1,6 +1,6 @@
 using App2d.Core.Spatial;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>Hold to charge one shot, fired automatically as soon as charging completes.</summary>
 internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleOffset, Func<Vector2f> ownerPosition,

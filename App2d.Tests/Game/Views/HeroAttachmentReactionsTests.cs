@@ -1,5 +1,7 @@
+using App2d.Simulation.Player;
+using App2d.Views.Hero;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class HeroAttachmentReactionsTests
 {

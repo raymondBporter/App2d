@@ -4,7 +4,7 @@ using App2d.Core.Tiles;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Levels;
 
 public sealed class WorldObjectsTests : IDisposable
 {

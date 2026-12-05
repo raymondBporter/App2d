@@ -303,8 +303,11 @@ public static class PersonWardrobe
             new MountedPath("bow/grip", mount, [new(0, -.1f), new(0, .1f)], Paint("#634539", .016f, stroke: .075f))
         ];
         if (nocked)
+        {
             bow = bow.Add(new MountedPath("bow/nocked-arrow", mount, [nock, nock + new Vector2f(.8f, 0)],
                 Paint("#dbc69d", .018f, stroke: .026f)));
+        }
+
         return scale == 1 ? bow : [.. bow.Cast<MountedPath>().Select(path => path with { Points = [.. path.Points.Select(p => p * scale)] })];
     }
 

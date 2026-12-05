@@ -2,6 +2,8 @@ using App2d.Core;
 using App2d.Core.Hosting;
 using App2d.Core.Rendering.Textures;
 using App2d.EditorUi;
+using App2d.Views.Hero;
+using App2d.Views.Hud;
 using ImGuiNET;
 using Microsoft.Xna.Framework.Graphics;
 

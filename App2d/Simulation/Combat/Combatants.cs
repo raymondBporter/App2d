@@ -1,7 +1,7 @@
 using App2d.Core;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Combat;
 
 /// <summary>
 /// Session-owned lookup from runtime identity to the current gameplay object.

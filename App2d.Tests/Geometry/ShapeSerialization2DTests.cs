@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Json;
 using System.Text.Json;
+using App2d.Core.Geometry.Builders;
 
 namespace App2d.Tests.Geometry;
 

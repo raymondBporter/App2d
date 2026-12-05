@@ -1,6 +1,9 @@
+using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
+using App2d.Simulation.Enemies;
+using App2d.Simulation.Player;
 using CentaurRig = App2d.Core.Characters.Skeletons.Centaur;
 
 namespace App2d.Cast;
@@ -91,8 +94,12 @@ public static partial class Roster
         };
         return new(archer ? "Centaur archer" : "Centaur", character, archer ? new()
         {
-            WalkSpeed = 1.35f, Range = 6.4f, VerticalRange = 2.8f, RetreatRange = 2.2f,
-            Cooldown = .9f, RespectTerrain = true
+            WalkSpeed = 1.35f,
+            Range = 6.4f,
+            VerticalRange = 2.8f,
+            RetreatRange = 2.2f,
+            Cooldown = .9f,
+            RespectTerrain = true
         } : new()
         {
             WalkSpeed = 2.35f,

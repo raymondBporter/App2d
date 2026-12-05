@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>Shared by the session and its clients; casting art follows progress, not fixed clip lengths.</summary>
 public sealed record SpellTuning

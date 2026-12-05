@@ -4,6 +4,9 @@ using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 using System.Collections.Immutable;
 
 namespace App2d.Simulation;
@@ -16,26 +19,26 @@ namespace App2d.Simulation;
 public static class Layers
 {
     /// <summary>Terrain, platforms and placed objects.</summary>
-    public const uint World = 1u << 0;
+    public static readonly CollisionMask World = CollisionMask.DefaultLayer;
     /// <summary>The player's body: what moves through the world and, having no finer shape, where the player is hit.</summary>
-    public const uint Player = 1u << 1;
+    public static readonly CollisionMask Player = CollisionMask.Layer(1);
     /// <summary>An enemy's body: what moves through the world. Enemies are hit on <see cref="EnemyHurt"/>, not here.</summary>
-    public const uint Enemy = 1u << 2;
+    public static readonly CollisionMask Enemy = CollisionMask.Layer(2);
     /// <summary>Where an enemy can be hit.</summary>
-    public const uint EnemyHurt = 1u << 3;
+    public static readonly CollisionMask EnemyHurt = CollisionMask.Layer(3);
     /// <summary>What an enemy stops a blow with, while it is up.</summary>
-    public const uint EnemyGuard = 1u << 4;
+    public static readonly CollisionMask EnemyGuard = CollisionMask.Layer(4);
     /// <summary>What the player hits with: swings, arrows, spells.</summary>
-    public const uint PlayerAttack = 1u << 5;
+    public static readonly CollisionMask PlayerAttack = CollisionMask.Layer(5);
     /// <summary>What an enemy hits with: its swings and what it shoots or throws.</summary>
-    public const uint EnemyAttack = 1u << 6;
+    public static readonly CollisionMask EnemyAttack = CollisionMask.Layer(6);
 
     /// <summary>The player's body meets the world and what enemies hit with.</summary>
-    public const uint PlayerMask = World | EnemyAttack;
+    public static readonly CollisionMask PlayerMask = World.With(EnemyAttack);
     /// <summary>The layer a side's attacks are on.</summary>
-    public static uint Attack(Faction side) => side == Faction.Player ? PlayerAttack : EnemyAttack;
+    public static CollisionMask Attack(Faction side) => side == Faction.Player ? PlayerAttack : EnemyAttack;
     /// <summary>The layers a side's attacks land on.</summary>
-    public static uint Targets(Faction side) => side == Faction.Player ? EnemyHurt | EnemyGuard : Player;
+    public static CollisionMask Targets(Faction side) => side == Faction.Player ? EnemyHurt.With(EnemyGuard) : Player;
 }
 
 /// <summary>Where a returning player resumes: the checkpoint and health they saved with.</summary>
@@ -105,15 +108,15 @@ public sealed class World : IDisposable
             VelocityIterations = 2,
         };
 
-        Level = new Level(traversal, setup.TileMap, Physics, ids, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
+        Level = new(traversal, setup.TileMap, Physics, ids, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
         Respawn = setup.SavedProgress is { HitPoints: > 0 } saved && saved.HitPoints <= setup.PlayerMaximumHealth && Level.FindSavePoint(saved.SavePointId) is { } savePoint
             ? new(savePoint.Position, saved.HitPoints, savePoint.ThingId)
             : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
         Level.UpdateStreaming(Respawn.Position);
 
-        Player = new Player(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
+        Player = new(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
-        Combat = new Combat(collision, combatants);
+        Combat = new(collision, combatants);
         Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
@@ -141,10 +144,10 @@ public sealed class World : IDisposable
 
     public WorldSetup Setup { get; }
     public PhysicsWorld2D Physics { get; }
-    public Level Level { get; }
-    public Player Player { get; }
+    public Level.Level Level { get; }
+    public Player.Player Player { get; }
     public Arsenal Arsenal { get; }
-    public Combat Combat { get; }
+    public Combat.Combat Combat { get; }
     public long Tick { get; private set; }
     /// <summary>What happened during the latest tick, in order.</summary>
     public IReadOnlyList<WorldEvent> Events => _events;

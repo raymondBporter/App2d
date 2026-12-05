@@ -2,7 +2,7 @@ using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Enemies;
 
 /// <summary>Something an animator passed while stepping: a clip's marker, or one of an action's cues.</summary>
 public readonly record struct CharacterEvent(string Name, bool IsCue, string? Sound, string? Action, int Sequence);

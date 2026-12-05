@@ -1,7 +1,7 @@
 using App2d.Core.Audio;
 using System.Collections.Immutable;
 
-namespace App2d.Views;
+namespace App2d.Views.Audio;
 
 /// <summary>The game's sound table: which clips each <see cref="SoundEffect"/> plays, how loud, and how it carries.</summary>
 public static class SoundEffectCues

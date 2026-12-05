@@ -8,7 +8,7 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
-	<!-- The game is five namespaces; every file sees all of them. -->
+	<!-- Share the top-level game namespaces. Files import subfolder namespaces as needed. -->
 	<ItemGroup>
 		<Using Include="App2d.Simulation" />
 		<Using Include="App2d.Cast" />

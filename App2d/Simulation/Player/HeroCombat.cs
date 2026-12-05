@@ -2,11 +2,13 @@ using App2d.Core.Characters;
 using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// The player's action timing and geometry, read from its <see cref="Character"/>. The sword swings are the "attack" action
@@ -88,7 +90,8 @@ public sealed class HeroCombat
         }
         var duration = swing.Clip.Duration / item.Speed;
         return _profiles[(swing.Name, weapon)] = new(duration, hit.Start / item.Speed, hit.Finish / item.Speed,
-            duration, centre.X, centre.Y) { Shape = shape };
+            duration, centre.X, centre.Y)
+        { Shape = shape };
     }
 
     /// <summary>

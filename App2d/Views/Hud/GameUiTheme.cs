@@ -1,4 +1,4 @@
-namespace App2d.Views;
+namespace App2d.Views.Hud;
 
 /// <summary>Game HUD, level picker, and level-editor overlays. Edit these byte RGBA colors and rebuild.</summary>
 internal static class GameUiTheme

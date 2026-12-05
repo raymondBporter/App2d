@@ -1,4 +1,4 @@
-namespace App2d.Views;
+namespace App2d.Views.Audio;
 
 public enum SoundEffect
 {

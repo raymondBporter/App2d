@@ -1,3 +1,4 @@
+using App2d.Core.Collision;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Spatial;
@@ -9,21 +10,23 @@ public static class PhysicsRaycastQueries2D
 {
     extension(PhysicsWorld2D world)
     {
-        public bool Raycast(Ray2D ray, float maxDistance, out RaycastHit2D<RigidBody2D> hit, uint layerMask = uint.MaxValue, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
+        public bool Raycast(Ray2D ray, float maxDistance, out RaycastHit2D<RigidBody2D> hit, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
             Ensure.ThrowIfNull(world);
-            return RaycastQueries2D.Raycast(Reachable(world, ray, maxDistance, layerMask, includeSensors), ray, maxDistance, out hit, (layerMask, includeSensors, filter), SelectBody);
+            var acceptedLayers = layerMask ?? CollisionMask.All;
+            return RaycastQueries2D.Raycast(Reachable(world, ray, maxDistance, acceptedLayers, includeSensors), ray, maxDistance, out hit, (acceptedLayers, includeSensors, filter), SelectBody);
         }
 
-        public int RaycastAll(Ray2D ray, float maxDistance, Span<RaycastHit2D<RigidBody2D>> hits, uint layerMask = uint.MaxValue, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
+        public int RaycastAll(Ray2D ray, float maxDistance, Span<RaycastHit2D<RigidBody2D>> hits, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
             Ensure.ThrowIfNull(world);
-            return RaycastQueries2D.RaycastAll(Reachable(world, ray, maxDistance, layerMask, includeSensors), ray, maxDistance, hits, (layerMask, includeSensors, filter), SelectBody);
+            var acceptedLayers = layerMask ?? CollisionMask.All;
+            return RaycastQueries2D.RaycastAll(Reachable(world, ray, maxDistance, acceptedLayers, includeSensors), ray, maxDistance, hits, (acceptedLayers, includeSensors, filter), SelectBody);
         }
     }
 
     /// <summary>The bodies whose bounds the ray passes, from the collision system's broad phases, so a ray is not cast against every body in the world.</summary>
-    private static List<RigidBody2D> Reachable(PhysicsWorld2D world, Ray2D ray, float maxDistance, uint layerMask, bool includeSensors)
+    private static List<RigidBody2D> Reachable(PhysicsWorld2D world, Ray2D ray, float maxDistance, CollisionMask layerMask, bool includeSensors)
     {
         world.CollisionSystem.QueryRay(ray, maxDistance, world.RayColliders, layerMask, includeSensors);
         world.RayBodies.Clear();
@@ -38,9 +41,9 @@ public static class PhysicsRaycastQueries2D
         return world.RayBodies;
     }
 
-    private static SpatialObject2D? SelectBody(RigidBody2D body, (uint LayerMask, bool IncludeSensors, RayQueryFilter2D<RigidBody2D>? Filter) options)
+    private static SpatialObject2D? SelectBody(RigidBody2D body, (CollisionMask LayerMask, bool IncludeSensors, RayQueryFilter2D<RigidBody2D>? Filter) options)
     {
-        if (!body.IsCollider || (body.CollisionLayer & options.LayerMask) == 0u || (!options.IncludeSensors && body.IsSensor))
+        if (!body.IsCollider || !options.LayerMask.Overlaps(body.CollisionLayer) || (!options.IncludeSensors && body.IsSensor))
             return null;
 
         return options.Filter is null || options.Filter(body) ? body.WorldObject : null;

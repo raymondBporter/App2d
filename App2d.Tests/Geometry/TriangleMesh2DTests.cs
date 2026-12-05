@@ -1,8 +1,9 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Clipping;
+using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 

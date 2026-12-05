@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Enemies;
 
 /// <summary>Flight movement only. Editable action events define the pose phases and mandatory low pass.</summary>
 internal sealed class FlightController(EnemyFlight config)

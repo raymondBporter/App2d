@@ -2,7 +2,10 @@ using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Simulation.Player;
 using App2d.Tests.Rendering;
+using App2d.Views.Hero;
+using App2d.Views.Hud;
 using System.Globalization;
 using System.Text;
 
@@ -119,7 +122,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.NotNull(world.Respawn.CheckpointId);
         Assert.True(File.Exists(Path.Combine(_saves, "save.json")), "Passing the first lantern should save.");
         Capture("02-run");
-        var caveman = world.Level.Enemies.All.First();
+        var caveman = world.Level.Enemies.All[0];
         for (var swing = 0; swing < 12; swing++)
         {
             Tap(Keys.F);
@@ -221,7 +224,7 @@ public sealed class GameSmokeTests : IDisposable
 
         // Dear ImGui holds the keyboard for its first couple of frames, until its empty fallback window goes away.
         Frames(6);
-        var sceneAtStart = game.Scene.Count();
+        var sceneAtStart = game.Scene.Count;
         var firstSession = game.Session;
         Assert.False(tools.CaptureKeyboard, "With no tool window in use the keyboard belongs to the game.");
         Tap(Keys.Enter);
@@ -285,7 +288,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Equal(LevelScreen.Briefing, game.Screen);
         Assert.Equal(0, game.Session.World.Tick);
         Frames(2);
-        Assert.Equal(sceneAtStart, game.Scene.Count());
+        Assert.Equal(sceneAtStart, game.Scene.Count);
         Tap(Keys.Enter);
         Frames(30);
         Assert.True(game.Session.World.Tick > 0);

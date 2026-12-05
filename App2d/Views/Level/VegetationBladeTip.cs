@@ -3,8 +3,9 @@ using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>A frozen piece of cut foliage: a blade sliver or a flower petal, in world space at release.</summary>
 public sealed class VegetationBladeTip

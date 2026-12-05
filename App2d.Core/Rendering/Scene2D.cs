@@ -50,9 +50,9 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
 
     public bool Contains(IRenderable2D item)
     {
-        foreach (var entry in _entries)
+        foreach (var (Item, _) in _entries)
         {
-            if (ReferenceEquals(entry.Item, item))
+            if (ReferenceEquals(Item, item))
             {
                 return true;
             }
@@ -64,11 +64,11 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
     /// <summary>The layer an item was added to.</summary>
     public int LayerOf(IRenderable2D item)
     {
-        foreach (var entry in _entries)
+        foreach (var (Item, Layer) in _entries)
         {
-            if (ReferenceEquals(entry.Item, item))
+            if (ReferenceEquals(Item, item))
             {
-                return entry.Layer;
+                return Layer;
             }
         }
 

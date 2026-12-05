@@ -83,13 +83,13 @@ public sealed class RigidBody2D
     /// </summary>
     public bool TransfersContactMotion { get; set; }
 
-    public uint CollisionLayer
+    public CollisionMask CollisionLayer
     {
         get => Collider.CollisionLayer;
         set => Collider.CollisionLayer = value;
     }
 
-    public uint CollisionMask
+    public CollisionMask CollisionMask
     {
         get => Collider.CollisionMask;
         set => Collider.CollisionMask = value;

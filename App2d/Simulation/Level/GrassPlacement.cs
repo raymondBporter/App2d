@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Tiles;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>Stable grass identity, independent of streamed chunk instances.</summary>
 public readonly record struct GrassCell(int X, int Y);

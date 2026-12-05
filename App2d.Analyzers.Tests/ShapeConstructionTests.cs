@@ -114,7 +114,7 @@ public sealed class ShapeConstructionTests
     public async Task ExplicitValidationOfAValueIsAValidConstructionBoundary()
     {
         using var workspace = new AdhocWorkspace();
-        var document = CreateDocument(workspace, Imports + "using App2d.Core.Geometry; class Example { object Make() => new Circle2D(2).Validated(); }");
+        var document = CreateDocument(workspace, Imports + "using App2d.Core.Geometry.Builders; class Example { object Make() => new Circle2D(2).Validated(); }");
         Assert.Empty(await AnalyzeAsync(document));
     }
 

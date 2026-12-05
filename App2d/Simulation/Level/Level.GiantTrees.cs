@@ -1,11 +1,13 @@
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 public sealed partial class Level
 {
@@ -43,7 +45,7 @@ public sealed partial class Level
                 };
                 var body = _physics.AddBody(platform, BodyMotionType2D.Static);
                 body.CollisionLayer = Layers.World;
-                body.CollisionMask = Everything;
+                body.CollisionMask = CollisionMask.All;
                 PlatformRules.Attach(_physics).Surface(body).OneWaySurfaceNormal = Vector2f.UnitY;
                 body.Restitution = 0;
                 _giantTreeBranches.Add(body);

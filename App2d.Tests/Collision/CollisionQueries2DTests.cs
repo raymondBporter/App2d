@@ -1,4 +1,5 @@
-﻿using App2d.Core.Collision.Contacts;
+using App2d.Core.Collision;
+using App2d.Core.Collision.Contacts;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
@@ -61,15 +62,15 @@ public sealed class CollisionQueries2DTests
         var first = Add(5);
         Add(4).IsCollider = false;
         Add(3).IsSensor = true;
-        Add(2).CollisionLayer = 2;
+        Add(2).CollisionLayer = CollisionMask.Layer(1);
         var excluded = Add(1);
 
         var ray = new Ray2D(default, Vector2f.UnitX);
         bool Include(RigidBody2D body) => body != excluded;
-        Assert.True(world.Raycast(ray, 20, out var nearest, 1, false, Include));
+        Assert.True(world.Raycast(ray, 20, out var nearest, CollisionMask.DefaultLayer, false, Include));
         Assert.Same(first, nearest.Item);
         var hits = new RaycastHit2D<RigidBody2D>[2];
-        Assert.Equal(2, world.RaycastAll(ray, 20, hits, 1, false, Include));
+        Assert.Equal(2, world.RaycastAll(ray, 20, hits, CollisionMask.DefaultLayer, false, Include));
         Assert.Equal(nearest, hits[0]);
         Assert.Same(middle, hits[1].Item);
         Assert.Equal(7f, hits[1].Distance);

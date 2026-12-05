@@ -8,6 +8,12 @@ using App2d.Core.Hosting;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Simulation.Level;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Views.Level;
+using App2d.Views.Audio;
+using App2d.Views.Hud;
+using App2d.Views.Hero;
 
 namespace App2d;
 
@@ -393,12 +399,15 @@ public sealed class SideScrollerGame : Game2D
     }
 
     /// <summary>The collision overlay by what a collider is for: what hits in red, a guard in blue, where something can be hurt in amber, bodies and terrain in green.</summary>
-    protected override (Color4b Fill, Color4b Outline) DebugColors(Collider2D collider) => collider.CollisionLayer switch
+    protected override (Color4b Fill, Color4b Outline) DebugColors(Collider2D collider)
     {
-        Layers.PlayerAttack or Layers.EnemyAttack => (DebugTheme.AttackFill, DebugTheme.AttackOutline),
-        Layers.EnemyGuard => (DebugTheme.GuardFill, DebugTheme.GuardOutline),
-        _ => base.DebugColors(collider)
-    };
+        var layer = collider.CollisionLayer;
+        if (layer == Layers.PlayerAttack || layer == Layers.EnemyAttack)
+            return (DebugTheme.AttackFill, DebugTheme.AttackOutline);
+        if (layer == Layers.EnemyGuard)
+            return (DebugTheme.GuardFill, DebugTheme.GuardOutline);
+        return base.DebugColors(collider);
+    }
 
     private static readonly string[] BroadPhaseNames = ["grid", "sweep", "brute force"];
     private CollisionSystem2D Collision => _session.World.Physics.CollisionSystem;

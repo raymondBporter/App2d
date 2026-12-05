@@ -3,7 +3,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using Color = Microsoft.Xna.Framework.Color;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>A small cloud stomp with three short-lived wisps tracing the initial lift.</summary>
 public sealed class AirJumpCloud : IDisposable

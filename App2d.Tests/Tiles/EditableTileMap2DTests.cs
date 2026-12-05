@@ -1,6 +1,7 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Tiles;
 using System.Runtime.InteropServices;
+using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Tests.Tiles;
 

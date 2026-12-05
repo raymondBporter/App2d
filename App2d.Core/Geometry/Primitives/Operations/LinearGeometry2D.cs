@@ -7,7 +7,6 @@ internal static class LinearGeometry2D
 {
     internal const float DefaultPointTolerance = 0.00001f;
 
-
     /// <summary>The squared distance to a line or forward ray, in double precision.</summary>
     internal static double DistanceSquared(Vector2f point, Vector2f origin, Vector2f direction, bool forwardOnly)
     {

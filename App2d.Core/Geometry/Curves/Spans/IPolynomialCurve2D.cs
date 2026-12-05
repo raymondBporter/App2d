@@ -1,4 +1,4 @@
-namespace App2d.Core.Geometry.Curves;
+namespace App2d.Core.Geometry.Curves.Spans;
 
 /// <summary>
 /// A curve made of exact polynomial pieces. Distance and ray queries are written once against the pieces, so a

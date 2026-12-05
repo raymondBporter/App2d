@@ -6,8 +6,10 @@ using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Rendering;
+using App2d.Simulation.Level;
+using SimulationLevel = App2d.Simulation.Level.Level;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>
 /// Draws a level: its terrain, vegetation, placed objects, checkpoints and goal. Terrain is drawn for whatever the camera
@@ -21,7 +23,7 @@ public sealed class LevelView : IDisposable
     private readonly Scene2D _scene;
     private readonly TextureCache2D _textures;
     private readonly TerrainSource _terrain;
-    private readonly Level _level;
+    private readonly SimulationLevel _level;
     private readonly Dictionary<LevelObject, WorldObject2D> _objects = [];
     private readonly List<(SavePoint Point, SavePointView Visual)> _checkpoints = [];
     private readonly Dictionary<TileChunk2D, ChunkView> _chunks = [];
@@ -32,7 +34,7 @@ public sealed class LevelView : IDisposable
     private WorldObject2D? _goalFlag;
     private long _revision = -1;
 
-    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, Level level)
+    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level)
     {
         _scene = scene;
         _textures = textures;

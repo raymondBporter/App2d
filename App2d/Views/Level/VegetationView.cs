@@ -1,10 +1,12 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Grids;
 using App2d.Core.Tiles;
 using App2d.Rendering;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>Foliage cached by source chunk. The simulation supplies cut state.</summary>
 public sealed class VegetationView : IDisposable
@@ -113,8 +115,8 @@ public sealed class VegetationView : IDisposable
                 var seed = GrassPlacement.Seed(x, y);
                 if (seed % 3 != 0 && GrassPlacement.HasGrass(map, x, y) &&
                     GrowsTrees(map.TilesetIds[map.GetTilesetIndex(x, y)]) &&
-                    GrassPlacement.HasGrass(map, x - 1, y) &&
-                    GrassPlacement.HasGrass(map, x + 1, y) && HasTreeClearance(map, x, y, sources))
+                     GrassPlacement.HasGrass(map, x - 1, y) &&
+                     GrassPlacement.HasGrass(map, x + 1, y) && HasTreeClearance(map, x, y, sources))
                 {
                     var root = map.Origin + new Vector2f(x + 0.5f, y + 1) * map.TileSize;
                     trees.Add(new(root, map.TileSize * (MinimumTreeHeightInTiles + seed % 100 / 50f), seed));

@@ -1,4 +1,4 @@
-namespace App2d.Core.Geometry;
+namespace App2d.Core.Geometry.Builders;
 
 /// <summary>Checks a geometry value and returns that same value; no builder state or intermediate object.</summary>
 public static class GeometryValidation2D

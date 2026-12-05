@@ -5,9 +5,14 @@ using App2d.Core.Geometry.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Enemies;
+using App2d.Simulation.Level;
+using App2d.Views.Audio;
+using App2d.Views.Hero;
 using System.Numerics;
 
-namespace App2d.Views;
+namespace App2d.Views.Combat;
 
 /// <summary>Draws the level's enemies in the pose the simulation gave them, with what they shoot and throw, and plays their sounds.</summary>
 public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect> sounds, Enemies enemies) : IDisposable

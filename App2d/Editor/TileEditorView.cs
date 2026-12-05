@@ -4,6 +4,8 @@ using App2d.Core.Grids;
 using App2d.Core.Objects;
 using App2d.Rendering;
 using System.Numerics;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Views.Hud;
 
 namespace App2d.Editor;
 

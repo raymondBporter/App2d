@@ -3,6 +3,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
 using System.Text.Json.Serialization;
+using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Core.Rendering;
 

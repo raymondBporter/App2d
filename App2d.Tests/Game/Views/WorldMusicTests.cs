@@ -1,7 +1,9 @@
 using App2d.Core.Audio;
 using App2d.Core.Geometry.Primitives;
+using App2d.Simulation.Level;
+using App2d.Views.Audio;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class WorldMusicTests
 {

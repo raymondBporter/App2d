@@ -1,6 +1,7 @@
 using App2d.Core.Characters.Skeletons;
+using App2d.Simulation.Player;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>
 /// Selects the hero's attachment state from gameplay and short-lived reactions.

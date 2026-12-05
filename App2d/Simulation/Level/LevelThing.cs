@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 public enum ThingKind
 {

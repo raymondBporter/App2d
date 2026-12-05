@@ -1,4 +1,5 @@
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Validation;
 

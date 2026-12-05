@@ -6,8 +6,11 @@ using App2d.Core.Characters.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
+using App2d.Views.Combat;
 
-namespace App2d.Views;
+namespace App2d.Views.Hero;
 
 /// <summary>
 /// Draws the player as its character. It watches the player's state; <see cref="HeroDirector"/> picks the clip,

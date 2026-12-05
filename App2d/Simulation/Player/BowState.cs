@@ -1,7 +1,7 @@
 using App2d.Core;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>A player projectile in flight.</summary>
 public readonly record struct BulletState(EntityId2D Id, Vector2f Position, Vector2f Velocity, Vector2f Origin);

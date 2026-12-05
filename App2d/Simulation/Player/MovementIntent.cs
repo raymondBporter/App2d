@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>Locomotion intent with edges derived from consecutive held-state commands.</summary>
 internal readonly record struct MovementIntent(

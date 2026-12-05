@@ -1,6 +1,6 @@
 using App2d.Core;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// An immutable observation of a person. Contains no live simulation objects.

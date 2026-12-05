@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Validation;
 
@@ -10,13 +11,13 @@ public readonly partial record struct RoundedPolylineCurve2D
 
     private static void Validate(ReadOnlySpan<Vector2f> points, float softness)
     {
-        Ensure.ThrowIf(points.Length < 2, "A rounded polyline needs at least two points.", "points");
+        Ensure.ThrowIf(points.Length < 2, "A rounded polyline needs at least two points.", nameof(points));
         foreach (var point in points)
         {
-            Ensure.Finite(point, "points");
+            Ensure.Finite(point, nameof(points));
         }
 
-        Ensure.InRange(softness, 0f, 1f, "softness");
+        Ensure.InRange(softness, 0f, 1f, nameof(softness));
     }
 
     /// <summary>Stateless validated construction.</summary>

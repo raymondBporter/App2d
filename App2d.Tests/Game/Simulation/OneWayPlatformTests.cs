@@ -1,8 +1,9 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
+using App2d.Simulation.Level;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class OneWayPlatform2DTests
 {

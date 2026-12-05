@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Json;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;

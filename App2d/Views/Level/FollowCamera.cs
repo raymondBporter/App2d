@@ -1,8 +1,9 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 public sealed class FollowCamera
 {

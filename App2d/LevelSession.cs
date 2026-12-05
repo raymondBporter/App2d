@@ -3,6 +3,13 @@ using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Rendering;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
+using App2d.Views.Audio;
+using App2d.Views.Combat;
+using App2d.Views.Hero;
+using App2d.Views.Hud;
+using App2d.Views.Level;
 
 namespace App2d;
 

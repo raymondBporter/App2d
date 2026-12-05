@@ -3,8 +3,11 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class GiantTreeLevel2DTests
 {
@@ -53,8 +56,8 @@ public sealed class GiantTreeLevel2DTests
             Position = new(branch.Center.X, branch.Bottom - 30)
         };
         var body = physics.AddBody(actor, BodyMotionType2D.Dynamic);
-        body.CollisionLayer = 2;
-        body.CollisionMask = 1;
+        body.CollisionLayer = Layers.Player;
+        body.CollisionMask = Layers.World;
         body.LinearVelocity = new(0, 200);
         for (var i = 0; i < 60; i++)
         {

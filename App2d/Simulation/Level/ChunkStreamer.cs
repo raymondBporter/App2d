@@ -1,13 +1,15 @@
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
-internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D tileMap, uint worldLayer, uint collisionMask) : IDisposable
+internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D tileMap, CollisionMask worldLayer, CollisionMask collisionMask) : IDisposable
 {
     private const int HorizontalChunkRadius = 2;
     private const int VerticalChunkRadius = 1;

@@ -1,3 +1,4 @@
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
@@ -15,7 +16,7 @@ public sealed class KinematicEntity2D : IDisposable
     private bool _disposed;
 
     public KinematicEntity2D(EntityId2D id, PhysicsWorld2D physics, IShape2D shape,
-        IKinematicMotion2D motion, uint collisionLayer, uint collisionMask)
+        IKinematicMotion2D motion, CollisionMask collisionLayer, CollisionMask collisionMask)
     {
         Ensure.ThrowIf(!id.IsValid, "A kinematic entity requires a valid entity ID.", nameof(id));
         Id = id;

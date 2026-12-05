@@ -5,7 +5,7 @@ using App2d.Core.Geometry.Measurements;
 using App2d.Core.Validation;
 using System.Numerics;
 
-namespace App2d.Core.Geometry.Primitives;
+namespace App2d.Core.Geometry.Primitives.Operations;
 
 /// <summary>
 /// Shared float rectangle properties and queries. Generic receivers keep value-type

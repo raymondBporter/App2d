@@ -5,8 +5,11 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 using App2d.Core.Tiles;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 public sealed class MeleeAttack2DTests
 {
@@ -17,13 +20,15 @@ public sealed class MeleeAttack2DTests
         var hero = Roster.Hero;
         var combat = new HeroCombat(hero, colliderSize);
         foreach (var facing in new[] { 1, -1 })
-        foreach (var wallGrip in new[] { false, true })
         {
-            var action = hero.Action(wallGrip ? "wall-shot" : "shoot")!;
-            var pose = CharacterPose.Sample(hero.Skeleton, action.Clip, action.Cue("fire")!.Seconds);
-            var muzzle = hero.Muzzle(pose.At(Vector2f.Zero, facing)).Point;
-            var expected = muzzle * combat.WorldUnitsPerModelUnit - new Vector2f(0, colliderSize.Y / 2);
-            Assert.Equal(expected, combat.Muzzle(facing, wallGrip));
+            foreach (var wallGrip in new[] { false, true })
+            {
+                var action = hero.Action(wallGrip ? "wall-shot" : "shoot")!;
+                var pose = CharacterPose.Sample(hero.Skeleton, action.Clip, action.Cue("fire")!.Seconds);
+                var muzzle = hero.Muzzle(pose.At(Vector2f.Zero, facing)).Point;
+                var expected = muzzle * combat.WorldUnitsPerModelUnit - new Vector2f(0, colliderSize.Y / 2);
+                Assert.Equal(expected, combat.Muzzle(facing, wallGrip));
+            }
         }
     }
 

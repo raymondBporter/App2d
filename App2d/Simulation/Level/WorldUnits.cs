@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>
 /// Converts authored character coordinates to game world coordinates. World units are

@@ -1,6 +1,6 @@
 using App2d.Core.Rendering.Textures;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 public static class LadderAssets
 {

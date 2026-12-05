@@ -3,7 +3,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTilesetResolver tilesets)
 {

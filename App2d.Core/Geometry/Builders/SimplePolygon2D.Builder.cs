@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Validation;

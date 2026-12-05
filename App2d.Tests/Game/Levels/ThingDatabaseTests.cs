@@ -1,7 +1,7 @@
 using App2d.Core.Tiles;
 using Microsoft.Data.Sqlite;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Levels;
 
 public sealed class ThingDatabase2DTests : IDisposable
 {

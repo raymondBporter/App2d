@@ -2,7 +2,7 @@ using App2d.Core.Input;
 using App2d.Core.Rendering;
 using Microsoft.Data.Sqlite;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Levels;
 
 public sealed class WorldMapEditorTests
 {

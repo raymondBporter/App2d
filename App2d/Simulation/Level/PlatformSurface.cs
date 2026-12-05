@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>Side-scroller traversal metadata, separate from the engine's rigid body.</summary>
 public sealed class PlatformSurface

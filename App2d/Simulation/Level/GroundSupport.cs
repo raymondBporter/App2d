@@ -1,6 +1,6 @@
 using App2d.Core.Physics;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>What a body stands on, read from the last physics step's contacts.</summary>
 public static class GroundSupport

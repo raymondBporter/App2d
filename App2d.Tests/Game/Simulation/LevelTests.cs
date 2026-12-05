@@ -2,8 +2,10 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 /// <summary>Builds levels for tests: a map, a physics world of its own and a player-sized body to measure against.</summary>
 internal static class TestLevels

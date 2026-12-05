@@ -1,7 +1,7 @@
 using App2d.Core.Validation;
 using App2d.Rendering;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>Which side of the characters a piece of foliage draws on.</summary>
 public enum VegetationLayer

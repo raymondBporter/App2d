@@ -61,7 +61,7 @@ public sealed class SceneOrderRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         // Two things side by side on one layer, each a dark edge under a light fill. With the parts of each kept together the
         // second thing's edge covers the first thing's fill where they overlap; were all edges drawn before all fills it could not.
-        RenderGroup2D Mark(float x) => [Square(40, Color4b.Black, new(x, 0)), Square(30, Color4b.Yellow, new(x, 0))];
+        static RenderGroup2D Mark(float x) => [Square(40, Color4b.Black, new(x, 0)), Square(30, Color4b.Yellow, new(x, 0))];
         var (first, second) = (Mark(-10), Mark(10));
         var scene = new Scene2D { first, second };
 
@@ -86,7 +86,7 @@ public sealed class SceneOrderRenderingTests
         var figure = new CharacterVisual2D { Pose = pose, Scale = 30, Position = new(0, -30) };
         character.AppendDrawn(figure.Drawn, pose);
 
-        var alone = Render(graphics, renderer, new Scene2D { figure });
+        var alone = Render(graphics, renderer, [figure]);
         var inked = Enumerable.Range(0, alone.Length).Where(i => alone[i] != Color4b.White).ToArray();
         Assert.True(inked.Length > 200, "The character should cover a fair part of the frame.");
 
@@ -99,6 +99,6 @@ public sealed class SceneOrderRenderingTests
         Assert.All(inked, i => Assert.Equal(Color4b.Red, inFront[i]));
 
         figure.IsVisible = false;
-        Assert.All(Render(graphics, renderer, new Scene2D { figure }), pixel => Assert.Equal(Color4b.White, pixel));
+        Assert.All(Render(graphics, renderer, [figure]), pixel => Assert.Equal(Color4b.White, pixel));
     }
 }

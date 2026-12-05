@@ -1,6 +1,7 @@
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Views.Hud;
 
 namespace App2d.Editor;
 

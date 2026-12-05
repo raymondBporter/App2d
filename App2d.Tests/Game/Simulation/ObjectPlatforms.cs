@@ -5,7 +5,7 @@ using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Simulation;
 
 /// <summary>Authored lifts for tests: a kinematic one-way rectangle that ping-pongs along <c>travel</c> at the August platform's pace.</summary>
 internal static class ObjectPlatforms

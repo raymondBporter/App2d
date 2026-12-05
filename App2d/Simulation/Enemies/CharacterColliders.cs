@@ -5,8 +5,9 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
+using App2d.Simulation.Combat;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Enemies;
 
 /// <summary>One character's own copy of one of its colliders, registered in the collision system. It is made once and then only moved.</summary>
 public sealed class PlacedCollider
@@ -74,7 +75,7 @@ public sealed class CharacterColliders
                 ColliderUse.Hurt => (Layers.EnemyHurt, Layers.PlayerAttack),
                 ColliderUse.Guard => (Layers.EnemyGuard, Layers.PlayerAttack),
                 ColliderUse.Attack => (Layers.EnemyAttack, Layers.Targets(Faction.Enemy)),
-                _ => (0u, 0u),
+                _ => (CollisionMask.None, CollisionMask.None),
             };
             if (definition.Use == ColliderUse.Attack)
             {

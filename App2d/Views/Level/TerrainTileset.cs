@@ -6,8 +6,9 @@ using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using System.Text.Json;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 internal enum OneWayTilePart
 {

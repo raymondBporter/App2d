@@ -35,7 +35,7 @@ Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump ar
 
 ## The game
 
-Five folders, one namespace each. Every file sees all five.
+The game shares the five top-level namespaces below. Files import subfolder namespaces such as `App2d.Simulation.Level` as needed.
 
 | Folder | What is in it |
 | --- | --- |

@@ -2,7 +2,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
 
-namespace App2d.Core.Geometry.Primitives;
+namespace App2d.Core.Geometry.Primitives.Operations;
 
 /// <summary>Operations shared by triangle values and validated triangle shapes, without boxing.</summary>
 public static class TriangleMath2D

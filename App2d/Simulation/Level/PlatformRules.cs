@@ -2,6 +2,7 @@ using App2d.Core.Collision.Contacts;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
@@ -10,7 +11,7 @@ using App2d.Core.Validation;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>Side-scroller one-way surfaces and per-actor drop-through exclusions, installed on a generic physics world.</summary>
 public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisionCallbacks2D

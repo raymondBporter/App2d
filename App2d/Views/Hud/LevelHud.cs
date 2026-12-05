@@ -1,8 +1,11 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Simulation.Combat;
+using App2d.Simulation.Level;
 
-namespace App2d.Views;
+namespace App2d.Views.Hud;
 
 /// <summary>What is on screen around a level.</summary>
 internal enum LevelScreen

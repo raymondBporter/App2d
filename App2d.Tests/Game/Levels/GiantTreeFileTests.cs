@@ -1,6 +1,7 @@
 using App2d.Core.Tiles;
+using App2d.Tests.Game.Simulation;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Levels;
 
 public sealed class GiantTreeFile2DTests
 {

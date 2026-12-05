@@ -2,7 +2,7 @@ using App2d.Core.Animation;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Skeletons.QuadrupedSkeleton;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Clips;
 
 /// <summary>The baby triceratops animations, for <see cref="Baby"/>. Values are changes from rest, in that skeleton's own units.</summary>
 public static class BabyTriceratopsClips

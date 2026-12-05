@@ -1,4 +1,4 @@
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>
 /// One tick of player intent as held state only. Edges (pressed/released) are derived by

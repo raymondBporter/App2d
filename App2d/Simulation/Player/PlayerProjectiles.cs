@@ -2,9 +2,10 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
+using App2d.Simulation.Combat;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Player;
 
 /// <summary>One kind of thing the player shoots: what a shot is, the barrel it leaves by and the name each one flies under.</summary>
 internal sealed class PlayerProjectiles
@@ -12,13 +13,13 @@ internal sealed class PlayerProjectiles
     internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage, float Gravity = 0);
     private readonly Shot _shot;
     private readonly CollisionSystem2D _collision;
-    private readonly uint _worldLayer;
+    private readonly CollisionMask _worldLayer;
     private readonly Action<Vector2f, EntityId2D> _impact;
     private readonly EntityIdSequence2D _projectileIds;
     private readonly Bullets _bullets;
     private readonly List<CollisionOverlap2D> _overlaps = [];
 
-    public PlayerProjectiles(EntityIdAllocator2D ids, CollisionSystem2D collision, EntityId2D owner, uint worldLayer, Shot shot, Action<Vector2f, EntityId2D> impact)
+    public PlayerProjectiles(EntityIdAllocator2D ids, CollisionSystem2D collision, EntityId2D owner, CollisionMask worldLayer, Shot shot, Action<Vector2f, EntityId2D> impact)
     {
         _projectileIds = new(ids, 1 << 20);
         _collision = collision;

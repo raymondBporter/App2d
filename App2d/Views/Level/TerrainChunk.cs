@@ -2,8 +2,9 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using App2d.Core.Geometry.Primitives.Operations;
 
-namespace App2d.Views;
+namespace App2d.Views.Level;
 
 /// <summary>
 /// One chunk of a tile map as it was when captured, with a one-cell halo so edges and corners can be sampled without

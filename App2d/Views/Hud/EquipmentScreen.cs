@@ -5,13 +5,15 @@ using App2d.Core.Characters.Skeletons;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.EditorUi;
+using App2d.Simulation.Player;
+using App2d.Views.Hero;
 using ImGuiNET;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Matrix = Microsoft.Xna.Framework.Matrix;
 
-namespace App2d.Views;
+namespace App2d.Views.Hud;
 
 /// <summary>The in-game paper doll. Its preview and item icons render the actual authored parts.</summary>
 internal sealed class EquipmentScreen(Wardrobe wardrobe)

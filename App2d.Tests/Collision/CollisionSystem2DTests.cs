@@ -1,6 +1,7 @@
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 
@@ -8,8 +9,8 @@ namespace App2d.Tests.Collision;
 
 public sealed class CollisionSystem2DTests
 {
-    private const uint WorldLayer = 1u << 0;
-    private const uint ActorLayer = 1u << 1;
+    private static readonly CollisionMask WorldLayer = CollisionMask.DefaultLayer;
+    private static readonly CollisionMask ActorLayer = CollisionMask.Layer(1);
 
     [Fact]
     public void GridQueriesMatchBoundsScanningAcrossNegativeCoordinatesAndCellEdges()
@@ -61,6 +62,21 @@ public sealed class CollisionSystem2DTests
         Assert.Same(collider, Assert.Single(system.Colliders));
         Assert.True(system.RemoveCollider(collider));
         Assert.Empty(system.Colliders);
+    }
+
+    [Fact]
+    public void BoundsQueriesDistinguishAnOmittedMaskFromAnEmptyOne()
+    {
+        var system = new CollisionSystem2D();
+        var collider = system.AddCollider(new SpatialObject2D(Circle2D.Builder.Create(4f)));
+        collider.CollisionLayer = WorldLayer.With(ActorLayer);
+        collider.CollisionMask = ActorLayer;
+        var results = new List<Collider2D>();
+
+        Assert.Equal(1, system.QueryBounds(Rect2f.Unbounded, results));
+        Assert.Equal(0, system.QueryBounds(Rect2f.Unbounded, results, CollisionMask.None));
+        Assert.Equal(0, system.QueryBounds(Rect2f.Unbounded, results, WorldLayer, queryLayer: WorldLayer));
+        Assert.Equal(1, system.QueryBounds(Rect2f.Unbounded, results, WorldLayer, queryLayer: WorldLayer.With(ActorLayer)));
     }
 
     [Fact]

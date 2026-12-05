@@ -1,8 +1,11 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
 using System.Collections.Immutable;
+using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Views.Level;
 
-namespace App2d.Tests.Game;
+namespace App2d.Tests.Game.Views;
 
 public sealed class GrassCuttingTests
 {

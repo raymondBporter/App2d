@@ -1,11 +1,12 @@
 using App2d.Core;
+using App2d.Core.Collision;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
 using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation;
+namespace App2d.Simulation.Level;
 
 /// <summary>The world owns a placed object and its optional body. An object takes no part in combat and has no AI.</summary>
 public sealed class LevelObject : IDisposable
@@ -17,7 +18,7 @@ public sealed class LevelObject : IDisposable
     private double _time;
     private bool _disposed;
 
-    public LevelObject(EntityId2D id, ObjectPlacement2D placement, PhysicsWorld2D physics, uint layer, uint mask)
+    public LevelObject(EntityId2D id, ObjectPlacement2D placement, PhysicsWorld2D physics, CollisionMask layer, CollisionMask mask)
     {
         Ensure.ThrowIf(!id.IsValid, "An object needs a valid entity id.", nameof(id));
         Ensure.ThrowIfNull(placement);
