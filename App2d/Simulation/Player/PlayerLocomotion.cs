@@ -659,8 +659,10 @@ public sealed partial class PlayerLocomotion
 
     private bool HasGroundContact()
     {
-        foreach (var contact in _physics.LastContacts)
+        var contacts = _physics.LastContacts;
+        for (var index = 0; index < contacts.Count; index++)
         {
+            var contact = contacts[index];
             if (contact.First == _body && contact.Geometry.Normal.Y >= 0.55f && CanSupport(contact.Second))
             {
                 return true;
@@ -804,8 +806,10 @@ public sealed partial class PlayerLocomotion
 
     private bool HasCeilingContact()
     {
-        foreach (var contact in _physics.LastContacts)
+        var contacts = _physics.LastContacts;
+        for (var index = 0; index < contacts.Count; index++)
         {
+            var contact = contacts[index];
             if (contact.First == _body && contact.Geometry.Normal.Y <= -0.9f)
             {
                 return true;

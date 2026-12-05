@@ -2,6 +2,7 @@ using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
@@ -85,7 +86,8 @@ public sealed record MountedShape(string Name, int Mount, IShape2D Shape, Attach
     {
         mesh.Layer = pose.MountLayer(Mount) + Layer;
         var place = pose.MountFrame(Mount);
-        if (AttachmentPainter.Fill(Material) is { } fill) mesh.Fill(Shape, place, fill, RoundSegments);
+        var segments = SegmentsIn(mesh);
+        if (AttachmentPainter.Fill(Material) is { } fill) mesh.Fill(Shape, place, fill, segments);
         if (!Patches.IsEmpty)
         {
             foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
@@ -96,8 +98,17 @@ public sealed record MountedShape(string Name, int Mount, IShape2D Shape, Attach
                 }
             }
         }
-        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Outline(Shape, place, edge.Color, edge.Width, RoundSegments);
+        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Outline(Shape, place, edge.Color, edge.Width, segments);
     }
+
+    /// <summary>
+    /// How many pieces the shape's curve is cut into for a mesh: all <see cref="RoundSegments"/> when the mesh does not say
+    /// how big it will be seen, and fewer, staying within a quarter pixel of round, when it will be seen small. A toe a
+    /// couple of pixels across does not need the 48 sides a head filling the studio does.
+    /// </summary>
+    private int SegmentsIn(LayeredMesh mesh) => mesh.PixelsPerUnit > 0 && Shape is Circle2D or Ellipse2D or Capsule2
+        ? Math.Min(RoundSegments, Shape.RoundSegmentsFor(System.Numerics.Matrix3x2.CreateScale(mesh.PixelsPerUnit)))
+        : RoundSegments;
 
     /// <summary>One patch cut to the shape, as triangles in the shape's own axes.</summary>
     private readonly record struct PatchCut(Color4b Color, float Lift, Vector2f[] Triangles);

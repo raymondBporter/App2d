@@ -12,6 +12,10 @@ public static class DebugTheme
     public static readonly Color4b GridMinor = new(255, 255, 255, 18);
     public static readonly Color4b ColliderFill = new(70, 245, 190, 55);
     public static readonly Color4b ColliderOutline = new(70, 245, 190, 235);
+    public static readonly Color4b SensorFill = new(255, 205, 80, 45);
+    public static readonly Color4b SensorOutline = new(255, 205, 80, 220);
+    public static readonly Color4b GuardFill = new(90, 150, 255, 60);
+    public static readonly Color4b GuardOutline = new(110, 170, 255, 240);
     public static readonly Color4b AttackFill = new(255, 82, 92, 70);
     public static readonly Color4b AttackOutline = new(255, 105, 70, 245);
 

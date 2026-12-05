@@ -15,8 +15,10 @@ public static class GroundSupport
     public static Vector2f? Velocity(IReadOnlyList<PhysicsContact2D> contacts, RigidBody2D body, Func<RigidBody2D, bool> canSupport)
     {
         Vector2f? support = null;
-        foreach (var contact in contacts)
+        // By index: a list seen through its interface would allocate an enumerator on every question.
+        for (var index = 0; index < contacts.Count; index++)
         {
+            var contact = contacts[index];
             var other = contact.First == body && contact.Geometry.Normal.Y >= MinimumNormalY ? contact.Second
                 : contact.Second == body && -contact.Geometry.Normal.Y >= MinimumNormalY ? contact.First
                 : null;

@@ -32,6 +32,8 @@ public sealed partial class Renderer2D
         Flush();
         _characterRenderer ??= new(_device);
         (_characterMesh ??= new()).Clear();
+        // Device pixels per character unit, so round pieces are cut only as fine as they will be seen.
+        _characterMesh.PixelsPerUnit = MathF.Sqrt(MathF.Abs(localToDevice.GetDeterminant()));
         AttachmentPainter.Paint(_characterMesh, pose.Posed, character.Drawn);
         var world = Matrix.CreateScale(pose.Facing, 1, 1) * LayeredMeshRenderer.ToXnaMatrix(localToDevice);
         var projection = LayeredMeshRenderer.DeviceProjection(_device.Viewport.Width, _device.Viewport.Height);

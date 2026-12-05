@@ -43,6 +43,15 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
 
     /// <summary>Layer offset for subsequently emitted primitives. It never changes positions or bounds.</summary>
     public float Layer { get; set; }
+    /// <summary>
+    /// How many device pixels one unit of the mesh will cover when it is drawn, when whoever fills it knows; zero when not.
+    /// Whoever paints a curve into the mesh may cut it into fewer sides the smaller it will be seen. Clearing leaves it alone.
+    /// </summary>
+    public float PixelsPerUnit
+    {
+        get;
+        set => field = Ensure.NonNegative(value);
+    }
     public ReadOnlySpan<LayeredVertex> Vertices => _geometry.Vertices;
     internal VertexPositionColorTexture[] Buffer
     {

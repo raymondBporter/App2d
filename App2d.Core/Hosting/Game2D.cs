@@ -1,3 +1,4 @@
+using App2d.Core.Collision;
 using App2d.Core.Assets;
 using App2d.Core.Input;
 using App2d.Core.Physics;
@@ -11,14 +12,13 @@ namespace App2d.Core.Hosting;
 
 public abstract class Game2D : IDisposable
 {
-    private readonly List<Func<IEnumerable<SpatialObject2D>>> _debugAttackShapeProviders = [];
     private float _smoothedFrameSeconds;
 
     protected Game2D() => DebugPanel.Section("Draw")
         .Toggle("Graphics", () => DrawGraphics, value => DrawGraphics = value, "Draw game graphics. World debug and UI remain visible when disabled.")
         .Toggle("Grid", () => DrawGrid, value => DrawGrid = value, "Overlay the world-space debug grid.")
         .Toggle("FPS", () => DrawFps, value => DrawFps = value, "Show a smoothed FPS and frame-time overlay.")
-        .Toggle("Collision shapes", () => DrawCollisionShapes, value => DrawCollisionShapes = value, "Overlay registered physics colliders and active attack hitboxes.");
+        .Toggle("Collision shapes", () => DrawCollisionShapes, value => DrawCollisionShapes = value, "Overlay every collider that is switched on: bodies, and the sensors where things hurt, guard and hit.");
 
     public Camera2D Camera { get; } = new();
     public ParallaxBackground2D Background { get; } = [];
@@ -68,14 +68,12 @@ public abstract class Game2D : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    protected void RegisterDebugAttackShapes(Func<IEnumerable<SpatialObject2D>> provider)
-    {
-        Ensure.ThrowIfNull(provider);
-        if (!_debugAttackShapeProviders.Contains(provider))
-        {
-            _debugAttackShapeProviders.Add(provider);
-        }
-    }
+    /// <summary>
+    /// The colours the collision overlay draws a collider in: one pair for what is solid, another for sensors. A game whose
+    /// layers mean something can say more.
+    /// </summary>
+    protected virtual (Color4b Fill, Color4b Outline) DebugColors(Collider2D collider) =>
+        Ensure.RequireNotNull(collider).IsSensor ? (DebugTheme.SensorFill, DebugTheme.SensorOutline) : (DebugTheme.ColliderFill, DebugTheme.ColliderOutline);
 
     /// <summary>World-space diagnostics over the game. Call base to include the grid and collision toggles.</summary>
     public virtual void RenderWorldDebug(Renderer2D renderer)
@@ -85,28 +83,17 @@ public abstract class Game2D : IDisposable
             renderer.DrawGrid();
         }
 
-        if (DrawCollisionShapes)
+        if (DrawCollisionShapes && PhysicsWorld is { } physicsWorld)
         {
-            var fillColor = DebugTheme.ColliderFill;
-            var outlineColor = DebugTheme.ColliderOutline;
-            if (PhysicsWorld is { } physicsWorld)
+            // Straight from the collision system: every collider that is switched on, whoever made it and whatever for.
+            var colliders = physicsWorld.CollisionSystem.Colliders;
+            for (var index = 0; index < colliders.Count; index++)
             {
-                foreach (var body in physicsWorld.Bodies)
+                var collider = colliders[index];
+                if (collider.IsEnabled)
                 {
-                    if (body.IsCollider)
-                    {
-                        renderer.DrawShapeOverlay(body.WorldObject, fillColor, outlineColor, 2f);
-                    }
-                }
-            }
-
-            var attackFillColor = DebugTheme.AttackFill;
-            var attackOutlineColor = DebugTheme.AttackOutline;
-            foreach (var provider in _debugAttackShapeProviders)
-            {
-                foreach (var attackShape in provider())
-                {
-                    renderer.DrawShapeOverlay(attackShape, attackFillColor, attackOutlineColor, 2f);
+                    var (fill, outline) = DebugColors(collider);
+                    renderer.DrawShapeOverlay(collider.WorldObject, fill, outline, 2f);
                 }
             }
         }

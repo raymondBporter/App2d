@@ -158,8 +158,10 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     }
 
     /// <summary>
-    /// Constant-width straight segments through the points, measured in XY and round at every point. It covers exactly what
-    /// a <see cref="Line(Vector3f, Vector3f, float, TMaterial)"/> per segment covers, with the disk two segments share drawn once.
+    /// Constant-width straight segments through the points, measured in XY and round at every point. It covers what a
+    /// <see cref="Line(Vector3f, Vector3f, float, TMaterial)"/> per segment covers. Where two segments meet, their rectangles
+    /// already cover the disk between them except for a wedge on the outside of the turn, so only that wedge is added: a
+    /// smooth outline cut into many short pieces costs one triangle a corner, not a whole disk. An open end gets its disk.
     /// </summary>
     public void Polyline(ReadOnlySpan<Vector3f> points, float width, TMaterial material, bool closed = false)
     {
@@ -174,9 +176,60 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
         {
             Band(points[a], points[b], radius, material, material);
         }
-        foreach (var point in points)
+
+        var count = points.Length;
+        for (var i = 0; i < count; i++)
         {
-            Disk(point, radius, material);
+            // A point with a real segment on each side is a corner; an end, or a point repeated, keeps the whole disk.
+            if (count >= 2 && (closed || (i > 0 && i < count - 1)) &&
+                TryDirection(points[(i + count - 1) % count], points[i], out var into) && TryDirection(points[i], points[(i + 1) % count], out var outOf))
+            {
+                Corner(points[i], radius, into, outOf, material);
+            }
+            else
+            {
+                Disk(points[i], radius, material);
+            }
+        }
+    }
+
+    private static bool TryDirection(Vector3f start, Vector3f end, out Vector2f direction)
+    {
+        direction = new(end.X - start.X, end.Y - start.Y);
+        var length = direction.Length();
+        if (length <= 1e-8f)
+        {
+            return false;
+        }
+
+        direction /= length;
+        return true;
+    }
+
+    /// <summary>
+    /// The part of the disk at a corner that the two segments' rectangles leave open: a fan on the outside of the turn, from
+    /// the edge of one rectangle round to the edge of the other, with as many sides as a whole disk would give that angle.
+    /// </summary>
+    private void Corner(Vector3f center, float radius, Vector2f into, Vector2f outOf, TMaterial material)
+    {
+        // Signed, anticlockwise positive; a line doubling straight back turns half a circle, round its far end.
+        var turn = MathF.Atan2(into.X * outOf.Y - into.Y * outOf.X, into.X * outOf.X + into.Y * outOf.Y);
+        if (MathF.Abs(turn) < 1e-4f)
+        {
+            return;
+        }
+
+        // Turning left leaves the gap on the right, and turning right on the left. The same expression Band uses for its
+        // edge, so the fan starts exactly on the rectangle's corner.
+        var arm = turn > 0 ? new Vector2f(into.Y * radius, -into.X * radius) : new Vector2f(-into.Y * radius, into.X * radius);
+        const int sidesOfADisk = 12;
+        var sides = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(turn) / (MathF.Tau / sidesOfADisk) - 1e-4f));
+        var (sin, cos) = MathF.SinCos(turn / sides);
+        for (var side = 0; side < sides; side++)
+        {
+            var next = new Vector2f(arm.X * cos - arm.Y * sin, arm.X * sin + arm.Y * cos);
+            Triangle(center, center + new Vector3f(arm, 0f), center + new Vector3f(next, 0f), material);
+            arm = next;
         }
     }
 

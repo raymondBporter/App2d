@@ -3,6 +3,8 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
 using App2d.Core.Physics;
+using App2d.Core.Collision;
+using App2d.Core.Spatial;
 using App2d.Core.Rendering;
 using App2d.Rendering;
 
@@ -64,6 +66,39 @@ public sealed class GameRenderPassTests
             renderer.EndFrame();
             return graphics.ReadPixels();
         }
+    }
+
+    [Fact]
+    public void TheCollisionOverlayDrawsEveryColliderThatIsOnWithSolidAndSensorApart()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var game = new TestGame { DrawGraphics = false, DrawCollisionShapes = true };
+        using var renderer = new Renderer2D(game.Camera, graphics.Device);
+        var world = new PhysicsWorld2D();
+        game.AttachWorld(world);
+        world.AddBody(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)) { Position = new(-40, 0) }, BodyMotionType2D.Static);
+        // Not a body at all: the overlay shows what the collision system holds, whoever put it there.
+        var sensor = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)), ColliderMobility2D.Dynamic);
+        sensor.IsSensor = true;
+        var off = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)) { Position = new(40, 0) });
+        off.IsEnabled = false;
+
+        renderer.BeginFrame(128, 128, default);
+        game.RenderFrame(renderer, default);
+        renderer.EndFrame();
+        var pixels = graphics.ReadPixels();
+
+        var background = new Color4b(24, 27, 36);
+        var (solid, sensed) = (At(pixels, 24, 64), At(pixels, 64, 64));
+        Assert.True(solid.G > solid.R + 20, $"A solid collider is tinted green, not {solid}.");
+        Assert.True(sensed.R > sensed.B + 10 && sensed.R > solid.R + 10, $"A sensor is tinted amber, not {sensed}.");
+        Assert.Equal(background, At(pixels, 104, 64));
+
+        game.DrawCollisionShapes = false;
+        renderer.BeginFrame(128, 128, default);
+        game.RenderFrame(renderer, default);
+        renderer.EndFrame();
+        Assert.Equal(background, At(graphics.ReadPixels(), 24, 64));
     }
 
     private static Color4b At(Color4b[] pixels, int x, int y) => pixels[y * 128 + x];

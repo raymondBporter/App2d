@@ -17,7 +17,7 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
 
     public int Count => _entries.Count;
 
-    /// <summary>Every shape in the scene, in draw order, including those inside groups.</summary>
+    /// <summary>Every shape in the scene, in draw order, including those inside groups. For looking a scene over, not for every frame: it allocates.</summary>
     public IEnumerable<WorldObject2D> WorldObjects => _entries.SelectMany(entry => Leaves(entry.Item));
 
     public void Add(IRenderable2D item, int layer = 0)
@@ -86,15 +86,24 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
         }
     }
 
-    public IEnumerator<IRenderable2D> GetEnumerator()
-    {
-        foreach (var entry in _entries)
-        {
-            yield return entry.Item;
-        }
-    }
-
+    /// <summary>The things in the scene, in draw order. Walking them with foreach allocates nothing.</summary>
+    public Enumerator GetEnumerator() => new(_entries.GetEnumerator());
+    IEnumerator<IRenderable2D> IEnumerable<IRenderable2D>.GetEnumerator() => GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815", Justification = "A mutable foreach cursor has no useful value-equality contract.")]
+    public struct Enumerator : IEnumerator<IRenderable2D>
+    {
+        private List<(IRenderable2D Item, int Layer)>.Enumerator _entries;
+
+        internal Enumerator(List<(IRenderable2D Item, int Layer)>.Enumerator entries) => _entries = entries;
+
+        public readonly IRenderable2D Current => _entries.Current.Item;
+        readonly object IEnumerator.Current => Current;
+        public bool MoveNext() => _entries.MoveNext();
+        public readonly void Reset() => throw new NotSupportedException();
+        public void Dispose() => _entries.Dispose();
+    }
 
     private static IEnumerable<WorldObject2D> Leaves(IRenderable2D item) => item switch
     {

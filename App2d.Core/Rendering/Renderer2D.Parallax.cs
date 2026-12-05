@@ -28,8 +28,15 @@ public sealed partial class Renderer2D
         try
         {
             View = layerView;
-            foreach (var item in layer.Scene.WorldObjects)
+            foreach (var entry in layer.Scene)
             {
+                // A plain shape is repeated along the layer; anything else in the scene just draws itself, once.
+                if (entry is not WorldObject2D item)
+                {
+                    entry.Draw(this);
+                    continue;
+                }
+
                 if (!item.IsVisible)
                 {
                     continue;

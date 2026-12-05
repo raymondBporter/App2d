@@ -28,7 +28,23 @@ internal sealed class PlayerProjectiles
         _bullets = new(collision, owner, Faction.Player, static (bullet, _) => new(bullet.Velocity.X < 0 ? -450f : 450f, 140f), (bullet, _) => _impact(bullet.Position, bullet.Id));
     }
 
-    public ImmutableArray<BulletState> Capture() => [.. _bullets.Flying.Select(bullet => new BulletState(bullet.Id, bullet.Position, bullet.Velocity, bullet.Origin))];
+    /// <summary>The shots in flight, for drawing them. Asked every tick, so with none in flight it allocates nothing.</summary>
+    public ImmutableArray<BulletState> Capture()
+    {
+        var flying = _bullets.Flying;
+        if (flying.Count == 0)
+        {
+            return [];
+        }
+
+        var states = ImmutableArray.CreateBuilder<BulletState>(flying.Count);
+        foreach (var bullet in flying)
+        {
+            states.Add(new(bullet.Id, bullet.Position, bullet.Velocity, bullet.Origin));
+        }
+
+        return states.MoveToImmutable();
+    }
 
     public IEnumerable<SpatialObject2D> ActiveHitboxes => _bullets.Flying.Select(bullet => bullet.WorldObject);
 

@@ -67,6 +67,4 @@ public sealed class Enemies
             enemy.DrainEvents(events);
         }
     }
-
-    public IEnumerable<SpatialObject2D> GetActiveAttackHitboxes() => _all.SelectMany(enemy => enemy.GetActiveAttackHitboxes());
 }

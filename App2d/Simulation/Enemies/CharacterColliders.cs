@@ -103,12 +103,25 @@ public sealed class CharacterColliders
     /// </summary>
     /// <param name="sequence">Which play of the action the open hits belong to.</param>
     /// <param name="from">Where the character's blows come from, for a guard deciding whether it faces them.</param>
-    public void Sync(CharacterPose pose, IEnumerable<HitWindow>? activeHits, int sequence, Vector2f from, bool alive, bool guardUp = true)
+    public void Sync(CharacterPose pose, List<HitWindow>? activeHits, int sequence, Vector2f from, bool alive, bool guardUp = true)
     {
         foreach (var placed in _all)
         {
             placed.Place(placed.Definition.Place(pose, Scale));
-            var hit = placed.Use == ColliderUse.Attack && alive ? activeHits?.FirstOrDefault(open => open.Collider == placed.Index) : null;
+            // Every enemy does this every tick, so the hit is looked up without a query that would allocate.
+            HitWindow? hit = null;
+            if (placed.Use == ColliderUse.Attack && alive && activeHits is not null)
+            {
+                foreach (var open in activeHits)
+                {
+                    if (open.Collider == placed.Index)
+                    {
+                        hit = open;
+                        break;
+                    }
+                }
+            }
+
             if (hit is not null && placed.Attack is { } attack)
             {
                 attack.Sequence = sequence;

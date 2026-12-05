@@ -35,21 +35,100 @@ public sealed class LayeredMeshShapeTests
         return (area, all);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APolylineCoversWhatALinePerSegmentCoversWithEachSharedDiskOnce(bool closed)
+    /// <summary>Whether a point is inside any triangle of the mesh, seen from the front.</summary>
+    private static bool Covers(LayeredMesh mesh, Vector2f point)
     {
-        Vector3f[] points = [new(0, 0, 0), new(4, 0, 0), new(4, 3, 0), new(1, 5, 0)];
-        var edges = closed ? 4 : 3;
-        var (lines, polyline) = (new LayeredMesh(64), new LayeredMesh(64));
-        for (var i = 0; i < edges; i++) lines.Line(points[i], points[(i + 1) % 4], .5f, Color4b.Black);
-        polyline.Polyline(points, .5f, Color4b.Black, closed);
+        var vertices = mesh.Vertices;
+        for (var i = 0; i < vertices.Length; i += 3)
+        {
+            Vector2f a = new(vertices[i].Position.X, vertices[i].Position.Y), b = new(vertices[i + 1].Position.X, vertices[i + 1].Position.Y), c = new(vertices[i + 2].Position.X, vertices[i + 2].Position.Y);
+            var (ab, bc, ca) = ((b - a).Cross(point - a), (c - b).Cross(point - b), (a - c).Cross(point - c));
+            if ((ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0)) return true;
+        }
+        return false;
+    }
 
-        Assert.True(Triangles(lines).SetEquals(Triangles(polyline)));
-        // Two triangles a segment and twelve a disk, where a line per segment draws two disks each.
-        Assert.Equal((edges * 2 + 4 * 12) * 3, polyline.Count);
-        Assert.Equal(edges * (2 + 2 * 12) * 3, lines.Count);
+    private static float DistanceToSegment(Vector2f point, Vector2f start, Vector2f end)
+    {
+        var along = end - start;
+        var t = along.LengthSquared() > 0 ? Realf.Clamp01(Vector2f.Dot(point - start, along) / along.LengthSquared()) : 0;
+        return Vector2f.Distance(point, start + along * t);
+    }
+
+    public static TheoryData<string, bool> Strokes => new()
+    {
+        { "zigzag", false }, { "zigzag", true }, { "back on itself", false }, { "repeated point", false }, { "repeated point", true },
+        { "one segment", false }, { "one segment", true }, { "one point", false }, { "circle", true }, { "sharp", true }
+    };
+
+    private static Vector3f[] Stroke(string name) => name switch
+    {
+        "zigzag" => [new(0, 0, 0), new(4, 0, 0), new(4, 3, 0), new(1, 5, 0)],
+        "back on itself" => [new(0, 0, 0), new(4, 1, 0), new(0, 0, 0), new(-2, 3, 0)],
+        "repeated point" => [new(0, 0, 0), new(3, 0, 0), new(3, 0, 0), new(3, 4, 0)],
+        "one segment" => [new(0, 0, 0), new(3, 2, 0)],
+        "one point" => [new(1, 1, 0)],
+        "circle" => [.. Enumerable.Range(0, 48).Select(i => new Vector3f(3 * MathF.Cos(i * MathF.Tau / 48), 3 * MathF.Sin(i * MathF.Tau / 48), 0))],
+        "sharp" => [new(0, 0, 0), new(5, .3f, 0), new(0, .6f, 0), new(-2, -4, 0)],
+        _ => throw new ArgumentOutOfRangeException(nameof(name))
+    };
+
+    [Theory]
+    [MemberData(nameof(Strokes))]
+    public void APolylineCoversEverythingWithinHalfItsWidthOfItsSegmentsAndNothingElse(string name, bool closed)
+    {
+        const float width = .5f, radius = width / 2;
+        var points = Stroke(name);
+        var mesh = new LayeredMesh(64);
+        mesh.Polyline(points, width, Color4b.Black, closed);
+
+        var segments = points.Length == 1 ? 1 : closed ? points.Length : points.Length - 1;
+        var checkedInside = 0;
+        for (var y = -6f; y <= 7f; y += .0625f)
+        {
+            for (var x = -5f; x <= 7f; x += .0625f)
+            {
+                var point = new Vector2f(x + .013f, y + .007f);
+                var distance = float.PositiveInfinity;
+                for (var i = 0; i < segments; i++)
+                {
+                    var (start, end) = (points[i], points[(i + 1) % points.Length]);
+                    distance = MathF.Min(distance, DistanceToSegment(point, new(start.X, start.Y), new(end.X, end.Y)));
+                }
+
+                // A round corner is cut into flat sides, so the very rim of one is neither promised nor refused.
+                if (distance < radius * .96f)
+                {
+                    checkedInside++;
+                    Assert.True(Covers(mesh, point), $"{point} is {distance} from the line and should be covered.");
+                }
+                else if (distance > radius * 1.001f)
+                {
+                    Assert.False(Covers(mesh, point), $"{point} is {distance} from the line and should not be covered.");
+                }
+            }
+        }
+
+        Assert.True(checkedInside > 20);
+    }
+
+    [Fact]
+    public void APolylineSpendsTrianglesOnACornerOnlyWhereTheLineTurns()
+    {
+        // A circle cut into 48 pieces turns 7.5 degrees at each point: two triangles a piece and one to close each corner.
+        var circle = new LayeredMesh(64);
+        circle.Polyline(Stroke("circle"), .5f, Color4b.Black, closed: true);
+        Assert.Equal(48 * (2 + 1) * 3, circle.Count);
+
+        // An open line has a whole disk at each end, of twelve triangles; a right angle takes three and a 56 degree turn two.
+        var zigzag = new LayeredMesh(64);
+        zigzag.Polyline(Stroke("zigzag"), .5f, Color4b.Black);
+        Assert.Equal((3 * 2 + 2 * 12 + 3 + 2) * 3, zigzag.Count);
+
+        // Straight on, the two pieces already meet edge to edge.
+        var straight = new LayeredMesh(64);
+        straight.Polyline([new(0, 0, 0), new(2, 0, 0), new(5, 0, 0)], .5f, Color4b.Black);
+        Assert.Equal((2 * 2 + 2 * 12) * 3, straight.Count);
     }
 
     [Fact]
@@ -66,16 +145,44 @@ public sealed class LayeredMeshShapeTests
     }
 
     [Fact]
-    public void AnOutlineHasOneDiskPerCornerAndSitsJustInFrontOfTheLayer()
+    public void AnOutlineIsRoundAtEachCornerAndSitsJustInFrontOfTheLayer()
     {
         var mesh = new LayeredMesh(64) { Layer = 2 };
         mesh.Outline(Rectangle2D.Builder.Create(new(-2, -1), new(2, 1)), Placed, Color4b.Black, .5f);
 
-        Assert.Equal((4 * 2 + 4 * 12) * 3, mesh.Count);
+        // Four sides of two triangles, and a quarter turn at each corner filled with three.
+        Assert.Equal((4 * 2 + 4 * 3) * 3, mesh.Count);
         Assert.All(mesh.Vertices.ToArray(), vertex => Assert.InRange(vertex.Layer, 1.999f, 1.99999f));
         // Half the line's width lies outside the rectangle, placed at (10, 5).
         Assert.Equal(7.75f, mesh.Min.X, 4);
         Assert.Equal(6.25f, mesh.Max.Y, 4);
+    }
+
+    [Fact]
+    public void ARoundPieceIsCutIntoFewerSidesTheSmallerItWillBeSeen()
+    {
+        var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, default)) { Mounts = [Mount2D.On("item", 0)] };
+        var toe = new MountedShape("toe", 0, Circle2D.Builder.Create(.03f), new() { Fill = "#ffffff", Outline = new() { Color = "#000000", Width = .012f } });
+        LayeredMesh Painted(float pixelsPerUnit)
+        {
+            var mesh = new LayeredMesh(64) { PixelsPerUnit = pixelsPerUnit };
+            toe.Paint(mesh, CharacterPose.Rest(skeleton).Posed);
+            return mesh;
+        }
+
+        // Not told how big it will be seen, every side it was authored with: a fan and an outline of 48.
+        var full = Painted(0);
+        Assert.Equal((46 + 48 * 3) * 3, full.Count);
+        // In play a unit is some 40 pixels and the toe a couple across: sixteen sides are within a quarter pixel of round.
+        var small = Painted(40);
+        Assert.Equal((14 + 16 * 3) * 3, small.Count);
+        // Seen close, as in the studio, it gets them all back, and never more than it was authored with.
+        Assert.Equal(full.Count, Painted(20_000).Count);
+        Assert.Equal(full.Count, Painted(2_000_000).Count);
+        // Fewer sides, same piece: it covers the same place to within that quarter pixel.
+        Assert.Equal(full.Min.X, small.Min.X, 3);
+        Assert.Equal(full.Max.Y, small.Max.Y, 3);
+        Assert.Equal(Measure(full, Color4b.White, _ => true).Area, Measure(small, Color4b.White, _ => true).Area, 3);
     }
 
     [Fact]

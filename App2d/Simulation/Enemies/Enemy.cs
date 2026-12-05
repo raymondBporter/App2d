@@ -28,9 +28,13 @@ public sealed class Enemy : ICombatant
     private readonly List<CharacterEvent> _scratch = [];
     private readonly Bullets _shots;
     private readonly List<CollisionOverlap2D> _overlaps = [];
+    private readonly List<HitWindow> _openHits = [];
     private readonly CollisionSystem2D _collision;
     private readonly PhysicsWorld2D _physics;
+    // Probes are placed and asked about many times a tick; each is made once.
     private readonly SpatialObject2D _groundProbe = new(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 8));
+    private readonly SpatialObject2D _pointProbe = new(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 4));
+    private readonly SpatialObject2D _bodyProbe;
     private readonly uint _worldLayer;
     private bool _enabled;
     private float _cooldown, _hurt, _dt;
@@ -65,6 +69,7 @@ public sealed class Enemy : ICombatant
         {
             Position = position
         };
+        _bodyProbe = new(WorldObject.Shape);
         Body = physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
         Body.EntityId = id;
         Body.CollisionLayer = Layers.Enemy;
@@ -268,7 +273,7 @@ public sealed class Enemy : ICombatant
 
     private float RecoveryAltitude(Vector2f target)
     {
-        var probe = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 4));
+        var probe = _pointProbe;
         for (var down = 0; down <= 800; down += 4)
         {
             probe.Position = target - new Vector2f(0, down);
@@ -283,7 +288,7 @@ public sealed class Enemy : ICombatant
     private bool CanFly(Vector2f displacement)
     {
         var steps = Math.Max(1, (int)MathF.Ceiling(displacement.Length() / 4));
-        var probe = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(_movement.Size * Scale));
+        var probe = _bodyProbe;
         for (var i = 1; i <= steps; i++)
         {
             probe.Position = WorldObject.Position + displacement * (i / (float)steps);
@@ -377,7 +382,11 @@ public sealed class Enemy : ICombatant
     }
 
     /// <summary>The pose/collider synchronization point: the registered colliders follow the final pose the animator just produced.</summary>
-    private void SyncColliders() => Colliders.Sync(Pose, _chargeBlocked ? null : _animator.ActiveHits(), _animator.ActionSequence, WorldObject.Position, IsAlive, GuardUp);
+    private void SyncColliders()
+    {
+        _animator.ActiveHits(_openHits);
+        Colliders.Sync(Pose, _chargeBlocked ? null : _openHits, _animator.ActionSequence, WorldObject.Position, IsAlive, GuardUp);
+    }
 
     /// <summary>Whether the shield is up: alive, not staggered and the action has not passed its guard-open event.</summary>
     private bool GuardUp
@@ -417,7 +426,7 @@ public sealed class Enemy : ICombatant
     {
         var start = new Vector2f(WorldObject.Position.X, muzzle.Y);
         var steps = Math.Max(1, (int)MathF.Ceiling(Vector2f.Distance(start, muzzle) / 2));
-        var probe = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(4, 4));
+        var probe = _pointProbe;
         for (var i = 0; i <= steps; i++)
         {
             probe.Position = Vector2f.Lerp(start, muzzle, i / (float)steps);
@@ -435,19 +444,6 @@ public sealed class Enemy : ICombatant
         if (_enabled)
         {
             _shots.Advance(_dt);
-        }
-    }
-
-    public IEnumerable<SpatialObject2D> GetActiveAttackHitboxes()
-    {
-        if (!_enabled || !IsAlive || _chargeBlocked)
-        {
-            yield break;
-        }
-
-        foreach (var hit in _animator.ActiveHits())
-        {
-            yield return Colliders.At(hit.Collider).Object;
         }
     }
 

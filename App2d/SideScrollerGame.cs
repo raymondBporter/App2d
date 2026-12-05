@@ -60,8 +60,6 @@ public sealed class SideScrollerGame : Game2D
 
         Camera.ReferenceViewportHeight = 1080f;
         _toolUi = new(Textures, DebugPanel);
-        RegisterDebugAttackShapes(() => _session.World.Arsenal.GetActiveAttackHitboxes());
-        RegisterDebugAttackShapes(() => _session.World.Level.Enemies.GetActiveAttackHitboxes());
         RegisterDebugControls();
 
         PlayerSave? save = null;
@@ -391,6 +389,14 @@ public sealed class SideScrollerGame : Game2D
                 return $"Loaded {trees.Length} giant trees with {trees.Sum(tree => tree.Branches.Length)} branch platforms.";
             }, "Reload giant-trees.json: positions and dimensions are in tiles; ranges are [min, max].");
     }
+
+    /// <summary>The collision overlay by what a collider is for: what hits in red, a guard in blue, where something can be hurt in amber, bodies and terrain in green.</summary>
+    protected override (Color4b Fill, Color4b Outline) DebugColors(Collider2D collider) => collider.CollisionLayer switch
+    {
+        Layers.PlayerAttack or Layers.EnemyAttack => (DebugTheme.AttackFill, DebugTheme.AttackOutline),
+        Layers.EnemyGuard => (DebugTheme.GuardFill, DebugTheme.GuardOutline),
+        _ => base.DebugColors(collider)
+    };
 
     private static readonly string[] BroadPhaseNames = ["grid", "sweep", "brute force"];
     private CollisionSystem2D Collision => _session.World.Physics.CollisionSystem;
