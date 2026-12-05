@@ -13,6 +13,7 @@ public sealed partial class PlayerLocomotion
     private readonly RigidBody2D _body;
     private readonly PlatformRules _platformRules;
     private readonly List<Collider2D> _queryResults = [];
+    private readonly Func<RigidBody2D, bool> _canSupport;
     private MovementIntent _intent;
     private Vector2f _positionBeforePhysics;
     private float _verticalSpeedBeforePhysics;
@@ -46,6 +47,7 @@ public sealed partial class PlayerLocomotion
         _physics = physics;
         _body = body;
         _platformRules = PlatformRules.Attach(physics);
+        _canSupport = CanSupport;
         Metrics = metrics;
         _tileMap = tileMap;
     }
@@ -646,11 +648,15 @@ public sealed partial class PlayerLocomotion
 
     private void UpdateIgnoredOneWayPlatforms()
     {
-        if (_platformRules.IgnoredPlatformCount(_body) == 0)
+        // The pruning is a method of its own: its lambda captures a local, and here that would allocate on every tick.
+        if (_platformRules.IgnoredPlatformCount(_body) > 0)
         {
-            return;
+            RemovePassedOneWayPlatforms();
         }
+    }
 
+    private void RemovePassedOneWayPlatforms()
+    {
         var bodyTop = _body.WorldObject.WorldBounds.Top;
         _platformRules.RemoveIgnoredPlatformsWhere(_body, platform =>
             !_physics.Bodies.Contains(platform) ||
@@ -680,7 +686,7 @@ public sealed partial class PlayerLocomotion
     /// <summary>The fastest-rising support's velocity: the one a landing is measured against and a rider moves with.</summary>
     private Vector2f GetGroundSupportVelocity()
     {
-        if (GroundSupport.Velocity(_physics.LastContacts, _body, CanSupport) is { } touching)
+        if (GroundSupport.Velocity(_physics.LastContacts, _body, _canSupport) is { } touching)
         {
             return touching;
         }

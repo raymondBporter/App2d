@@ -22,11 +22,19 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
 
     public override bool IsAttackActive => base.IsAttackActive || _downAttack.IsAttackActive;
 
-    public override IEnumerable<SpatialObject2D> ActiveHitboxes =>
-        base.ActiveHitboxes.Concat(_downAttack.ActiveHitboxes);
+    /// <summary>Adds the hit boxes showing now: the swing's and the downward swing's.</summary>
+    public void AppendActiveHitboxes(List<SpatialObject2D> hitboxes)
+    {
+        if (ActiveHitbox is { } swing) hitboxes.Add(swing);
+        if (_downAttack.ActiveHitbox is { } down) hitboxes.Add(down);
+    }
 
-    public IEnumerable<SpatialObject2D> SwordHitboxes => SwingImpact == ImpactKind.Sword
-        ? ActiveHitboxes : _downAttack.ActiveHitboxes;
+    /// <summary>Adds those of them that cut: both while the weapon is a blade, otherwise only the downward swing's.</summary>
+    public void AppendSwordHitboxes(List<SpatialObject2D> hitboxes)
+    {
+        if (SwingImpact == ImpactKind.Sword && ActiveHitbox is { } swing) hitboxes.Add(swing);
+        if (_downAttack.ActiveHitbox is { } down) hitboxes.Add(down);
+    }
 
     public float Use(HeroWeapon weapon, WeaponHand hand, float facing, bool downward)
     {
@@ -92,7 +100,7 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
         public override void UpdateAfterPhysics(float deltaSeconds, float facing)
         {
             base.UpdateAfterPhysics(deltaSeconds, facing);
-            if (!_hasBounced && ActiveHitboxes.Any(hitbox => spikeOverlap(hitbox.WorldBounds)))
+            if (!_hasBounced && ActiveHitbox is { } hitbox && spikeOverlap(hitbox.WorldBounds))
             {
                 ReportImpact(OwnerPosition);
                 OnHit();

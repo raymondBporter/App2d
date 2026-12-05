@@ -55,12 +55,19 @@ public readonly record struct AttackLanding(Attack Attack, ICombatant? Target, V
 /// <summary>Remembers whom one attacker has hit, so one swing reaches each target once per hit group, however long the overlap lasts.</summary>
 public sealed class HitLedger
 {
-    private readonly HashSet<(int Sequence, string Group, EntityId2D Target)> _hits = [];
+    private readonly HashSet<(string Group, EntityId2D Target)> _hits = [];
+    private int _sequence;
 
     public bool TryHit(int sequence, string group, EntityId2D target)
     {
-        _hits.RemoveWhere(h => h.Sequence != sequence);
-        return _hits.Add((sequence, group, target));
+        // Only the current swing's hits are kept, so a new swing number starts the ledger over.
+        if (sequence != _sequence)
+        {
+            _hits.Clear();
+            _sequence = sequence;
+        }
+
+        return _hits.Add((group, target));
     }
 
     public void Clear() => _hits.Clear();
@@ -96,7 +103,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
         {
             var (attack, other) = touch.First.UserData is Attack ? (touch.First, touch.Second) : (touch.Second, touch.First);
             var guard = (other.CollisionLayer & Layers.EnemyGuard) != 0u;
-            var index = _reaches.FindIndex(reach => ReferenceEquals(reach.Attack, attack) && reach.Target == other.EntityId);
+            var index = FindReach(attack, other.EntityId);
             if (index < 0)
             {
                 _reaches.Add(new(attack, other.EntityId, guard ? null : other, guard ? other : null));
@@ -125,6 +132,19 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
                 }
             }
         }
+    }
+
+    private int FindReach(Collider2D attack, EntityId2D target)
+    {
+        for (var index = 0; index < _reaches.Count; index++)
+        {
+            if (ReferenceEquals(_reaches[index].Attack, attack) && _reaches[index].Target == target)
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     private void Land(Reach reach, Attack attack, ICombatant? target)

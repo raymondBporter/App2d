@@ -54,16 +54,8 @@ internal abstract class MeleeWeapon
         ? new(_swing is HeroCombat.LeftPunch or HeroCombat.RightPunch ? AttackKind.Punch : AttackKind.Melee,
             _attack.ElapsedSeconds, _attack.DurationSeconds, _swing, _weapon) : default;
 
-    public virtual IEnumerable<SpatialObject2D> ActiveHitboxes
-    {
-        get
-        {
-            if (_attack.IsVisible)
-            {
-                yield return _attack.WorldObject;
-            }
-        }
-    }
+    /// <summary>The swing's hit box while it shows, otherwise null.</summary>
+    public SpatialObject2D? ActiveHitbox => _attack.IsVisible ? _attack.WorldObject : null;
 
     protected float UseSwing(float facing, string? action = null, HeroWeapon weapon = HeroWeapon.Sword)
     {

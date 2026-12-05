@@ -182,7 +182,17 @@ public sealed class HeroView : IDisposable
     /// </summary>
     private bool Backhand(SkeletonClip2D clip, int mount)
     {
-        if (_backhands.TryGetValue(clip, out var known)) return known;
+        // Measured in a method of its own: its query captures a local, and here that would allocate on every frame of a swing.
+        if (!_backhands.TryGetValue(clip, out var known))
+        {
+            _backhands[clip] = known = MeasureBackhand(clip, mount);
+        }
+
+        return known;
+    }
+
+    private bool MeasureBackhand(SkeletonClip2D clip, int mount)
+    {
         var yaw = 0f;
         if (clip.Marker(ClipMarkers.Swoosh) is { } start)
         {
@@ -196,7 +206,7 @@ public sealed class HeroView : IDisposable
                 last = direction;
             }
         }
-        return _backhands[clip] = yaw < 0;
+        return yaw < 0;
     }
 
     /// <summary>

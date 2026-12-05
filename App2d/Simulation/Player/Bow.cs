@@ -20,7 +20,7 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / chargeSeconds);
-    public IEnumerable<SpatialObject2D> ActiveHitboxes => bolts.ActiveHitboxes;
+    public void AppendActiveHitboxes(List<SpatialObject2D> hitboxes) => bolts.AppendActiveHitboxes(hitboxes);
 
     public void SetInput(bool held, bool canCharge)
     {

@@ -173,8 +173,10 @@ public sealed class SideScrollerGame : Game2D
         }
 
         _session.Step(input);
-        foreach (var occurrence in _session.World.Events)
+        var events = _session.World.Events;
+        for (var i = 0; i < events.Count; i++)
         {
+            var occurrence = events[i];
             if (occurrence is CheckpointActivated checkpoint)
             {
                 var saved = _saveStore?.TrySave(new(_levels[_levelIndex], checkpoint.CheckpointId, checkpoint.HitPoints)) ?? true;

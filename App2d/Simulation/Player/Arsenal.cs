@@ -11,6 +11,7 @@ public sealed partial class Arsenal
 {
     private readonly PlayerMelee _melee;
     private readonly Bow _bow;
+    private readonly List<SpatialObject2D> _hitboxes = [];
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, uint worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
     {
@@ -69,21 +70,26 @@ public sealed partial class Arsenal
 
     public bool IsMeleeAttackActive => _melee.IsAttackActive;
 
-    public IEnumerable<SpatialObject2D> GetActiveAttackHitboxes()
+    /// <summary>
+    /// Every hit box showing now: the swing's, the arrows' and the blasts'. This and <see cref="GetActiveSwordHitboxes"/> fill
+    /// the one list the arsenal keeps, so what either returns holds until the next call to either.
+    /// </summary>
+    public IReadOnlyList<SpatialObject2D> GetActiveAttackHitboxes()
     {
-        foreach (var hitbox in _melee.ActiveHitboxes)
-        {
-            yield return hitbox;
-        }
-
-        foreach (var hitbox in _bow.ActiveHitboxes)
-        {
-            yield return hitbox;
-        }
-        foreach (var hitbox in _blasts.ActiveHitboxes) yield return hitbox;
+        _hitboxes.Clear();
+        _melee.AppendActiveHitboxes(_hitboxes);
+        _bow.AppendActiveHitboxes(_hitboxes);
+        _blasts.AppendActiveHitboxes(_hitboxes);
+        return _hitboxes;
     }
 
-    public IEnumerable<SpatialObject2D> GetActiveSwordHitboxes() => _melee.SwordHitboxes;
+    /// <summary>The swing's hit boxes that cut, such as grass.</summary>
+    public IReadOnlyList<SpatialObject2D> GetActiveSwordHitboxes()
+    {
+        _hitboxes.Clear();
+        _melee.AppendSwordHitboxes(_hitboxes);
+        return _hitboxes;
+    }
 
     public void BeginFrame(float deltaSeconds)
     {

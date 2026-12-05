@@ -45,6 +45,7 @@ public sealed class Enemy : ICombatant
     private readonly bool _shootsArrows;
     // Asked every tick; made once so the question allocates nothing.
     private readonly Func<RigidBody2D, bool> _canStandOn;
+    private readonly Func<Vector2f, float> _recoveryAltitude;
     private float _retreatRemaining;
     private bool _retreatUsed;
     private bool _chargeBlocked;
@@ -61,6 +62,7 @@ public sealed class Enemy : ICombatant
         Type = type;
         _animator = new(type.Character);
         _canStandOn = CanStandOn;
+        _recoveryAltitude = RecoveryAltitude;
         _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.IsArrow == true;
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
@@ -171,7 +173,7 @@ public sealed class Enemy : ICombatant
         if (_flight is not null)
         {
             var velocity = _flight.Update(dt, WorldObject.Position, targetPosition,
-                _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, RecoveryAltitude);
+                _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
             if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - WorldObject.Position) &&
                 _animator.TryStart(CharacterAnimator.Attack))
             {
@@ -282,7 +284,13 @@ public sealed class Enemy : ICombatant
             probe.Position = target - new Vector2f(0, down);
             if (_collision.Overlap(probe, _overlaps, _worldLayer, includeSensors: false) > 0)
             {
-                return _overlaps.Max(o => o.Collider.WorldObject.WorldBounds.Max.Y) + 26;
+                var top = float.NegativeInfinity;
+                foreach (var overlap in _overlaps)
+                {
+                    top = MathF.Max(top, overlap.Collider.WorldObject.WorldBounds.Max.Y);
+                }
+
+                return top + 26;
             }
         }
         return target.Y;
@@ -497,7 +505,12 @@ public sealed class Enemy : ICombatant
     /// <summary>Moves what happened this tick onto the end of <paramref name="events"/>.</summary>
     public void DrainEvents(List<WorldEvent> events)
     {
-        events.AddRange(_events);
+        // One by one: a list of cues is not a collection of world events to AddRange, which would then enumerate it and allocate.
+        for (var i = 0; i < _events.Count; i++)
+        {
+            events.Add(_events[i]);
+        }
+
         _events.Clear();
     }
 }

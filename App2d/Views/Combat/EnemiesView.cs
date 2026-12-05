@@ -42,8 +42,11 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     /// <summary>Brings every enemy's drawing up to date with it. An enemy gets its drawing the first time it is seen playing.</summary>
     public void Sync()
     {
-        foreach (var enemy in enemies.All)
+        // By index: the list is seen through its interface, where a foreach would allocate an enumerator every frame.
+        var all = enemies.All;
+        for (var i = 0; i < all.Count; i++)
         {
+            var enemy = all[i];
             if (!_views.TryGetValue(enemy, out var view))
             {
                 if (!enemy.IsEnabled)

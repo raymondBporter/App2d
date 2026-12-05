@@ -16,9 +16,9 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     public void Apply(PlayerState state, IReadOnlyList<WorldEvent> events)
     {
         _state = state;
-        foreach (var e in events)
+        for (var i = 0; i < events.Count; i++)
         {
-            switch (e)
+            switch (events[i])
             {
                 case EnergyBlastFired fired:
                     sounds.PlayAt(SoundEffect.FireballLaunch, fired.Position);

@@ -38,15 +38,21 @@ internal sealed class PlayerProjectiles
         }
 
         var states = ImmutableArray.CreateBuilder<BulletState>(flying.Count);
-        foreach (var bullet in flying)
+        for (var i = 0; i < flying.Count; i++)
         {
+            var bullet = flying[i];
             states.Add(new(bullet.Id, bullet.Position, bullet.Velocity, bullet.Origin));
         }
 
         return states.MoveToImmutable();
     }
 
-    public IEnumerable<SpatialObject2D> ActiveHitboxes => _bullets.Flying.Select(bullet => bullet.WorldObject);
+    /// <summary>Adds the hit box of every shot in flight.</summary>
+    public void AppendActiveHitboxes(List<SpatialObject2D> hitboxes)
+    {
+        var flying = _bullets.Flying;
+        for (var i = 0; i < flying.Count; i++) hitboxes.Add(flying[i].WorldObject);
+    }
 
     public void Update(float deltaSeconds) => _bullets.Advance(deltaSeconds);
 

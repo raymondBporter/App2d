@@ -341,7 +341,8 @@ public sealed class PhysicsWorld2D
         private readonly List<PhysicsContact2D> _contacts = [];
         private readonly Dictionary<(RigidBody2D First, RigidBody2D Second), int> _index = [];
 
-        public IReadOnlyList<PhysicsContact2D> Contacts => _contacts;
+        // The list itself: the solver walks it several times a step, and through an interface each walk would allocate an enumerator.
+        public List<PhysicsContact2D> Contacts => _contacts;
 
         public void Upsert(PhysicsContact2D contact)
         {

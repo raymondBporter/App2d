@@ -225,9 +225,10 @@ public sealed class World : IDisposable
     {
         if (Player.IsAlive)
         {
-            foreach (var hitbox in Arsenal.GetActiveSwordHitboxes())
+            var cutting = Arsenal.GetActiveSwordHitboxes();
+            for (var i = 0; i < cutting.Count; i++)
             {
-                Level.CutGrass(hitbox.WorldBounds);
+                Level.CutGrass(cutting[i].WorldBounds);
             }
         }
 

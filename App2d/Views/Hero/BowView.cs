@@ -14,9 +14,9 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
 
     public void ApplyState(BowState state, IReadOnlyList<WorldEvent> occurrences)
     {
-        foreach (var occurrence in occurrences)
+        for (var i = 0; i < occurrences.Count; i++)
         {
-            switch (occurrence)
+            switch (occurrences[i])
             {
                 case ChargeCancelled cancelled: sounds.PlayAt(SoundEffect.BowRelax, cancelled.Position); break;
                 case ArrowFired fired: sounds.PlayAt(SoundEffect.BowRelease, fired.Position); break;
