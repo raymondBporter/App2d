@@ -43,6 +43,8 @@ public sealed class Enemy : ICombatant
     private Vector2f _rootBefore;
     private Vector2f _attackTarget;
     private readonly bool _shootsArrows;
+    // Asked every tick; made once so the question allocates nothing.
+    private readonly Func<RigidBody2D, bool> _canStandOn;
     private float _retreatRemaining;
     private bool _retreatUsed;
     private bool _chargeBlocked;
@@ -58,6 +60,7 @@ public sealed class Enemy : ICombatant
         Id = id;
         Type = type;
         _animator = new(type.Character);
+        _canStandOn = CanStandOn;
         _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.IsArrow == true;
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
@@ -348,7 +351,7 @@ public sealed class Enemy : ICombatant
         // Grounded means still relative to the ground, so a rising or sinking platform counts; planted feet ride with it.
         // In the air nothing is held from one step to the next, so the feet plant afresh where they land. The platform
         // carried the body before _rootBefore was taken, so the distance walked is already the body's own.
-        var ground = initial ? null : GroundSupport.Velocity(_physics.LastContacts, Body, CanStandOn);
+        var ground = initial ? null : GroundSupport.Velocity(_physics.LastContacts, Body, _canStandOn);
         var root = Root;
         var grounded = MathF.Abs(Body.LinearVelocity.Y - (ground?.Y ?? 0)) < 1;
         var airborne = _flight is not null || !initial && !grounded;

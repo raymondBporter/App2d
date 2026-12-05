@@ -6,6 +6,11 @@ namespace App2d.Views;
 
 public static class PlayerHud
 {
+    // The HUD is drawn every frame and its numbers rarely change, so each line of text is kept until they do.
+    private static (int Energy, int Maximum, string Text) _energy = (-1, -1, "");
+    private static (int Current, int Maximum, string Text) _health = (-1, -1, "");
+    private static readonly Dictionary<(string Keys, HeroWeapon Weapon), string> WeaponLabels = [];
+
     public static void Draw(Renderer2D renderer, PlayerState player)
     {
         var currentHealth = player.HitPoints;
@@ -54,12 +59,14 @@ public static class PlayerHud
         renderer.DrawScreenRoundedRectangle(barBounds, 6f, accentColor, 3f);
         if (maximumHealth > 20)
         {
-            renderer.DrawScreenText($"{currentHealth}/{maximumHealth}", new Vector2f(barLeft + 88, top + 33), GameUiTheme.Text);
+            if (_health.Current != currentHealth || _health.Maximum != maximumHealth) _health = (currentHealth, maximumHealth, $"{currentHealth}/{maximumHealth}");
+            renderer.DrawScreenText(_health.Text, new Vector2f(barLeft + 88, top + 33), GameUiTheme.Text);
         }
 
         const float energyTop = top + panelHeight + 10f;
         renderer.DrawScreenRoundedRectangle(new(left, energyTop, left + 350, energyTop + 100), 9, panelColor);
-        renderer.DrawScreenText($"ENERGY  {spells.Energy}/{spells.MaximumEnergy}", new(left + 12, energyTop + 22), accentColor);
+        if (_energy.Energy != spells.Energy || _energy.Maximum != spells.MaximumEnergy) _energy = (spells.Energy, spells.MaximumEnergy, $"ENERGY  {spells.Energy}/{spells.MaximumEnergy}");
+        renderer.DrawScreenText(_energy.Text, new(left + 12, energyTop + 22), accentColor);
         const float energyLeft = left + 12;
         renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, left + 338, energyTop + 43), 4, emptyHealthColor);
         var fill = 326f * spells.Energy / spells.MaximumEnergy;
@@ -82,9 +89,9 @@ public static class PlayerHud
 
         void DrawWeapon(float x, string keys, HeroWeapon weapon)
         {
-            var name = WeaponCatalog.Get(weapon).Name.ToUpperInvariant();
+            if (!WeaponLabels.TryGetValue((keys, weapon), out var label)) WeaponLabels.Add((keys, weapon), label = $"{keys}  {WeaponCatalog.Get(weapon).Name.ToUpperInvariant()}");
             var ready = weapon != HeroWeapon.Bow || spells.Energy >= spells.ShotCost;
-            renderer.DrawScreenText($"{keys}  {name}", new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
+            renderer.DrawScreenText(label, new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
             if (weapon == HeroWeapon.Bow && player.IsDrawingBow)
                 renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * spells.ChargeProgress, energyTop + 72), 1, accentColor);
         }

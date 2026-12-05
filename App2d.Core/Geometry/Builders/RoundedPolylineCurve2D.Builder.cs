@@ -6,16 +6,17 @@ namespace App2d.Core.Geometry.Curves;
 [System.Text.Json.Serialization.JsonConverter(typeof(GeometryJsonConverterFactory))]
 public readonly partial record struct RoundedPolylineCurve2D
 {
-    public void Validate()
+    public void Validate() => Validate(Points, Softness);
+
+    private static void Validate(ReadOnlySpan<Vector2f> points, float softness)
     {
-        var points = Points;
         Ensure.ThrowIf(points.Length < 2, "A rounded polyline needs at least two points.", "points");
         foreach (var point in points)
         {
             Ensure.Finite(point, "points");
         }
 
-        Ensure.InRange(Softness, 0f, 1f, "softness");
+        Ensure.InRange(softness, 0f, 1f, "softness");
     }
 
     /// <summary>Stateless validated construction.</summary>

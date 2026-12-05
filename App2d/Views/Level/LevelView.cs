@@ -137,6 +137,12 @@ public sealed class LevelView : IDisposable
             return loaded.Visuals;
         }
 
+        // Built in a method of its own: the lambda below captures the chunk, and here that would allocate on every call.
+        return BuildTerrainVisuals(chunk);
+    }
+
+    private List<WorldObject2D> BuildTerrainVisuals(TerrainChunk chunk)
+    {
         var catalog = chunk.TilesetIds.Select(id => GetTileset(id, chunk.TileSize)).ToArray();
         var resolver = new TerrainTilesetResolver((x, y) => catalog[chunk.GetTilesetIndex(x, y)]);
         var factory = new TerrainVisualFactory(chunk, resolver);

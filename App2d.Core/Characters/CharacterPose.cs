@@ -3,7 +3,6 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using System.Collections.Immutable;
-using System.Runtime.InteropServices;
 
 namespace App2d.Core.Characters;
 
@@ -13,40 +12,52 @@ public readonly record struct PoseOverlay(SkeletonClip2D Clip, double Seconds, S
 /// <summary>
 /// A character in one pose, placed in the world. The joints are in the character's own space: facing +X, feet at the origin,
 /// in the skeleton's units. <see cref="Position"/> and <see cref="Facing"/> say where that space is. Drawing, mounts and
-/// colliders all read this one pose, so they cannot disagree. A pose is never changed once made.
+/// colliders all read this one pose, so they cannot disagree.
+/// <para>
+/// A pose keeps its own storage. Whoever plays a character makes one pose and samples into it again every step with
+/// <see cref="Resample"/>, which allocates nothing; everything holding that pose then sees the new one. <see cref="Copy"/>
+/// gives a pose that stays as it is.
+/// </para>
 /// </summary>
 public sealed class CharacterPose
 {
-    private CharacterPose(Skeleton2D skeleton, ImmutableArray<RigidTransform2D> local, ImmutableArray<RigidTransform2D> world, ImmutableArray<float> layers, ImmutableArray<Vector3f> turns)
+    private readonly RigidTransform2D[] _local, _world;
+    private readonly float[] _layers;
+    private readonly Vector3f[] _turns;
+    // Most poses select no state and play no attachment clip, so these are made when first needed.
+    private Dictionary<string, string>? _states;
+    private Dictionary<string, ImmutableArray<Attachment>>? _pieces;
+
+    private CharacterPose(Skeleton2D skeleton)
     {
         Skeleton = skeleton;
-        Local = local;
-        World = world;
-        Layers = layers;
-        Turns = turns;
+        _local = skeleton.RestPose();
+        _world = new RigidTransform2D[skeleton.Count];
+        _layers = new float[skeleton.Count];
+        _turns = new Vector3f[skeleton.Mounts.Length];
+        skeleton.ToWorld(_local, _world);
+        skeleton.ToLayers(default, _layers);
     }
 
     public Skeleton2D Skeleton { get; }
     /// <summary>Each joint relative to its parent.</summary>
-    public ImmutableArray<RigidTransform2D> Local { get; }
+    public ReadOnlySpan<RigidTransform2D> Local => _local;
     /// <summary>Each joint in the character's own space.</summary>
-    public ImmutableArray<RigidTransform2D> World { get; }
+    public ReadOnlySpan<RigidTransform2D> World => _world;
     /// <summary>Each joint's place in the drawing order; smaller is nearer the viewer.</summary>
-    public ImmutableArray<float> Layers { get; }
+    public ReadOnlySpan<float> Layers => _layers;
     /// <summary>How far each mount is turned out of the plane.</summary>
-    public ImmutableArray<Vector3f> Turns { get; }
+    public ReadOnlySpan<Vector3f> Turns => _turns;
     /// <summary>Where the feet are, in the skeleton's units.</summary>
-    public Vector2f Position { get; init; }
+    public Vector2f Position { get; set; }
     /// <summary>1 facing +X, -1 facing -X.</summary>
-    public int Facing { get; init; } = 1;
-    /// <summary>States selected for worn slots. An empty state hides its item.</summary>
-    public ImmutableDictionary<string, string> AttachmentStates { get; init; } = ImmutableDictionary<string, string>.Empty;
-    internal ImmutableDictionary<string, ImmutableArray<Attachment>> AttachmentPieces { get; init; } =
-        ImmutableDictionary<string, ImmutableArray<Attachment>>.Empty;
+    public int Facing { get; set; } = 1;
+    /// <summary>The character's own clock when the pose was made, for independently timed attachments.</summary>
+    public double Clock { get; set; }
     /// <summary>Whether the clip shows the character from behind at this moment.</summary>
-    public bool SeenFromBehind { get; init; }
+    public bool SeenFromBehind { get; private set; }
 
-    public PosedSkeleton2D Posed => new(Skeleton, World.AsSpan(), Layers.AsSpan(), Turns.AsSpan());
+    public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _turns);
 
     /// <summary>A point of the character's own space, in the world.</summary>
     public Vector2f Place(Vector2f point) => Position + new Vector2f(point.X * Facing, point.Y);
@@ -60,69 +71,90 @@ public sealed class CharacterPose
     /// <summary>A point given in a mount's own axes, such as a blade's tip, in the character's own space. The depth is dropped.</summary>
     public Vector2f MountPoint(int mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
 
-    /// <summary>The character's own clock when the pose was made, for independently timed attachments.</summary>
-    public double Clock { get; init; }
-
-    public CharacterPose WithAttachmentState(string slot, string state) =>
-        Copy(Position, Facing, Clock, AttachmentStates.SetItem(slot, state), AttachmentPieces.Remove(slot));
-
-    public CharacterPose WithAttachmentClock(double clock) => Copy(Position, Facing, clock, AttachmentStates, AttachmentPieces);
-
-    /// <summary>Carry live attachment playback onto a resampled body pose.</summary>
-    public CharacterPose WithAttachmentPresentation(CharacterPose live) =>
-        Copy(Position, Facing, live.Clock, live.AttachmentStates, live.AttachmentPieces);
-
-    internal CharacterPose WithAttachmentPieces(ImmutableDictionary<string, ImmutableArray<Attachment>> pieces) =>
-        Copy(Position, Facing, Clock, AttachmentStates, pieces);
-
-    /// <summary>The same pose somewhere else.</summary>
-    public CharacterPose At(Vector2f position, int facing) => Copy(position, facing, Clock, AttachmentStates, AttachmentPieces);
-
-    private CharacterPose Copy(Vector2f position, int facing, double clock, ImmutableDictionary<string, string> states,
-        ImmutableDictionary<string, ImmutableArray<Attachment>> pieces) =>
-        new(Skeleton, Local, World, Layers, Turns)
-        {
-            Position = position,
-            Facing = facing,
-            Clock = clock,
-            SeenFromBehind = SeenFromBehind,
-            AttachmentStates = states,
-            AttachmentPieces = pieces
-        };
-
-    /// <summary>The skeleton at rest.</summary>
-    public static CharacterPose Rest(Skeleton2D skeleton) => From(skeleton, skeleton.RestPose(), new float[skeleton.Count], new Vector3f[skeleton.Mounts.Length]);
-
-    private static CharacterPose From(Skeleton2D skeleton, RigidTransform2D[] local, float[] layers, Vector3f[] turns,
-        ImmutableDictionary<string, string>? states = null, bool behind = false)
+    /// <summary>Puts this pose somewhere else.</summary>
+    public CharacterPose At(Vector2f position, int facing)
     {
-        var world = new RigidTransform2D[skeleton.Count];
-        skeleton.ToWorld(local, world);
-        // Each keyed offset is consumed before its slot becomes the joint's final layer.
-        skeleton.ToLayers(layers, layers);
-        // The arrays were made here and are never written again, so they are handed over as they are.
-        return new(skeleton, ImmutableCollectionsMarshal.AsImmutableArray(local), ImmutableCollectionsMarshal.AsImmutableArray(world),
-            ImmutableCollectionsMarshal.AsImmutableArray(layers), ImmutableCollectionsMarshal.AsImmutableArray(turns))
-        {
-            AttachmentStates = states ?? ImmutableDictionary<string, string>.Empty,
-            SeenFromBehind = behind
-        };
+        Position = position;
+        Facing = facing;
+        return this;
     }
 
+    /// <summary>The state selected for a worn slot, or null when none is. An empty state hides its item.</summary>
+    public string? AttachmentState(string slot) => _states?.GetValueOrDefault(slot);
+
+    /// <summary>Selects a state for a worn slot. Whatever an attachment clip had published for that slot is dropped.</summary>
+    public CharacterPose SetAttachmentState(string slot, string state)
+    {
+        (_states ??= [])[slot] = state;
+        _pieces?.Remove(slot);
+        return this;
+    }
+
+    /// <summary>The pieces an attachment clip has published for a worn slot, in place of the item's own.</summary>
+    internal bool TryGetAttachmentPieces(string slot, out ImmutableArray<Attachment> pieces)
+    {
+        pieces = default;
+        return _pieces is not null && _pieces.TryGetValue(slot, out pieces);
+    }
+
+    internal void SetAttachmentPieces(string slot, ImmutableArray<Attachment> pieces) => (_pieces ??= [])[slot] = pieces;
+
+    internal void ClearAttachmentPieces() => _pieces?.Clear();
+
+    /// <summary>Takes the live attachment playback of another pose of the same character: its clock, states and published pieces.</summary>
+    public CharacterPose CopyAttachmentsFrom(CharacterPose live)
+    {
+        Clock = live.Clock;
+        _states?.Clear();
+        _pieces?.Clear();
+        if (live._states is { Count: > 0 } states)
+        {
+            _states ??= [];
+            foreach (var (slot, state) in states) _states[slot] = state;
+        }
+        if (live._pieces is { Count: > 0 } published)
+        {
+            _pieces ??= [];
+            foreach (var (slot, pieces) in published) _pieces[slot] = pieces;
+        }
+        return this;
+    }
+
+    /// <summary>A pose of its own that stays as this one is now, whatever is sampled into this one later.</summary>
+    public CharacterPose Copy()
+    {
+        var copy = new CharacterPose(Skeleton) { Position = Position, Facing = Facing, SeenFromBehind = SeenFromBehind };
+        _local.CopyTo(copy._local, 0);
+        _world.CopyTo(copy._world, 0);
+        _layers.CopyTo(copy._layers, 0);
+        _turns.CopyTo(copy._turns, 0);
+        return copy.CopyAttachmentsFrom(this);
+    }
+
+    /// <summary>The skeleton at rest.</summary>
+    public static CharacterPose Rest(Skeleton2D skeleton) => new(skeleton);
+
+    /// <summary>A new pose sampled from a clip: <see cref="Resample"/> into a pose of its own.</summary>
+    public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
+        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false) => new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed);
+
     /// <summary>
-    /// Samples a clip in place: its travel is left out, because whoever moves the character owns where it is. A looping clip
-    /// repeats when <paramref name="repeat"/> is set; otherwise the clip holds its last moment.
+    /// Samples a clip into this pose, in place: its travel is left out, because whoever moves the character owns where it is. A
+    /// looping clip repeats when <paramref name="repeat"/> is set; otherwise the clip holds its last moment. The states the clip
+    /// selects replace the ones the pose had, and nothing an attachment clip published is kept. Where the pose is, which way it
+    /// faces and its clock are left alone.
     /// </summary>
     /// <param name="overlay">A second clip laid over the first before the limbs are placed, so a limb is never a mix of two solved poses.</param>
     /// <param name="plant">Given a limb and where the clip plants it, returns where it stays planted: a foot held where it landed.</param>
     /// <param name="reversed">Plays every sideways move and every turn the other way, for a hit taken from behind.</param>
-    public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
+    public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
         Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false)
     {
+        var skeleton = Skeleton;
         var time = Time(clip, seconds, repeat && clip.Loop);
-        var local = new RigidTransform2D[skeleton.Count];
-        var keyed = new float[skeleton.Count];
-        var turns = new Vector3f[skeleton.Mounts.Length];
+        Span<RigidTransform2D> local = _local;
+        Span<float> keyed = _layers;
+        Span<Vector3f> turns = _turns;
         Span<LimbSample2D> limbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
         clip.Sample(skeleton, time, local, limbs, reversed);
         clip.SampleLayers(time, keyed);
@@ -150,9 +182,14 @@ public sealed class CharacterPose
             }
         }
         SkeletonClip2D.Place(skeleton, local, limbs);
-        var states = ImmutableDictionary<string, string>.Empty;
-        foreach (var track in clip.AttachmentStates) states = states.SetItem(track.Slot, track.State.Sample(time));
-        return From(skeleton, local, keyed, turns, states, clip.SeenFromBehind(time));
+        skeleton.ToWorld(local, _world);
+        // Each keyed offset is consumed before its slot becomes the joint's final layer.
+        skeleton.ToLayers(keyed, keyed);
+        _states?.Clear();
+        foreach (var track in clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(time);
+        _pieces?.Clear();
+        SeenFromBehind = clip.SeenFromBehind(time);
+        return this;
     }
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>

@@ -347,22 +347,31 @@ public sealed class VegetationPatch
 
     private void FillDisc(Renderer2D renderer, Vector2f center, float radius, Color4b color)
     {
-        var disc = Disc(center, radius, color);
-        renderer.DrawWorldConvexPolygon(disc.Points, disc.Fill);
+        // Every flower in view draws six of these every frame.
+        Span<Vector2f> points = stackalloc Vector2f[DiscCorners];
+        WriteDisc(points, center, radius);
+        renderer.DrawWorldConvexPolygon(points, color);
         renderer.DrawWorldThickCircle(center, radius, InkColor, Ink(DetailOutlineWidth));
     }
 
     /// <summary>An ink width scaled to this patch's blade size, in world units.</summary>
     private float Ink(float width) => width * _style.BladeWidth / 4.5f;
 
-    private static VegetationTipPolygon Disc(Vector2f center, float radius, Color4b color)
+    private const int DiscCorners = 10;
+
+    private static void WriteDisc(Span<Vector2f> points, Vector2f center, float radius)
     {
-        var points = new Vector2f[10];
         for (var index = 0; index < points.Length; index++)
         {
             points[index] = center + Vector2f.FromPolar(radius, index / (float)points.Length * MathF.Tau);
         }
+    }
 
+    /// <summary>A disc that outlives the frame: a cut petal that falls.</summary>
+    private static VegetationTipPolygon Disc(Vector2f center, float radius, Color4b color)
+    {
+        var points = new Vector2f[DiscCorners];
+        WriteDisc(points, center, radius);
         return new(points, color, InkColor, DetailOutlineWidth * radius / 3.8f);
     }
 

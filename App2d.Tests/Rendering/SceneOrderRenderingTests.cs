@@ -83,7 +83,8 @@ public sealed class SceneOrderRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var character = Roster.ClubCaveman.Character;
         var pose = CharacterPose.Sample(character.Skeleton, character.Action("attack")!.Clip, 0).At(Vector2f.Zero, 1);
-        var figure = new CharacterVisual2D { Pose = pose, Drawn = character.Drawn(pose, _ => true), Scale = 30, Position = new(0, -30) };
+        var figure = new CharacterVisual2D { Pose = pose, Scale = 30, Position = new(0, -30) };
+        character.AppendDrawn(figure.Drawn, pose);
 
         var alone = Render(graphics, renderer, new Scene2D { figure });
         var inked = Enumerable.Range(0, alone.Length).Where(i => alone[i] != Color4b.White).ToArray();

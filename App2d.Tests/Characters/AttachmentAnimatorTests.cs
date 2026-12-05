@@ -24,18 +24,18 @@ public sealed class AttachmentAnimatorTests
         Assert.True(player.PlayAnimation("flutter", "banner", blendSeconds: 1));
         Assert.True(player.PlayAnimation("glow", "banner", blendSeconds: 0));
 
-        var halfway = player.Sample(rest.WithAttachmentClock(.5));
+        var halfway = player.Sample(At(rest, .5));
         Assert.Equal(3, Radius(character, halfway, "body"));
         Assert.Equal(9, Radius(character, halfway, "trim"));
         Assert.True(player.PlayAnimation("settle", blendSeconds: 1));
 
-        Assert.Equal(3, Radius(character, player.Sample(rest.WithAttachmentClock(.5)), "body"));
-        var interrupted = player.Sample(rest.WithAttachmentClock(1));
+        Assert.Equal(3, Radius(character, player.Sample(At(rest, .5)), "body"));
+        var interrupted = player.Sample(At(rest, 1));
         Assert.Equal(5, Radius(character, interrupted, "body"));
         Assert.Equal(9, Radius(character, interrupted, "trim"));
         Assert.Equal(3, Radius(character, halfway, "body"));
-        Assert.Equal(4, Radius(character, player.Sample(rest.WithAttachmentClock(3)), "body"));
-        Assert.Equal(1, Radius(character, player.Sample(rest.WithAttachmentClock(3.5)), "body"));
+        Assert.Equal(4, Radius(character, player.Sample(At(rest, 3)), "body"));
+        Assert.Equal(1, Radius(character, player.Sample(At(rest, 3.5)), "body"));
     }
 
     [Theory]
@@ -51,8 +51,16 @@ public sealed class AttachmentAnimatorTests
             .Add("flutter", new(frames.Duration, [AttachmentTrack.Frames(basis.Name, frames)])));
         var player = new AttachmentAnimator(character);
         Assert.True(player.PlayAnimation("flutter", mode: mode, blendSeconds: 0));
-        var pose = player.Sample(CharacterPose.Rest(character.Skeleton).WithAttachmentClock(1.25));
+        var pose = player.Sample(At(CharacterPose.Rest(character.Skeleton), 1.25));
         Assert.Equal(expected, Radius(character, pose, basis.Name));
+    }
+
+    /// <summary>A pose of its own at a clock, so an earlier sample keeps what it showed.</summary>
+    private static CharacterPose At(CharacterPose pose, double clock)
+    {
+        var copy = pose.Copy();
+        copy.Clock = clock;
+        return copy;
     }
 
     private static MountedShape Piece(string name, float radius) =>

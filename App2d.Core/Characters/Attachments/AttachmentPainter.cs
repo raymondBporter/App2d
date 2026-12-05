@@ -1,5 +1,6 @@
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Characters.Attachments;
 
@@ -7,7 +8,11 @@ namespace App2d.Core.Characters.Attachments;
 public static class AttachmentPainter
 {
     /// <summary>Adds every attachment to the mesh for a posed skeleton.</summary>
-    public static void Paint(LayeredMesh mesh, PosedSkeleton2D pose, ImmutableArray<Attachment> attachments)
+    public static void Paint(LayeredMesh mesh, PosedSkeleton2D pose, ImmutableArray<Attachment> attachments) => Paint(mesh, pose, attachments.AsSpan());
+
+    /// <summary>Adds every attachment to the mesh for a posed skeleton.</summary>
+    [OverloadResolutionPriority(1)]
+    public static void Paint(LayeredMesh mesh, PosedSkeleton2D pose, ReadOnlySpan<Attachment> attachments)
     {
         foreach (var attachment in attachments) attachment.Paint(mesh, pose);
         mesh.Layer = 0;

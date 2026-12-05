@@ -35,7 +35,6 @@ internal sealed class Wardrobe
 
     private readonly WardrobeItem?[] _inventory = new WardrobeItem?[Columns * Rows];
     private readonly WardrobeItem?[] _equipped = new WardrobeItem?[Enum.GetValues<WardrobeSlot>().Length];
-    private readonly ImmutableArray<Attachment>.Builder _drawing = ImmutableArray.CreateBuilder<Attachment>();
     public Wardrobe(HeroMoves moves)
     {
         Moves = moves;
@@ -157,13 +156,14 @@ internal sealed class Wardrobe
     private static bool ValidCell(int cell) => cell >= 0 && cell < Columns * Rows;
 
     /// <summary>
-    /// Draws the active weapon in its equipped hand. Stowed weapons ride on the back.
+    /// Fills <paramref name="drawn"/> with everything drawn for a pose, replacing what it held: the hero and what is
+    /// equipped, with the active weapon in its equipped hand. Stowed weapons ride on the back.
     /// </summary>
-    public ImmutableArray<Attachment> Dress(CharacterPose pose, SkeletonClip2D clip, float seconds, HeroWeapon gear)
+    public void Dress(List<Attachment> drawn, CharacterPose pose, SkeletonClip2D clip, float seconds, HeroWeapon gear)
     {
         var helmetOn = Equipped(WardrobeSlot.Head) is not null;
-        _drawing.Clear();
-        Moves.Hero.AppendDrawn(_drawing, pose, helmetOn
+        drawn.Clear();
+        Moves.Hero.AppendDrawn(drawn, pose, helmetOn
             ? static worn => worn.Mount is not (SwordHand or GunHand or HeadArt)
             : static worn => worn.Mount is not (SwordHand or GunHand));
         foreach (var item in _equipped)
@@ -185,8 +185,7 @@ internal sealed class Wardrobe
                 }
                 else if (clip.SeenFromBehind(seconds)) pieces = weapon.StowedFromBehind;
             }
-            _drawing.AddRange(pieces);
+            drawn.AddRange(pieces.AsSpan());
         }
-        return _drawing.ToImmutable();
     }
 }

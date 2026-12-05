@@ -12,6 +12,7 @@ public readonly record struct CharacterEvent(string Name, bool IsCue, string? So
 /// It never moves the character; whoever does tells it each step where the character is and how far it went. A walk advances
 /// by the ground actually covered over the clip's stride, so feet keep pace with the body. A masked action plays over the
 /// role underneath, which keeps its own time and its planted feet. Every marker and cue is reported by the step that passes it.
+/// It keeps one <see cref="Pose"/> and samples into it every step, so stepping allocates nothing.
 /// </summary>
 public sealed class CharacterAnimator
 {
@@ -41,7 +42,8 @@ public sealed class CharacterAnimator
     public int Facing { get; private set; } = 1;
     /// <summary>Time since the character was made, independent of the role or action.</summary>
     public double Clock { get; private set; }
-    public CharacterPose Pose { get; private set; }
+    /// <summary>The character as the latest step left it. It is the same pose every step, sampled again in place.</summary>
+    public CharacterPose Pose { get; }
     public bool ActionComplete => Action is { } action && ActionTime >= action.Clip.Duration;
     /// <summary>Whether the role is playing: no action, or a masked one over it.</summary>
     public bool Locomoting => Action is null || Action.Mask is not null;
@@ -137,14 +139,15 @@ public sealed class CharacterAnimator
             }
         }
 
-        var skeleton = Character.Skeleton;
-        var pose = Action is { Mask: null } whole
-            ? _planted.Sample(skeleton, whole.Clip, ActionTime, false, position, Facing)
-            : _planted.Sample(skeleton, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,
+        if (Action is { Mask: null } whole) _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing);
+        else
+        {
+            _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,
                 Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null, _reversed);
-        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State))
-            pose = pose.WithAttachmentState(state.Slot, state.State);
-        Pose = _attachments.Sample(pose.WithAttachmentClock(Clock));
+        }
+        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);
+        Pose.Clock = Clock;
+        _attachments.Sample(Pose);
     }
 
     /// <summary>The hits open at any moment of the latest step.</summary>

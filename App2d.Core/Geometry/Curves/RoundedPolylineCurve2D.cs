@@ -56,7 +56,10 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
         }
     }
 
-    private float Length => _distance is { Length: > 0 } ? _distance[^1] : 0;
+    /// <summary>The curve's own maths, over the arrays it owns.</summary>
+    private Borrowed Core => new(_points, _distance, _trim);
+
+    private float Length => Core.Length;
 
     private static (float[] Distance, float[] Trim) Measure(Vector2f[]? points, float softness)
     {
@@ -67,61 +70,16 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
 
         var distance = new float[points.Length];
         var trim = new float[points.Length];
-        for (var i = 1; i < points.Length; i++)
-        {
-            distance[i] = distance[i - 1] + Vector2f.Distance(points[i - 1], points[i]);
-        }
-
-        var scale = .48f * Realf.Clamp01(float.IsFinite(softness) ? softness : 0);
-        for (var i = 1; i < points.Length - 1; i++)
-        {
-            trim[i] = scale * MathF.Min(distance[i] - distance[i - 1], distance[i + 1] - distance[i]);
-        }
-
+        Measure(points, softness, distance, trim);
         return (distance, trim);
     }
 
-    private enum SpanKind { Point, Line, Corner }
-    private readonly record struct SampleLocation(int Index, float Fraction, SpanKind Kind, float Before = 0, float After = 0);
+    internal enum SpanKind { Point, Line, Corner }
+    internal readonly record struct SampleLocation(int Index, float Fraction, SpanKind Kind, float Before = 0, float After = 0);
 
-    private SampleLocation Locate(float amount)
-    {
-        var points = Points;
-        var distance = _distance!;
-        var trim = _trim!;
-        if (Length <= 1e-8f)
-        {
-            var progress = Realf.Clamp01(amount) * (points.Length - 1);
-            var index = Math.Min(points.Length - 2, (int)progress);
-            return new(index, progress - index, SpanKind.Line);
-        }
-        var s = Realf.Clamp01(amount) * Length;
-        for (var i = 1; i < points.Length - 1; i++)
-        {
-            if (trim[i] > 1e-8f && s >= distance[i] - trim[i] && s <= distance[i] + trim[i])
-            {
-                var (before, after) = CornerFractions(i);
-                return new(i, (s - distance[i] + trim[i]) / (2 * trim[i]), SpanKind.Corner, before, after);
-            }
-        }
+    private SampleLocation Locate(float amount) => Core.Locate(amount);
 
-        for (var i = 0; i < points.Length - 1; i++)
-        {
-            if (distance[i + 1] > distance[i] && s <= distance[i + 1])
-            {
-                return new(i, (s - distance[i]) / (distance[i + 1] - distance[i]), SpanKind.Line);
-            }
-        }
-
-        return new(points.Length - 2, 1, SpanKind.Line);
-    }
-
-    private (float Before, float After) CornerFractions(int index)
-    {
-        var distance = _distance!;
-        var trim = _trim![index];
-        return (trim / (distance[index] - distance[index - 1]), trim / (distance[index + 1] - distance[index]));
-    }
+    private (float Before, float After) CornerFractions(int index) => Core.CornerFractions(index);
 
     private QuadraticBezier2D Corner(int index)
     {
@@ -129,33 +87,13 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
         return Corner(index, before, after);
     }
 
-    private QuadraticBezier2D Corner(int index, float before, float after)
-    {
-        var points = Points;
-        var control = points[index];
-        return QuadraticBezier2D.Builder.Create(
-            Vector2f.Lerp(control, points[index - 1], before), control, Vector2f.Lerp(control, points[index + 1], after));
-    }
+    private QuadraticBezier2D Corner(int index, float before, float after) => Core.Corner(index, before, after);
 
-    private SampleLocation LocateSample(float amount)
-    {
-        if (amount <= 0) return new(0, 0, SpanKind.Point);
-        if (amount >= 1) return new(Points.Length - 1, 0, SpanKind.Point);
-        return Locate(amount);
-    }
+    private SampleLocation LocateSample(float amount) => Core.LocateSample(amount);
 
     public Vector2f Evaluate(float amount) => Evaluate(LocateSample(amount));
 
-    private Vector2f Evaluate(SampleLocation sample)
-    {
-        var points = Points;
-        return sample.Kind switch
-        {
-            SpanKind.Point => points[sample.Index],
-            SpanKind.Line => Vector2f.Lerp(points[sample.Index], points[sample.Index + 1], sample.Fraction),
-            _ => Corner(sample.Index, sample.Before, sample.After).Evaluate(sample.Fraction)
-        };
-    }
+    private Vector2f Evaluate(SampleLocation sample) => Core.Evaluate(sample);
 
     public Vector2f Derivative(float amount)
     {
@@ -191,12 +129,7 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
         return Interpolate(values, LocateSample(amount));
     }
 
-    internal (Vector2f Position, float Value) EvaluateWithAttribute(ReadOnlySpan<float> values, float amount)
-    {
-        ValidateValueCount(values);
-        var sample = LocateSample(amount);
-        return (Evaluate(sample), Interpolate(values, sample));
-    }
+    internal (Vector2f Position, float Value) EvaluateWithAttribute(ReadOnlySpan<float> values, float amount) => Core.EvaluateWithAttribute(values, amount);
 
     private static float Interpolate(ReadOnlySpan<float> values, SampleLocation sample)
     {
@@ -225,31 +158,9 @@ public readonly partial record struct RoundedPolylineCurve2D : ICurve2D, ITwiceD
         return SampleParameters(sections, buffer).ToArray();
     }
 
-    internal int SampleCapacity(int sections) =>
-        checked(Ensure.Positive(sections) + 1 + 3 * Math.Max(0, Points.Length - 2));
+    internal int SampleCapacity(int sections) => Core.SampleCapacity(sections);
 
-    internal ReadOnlySpan<float> SampleParameters(int sections, Span<float> buffer)
-    {
-        var count = 0;
-        for (var i = 0; i <= sections; i++) buffer[count++] = i / (float)sections;
-        if (Length > 1e-8f)
-        {
-            var distance = _distance!;
-            var trim = _trim!;
-            for (var i = 1; i < Points.Length - 1; i++)
-            {
-                buffer[count++] = (distance[i] - trim[i]) / Length;
-                buffer[count++] = distance[i] / Length;
-                buffer[count++] = (distance[i] + trim[i]) / Length;
-            }
-        }
-        var samples = buffer[..count];
-        samples.Sort();
-        var unique = 1;
-        for (var i = 1; i < samples.Length; i++)
-            if (!samples[i].Equals(samples[unique - 1])) samples[unique++] = samples[i];
-        return samples[..unique];
-    }
+    internal ReadOnlySpan<float> SampleParameters(int sections, Span<float> buffer) => Core.SampleParameters(sections, buffer);
 
     /// <summary>Straight runs and quadratic fillets, cached with the measured lengths.</summary>
     public PolynomialSpans2D GetPolynomialSpans() => new(PreparePolynomialSpans(), 2);

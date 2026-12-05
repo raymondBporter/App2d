@@ -53,25 +53,32 @@ public class Character
     /// </summary>
     public ImmutableArray<Attachment> Drawn(CharacterPose pose, Func<Worn, bool>? shows = null)
     {
-        var drawn = ImmutableArray.CreateBuilder<Attachment>();
+        var drawn = new List<Attachment>();
         AppendDrawn(drawn, pose, shows);
-        return drawn.ToImmutable();
+        return [.. drawn];
     }
 
-    internal void AppendDrawn(ImmutableArray<Attachment>.Builder drawn, CharacterPose pose, Func<Worn, bool>? shows)
+    /// <summary>Adds everything drawn for a pose to a list its caller keeps, so drawing a character every frame allocates nothing.</summary>
+    public void AppendDrawn(List<Attachment> drawn, CharacterPose pose, Func<Worn, bool>? shows = null)
     {
-        drawn.AddRange(Body);
+        drawn.AddRange(Body.AsSpan());
         foreach (var worn in Worn)
         {
             if (shows?.Invoke(worn) == false) continue;
-            if (pose.SeenFromBehind && !worn.Behind.IsDefault) drawn.AddRange(worn.Behind);
-            else if (pose.AttachmentPieces.TryGetValue(worn.Name, out var pieces)) drawn.AddRange(AnimatedAttachment.Visible(pieces));
-            else if (worn.Animation is { } animation) drawn.AddRange(animation.Sample(pose.AttachmentStates.GetValueOrDefault(worn.Name), pose.Clock));
-            else drawn.AddRange(worn.Pieces);
+            if (pose.SeenFromBehind && !worn.Behind.IsDefault) drawn.AddRange(worn.Behind.AsSpan());
+            else if (pose.TryGetAttachmentPieces(worn.Name, out var pieces)) drawn.AddRange(AnimatedAttachment.Visible(pieces).AsSpan());
+            else if (worn.Animation is { } animation) drawn.AddRange(animation.Sample(pose.AttachmentState(worn.Name), pose.Clock).AsSpan());
+            else drawn.AddRange(worn.Pieces.AsSpan());
         }
     }
 
     /// <summary>Whether a worn item defines this state.</summary>
-    public bool HasAttachmentState(string slot, string state) =>
-        Worn.Any(item => item.Name == slot && item.Animation?.HasState(state) == true);
+    public bool HasAttachmentState(string slot, string state)
+    {
+        foreach (var item in Worn)
+        {
+            if (item.Name == slot && item.Animation?.HasState(state) == true) return true;
+        }
+        return false;
+    }
 }

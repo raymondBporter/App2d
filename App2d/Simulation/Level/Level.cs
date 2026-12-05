@@ -93,8 +93,23 @@ public sealed partial class Level : IDisposable
     /// <summary>The enemies that must all fall before the goal opens.</summary>
     public IReadOnlyList<Enemy> GoalGuardians => _guardians;
     public bool IsGoalUnlocked => !_guardians.Exists(enemy => enemy.IsAlive);
-    public Enemy? NearestLivingGuardian(Vector2f position) => _guardians.Where(enemy => enemy.IsAlive)
-        .MinBy(enemy => Vector2f.DistanceSquared(enemy.WorldObject.Position, position));
+    /// <summary>The living guardian nearest a position, or null. The HUD asks every frame, so it is found without a query that would allocate.</summary>
+    public Enemy? NearestLivingGuardian(Vector2f position)
+    {
+        Enemy? nearest = null;
+        var least = float.PositiveInfinity;
+        foreach (var enemy in _guardians)
+        {
+            if (!enemy.IsAlive) continue;
+            var distance = Vector2f.DistanceSquared(enemy.WorldObject.Position, position);
+            if (nearest is null || distance < least)
+            {
+                nearest = enemy;
+                least = distance;
+            }
+        }
+        return nearest;
+    }
     public IReadOnlyList<LevelObject> Objects => _objects;
     public IReadOnlyList<SavePoint> SavePoints => _savePoints;
     public Enemies Enemies { get; } = new();

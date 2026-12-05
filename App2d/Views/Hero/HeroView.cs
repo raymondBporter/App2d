@@ -19,6 +19,9 @@ public sealed class HeroView : IDisposable
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
     private readonly PlantedLimbs _planted = new();
+    // One pose, sampled into again every frame.
+    private readonly CharacterPose _pose;
+    private bool _posed;
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
     private readonly HeroAttachmentReactions _reactions = new();
@@ -47,6 +50,7 @@ public sealed class HeroView : IDisposable
     {
         _scene = scene;
         _attachments = new(moves.Hero);
+        _pose = CharacterPose.Rest(moves.Hero.Skeleton);
         _halfHeight = traversal.PlayerColliderSize.Y / 2;
         _worldUnitsPerModelUnit = traversal.PlayerColliderSize.Y / moves.Hero.Height;
         Director = new(moves, _worldUnitsPerModelUnit)
@@ -64,7 +68,8 @@ public sealed class HeroView : IDisposable
     }
 
     public HeroDirector Director { get; }
-    public CharacterPose? Pose { get; private set; }
+    /// <summary>The hero as last drawn, or null before the first frame. It is the same pose every frame, sampled again in place.</summary>
+    public CharacterPose? Pose => _posed ? _pose : null;
     internal Wardrobe Wardrobe { get; }
 
     public void PresentContact(CombatDamage damage, EntityId2D playerId, long tick) => _hitstop.Present(damage, playerId, tick / 120.0);
@@ -150,15 +155,15 @@ public sealed class HeroView : IDisposable
             _drawnKey = frame.Key;
             _planted.Clear();
         }
-        var hero = Director.Moves.Hero;
         var facing = s.Facing < 0 ? -1 : 1;
-        var pose = _planted.Sample(hero.Skeleton, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, Feet(s) / _worldUnitsPerModelUnit, facing, frame.Overlay, hold: frame.Planted)
-            .WithAttachmentState(PersonFace.Slot, _reactions.State).WithAttachmentClock(_clock);
-        pose = _attachments.Sample(pose);
-        Pose = pose;
+        var pose = _planted.Sample(_pose, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, Feet(s) / _worldUnitsPerModelUnit, facing, frame.Overlay, hold: frame.Planted)
+            .SetAttachmentState(PersonFace.Slot, _reactions.State);
+        pose.Clock = _clock;
+        _attachments.Sample(pose);
+        _posed = true;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
-        _visual.Drawn = Wardrobe.Dress(pose, frame.PropClip, seconds, frame.Gear);
+        Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);
         RecordSwoosh(frame, seconds, pose);
         _visual.Position = Feet(s);
         _visual.IsVisible = _enabled && Visible();

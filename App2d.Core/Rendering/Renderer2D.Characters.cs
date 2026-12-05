@@ -4,6 +4,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework;
+using System.Runtime.InteropServices;
 
 namespace App2d.Rendering;
 
@@ -34,7 +35,7 @@ public sealed partial class Renderer2D
         (_characterMesh ??= new()).Clear();
         // Device pixels per character unit, so round pieces are cut only as fine as they will be seen.
         _characterMesh.PixelsPerUnit = MathF.Sqrt(MathF.Abs(localToDevice.GetDeterminant()));
-        AttachmentPainter.Paint(_characterMesh, pose.Posed, character.Drawn);
+        AttachmentPainter.Paint(_characterMesh, pose.Posed, CollectionsMarshal.AsSpan(character.Drawn));
         var world = Matrix.CreateScale(pose.Facing, 1, 1) * LayeredMeshRenderer.ToXnaMatrix(localToDevice);
         var projection = LayeredMeshRenderer.DeviceProjection(_device.Viewport.Width, _device.Viewport.Height);
         LayeredMesh? swoosh = null;

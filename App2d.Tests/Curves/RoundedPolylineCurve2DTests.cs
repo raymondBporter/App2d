@@ -102,4 +102,29 @@ public sealed class RoundedPolylineCurve2DTests
             }
         }
     }
+
+    [Fact]
+    public void ACurveBorrowedOverItsCallersPointsIsTheSameCurve()
+    {
+        Vector2f[] points = [new(0, 0), new(2, 0), new(2, 1), new(5, 3), new(5, 3), new(4, -1)];
+        float[] values = [0, 1, 4, 2, 8, -3];
+        Span<float> distance = stackalloc float[points.Length];
+        Span<float> trim = stackalloc float[points.Length];
+        Span<float> buffer = stackalloc float[64];
+        foreach (var softness in new[] { 0f, .4f, 1f })
+        {
+            var curve = RoundedPolylineCurve2D.Builder.Create(points, softness);
+            var borrowed = RoundedPolylineCurve2D.Borrow(points, softness, distance, trim);
+
+            var amounts = curve.SampleParameters(12);
+            Assert.Equal(amounts, borrowed.SampleParameters(12, buffer[..borrowed.SampleCapacity(12)]).ToArray());
+            foreach (var amount in amounts)
+            {
+                var expected = curve.EvaluateWithAttribute(values, amount);
+                var actual = borrowed.EvaluateWithAttribute(values, amount);
+                Assert.Equal(expected.Position, actual.Position);
+                Assert.Equal(expected.Value, actual.Value);
+            }
+        }
+    }
 }

@@ -8,6 +8,7 @@ using App2d.EditorUi;
 using ImGuiNET;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Matrix = Microsoft.Xna.Framework.Matrix;
 
 namespace App2d.Views;
@@ -18,6 +19,8 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     private readonly record struct Cell(int Index, WardrobeSlot? Slot = null);
     private readonly Dictionary<string, (RenderTarget2D Target, nint Id)> _icons = [];
     private readonly LayeredMesh _drawing = new(), _iconDrawing = new();
+    private readonly List<Attachment> _dressed = [];
+    private CharacterPose? _pose;
     private PointCharacterRenderer? _renderer;
     private RenderTarget2D? _preview;
     private nint _previewId;
@@ -225,10 +228,11 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         }
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var pose = CharacterPose.Sample(moves.Skeleton, idle, _clock, repeat: true)
-            .WithAttachmentState(PersonFace.Slot, PersonFace.Default).WithAttachmentClock(_clock);
+        var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton)).Resample(idle, _clock, repeat: true).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
+        pose.Clock = _clock;
         _drawing.Clear();
-        AttachmentPainter.Paint(_drawing, pose.Posed, wardrobe.Dress(pose, idle, (float)(_clock % idle.Duration), HeroWeapon.None));
+        wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), HeroWeapon.None);
+        AttachmentPainter.Paint(_drawing, pose.Posed, CollectionsMarshal.AsSpan(_dressed));
         RenderDrawing(device, _preview, _drawing, .91f);
     }
 

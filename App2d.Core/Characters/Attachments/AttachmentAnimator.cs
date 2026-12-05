@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 
 namespace App2d.Core.Characters.Attachments;
 
-/// <summary>Per-character playback for worn items. Sampling publishes immutable pieces on the character pose.</summary>
+/// <summary>Per-character playback for worn items. Sampling publishes the pieces it has changed on the character pose.</summary>
 public sealed class AttachmentAnimator(Character character)
 {
     private readonly Dictionary<string, Dictionary<string, Playing>> _playing = [];
@@ -23,9 +23,9 @@ public sealed class AttachmentAnimator(Character character)
         foreach (var item in character.Worn)
         {
             if ((slot is not null && item.Name != slot) || item.Animation is not { } animation || !animation.Clips.TryGetValue(name, out var clip)) continue;
-            var shown = _pose?.AttachmentPieces.TryGetValue(item.Name, out var pieces) == true
+            var shown = _pose is not null && _pose.TryGetAttachmentPieces(item.Name, out var pieces)
                 ? pieces
-                : animation.SamplePieces(_pose?.AttachmentStates.GetValueOrDefault(item.Name), seconds);
+                : animation.SamplePieces(_pose?.AttachmentState(item.Name), seconds);
             if (!_playing.TryGetValue(item.Name, out var tracks)) _playing.Add(item.Name, tracks = []);
             foreach (var track in clip.Tracks)
             {
@@ -45,10 +45,12 @@ public sealed class AttachmentAnimator(Character character)
 
     public void StopAnimations(string slot) => _playing.Remove(slot);
 
+    /// <summary>Publishes on the pose, in place, the pieces of every worn item a clip is playing on, at the pose's clock.</summary>
     public CharacterPose Sample(CharacterPose pose)
     {
-        var drawn = ImmutableDictionary<string, ImmutableArray<Attachment>>.Empty;
-        if (_playing.Count == 0) return _pose = pose.AttachmentPieces.IsEmpty ? pose : pose.WithAttachmentPieces(drawn);
+        _pose = pose;
+        pose.ClearAttachmentPieces();
+        if (_playing.Count == 0) return pose;
 
         foreach (var item in character.Worn)
         {
@@ -63,7 +65,7 @@ public sealed class AttachmentAnimator(Character character)
                 continue;
             }
 
-            var state = pose.AttachmentStates.GetValueOrDefault(item.Name);
+            var state = pose.AttachmentState(item.Name);
             if (state is { Length: 0 }) continue;
             var pieces = animation.SamplePieces(state, pose.Clock);
             foreach (var (name, playing) in tracks)
@@ -72,9 +74,9 @@ public sealed class AttachmentAnimator(Character character)
                 var piece = index < 0 ? null : pieces[index];
                 pieces = AnimatedAttachment.Set(pieces, index, playing.Sample(piece, pose.Clock));
             }
-            drawn = drawn.Add(item.Name, pieces);
+            pose.SetAttachmentPieces(item.Name, pieces);
         }
-        return _pose = pose.WithAttachmentPieces(drawn);
+        return pose;
     }
 
     private readonly record struct Playing(AttachmentAnimation Clip, AttachmentTrack Track, AttachmentPlayMode Mode,

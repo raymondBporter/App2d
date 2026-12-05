@@ -92,7 +92,15 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
     /// <summary>The clip played once the action ends, when nothing else takes over.</summary>
     public SkeletonClip2D? Recovery { get; init; }
 
-    public ActionCue? Cue(string name) => Cues.FirstOrDefault(c => c.Name == name);
+    /// <summary>The first cue with this name, or null. It is asked every step, so it is found without a query that would allocate.</summary>
+    public ActionCue? Cue(string name)
+    {
+        foreach (var cue in Cues)
+        {
+            if (cue.Name == name) return cue;
+        }
+        return null;
+    }
 
     /// <summary>How strongly a masked action shows at a time: fading in at its start and out at its end. One without a mask.</summary>
     public float Weight(double seconds)
@@ -116,7 +124,14 @@ public sealed class Combatant : Character
     public required IConvexShape2D Movement { get; init; }
     public ImmutableArray<CharacterCollider> Colliders { get; init; } = [];
 
-    public CharacterAction? Action(string name) => Actions.FirstOrDefault(a => a.Name == name);
+    public CharacterAction? Action(string name)
+    {
+        foreach (var action in Actions)
+        {
+            if (action.Name == name) return action;
+        }
+        return null;
+    }
 
     /// <summary>The first thing held that shoots.</summary>
     private Worn? RangedWeapon => Worn.FirstOrDefault(w => w.Muzzle is not null);

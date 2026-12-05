@@ -132,6 +132,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     /// <summary>One enemy's drawing. Nothing here samples animation: the pose comes from the enemy.</summary>
     private sealed class View : IDisposable
     {
+        private static readonly Func<Worn, bool> NotThrown = static worn => worn.Muzzle is null;
         private readonly Scene2D _scene;
         private readonly CharacterVisual2D _visual;
         private readonly BoltViews _bolts;
@@ -156,7 +157,9 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             if (!enemy.IsEnabled) return;
             var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Fire)!.Seconds;
             _visual.Pose = pose;
-            _visual.Drawn = _character.Drawn(pose, worn => worn.Muzzle is null || _throw is null || holding);
+            _visual.Drawn.Clear();
+            // What it throws is left out once it has left the hand.
+            _character.AppendDrawn(_visual.Drawn, pose, _throw is null || holding ? null : NotThrown);
             _visual.Position = WorldUnits.AuthoredToWorld(pose.Position);
         }
 

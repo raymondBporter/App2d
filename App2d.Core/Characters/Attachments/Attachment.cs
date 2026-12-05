@@ -8,6 +8,7 @@ using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Validation;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 
@@ -167,40 +168,70 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
     public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose)
     {
         mesh.Layer = 0;
-        var points = new Vector3f[Corners.Length];
-        var layers = new float[Corners.Length];
-        for (var i = 0; i < points.Length; i++)
+        var count = Corners.Length;
+        Span<Vector3f> points = count <= 128 ? stackalloc Vector3f[count] : new Vector3f[count];
+        Span<float> layers = count <= 128 ? stackalloc float[count] : new float[count];
+        for (var i = 0; i < count; i++)
         {
             var corner = Corners[i];
             points[i] = new(pose.Skeleton.Mounts[corner.Mount].World(pose.World).TransformPoint(corner.Point), 0);
             layers[i] = pose.MountLayer(corner.Mount) + corner.Layer + Layer;
         }
-        var rest = Outline.VertexList;
-        var triangles = Outline.Mesh.Indices;
         if (AttachmentPainter.Fill(Material) is { } fill)
         {
-            foreach (var (a, b, c) in MeshTopology.Triangles(triangles)) mesh.Triangle(points[a], points[b], points[c], fill, layers[a], layers[b], layers[c]);
+            foreach (var (a, b, c) in MeshTopology.Triangles(Outline.Mesh.Indices)) mesh.Triangle(points[a], points[b], points[c], fill, layers[a], layers[b], layers[c]);
         }
+        if (!Patches.IsEmpty)
+        {
+            Span<Vector3f> placed = stackalloc Vector3f[PatchCut.MostCorners];
+            Span<float> placedLayers = stackalloc float[PatchCut.MostCorners];
+            foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
+            {
+                // A patch corner keeps its place inside the resting triangle as that triangle stretches.
+                var (a, b, c) = (cut.A, cut.B, cut.C);
+                for (var k = 0; k < cut.Weights.Length; k++)
+                {
+                    var weight = cut.Weights[k];
+                    placed[k] = points[a] * weight.X + points[b] * weight.Y + points[c] * weight.Z;
+                    placedLayers[k] = layers[a] * weight.X + layers[b] * weight.Y + layers[c] * weight.Z - cut.Lift;
+                }
+                mesh.Polygon(placed[..cut.Weights.Length], placedLayers[..cut.Weights.Length], cut.Color, null, 0);
+            }
+        }
+        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Polygon(points, layers, null, edge.Color, edge.Width);
+    }
+
+    /// <summary>
+    /// One patch cut to one triangle of the outline: where each corner of the cut lies inside that triangle at rest, as
+    /// weights of the triangle's three corners.
+    /// </summary>
+    private readonly record struct PatchCut(Color4b Color, float Lift, int A, int B, int C, Vector3f[] Weights)
+    {
+        /// <summary>A convex patch cut to a triangle gains at most one corner per side of the triangle; a patch has far fewer corners than this.</summary>
+        public const int MostCorners = 64;
+    }
+
+    /// <summary>The cut patches of each piece that has any. Where a patch falls on the resting outline never changes with the pose, so it is worked out once per piece.</summary>
+    private static readonly ConditionalWeakTable<SkinnedShape, PatchCut[]> Cuts = [];
+
+    private PatchCut[] CutPatches()
+    {
+        var rest = Outline.VertexList;
+        var cuts = new List<PatchCut>();
         for (var i = 0; i < Patches.Length; i++)
         {
             var color = ColorExtensions.FromHexRgb(Patches[i].Fill);
             var lift = PaintPatch.Lift * (i + 1);
-            foreach (var (a, b, c) in MeshTopology.Triangles(triangles))
+            foreach (var (a, b, c) in MeshTopology.Triangles(Outline.Mesh.Indices))
             {
-                // A patch corner keeps its place inside the resting triangle as that triangle stretches.
                 var cut = PolygonClipping2D.ClipConvex(Patches[i].Corners, [rest[a], rest[b], rest[c]]);
-                var placed = new Vector3f[cut.Count];
-                var placedLayers = new float[cut.Count];
-                for (var k = 0; k < cut.Count; k++)
-                {
-                    var weight = TriangleMath2D.Barycentric(rest[a], rest[b], rest[c], cut[k]);
-                    placed[k] = points[a] * weight.X + points[b] * weight.Y + points[c] * weight.Z;
-                    placedLayers[k] = layers[a] * weight.X + layers[b] * weight.Y + layers[c] * weight.Z - lift;
-                }
-                mesh.Polygon(new LayeredContour(placed, layers: placedLayers), color, null, 0);
+                Ensure.ThrowIf(cut.Count > PatchCut.MostCorners, "A patch has too many corners.", nameof(Patches));
+                var weights = new Vector3f[cut.Count];
+                for (var k = 0; k < weights.Length; k++) weights[k] = TriangleMath2D.Barycentric(rest[a], rest[b], rest[c], cut[k]);
+                cuts.Add(new(color, lift, a, b, c, weights));
             }
         }
-        if (AttachmentPainter.Edge(Material) is { } edge) mesh.Polygon(new LayeredContour(points, layers: layers), null, edge.Color, edge.Width);
+        return [.. cuts];
     }
 }
 
@@ -246,9 +277,18 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
                 pose.LayerOf(Joints[0]) + Layer, pose.LayerOf(Joints[1]) + Layer);
             return;
         }
-        var curve = Curve(pose.World);
-        Span<float> jointLayers = Joints.Length <= 128 ? stackalloc float[Joints.Length] : new float[Joints.Length];
-        for (var i = 0; i < jointLayers.Length; i++) jointLayers[i] = pose.LayerOf(Joints[i]) + Layer;
+        // Every limb is painted every frame, so its curve is measured on the stack rather than made.
+        var count = Joints.Length;
+        Span<Vector2f> corners = count <= 128 ? stackalloc Vector2f[count] : new Vector2f[count];
+        Span<float> distance = count <= 128 ? stackalloc float[count] : new float[count];
+        Span<float> trim = count <= 128 ? stackalloc float[count] : new float[count];
+        Span<float> jointLayers = count <= 128 ? stackalloc float[count] : new float[count];
+        for (var i = 0; i < count; i++)
+        {
+            corners[i] = pose.World[Joints[i]].Translation;
+            jointLayers[i] = pose.LayerOf(Joints[i]) + Layer;
+        }
+        var curve = RoundedPolylineCurve2D.Borrow(corners, Softness, distance, trim);
         var capacity = curve.SampleCapacity(Sections);
         Span<float> samples = capacity <= 128 ? stackalloc float[capacity] : new float[capacity];
         var amounts = curve.SampleParameters(Sections, samples);

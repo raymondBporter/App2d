@@ -130,18 +130,32 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     /// <summary>A fan-filled polygon and/or its outline, each point on its own layer. The outline sits just in front of the fill.</summary>
     public void Polygon(LayeredContour points, Color4b? fill, Color4b? ink, float width)
     {
+        var count = points.Count;
+        Span<Vector3f> positions = count <= 128 ? stackalloc Vector3f[count] : new Vector3f[count];
+        Span<float> layers = count <= 128 ? stackalloc float[count] : new float[count];
+        for (var i = 0; i < count; i++)
+        {
+            positions[i] = points[i];
+            layers[i] = points.LayerAt(i);
+        }
+        Polygon(positions, layers, fill, ink, width);
+    }
+
+    /// <summary>A fan-filled polygon and/or its outline, each point on its own layer, from points its caller keeps. The outline sits just in front of the fill.</summary>
+    internal void Polygon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b? fill, Color4b? ink, float width)
+    {
         if (fill is { } color)
         {
-            foreach (var (a, b, c) in MeshTopology.TriangleFan(points.Count))
+            foreach (var (a, b, c) in MeshTopology.TriangleFan(points.Length))
             {
-                Triangle(points[a], points[b], points[c], color, points.LayerAt(a), points.LayerAt(b), points.LayerAt(c));
+                Triangle(points[a], points[b], points[c], color, layers[a], layers[b], layers[c]);
             }
         }
         if (ink is { } outline)
         {
-            foreach (var (a, b) in MeshTopology.Edges(points.Count))
+            foreach (var (a, b) in MeshTopology.Edges(points.Length))
             {
-                Line(points[a], points[b], width, outline, points.LayerAt(a) - InkLift, points.LayerAt(b) - InkLift);
+                Line(points[a], points[b], width, outline, layers[a] - InkLift, layers[b] - InkLift);
             }
         }
     }

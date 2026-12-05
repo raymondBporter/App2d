@@ -23,7 +23,7 @@ public sealed class CharacterTests
                 for (var step = 0; step <= 4; step++)
                 {
                     var pose = CharacterPose.Sample(character.Skeleton, clip, clip.Duration * step / 4);
-                    Assert.All(pose.World, joint => Assert.True(float.IsFinite(joint.Translation.X) && float.IsFinite(joint.Translation.Y) && float.IsFinite(joint.Rotation), $"{character.Name}, {clip.Name}"));
+                    Assert.All(pose.World.ToArray(), joint => Assert.True(float.IsFinite(joint.Translation.X) && float.IsFinite(joint.Translation.Y) && float.IsFinite(joint.Rotation), $"{character.Name}, {clip.Name}"));
                     var mesh = new LayeredMesh();
                     AttachmentPainter.Paint(mesh, pose.Posed, character.Drawn(pose));
                     Assert.True(mesh.Count > 0, $"{character.Name}, {clip.Name} drew nothing.");
@@ -39,10 +39,11 @@ public sealed class CharacterTests
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         var idle = moves[HeroMoves.Idle];
-        var pose = CharacterPose.Sample(moves.Skeleton, idle, .5)
-            .WithAttachmentState(PersonFace.Slot, "relaxed").WithAttachmentClock(.5);
+        var pose = CharacterPose.Sample(moves.Skeleton, idle, .5).SetAttachmentState(PersonFace.Slot, "relaxed");
+        pose.Clock = .5;
         var iconPose = CharacterPose.Rest(Wardrobe.IconSkeleton);
-        var dressed = wardrobe.Dress(pose, idle, .5f, HeroWeapon.None);
+        var dressed = new List<Attachment>();
+        wardrobe.Dress(dressed, pose, idle, .5f, HeroWeapon.None);
         var mesh = new LayeredMesh();
 
         foreach (var slot in Enum.GetValues<WardrobeSlot>())
@@ -58,7 +59,8 @@ public sealed class CharacterTests
             Assert.True(mesh.Count > 0, $"{item.Name} has no worn geometry.");
 
             Assert.True(wardrobe.Unequip(slot));
-            var bareSlot = wardrobe.Dress(pose, idle, .5f, HeroWeapon.None);
+            var bareSlot = new List<Attachment>();
+            wardrobe.Dress(bareSlot, pose, idle, .5f, HeroWeapon.None);
             Assert.All(item.Worn, piece => Assert.DoesNotContain(piece, bareSlot));
             if (slot == WardrobeSlot.Head)
             {
@@ -155,15 +157,15 @@ public sealed class CharacterTests
         var time = (contact.Start + contact.Finish) / 2;
         var foot = skeleton.Limbs[contact.Limb].End;
         var planted = new PlantedLimbs();
-        var first = planted.Sample(skeleton, walk, time, true, Vector2f.Zero, 1);
-        var moved = planted.Sample(skeleton, walk, time, true, new(.08f, 0), 1);
+        var first = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, Vector2f.Zero, 1);
+        var moved = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), 1);
         var free = CharacterPose.Sample(skeleton, walk, time, true).At(new(.08f, 0), 1);
 
         Vector2f Foot(CharacterPose pose) => pose.Place(pose.World[foot].Translation);
         Assert.True(Vector2f.Distance(Foot(first), Foot(moved)) < 1e-3f, $"The planted foot moved from {Foot(first)} to {Foot(moved)}.");
         Assert.True(Vector2f.Distance(Foot(first), Foot(free)) > .05f);
         planted.Clear();
-        Assert.True(Vector2f.Distance(Foot(planted.Sample(skeleton, walk, time, true, new(.08f, 0), 1)), Foot(free)) < 1e-4f);
+        Assert.True(Vector2f.Distance(Foot(planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), 1)), Foot(free)) < 1e-4f);
     }
 
     [Fact]
@@ -256,18 +258,23 @@ public sealed class CharacterTests
         var hero = Roster.Hero;
         var player = new AttachmentAnimator(hero);
         var rest = CharacterPose.Rest(hero.Skeleton);
+        CharacterPose At(double clock)
+        {
+            rest.Clock = clock;
+            return rest;
+        }
         var animation = hero.Worn.Single(item => item.Name == PersonFace.Slot).Animation!;
         var relaxedMouth = Assert.Single(animation.States["relaxed"].Pieces, piece => piece.Name == "face/mouth");
         var strainedMouth = Assert.Single(animation.States["strained"].Pieces, piece => piece.Name == "face/mouth");
-        player.Sample(rest.WithAttachmentClock(3.54));
+        player.Sample(At(3.54));
         Assert.True(player.PlayAnimation("mouth-wince", PersonFace.Slot, blendSeconds: 0));
 
-        var closed = player.Sample(rest.WithAttachmentClock(3.62));
+        var closed = player.Sample(At(3.62));
         Assert.Same(strainedMouth, Assert.Single(hero.Drawn(closed), piece => piece.Name.StartsWith("face/", StringComparison.Ordinal)));
-        var opened = player.Sample(rest.WithAttachmentClock(3.71));
+        var opened = player.Sample(At(3.71));
         Assert.Contains(hero.Drawn(opened), piece => piece.Name == "face/left-pupil");
         Assert.Contains(strainedMouth, hero.Drawn(opened));
-        var finished = player.Sample(rest.WithAttachmentClock(3.75));
+        var finished = player.Sample(At(3.75));
         Assert.Contains(relaxedMouth, hero.Drawn(finished));
     }
 

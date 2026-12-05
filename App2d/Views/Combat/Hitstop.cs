@@ -80,7 +80,10 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
 
     public void Reset() => _reactions.Clear();
 
-    /// <summary>The pose to draw an enemy in: its own, or its hit reaction held back while the contact it just took is felt.</summary>
+    /// <summary>
+    /// The pose to draw an enemy in: its own, or its hit reaction held back while the contact it just took is felt. The held
+    /// back pose is one the reaction keeps and samples into again each frame.
+    /// </summary>
     public CharacterPose Sample(Enemy enemy)
     {
         var live = enemy.Pose;
@@ -97,9 +100,10 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
         }
 
         reaction.Reverse ??= reaction.Direction * live.Facing > 0;
-        var delayed = reaction.Planted.Sample(enemy.Character.Skeleton, clip, curve.Sample(seconds), false, live.Position, live.Facing, reversed: reaction.Reverse.Value);
-        return delayed.WithAttachmentPresentation(live)
-            .WithAttachmentState(PersonFace.Slot, reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt");
+        var delayed = reaction.Pose ??= CharacterPose.Rest(enemy.Character.Skeleton);
+        reaction.Planted.Sample(delayed, clip, curve.Sample(seconds), false, live.Position, live.Facing, reversed: reaction.Reverse.Value);
+        return delayed.CopyAttachmentsFrom(live)
+            .SetAttachmentState(PersonFace.Slot, reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt");
     }
 
     private sealed class Reaction(string role, float direction)
@@ -108,5 +112,6 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
         public float Direction { get; } = direction;
         public bool? Reverse { get; set; }
         public PlantedLimbs Planted { get; } = new();
+        public CharacterPose? Pose { get; set; }
     }
 }
