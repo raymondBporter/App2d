@@ -213,9 +213,18 @@ public sealed class GameSmokeTests : IDisposable
             Frames(1);
         }
 
-        void CloseEquipmentAndAttack()
+        void Pad(GamepadButton2D button, Vector2f stick = default)
         {
-            Tap(Keys.F7);
+            input.SetGamepad(new(stick, button, button, default) { IsConnected = true });
+            Frames(1);
+            input.SetGamepad(new(default, default, default, button) { IsConnected = true });
+            Frames(1);
+        }
+
+        void CloseEquipmentAndAttack(bool withGamepad = false)
+        {
+            if (withGamepad) Pad(GamepadButton2D.B);
+            else Tap(Keys.F7);
             Frames(3);
             Assert.False(tools.IsPaperDollOpen);
             Assert.False(input.IsKeyboardCapturedByUi);
@@ -247,19 +256,59 @@ public sealed class GameSmokeTests : IDisposable
         }
         var wardrobe = game.Session.Wardrobe;
         var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == HeroWeapon.Spear);
-        Assert.True(wardrobe.Equip(spearCell, WardrobeSlot.LeftWeapon));
+        var tickWhileEquipping = game.Session.World.Tick;
+        var boot = wardrobe.Inventory[0];
+        Pad(GamepadButton2D.A);
+        Pad(GamepadButton2D.DPadRight);
+        Pad(GamepadButton2D.B);
+        Assert.True(tools.IsPaperDollOpen);
+        Assert.Same(boot, wardrobe.Inventory[0]);
+        Pad(GamepadButton2D.A);
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.A);
+        Assert.Same(boot, wardrobe.Inventory[1]);
+
+        void FromFirstCellToSpear()
+        {
+            for (var row = 0; row < spearCell / Wardrobe.Columns; row++)
+                Pad(GamepadButton2D.None, new(0, -1));
+            for (var col = 0; col < spearCell % Wardrobe.Columns; col++)
+                Pad(GamepadButton2D.DPadRight);
+        }
+
+        FromFirstCellToSpear();
+        Pad(GamepadButton2D.A);
+        for (var col = 0; col <= spearCell % Wardrobe.Columns; col++) Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.A); // An armor slot rejects the spear and keeps it picked up.
+        Assert.Equal(HeroWeapon.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        for (var row = 0; row < Wardrobe.Rows; row++) Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.A);
         Assert.Equal(HeroWeapon.Sword, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
-        CloseEquipmentAndAttack();
+        Pad(GamepadButton2D.A);
+        Pad(GamepadButton2D.DPadRight);
+        Pad(GamepadButton2D.A);
+        Assert.Equal(new WeaponLoadout(HeroWeapon.Bow, HeroWeapon.Spear), wardrobe.Weapons);
+        Pad(GamepadButton2D.A);
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.A);
+        Assert.Equal(tickWhileEquipping, game.Session.World.Tick);
+        CloseEquipmentAndAttack(withGamepad: true);
         Assert.Equal(HeroCombat.SpearThrust, game.Session.PlayerState.Action.Swing);
         Frames(25);
         Assert.Single(game.Session.World.Arsenal.GetActiveAttackHitboxes());
         Tap(Keys.F7);
-        Assert.True(wardrobe.Equip(spearCell, WardrobeSlot.LeftWeapon));
+        FromFirstCellToSpear();
+        Pad(GamepadButton2D.X);
         Assert.Equal(HeroWeapon.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
         CloseEquipmentAndAttack();
         Assert.Equal("attack", game.Session.PlayerState.Action.Swing);
         Tap(Keys.F7);
-        Assert.True(wardrobe.Unequip(WardrobeSlot.LeftWeapon));
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.DPadLeft);
+        for (var row = 0; row < Wardrobe.Rows; row++) Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.X);
+        Assert.Null(wardrobe.Equipped(WardrobeSlot.LeftWeapon));
         CloseEquipmentAndAttack();
         Assert.Equal(HeroCombat.LeftPunch, game.Session.PlayerState.Action.Swing);
 

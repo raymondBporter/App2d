@@ -150,8 +150,8 @@ public sealed class SideScrollerGame : Game2D
     public override void Update(FrameTime time, InputState input)
     {
         _isControllerConnected = input.Gamepad.IsConnected;
-        if (_paperDollWasOpen == _toolUi.IsPaperDollOpen && !input.IsSuppressed && input.Gamepad.WasPressed(GamepadButton2D.View))
-            _toolUi.ToggleEquipment();
+        if (_paperDollWasOpen == _toolUi.IsPaperDollOpen && !input.IsSuppressed)
+            _toolUi.UpdateEquipment(input.Gamepad, time.TotalSeconds);
 
         if (_paperDollWasOpen != _toolUi.IsPaperDollOpen)
         {

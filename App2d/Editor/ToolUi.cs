@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Core.Hosting;
+using App2d.Core.Input;
 using App2d.Core.Rendering.Textures;
 using App2d.EditorUi;
 using App2d.Views.Hero;
@@ -22,9 +23,11 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
     private readonly List<Microsoft.Xna.Framework.Graphics.Texture2D> _previews = [];
     private GraphicsDevice? _device;
     public bool IsPaperDollOpen => _paperDoll?.IsOpen == true;
-    public void ToggleEquipment()
+    public void UpdateEquipment(GamepadState2D pad, double now)
     {
-        if (!editor.IsActive) _paperDoll?.Toggle();
+        if (editor.IsActive || _paperDoll is null) return;
+        if (pad.WasPressed(GamepadButton2D.View)) _paperDoll.Toggle(usingGamepad: true);
+        else if (_paperDoll.IsOpen) _paperDoll.UpdateGamepad(pad, now);
     }
 
     public DebugPanelUi DebugPanel { get; } = new(debug);

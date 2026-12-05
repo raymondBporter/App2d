@@ -2,6 +2,7 @@ using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Characters.Skeletons;
+using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.EditorUi;
@@ -18,7 +19,7 @@ namespace App2d.Views.Hud;
 /// <summary>The in-game paper doll. Its preview and item icons render the actual authored parts.</summary>
 internal sealed class EquipmentScreen(Wardrobe wardrobe)
 {
-    private readonly record struct Cell(int Index, WardrobeSlot? Slot = null);
+    private readonly record struct Cell(int X, int Y, int Index = 0, WardrobeSlot? Slot = null, string? Label = null);
     private readonly Dictionary<string, (RenderTarget2D Target, nint Id)> _icons = [];
     private readonly LayeredMesh _drawing = new(), _iconDrawing = new();
     private readonly List<Attachment> _dressed = [];
@@ -27,11 +28,16 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     private RenderTarget2D? _preview;
     private nint _previewId;
     private Cell? _pressed, _hovered;
+    private Cell _focus;
+    private Cell? _pickedUp;
+    private bool _usingGamepad;
+    private Point _heldDirection;
+    private double _nextMoveTime;
     private bool _dragging;
     private double _clock;
     private Vector2 _origin;
     private float _scale;
-    private string _message = "Drag a weapon to either hand. Right-click to unequip. An empty hand punches.";
+    private string? _message;
 
     private static readonly Color4b Panel = new(18, 24, 35), Stage = new(24, 33, 48), CellFill = new(29, 41, 58);
     private static readonly Color4b Border = new(59, 78, 98), Accent = new(126, 221, 197), Muted = new(147, 166, 185);
@@ -46,16 +52,104 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         (WardrobeSlot.Shoulders, "Shoulders"), (WardrobeSlot.UpperArms, "Upper arms"),
         (WardrobeSlot.Forearms, "Forearms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Shoes, "Feet"),
     ];
+    private static readonly Cell[] Cells = [.. Layout()];
+
+    private static IEnumerable<Cell> Layout()
+    {
+        for (var i = 0; i < Wardrobe.Columns * Wardrobe.Rows; i++)
+            yield return new(570 + i % Wardrobe.Columns * 74, 176 + i / Wardrobe.Columns * 74, Index: i);
+        for (var i = 0; i < LeftSlots.Length; i++)
+            yield return new(46, 126 + i * 72, Slot: LeftSlots[i].Slot, Label: LeftSlots[i].Label);
+        for (var i = 0; i < RightSlots.Length; i++)
+            yield return new(446, 126 + i * 72, Slot: RightSlots[i].Slot, Label: RightSlots[i].Label);
+        yield return new(46, 558, Slot: WardrobeSlot.LeftWeapon, Label: "Left weapon");
+        yield return new(446, 558, Slot: WardrobeSlot.RightWeapon, Label: "Right weapon");
+    }
 
     public bool IsOpen { get; private set; }
-    public void Toggle()
+    public void Toggle(bool usingGamepad = false)
     {
         IsOpen = !IsOpen;
+        _usingGamepad = usingGamepad;
+        _focus = Cells[0];
+        _pickedUp = _pressed = _hovered = null;
+        _heldDirection = default;
+        _dragging = false;
+        _message = null;
+    }
+
+    public void UpdateGamepad(GamepadState2D pad, double now)
+    {
+        var direction = ReadDirection(pad);
+        var moved = direction != Point.Empty && (direction != _heldDirection || now >= _nextMoveTime);
+        if (moved)
+        {
+            _nextMoveTime = now + (direction == _heldDirection ? .11 : .35);
+            MoveFocus(direction);
+            _message = null;
+        }
+        _heldDirection = direction;
+        if (!moved && !pad.WasPressed(GamepadButton2D.A | GamepadButton2D.B | GamepadButton2D.X)) return;
+        _usingGamepad = true;
         _pressed = null;
         _dragging = false;
+
+        if (pad.WasPressed(GamepadButton2D.B))
+        {
+            if (_pickedUp is null) Toggle();
+            _pickedUp = null;
+            _message = null;
+        }
+        else if (pad.WasPressed(GamepadButton2D.A))
+        {
+            _message = null;
+            if (_pickedUp is { } from)
+            {
+                if (from == _focus || Transfer(from, _focus)) _pickedUp = null;
+            }
+            else if (Item(_focus) is not null) _pickedUp = _focus;
+        }
+        else if (_pickedUp is null && pad.WasPressed(GamepadButton2D.X) && Item(_focus) is { } item)
+        {
+            if (_focus.Slot is { } slot)
+                _message = wardrobe.Unequip(slot) ? $"Returned {item.Name} to inventory." : "Inventory is full.";
+            else if (wardrobe.Equip(_focus.Index))
+                _message = $"Equipped {item.Name}.";
+        }
+    }
+
+    private static Point ReadDirection(GamepadState2D pad)
+    {
+        if (pad.IsDown(GamepadButton2D.DPadLeft)) return new(-1, 0);
+        if (pad.IsDown(GamepadButton2D.DPadRight)) return new(1, 0);
+        if (pad.IsDown(GamepadButton2D.DPadUp)) return new(0, -1);
+        if (pad.IsDown(GamepadButton2D.DPadDown)) return new(0, 1);
+        var stick = pad.LeftStick;
+        if (MathF.Abs(stick.X) > MathF.Abs(stick.Y))
+            return MathF.Abs(stick.X) >= .5f ? new(Math.Sign(stick.X), 0) : default;
+        return MathF.Abs(stick.Y) >= .5f ? new(0, -Math.Sign(stick.Y)) : default;
+    }
+
+    private void MoveFocus(Point direction)
+    {
+        // Up/down stays in the column. Left/right takes the closest row in the next column.
+        var closest = _focus;
+        var best = (int.MaxValue, int.MaxValue);
+        foreach (var cell in Cells)
+        {
+            var dx = cell.X - _focus.X;
+            var dy = cell.Y - _focus.Y;
+            var forward = dx * direction.X + dy * direction.Y;
+            if (forward <= 0 || (direction.Y != 0 && dx != 0)) continue;
+            var distance = (forward, Math.Abs(dy));
+            if (distance.CompareTo(best) >= 0) continue;
+            best = distance;
+            closest = cell;
+        }
+        _focus = closest;
     }
     /// <summary>
-    /// Draws the paper doll and handles drag/drop and double-click to equip, right-click to unequip. F7 or Esc closes the window.
+    /// Draws the paper doll and handles mouse and keyboard interaction.
     /// </summary>
     /// <returns>Whether a shortcut was consumed, including Escape when closing.</returns>
     public bool Draw(GraphicsDevice device, ImGuiHost gui, FrameTime time, bool canOpen)
@@ -69,6 +163,13 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         if (!IsOpen) return shortcut;
 
         var io = ImGui.GetIO();
+        if (_usingGamepad && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right) ||
+            (_pickedUp is null && io.MouseDelta != Vector2.Zero)))
+        {
+            _usingGamepad = false;
+            _pickedUp = null;
+            _message = null;
+        }
         _scale = MathF.Min(Ui.Scale, MathF.Min((io.DisplaySize.X - 32) / 1080, (io.DisplaySize.Y - 32) / 700));
         var size = new Vector2(1080, 700) * _scale;
         _origin = (io.DisplaySize - size) / 2;
@@ -92,7 +193,8 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var draw = ImGui.GetWindowDrawList();
         Text(draw, At(28, 19), "Equipment", 30, Color4b.White);
         ImGui.SetCursorScreenPos(At(937, 27));
-        if (ImGui.Button("Close [F7]", new Vector2(112, 32) * _scale))
+        var closeLabel = _usingGamepad ? "Close [View]###equipment-close" : "Close [F7]###equipment-close";
+        if (ImGui.Button(closeLabel, new Vector2(112, 32) * _scale))
         {
             Toggle();
             shortcut = true;
@@ -102,22 +204,24 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         draw.AddImage(_previewId, At(142, 151), At(410, 551));
         draw.AddLine(At(170, 548), At(383, 548), Border.PackedValue, _scale);
 
-        _hovered = null;
-        for (var i = 0; i < LeftSlots.Length; i++)
-            DrawCell(draw, new(0, LeftSlots[i].Slot), At(46, 126 + i * 72), 50, LeftSlots[i].Label);
-        for (var i = 0; i < RightSlots.Length; i++)
-            DrawCell(draw, new(0, RightSlots[i].Slot), At(446, 126 + i * 72), 50, RightSlots[i].Label);
-        DrawCell(draw, new(0, WardrobeSlot.LeftWeapon), At(46, 558), 50, "Left weapon");
-        DrawCell(draw, new(0, WardrobeSlot.RightWeapon), At(446, 558), 50, "Right weapon");
-
         Text(draw, At(570, 111), "Inventory", 23, Color4b.White);
-        for (var i = 0; i < wardrobe.Inventory.Count; i++)
-            DrawCell(draw, new(i), At(570 + i % Wardrobe.Columns * 74, 176 + i / Wardrobe.Columns * 74), 66);
+        _hovered = null;
+        foreach (var cell in Cells) DrawCell(draw, cell);
 
         FinishDrag();
         draw.AddLine(At(24, 634), At(1056, 634), Border.PackedValue);
-        Text(draw, At(28, 649), _message, 14, Gold);
-        Text(draw, At(28, 674), "Game paused  /  View, F7 or Esc to return", 12, Muted);
+        var status = _message ?? "Drag a weapon to either hand. Right-click to unequip. An empty hand punches.";
+        if (_usingGamepad && _message is null)
+        {
+            var target = Item(_focus)?.Name ?? "Empty";
+            if (_focus.Label is { } label) target = $"{label}  /  {target}";
+            status = _pickedUp is { } source ? $"Holding {Item(source)?.Name}    |    {target}" : target;
+        }
+        Text(draw, At(28, 649), status, 14, Gold);
+        var controls = !_usingGamepad ? "Game paused  /  View, F7 or Esc to return" : _pickedUp is null
+            ? "D-pad / left stick  Move     A  Pick up     X  Equip / unequip     B / View  Close"
+            : "D-pad / left stick  Move     A  Place or swap     B  Cancel     View  Close";
+        Text(draw, At(28, 674), controls, 12, Muted);
         ImGui.End();
         ImGui.PopStyleColor();
         ImGui.PopStyleVar(2);
@@ -129,31 +233,40 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         draw.AddText(ImGui.GetFont(), size * _scale, position, color.PackedValue, text);
     private WardrobeItem? Item(Cell cell) => cell.Slot is { } slot ? wardrobe.Equipped(slot) : wardrobe.Inventory[cell.Index];
 
-    private void DrawCell(ImDrawListPtr draw, Cell cell, Vector2 min, float width, string? label = null)
+    private void DrawCell(ImDrawListPtr draw, Cell cell)
     {
+        var min = At(cell.X, cell.Y);
+        var width = cell.Slot is null ? 66 : 50;
         var size = new Vector2(width) * _scale;
         var max = min + size;
         var item = Item(cell);
         var mouse = ImGui.GetIO().MousePos;
-        var hovered = mouse.X >= min.X && mouse.X < max.X && mouse.Y >= min.Y && mouse.Y < max.Y;
-        if (hovered) _hovered = cell;
+        var hovered = !_usingGamepad && mouse.X >= min.X && mouse.X < max.X && mouse.Y >= min.Y && mouse.Y < max.Y;
+        if (hovered)
+        {
+            _hovered = cell;
+            _focus = cell;
+        }
         var edge = hovered ? Accent : Border;
-        if (_dragging && _pressed is { } source && Item(source) is { } dragged && cell.Slot is { } targetSlot)
+        var carrying = _dragging ? _pressed : _pickedUp;
+        if (carrying is { } source && Item(source) is { } dragged && cell.Slot is { } targetSlot)
             edge = dragged.Fits(targetSlot) ? Accent : WrongSlot;
         draw.AddRectFilled(min, max, CellFill.PackedValue, 7 * _scale);
         draw.AddRect(min, max, edge.PackedValue, 7 * _scale, ImDrawFlags.None, (hovered || _dragging ? 2 : 1) * _scale);
+        if (_usingGamepad && _focus == cell)
+            draw.AddRect(min - new Vector2(2 * _scale), max + new Vector2(2 * _scale), Gold.PackedValue, 8 * _scale, ImDrawFlags.None, 3 * _scale);
         if (item is not null)
         {
             var pad = new Vector2(7) * _scale;
             draw.AddImage(_icons[item.Id].Id, min + pad, max - pad, Vector2.Zero, Vector2.One,
-                new Color4b(255, 255, 255, _dragging && _pressed == cell ? 85 : 255).PackedValue);
+                new Color4b(255, 255, 255, carrying == cell ? 85 : 255).PackedValue);
         }
         else if (cell.Slot is not null)
         {
             var empty = cell.Slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon ? "Punch" : "Empty";
             Text(draw, min + new Vector2(7, (width - 14) / 2) * _scale, empty, 14, Muted);
         }
-        if (label is not null) Text(draw, min - new Vector2(0, 18) * _scale, label, 13, Gold);
+        if (cell.Label is { } label) Text(draw, min - new Vector2(0, 18) * _scale, label, 13, Gold);
 
         ImGui.SetCursorScreenPos(min);
         ImGui.InvisibleButton(cell.Slot is { } slot ? $"equipped-{slot}" : $"inventory-{cell.Index}", size);
@@ -190,10 +303,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
                 ImGui.GetForegroundDrawList().AddImage(_icons[item.Id].Id, mouse - size / 2, mouse + size / 2);
                 if (ImGui.IsMouseReleased(ImGuiMouseButton.Left) && _hovered is { } target && target != pressed)
                 {
-                    var changed = target.Slot is { } slot
-                        ? pressed.Slot is { } from ? wardrobe.SwapEquipped(from, slot) : wardrobe.Equip(pressed.Index, slot)
-                        : pressed.Slot is { } worn ? wardrobe.Unequip(worn, target.Index) : wardrobe.Move(pressed.Index, target.Index);
-                    _message = changed ? "Loadout updated." : "That item belongs in a different slot.";
+                    Transfer(pressed, target);
                 }
             }
         }
@@ -202,6 +312,15 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
             _pressed = null;
             _dragging = false;
         }
+    }
+
+    private bool Transfer(Cell source, Cell target)
+    {
+        var changed = target.Slot is { } slot
+            ? source.Slot is { } from ? wardrobe.SwapEquipped(from, slot) : wardrobe.Equip(source.Index, slot)
+            : source.Slot is { } worn ? wardrobe.Unequip(worn, target.Index) : wardrobe.Move(source.Index, target.Index);
+        _message = changed ? "Loadout updated." : "That item belongs in a different slot.";
+        return changed;
     }
 
     private void PrepareImages(GraphicsDevice device, ImGuiHost gui)
