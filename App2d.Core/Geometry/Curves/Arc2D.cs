@@ -1,3 +1,5 @@
+using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -76,6 +78,10 @@ public readonly record struct Arc2D : ICurve2D, ITwiceDifferentiableCurve<Vector
     }
 
     public float Distance(Vector2f point) => Distance(point, 0, 1);
+
+    public Rect2f GetBoundingRect() => CurveBounds2D.Arc(this);
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.ArcBoundingCircle(this);
 
     internal float Distance(Vector2f point, double from, double to)
     {

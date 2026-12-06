@@ -1,5 +1,7 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -99,6 +101,10 @@ public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Ve
 
     /// <summary>Knot insertion splits the spline into Bézier pieces exactly; the result is cached.</summary>
     public PolynomialSpans2D GetPolynomialSpans() => new(PreparePolynomialSpans(), Degree);
+
+    public Rect2f GetBoundingRect() => CurveBounds2D.PolynomialSpans(GetPolynomialSpans());
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     /// <summary>Exact for pieces up to cubic, which covers the default degree; higher degrees are measured against chords of each piece.</summary>
     public float Distance(Vector2f point) =>

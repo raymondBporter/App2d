@@ -113,4 +113,21 @@ public readonly record struct Line2D : IGeometry2D, IValidatable, ITransformable
         Ensure.NonNegative(tolerance);
         return LinearGeometry2D.Distance(point, Origin, Direction, forwardOnly: false) <= tolerance;
     }
+
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        if (Direction.Y == 0f)
+            return Rect2f.CreateUnbounded(new(float.NegativeInfinity, Origin.Y), new(float.PositiveInfinity, Origin.Y));
+        if (Direction.X == 0f)
+            return Rect2f.CreateUnbounded(new(Origin.X, float.NegativeInfinity), new(Origin.X, float.PositiveInfinity));
+
+        return Rect2f.Unbounded;
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle()
+    {
+        Validate();
+        return (Origin, float.PositiveInfinity);
+    }
 }

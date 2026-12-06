@@ -1,23 +1,19 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
-using System.Numerics;
 
 namespace App2d.Core.Geometry.Bounds;
 
 /// <summary>
-/// Calculates local bounds for shapes on demand; shapes carry no bounds cache. Axis-aligned half-spaces retain one finite edge,
-/// composites take the union of their parts, and unknown convex shapes fall back to four support points.
-/// New non-convex shape types need a row here before a <see cref="SpatialObject2D"/> can hold them.
+/// Calculates local and similarity-posed bounds for shapes in the closed <see cref="Shape2D"/> hierarchy.
+/// Axis-aligned half-spaces retain their finite boundary edge; tilted half-spaces report <see cref="Rect2f.Unbounded"/>.
 /// </summary>
-public static partial class ShapeBounds2D
+public static class ShapeBounds2D
 {
     /// <summary>The axis-aligned bounds of a shape in its own coordinate space.</summary>
-    /// <param name="shape">Any shape in the closed <see cref="Shape2D"/> hierarchy.</param>
-    /// <returns>The local bounding box. Unbounded axes use infinite endpoints.</returns>
     public static Rect2f Calculate(Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
@@ -29,70 +25,44 @@ public static partial class ShapeBounds2D
             RoundedRectangle2D rounded => rounded.Frame.BoxBounds(rounded.InnerHalfSize, rounded.Radius),
             Rectangle2D rectangle => rectangle.Frame.BoxBounds(rectangle.HalfSize),
             AxisAlignedRectangle2D rectangle => rectangle.ToRect(),
-            Triangle2D triangle => Rect2f.Create(Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C), Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C)),
+            Triangle2D triangle => Rect2f.Create(
+                Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C),
+                Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C)),
             ConvexPolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             SimplePolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             CompositeShape2D composite => Composite(composite.Parts),
-            HalfSpace2D halfSpace => TransformedHalfSpace(halfSpace, Vector2d.UnitX, Vector2d.UnitY, Vector2d.Zero),
+            HalfSpace2D halfSpace => HalfSpaceBounds(halfSpace.Normal, halfSpace.Offset),
         };
     }
 
     /// <summary>
-    /// Bounds after a similarity pose. Circles use one scaled radius, ellipses use analytic extents, and half-spaces retain every finite edge.
-    /// Other shapes conservatively transform their local bounding rectangle.
+    /// Bounds of a shape placed by a similarity pose. Circles use their scaled radius, ellipses use analytic extents,
+    /// half-spaces retain any axis-aligned boundary, and other shapes conservatively transform their local bounding box.
     /// </summary>
-    public static Rect2f CalculateTransformed(Shape2D shape, Similarity2D pose)
+    public static Rect2f CalculateTransformed(Shape2D shape, Similarity2D pose, Rect2f? localBounds = null)
     {
+        Ensure.ThrowIfNull(shape);
+        pose.Validate();
         var xAxis = pose.XAxis.ToVector2d();
         var yAxis = pose.YAxis.ToVector2d();
         var translation = pose.Translation.ToVector2d();
-        if (shape is Circle2D circle)
+        return shape switch
         {
-            var center = xAxis * circle.Center.X + yAxis * circle.Center.Y + translation;
-            var extent = new Vector2d((double)circle.Radius * pose.Scale);
-            return OutwardRoundedBox(center - extent, center + extent);
-        }
-
-        return CalculateProjectedBounds(shape, xAxis, yAxis, translation);
-    }
-
-    /// <summary>Bounds of an affine-placed spatial object, reusing its cached local box.</summary>
-    internal static Rect2f CalculateAffineTransformed(Shape2D shape, Matrix3x2 transform, Rect2f localBounds)
-    {
-        var (xAxis, yAxis, translation) = transform.GetRows();
-        return CalculateProjectedBounds(shape, xAxis.ToVector2d(), yAxis.ToVector2d(), translation.ToVector2d(), localBounds);
+            Circle2D circle => CircleTransformed(circle, xAxis, yAxis, translation, pose.Scale),
+            Ellipse2D ellipse => EllipseTransformed(ellipse, xAxis, yAxis, translation),
+            HalfSpace2D halfSpace => HalfSpaceTransformed(halfSpace, pose),
+            _ => TransformedBox(localBounds ?? Calculate(shape), xAxis, yAxis, translation),
+        };
     }
 
     /// <summary>Bounds of a placed shape in the reference pose's local coordinates.</summary>
-    internal static Rect2f CalculateInFrame(Shape2D shape, Similarity2D pose, Similarity2D frame)
-    {
-        var (xAxis, yAxis, translation) = pose.GetAxesRelativeTo(frame);
-        return CalculateProjectedBounds(shape, xAxis, yAxis, translation);
-    }
-
-    private static Rect2f CalculateProjectedBounds(Shape2D shape, Vector2d xAxis, Vector2d yAxis, Vector2d translation, Rect2f? localBounds = null)
-    {
-        Ensure.ThrowIfNull(shape);
-        return shape switch
-        {
-            Circle2D circle => BoundsFromRadiusVectors(TransformDirection(circle.Center) + translation,
-                xAxis * circle.Radius, yAxis * circle.Radius),
-            Ellipse2D ellipse => BoundsFromRadiusVectors(TransformDirection(ellipse.Center) + translation,
-                TransformDirection(ellipse.Axis) * ellipse.Radii.X, TransformDirection(ellipse.Frame.Perp) * ellipse.Radii.Y),
-            HalfSpace2D halfSpace => TransformedHalfSpace(halfSpace, xAxis, yAxis, translation),
-            _ => TransformedBox(localBounds ?? Calculate(shape), xAxis, yAxis, translation),
-        };
-
-        Vector2d TransformDirection(Vector2f direction) => xAxis * direction.X + yAxis * direction.Y;
-    }
+    internal static Rect2f CalculateInFrame(Shape2D shape, Similarity2D pose, Similarity2D frame) =>
+        CalculateTransformed(shape, pose.RelativeTo(frame));
 
     /// <summary>
-    /// A circle enclosing a shape in its own space. Unlike <see cref="Calculate"/> the result does not change when the
-    /// shape rotates, so it suits world bounds for spinning objects. It is a cheap enclosing circle, not the minimal one:
-    /// polygonal shapes use the center of their box and their farthest vertex.
+    /// A circle enclosing a shape in its own space. Rotation-invariant, cheap, and exact for symmetric shapes;
+    /// polygonal shapes use the center of their bounding box and their farthest vertex.
     /// </summary>
-    /// <param name="shape">Any built-in shape or custom convex shape.</param>
-    /// <returns>The local center and radius; a half-space reports an infinite radius.</returns>
     public static (Vector2f Center, float Radius) CalculateBoundingCircle(Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
@@ -110,6 +80,58 @@ public static partial class ShapeBounds2D
         };
     }
 
+    internal static (Vector2f Center, float Radius) BoundingCircleFromPoints(ReadOnlySpan<Vector2f> points)
+    {
+        var bounds = Rect2f.FromPoints(points);
+        var center = bounds.Center;
+        var centerWide = center.ToVector2d();
+        var radiusSquared = 0d;
+        foreach (var point in points)
+        {
+            radiusSquared = Math.Max(radiusSquared, Vector2d.DistanceSquared(centerWide, point.ToVector2d()));
+        }
+
+        return (center, (float)Math.Sqrt(radiusSquared));
+    }
+
+    private static Rect2f CircleTransformed(Circle2D circle, Vector2d xAxis, Vector2d yAxis, Vector2d translation, float scale)
+    {
+        var center = xAxis * circle.Center.X + yAxis * circle.Center.Y + translation;
+        var extent = new Vector2d((double)circle.Radius * scale);
+        return OutwardRoundedBox(center - extent, center + extent);
+    }
+
+    private static Rect2f EllipseTransformed(Ellipse2D ellipse, Vector2d xAxis, Vector2d yAxis, Vector2d translation)
+    {
+        var center = xAxis * ellipse.Center.X + yAxis * ellipse.Center.Y + translation;
+        var xRadius = (xAxis * ellipse.Axis.X + yAxis * ellipse.Axis.Y) * ellipse.Radii.X;
+        var perp = ellipse.Frame.Perp;
+        var yRadius = (xAxis * perp.X + yAxis * perp.Y) * ellipse.Radii.Y;
+        var extent = new Vector2d(new Vector2d(xRadius.X, yRadius.X).Length(), new Vector2d(xRadius.Y, yRadius.Y).Length());
+        return OutwardRoundedBox(center - extent, center + extent);
+    }
+
+    private static Rect2f HalfSpaceTransformed(HalfSpace2D halfSpace, Similarity2D pose)
+    {
+        var (normal, offset) = ShapeTransforms2D.HalfSpace(halfSpace, pose);
+        return HalfSpaceBounds(normal, offset);
+    }
+
+    private static Rect2f HalfSpaceBounds(Vector2f normal, float offset)
+    {
+        // A linear coordinate has a finite bound on a half-space only when the boundary is strictly axis-aligned.
+        if (normal == Vector2f.UnitX)
+            return Rect2f.CreateUnbounded(new(float.NegativeInfinity, float.NegativeInfinity), new(offset, float.PositiveInfinity));
+        if (normal == -Vector2f.UnitX)
+            return Rect2f.CreateUnbounded(new(-offset, float.NegativeInfinity), new(float.PositiveInfinity, float.PositiveInfinity));
+        if (normal == Vector2f.UnitY)
+            return Rect2f.CreateUnbounded(new(float.NegativeInfinity, float.NegativeInfinity), new(float.PositiveInfinity, offset));
+        if (normal == -Vector2f.UnitY)
+            return Rect2f.CreateUnbounded(new(float.NegativeInfinity, -offset), new(float.PositiveInfinity, float.PositiveInfinity));
+
+        return Rect2f.Unbounded;
+    }
+
     private static (Vector2f Center, float Radius) CompositeBoundingCircle(CompositeShape2D composite)
     {
         var center = Calculate(composite).Center;
@@ -124,25 +146,10 @@ public static partial class ShapeBounds2D
 
     private static (Vector2f Center, float Radius) PolygonalBoundingCircle(Shape2D shape)
     {
-        var bounds = Calculate(shape);
         var count = shape.GetOutlineVertCount();
         Span<Vector2f> vertices = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
         shape.GetOutlineVerts(vertices);
-        var radiusSquared = 0d;
-        foreach (var vertex in vertices)
-        {
-            radiusSquared = Math.Max(radiusSquared, Vector2d.DistanceSquared(bounds.Center.ToVector2d(), vertex.ToVector2d()));
-        }
-
-        return (bounds.Center, (float)Math.Sqrt(radiusSquared));
-    }
-
-    private static Rect2f BoundsFromRadiusVectors(Vector2d center, Vector2d xRadius, Vector2d yRadius)
-    {
-        var extentX = new Vector2d(xRadius.X, yRadius.X).Length();
-        var extentY = new Vector2d(xRadius.Y, yRadius.Y).Length();
-        var extent = new Vector2d(extentX, extentY);
-        return OutwardRoundedBox(center - extent, center + extent);
+        return BoundingCircleFromPoints(vertices);
     }
 
     private static Rect2f TransformedBox(Rect2f bounds, Vector2d xAxis, Vector2d yAxis, Vector2d translation)
@@ -161,35 +168,8 @@ public static partial class ShapeBounds2D
         return OutwardRoundedBox(min, max);
     }
 
-    private static Rect2f OutwardRoundedBox(Vector2d min, Vector2d max) =>
+    internal static Rect2f OutwardRoundedBox(Vector2d min, Vector2d max) =>
         Rect2f.CreateUnbounded(new(Lower(min.X), Lower(min.Y)), new(Upper(max.X), Upper(max.Y)));
-
-    private static Rect2f TransformedHalfSpace(HalfSpace2D halfSpace, Vector2d xAxis, Vector2d yAxis, Vector2d translation)
-    {
-        var (minX, maxX) = HalfSpaceAxis(halfSpace, xAxis.X, yAxis.X, translation.X);
-        var (minY, maxY) = HalfSpaceAxis(halfSpace, xAxis.Y, yAxis.Y, translation.Y);
-        return Rect2f.CreateUnbounded(new(minX, minY), new(maxX, maxY));
-    }
-
-    private static (float Min, float Max) HalfSpaceAxis(HalfSpace2D halfSpace, double x, double y, double translation)
-    {
-        if (x == 0 && y == 0)
-        {
-            return (Lower(translation), Upper(translation));
-        }
-
-        var normal = halfSpace.Normal;
-        // A linear coordinate has a finite bound on a half-space only when it is parallel to the normal.
-        // Test exact parallelism: snapping a nearly aligned line to an axis would incorrectly exclude distant points.
-        if (new Vector2d(x, y).Cross(normal.ToVector2d()) != 0)
-        {
-            return (float.NegativeInfinity, float.PositiveInfinity);
-        }
-
-        var scale = Math.Abs(normal.X) >= Math.Abs(normal.Y) ? x / normal.X : y / normal.Y;
-        var boundary = scale * halfSpace.Offset + translation;
-        return scale > 0 ? (float.NegativeInfinity, Upper(boundary)) : (Lower(boundary), float.PositiveInfinity);
-    }
 
     private static float Lower(double value)
     {

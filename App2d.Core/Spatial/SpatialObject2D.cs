@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
@@ -57,7 +58,9 @@ public class SpatialObject2D(Shape2D shape)
                 return _worldBounds;
             }
 
-            _worldBounds = ShapeBounds2D.CalculateAffineTransformed(Shape, Transform.Matrix, LocalBounds);
+            _worldBounds = Similarity2D.TryFromMatrix(Transform.Matrix, out var pose)
+                ? ShapeBounds2D.CalculateTransformed(Shape, pose, LocalBounds)
+                : Shape is HalfSpace2D ? Rect2f.Unbounded : LocalBounds.TransformedBy(Transform.Matrix);
             _worldBoundsVersion = Transform.Version;
             return _worldBounds;
         }

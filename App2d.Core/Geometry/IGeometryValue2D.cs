@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Validation;
@@ -16,4 +17,10 @@ public interface IGeometryValue2D : IValidatable, ITransformable2D<IGeometryValu
     void IValidatable.Validate() => Validate();
 
     new void Validate() { }
+
+    /// <summary>The axis-aligned bounding rectangle in local space; unbounded sides use ±infinity.</summary>
+    Rect2f GetBoundingRect();
+
+    /// <summary>An enclosing circle in local space; unbounded geometry reports an infinite radius.</summary>
+    (Vector2f Center, float Radius) GetBoundingCircle();
 }

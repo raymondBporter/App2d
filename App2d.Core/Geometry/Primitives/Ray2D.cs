@@ -96,4 +96,22 @@ public readonly record struct Ray2D : IGeometry2D, IValidatable, ITransformable2
         Ensure.NonNegative(tolerance);
         return LinearGeometry2D.Distance(point, Origin, Direction, forwardOnly: true) <= tolerance;
     }
+
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        var (minX, maxX) = Direction.X > 0f ? (Origin.X, float.PositiveInfinity)
+            : Direction.X < 0f ? (float.NegativeInfinity, Origin.X)
+            : (Origin.X, Origin.X);
+        var (minY, maxY) = Direction.Y > 0f ? (Origin.Y, float.PositiveInfinity)
+            : Direction.Y < 0f ? (float.NegativeInfinity, Origin.Y)
+            : (Origin.Y, Origin.Y);
+        return Rect2f.CreateUnbounded(new(minX, minY), new(maxX, maxY));
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle()
+    {
+        Validate();
+        return (Origin, float.PositiveInfinity);
+    }
 }

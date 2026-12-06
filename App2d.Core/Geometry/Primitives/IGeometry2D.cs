@@ -11,4 +11,10 @@ public interface IGeometry2D : ITransformable2D<IGeometry2D>
     /// <param name="point">A point in the geometry's own coordinate space.</param>
     /// <returns>True when the point is inside or on the boundary.</returns>
     bool ContainsPoint(Vector2f point);
+
+    /// <summary>The axis-aligned bounding rectangle in local space; unbounded sides use ±infinity.</summary>
+    Rect2f GetBoundingRect();
+
+    /// <summary>An enclosing circle in local space; unbounded geometry reports an infinite radius.</summary>
+    (Vector2f Center, float Radius) GetBoundingCircle();
 }

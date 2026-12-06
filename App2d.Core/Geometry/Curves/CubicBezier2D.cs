@@ -1,5 +1,7 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -144,6 +146,14 @@ public readonly record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurv
     public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == 4 ? this with { Start = points[0], Control1 = points[1], Control2 = points[2], End = points[3] } : throw new InvalidDataException("Curve point count must match its definition.");
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, Control1, Control2, End);
+
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        return CurveBounds2D.CubicBezier(Start, Control1, Control2, End);
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     public float Distance(Vector2f point) =>
         (float)Math.Sqrt(CurveDistance2D.CubicDistanceSquared(point.ToVector2d(), Start.ToVector2d(), Control1.ToVector2d(), Control2.ToVector2d(), End.ToVector2d(), 0, 1));

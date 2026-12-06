@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
@@ -76,6 +77,10 @@ public readonly record struct LineSegmentCurve2D :
     }
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, End);
+
+    public Rect2f GetBoundingRect() => Rect2f.FromPoints(Start, End);
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     public float Distance(Vector2f point) => Distance2D.DistanceToSegment(point, Start, End);
 

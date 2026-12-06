@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Transforms;
@@ -96,6 +97,14 @@ public sealed class TriangleMesh2D : IValidatable, ITransformable2D<TriangleMesh
             }
             return bounds;
         }
+    }
+
+    public Rect2f GetBoundingRect() => Bounds;
+
+    public (Vector2f Center, float Radius) GetBoundingCircle()
+    {
+        Validate();
+        return ShapeBounds2D.BoundingCircleFromPoints(_vertices);
     }
 
     public Triangle<Vector2f> TriangleAt(int index)

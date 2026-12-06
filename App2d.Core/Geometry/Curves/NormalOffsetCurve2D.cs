@@ -1,4 +1,6 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Transforms;
@@ -58,6 +60,14 @@ public sealed class NormalOffsetCurve2D : ICurve2D, ITransformable2D<NormalOffse
     }
 
     public float Distance(Vector2f point) => CurveDistance2D.SampledDistance(point, this, 128);
+
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        return CurveBounds2D.Sampled(this, 128);
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     /// <summary>
     /// The derivative P' + N' * o + N * o'. The normal turns with the source's curvature, so the source must

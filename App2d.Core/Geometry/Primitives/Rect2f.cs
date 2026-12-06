@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
@@ -168,4 +169,8 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
         var bounds = Rect2<Vector2f, float>.From(this, allowUnbounded: true).Transform(pose);
         return new(bounds.Min, bounds.Max);
     }
+
+    public Rect2f GetBoundingRect() => this;
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(this);
 }

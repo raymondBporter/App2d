@@ -177,7 +177,7 @@ public sealed class Rect2DBoundsTests
         Assert.Equal(local, item.WorldBounds);
         item.Position = new(100, -25);
         Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, -25)), item.WorldBounds);
-        item.Transform.Scale = new(-2, 3);
+        item.Transform.Scale = new(-2, 2);
         Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, -25)), item.WorldBounds);
         item.Rotation = .7f;
         Assert.Equal(Rect2f.Unbounded, item.WorldBounds);

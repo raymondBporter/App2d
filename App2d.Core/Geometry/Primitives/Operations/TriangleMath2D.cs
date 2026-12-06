@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
@@ -22,6 +23,13 @@ public static class TriangleMath2D
             triangle.Transform(Similarity2D.FromRotation(angleRadians, centerOfRotation));
 
         public Triangle<Vector2f> Translate(Vector2f offset) => triangle.Transform(Similarity2D.FromTranslation(offset));
+
+        public Rect2f GetBoundingRect() => Rect2f.Create(
+            Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C),
+            Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C));
+
+        public (Vector2f Center, float Radius) GetBoundingCircle() =>
+            ShapeBounds2D.BoundingCircleFromPoints([triangle.A, triangle.B, triangle.C]);
     }
 
     public static double SignedAreaTwice<TTriangle>(this TTriangle triangle)

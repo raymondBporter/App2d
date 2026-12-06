@@ -1,5 +1,7 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -59,6 +61,14 @@ public readonly record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiable
     public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == 3 ? this with { Start = points[0], Control = points[1], End = points[2] } : throw new InvalidDataException("Curve point count must match its definition.");
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, Control, End);
+
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        return CurveBounds2D.QuadraticBezier(Start, Control, End);
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     public float Distance(Vector2f point) =>
         (float)Math.Sqrt(CurveDistance2D.QuadraticDistanceSquared(point.ToVector2d(), Start.ToVector2d(), Control.ToVector2d(), End.ToVector2d(), 0, 1));

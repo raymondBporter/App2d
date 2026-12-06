@@ -20,6 +20,10 @@ public closed record Shape2D : IGeometry2D, IGeometryValue2D, ITransformable2D<S
 
     public virtual void Validate() { }
 
+    public Rect2f GetBoundingRect() => ShapeBounds2D.Calculate(this);
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => ShapeBounds2D.CalculateBoundingCircle(this);
+
     public abstract Shape2D Transform(Similarity2D pose);
     IGeometryValue2D ITransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
     IGeometry2D ITransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);

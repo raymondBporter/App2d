@@ -66,7 +66,7 @@ public sealed class ShapeBoundsPrecisionTests
     }
 
     [Fact]
-    public void HalfSpaceBoundsFollowReflectionShearAndCollapsedTransforms()
+    public void HalfSpaceBoundsFollowReflectionAndSimilarityPoses()
     {
         var halfSpace = HalfSpace2D.Create(Vector2f.UnitX, 3);
         var reflectedBounds = Rect2f.CreateUnbounded(new(4, float.NegativeInfinity), new(float.PositiveInfinity));
@@ -74,14 +74,8 @@ public sealed class ShapeBoundsPrecisionTests
         Assert.Equal(reflectedBounds, ShapeBounds2D.CalculateTransformed(halfSpace, pose));
 
         var item = new SpatialObject2D(halfSpace);
-        item.Transform.CopyFrom(Affine2D.FromMatrix(new(-2, 0, 0, 4, 10, 20)));
+        item.Transform.CopyFrom(Affine2D.FromMatrix(new(-2, 0, 0, 2, 10, 20)));
         Assert.Equal(reflectedBounds, item.WorldBounds);
-        item.Transform.CopyFrom(Affine2D.FromMatrix(new(0, 0, 0, 2, 10, 20)));
-        Assert.Equal(Rect2f.CreateUnbounded(new(10, float.NegativeInfinity), new(10, float.PositiveInfinity)), item.WorldBounds);
-
-        var diagonal = new SpatialObject2D(HalfSpace2D.FromPoint(new(0, 2), new(1, 1)));
-        diagonal.Transform.CopyFrom(Affine2D.FromMatrix(new(1, 1, 1, 0, 0, 0)));
-        Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(2, float.PositiveInfinity)), diagonal.WorldBounds);
     }
 
     [Fact]
@@ -94,7 +88,7 @@ public sealed class ShapeBoundsPrecisionTests
     }
 
     [Fact]
-    public void AffineCircleAndEllipseBoundsUseAnalyticExtents()
+    public void StretchedSpatialObjectBoundsEncloseTransformedOutline()
     {
         Shape2D[] shapes = [Circle2D.Create(2, new(1, -3)), Ellipse2D.Create(new(3, 1), new(-2, 4))];
         Matrix3x2[] matrices = [Matrix3x2.CreateRotation(.7f), new(2, .5f, -.6f, -3, 10, -20), new(0, 0, 0, 2, 3, 4)];

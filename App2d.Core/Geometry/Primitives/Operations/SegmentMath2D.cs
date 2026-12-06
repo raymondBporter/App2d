@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
@@ -21,6 +22,10 @@ public static class SegmentMath2D
             segment.Transform(Similarity2D.FromRotation(angleRadians, centerOfRotation));
 
         public Segment<Vector2f, float> Translate(Vector2f offset) => segment.Transform(Similarity2D.FromTranslation(offset));
+
+        public Rect2f GetBoundingRect() => Rect2f.FromPoints(segment.Start, segment.End);
+
+        public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(Rect2f.FromPoints(segment.Start, segment.End));
     }
 
     extension<TSegment>(TSegment segment) where TSegment : ISegment<TSegment, Vector2f>

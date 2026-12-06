@@ -1,5 +1,7 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -74,6 +76,10 @@ public readonly record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCu
     public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == Points.Length ? this with { Points = points } : throw new InvalidDataException("Curve point count must match its definition.");
 
     public PolynomialSpans2D GetPolynomialSpans() => new(_points!);
+
+    public Rect2f GetBoundingRect() => Rect2f.FromPoints(Points);
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => ShapeBounds2D.BoundingCircleFromPoints(Points);
 
     public float Distance(Vector2f point)
     {

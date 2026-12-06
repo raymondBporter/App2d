@@ -201,6 +201,15 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     /// <returns>The local direction.</returns>
     public Vector2f InverseTransformDirection(Vector2f direction) => TransposeTransformDirection(direction) / (Scale * Scale);
 
+    /// <summary>Expresses this pose in the reference pose's local coordinates.</summary>
+    public Similarity2D RelativeTo(Similarity2D frame)
+    {
+        var (xAxis, yAxis, translation) = GetAxesRelativeTo(frame);
+        var result = new Similarity2D(xAxis.ToVector2f(), yAxis.ToVector2f(), translation.ToVector2f(), Scale / frame.Scale);
+        result.Validate();
+        return result;
+    }
+
     /// <summary>Expresses this pose's axes and origin in the reference pose's local coordinates.</summary>
     internal (Vector2d XAxis, Vector2d YAxis, Vector2d Translation) GetAxesRelativeTo(Similarity2D frame)
     {

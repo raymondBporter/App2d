@@ -1,5 +1,7 @@
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
@@ -187,6 +189,35 @@ public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferent
 
     /// <summary>Straight runs and quadratic fillets, cached with the measured lengths.</summary>
     public PolynomialSpans2D GetPolynomialSpans() => new(PreparePolynomialSpans(), 2);
+
+    /// <summary>Exact bounds over the straight endpoints and quadratic Bezier fillets, without allocating spans.</summary>
+    public Rect2f GetBoundingRect()
+    {
+        Validate();
+        var points = Points;
+        var min = points[0].ToVector2d();
+        var max = min;
+        CurveBounds2D.Include(ref min, ref max, points[^1].ToVector2d());
+        for (var i = 1; i < points.Length - 1; i++)
+        {
+            if (_trim![i] > 1e-8f)
+            {
+                var corner = Corner(i);
+                var (cMin, cMax) = CurveBounds2D.QuadraticBounds(
+                    corner.Start.ToVector2d(), corner.Control.ToVector2d(), corner.End.ToVector2d());
+                min = Vector2d.Min(min, cMin);
+                max = Vector2d.Max(max, cMax);
+            }
+            else
+            {
+                CurveBounds2D.Include(ref min, ref max, points[i].ToVector2d());
+            }
+        }
+
+        return ShapeBounds2D.OutwardRoundedBox(min, max);
+    }
+
+    public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(GetBoundingRect());
 
     public float Distance(Vector2f point) => Distance(point, 0, 1);
 
