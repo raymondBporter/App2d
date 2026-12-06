@@ -34,6 +34,9 @@ public static class Centaur
     /// <summary>The two idle clips share a two-second loop, with the quadruped's ground contacts.</summary>
     public static SkeletonClip2D Idle { get; } = CreateIdle();
 
+    /// <summary>The rider's hit recoil on a horse that flinches with all four hooves planted.</summary>
+    public static SkeletonClip2D Hit { get; } = CreateHit();
+
     private static SkeletonClip2D CreateIdle()
     {
         var horse = Horse(QuadrupedClips.QuadrupedIdle);
@@ -43,6 +46,26 @@ public static class Centaur
             Joints = [.. horse.Joints, .. rider.Joints.Where(track => Rider.Joints.Contains(track.Joint))],
             Limbs = [.. horse.Limbs, .. rider.Limbs],
             Contacts = horse.Contacts,
+        };
+    }
+
+    private static SkeletonClip2D CreateHit()
+    {
+        var horse = Horse(QuadrupedClips.QuadrupedIdle);
+        var rider = Person(PersonClips.PersonHit);
+        var body = Graft.HostJoints[QuadrupedSkeleton.Body];
+        var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
+        return new("centaur-hit", rider.Duration)
+        {
+            Joints =
+            [
+                new(body, Move: new(smooth,
+                    new(0f, new(-.015f, -.01f)), new(.05f, new(-.04f, -.03f)), new(.3f, default))),
+                .. rider.Joints,
+            ],
+            Limbs = rider.Limbs,
+            Contacts = [.. horse.Contacts.Select(contact => contact with { Finish = rider.Duration })],
+            AttachmentStates = rider.AttachmentStates,
         };
     }
 

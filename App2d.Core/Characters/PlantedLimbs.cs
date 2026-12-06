@@ -35,7 +35,8 @@ public sealed class PlantedLimbs
     /// Samples a clip into <paramref name="pose"/>, in place, and puts the pose at a position. With <paramref name="hold"/>
     /// false nothing is held and limbs follow the clip.
     /// </summary>
-    public CharacterPose Sample(CharacterPose pose, SkeletonClip2D clip, double seconds, bool repeat, Vector2f position, int facing, PoseOverlay? overlay = null, bool reversed = false, bool hold = true)
+    public CharacterPose Sample(CharacterPose pose, SkeletonClip2D clip, double seconds, bool repeat, Vector2f position, int facing,
+        PoseOverlay? overlay = null, bool reversed = false, bool hold = true, PoseTransition? transition = null)
     {
         if (facing is not (1 or -1)) Ensure.ThrowOutOfRange(facing, "Facing must be -1 or 1.");
         var limbs = pose.Skeleton.Limbs.Length;
@@ -46,14 +47,15 @@ public sealed class PlantedLimbs
         }
         if (facing != _facing || !hold)
         {
+            if (facing != _facing) transition?.Clear();
             _facing = facing;
             Clear();
         }
-        if (!hold) return pose.Resample(clip, seconds, repeat, overlay, null, reversed).At(position, facing);
+        if (!hold) return pose.Resample(clip, seconds, repeat, overlay, null, reversed, transition).At(position, facing);
 
         Array.Clear(_held);
         _position = position;
-        pose.Resample(clip, seconds, repeat, overlay, _plant, reversed);
+        pose.Resample(clip, seconds, repeat, overlay, _plant, reversed, transition);
         for (var limb = 0; limb < limbs; limb++)
         {
             if (!_held[limb]) _anchors[limb] = null;

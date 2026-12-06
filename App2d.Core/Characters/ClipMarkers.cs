@@ -33,6 +33,16 @@ public static class ClipMarkers
 
     public static bool SeenFromBehind(this SkeletonClip2D clip, float seconds) => Last(clip, seconds, name => name is BackView or ProfileView) == BackView;
 
+    /// <summary>Whether the clip marks any profile or back-view change.</summary>
+    public static bool HasViewMarkers(this SkeletonClip2D clip)
+    {
+        foreach (var marker in clip.Markers)
+        {
+            if (marker.Name is BackView or ProfileView) return true;
+        }
+        return false;
+    }
+
     /// <summary>Whether the clip holds the sword in the hand at a time. A clip that only sheathes holds it from its start.</summary>
     public static bool SwordInHand(this SkeletonClip2D clip, float seconds)
     {

@@ -13,7 +13,8 @@ namespace App2d.Cast.Skeletons;
 public static class PersonBody
 {
     private const string InkColor = "#222b32";
-    private static readonly AttachmentMaterial Ink = new() { Fill = InkColor, StrokeWidth = 0.045f };
+    private const float LimbWidth = 0.045f;
+    private static readonly AttachmentMaterial Ink = new() { Fill = InkColor, StrokeWidth = LimbWidth };
 
     // The torso's outline in a unit box: wider at the hips than the shoulders, with rounded corners.
     private static readonly Vector2f[] Torso =
@@ -50,16 +51,19 @@ public static class PersonBody
     {
         // Every filled piece is outlined in ink; hands and feet more finely than the head and torso.
         static AttachmentMaterial Filled(string fill, float outline) => new() { Fill = fill, Outline = new() { Color = InkColor, Width = outline } };
+        var limbInk = width == 1 ? Ink : new AttachmentMaterial { Fill = InkColor, StrokeWidth = LimbWidth * Math.Clamp(width, .75f, 1.5f) };
+        var handScale = Math.Clamp(width, .85f, 1.3f);
+        var footScale = Math.Clamp(width, .85f, 1.12f);
         Vector2f size = new(0.36f * width, 0.68f * torso), lift = new(0, 0.32f * torso);
-        var hand = Ellipse2D.Create(new(0.043f, 0.055f), new(0, -0.014f));
-        var foot = Ellipse2D.Create(new(0.088f, 0.024f), new(0.044f, 0));
+        var hand = Ellipse2D.Create(new Vector2f(0.043f, 0.055f) * handScale, new Vector2f(0, -0.014f) * handScale);
+        var foot = Ellipse2D.Create(new Vector2f(0.088f, 0.024f) * footScale, new Vector2f(0.044f, 0) * footScale);
         return
         [
-            new JointPath("chest-head", [Chest, Head], Ink),
-            new JointPath("left-arm", [LeftShoulder, LeftElbow, LeftHand], Ink),
-            new JointPath("left-leg", [LeftHip, LeftKnee, LeftFoot], Ink),
-            new JointPath("right-arm", [RightShoulder, RightElbow, RightHand], Ink),
-            new JointPath("right-leg", [RightHip, RightKnee, RightFoot], Ink),
+            new JointPath("chest-head", [Chest, Head], limbInk),
+            new JointPath("left-arm", [LeftShoulder, LeftElbow, LeftHand], limbInk),
+            new JointPath("left-leg", [LeftHip, LeftKnee, LeftFoot], limbInk),
+            new JointPath("right-arm", [RightShoulder, RightElbow, RightHand], limbInk),
+            new JointPath("right-leg", [RightHip, RightKnee, RightFoot], limbInk),
             new MountedShape("body", BodyArt, SimplePolygon2D.Create(Torso.Select(corner => corner * size + lift)), Filled(shirt, 0.045f))
             {
                 Patches = spottedHide ? [.. SpottedHide.Select(patch => patch with { Corners = [.. patch.Corners.Select(corner => corner * size + lift)] })] : [],

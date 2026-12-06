@@ -33,6 +33,33 @@ public sealed record IndexedMesh3D(IReadOnlyList<Vector3f> Vertices, IReadOnlyLi
 public static class MeshGenerators3D
 {
     /// <summary>
+    /// Extrudes a simple 2D outline symmetrically about Z = 0: the first ring is the back (-thickness / 2), the second the front
+    /// (+thickness / 2). A clockwise outline is reversed first, so rings follow the counter-clockwise outline.
+    /// </summary>
+    public static IndexedMesh3D Extrude(ReadOnlySpan<Vector2f> outline, float thickness)
+    {
+        Ensure.ThrowIf(outline.Length < 3, "An extrusion needs an outline.");
+        Ensure.Positive(thickness);
+        var points = CounterClockwise(outline);
+        var triangles = PolygonTriangulation2D.Triangulate(points, 1e-8);
+        var n = points.Count;
+        var half = thickness / 2;
+        var vertices = new List<Vector3f>(n * 2);
+        foreach (var p in points) vertices.Add(new(p, -half));
+        foreach (var p in points) vertices.Add(new(p, half));
+        var indices = new List<int>();
+        foreach (var (a, b, c) in MeshTopology.Triangles(triangles.Indices))
+        {
+            indices.AddRange([a, c, b, n + a, n + b, n + c]);
+        }
+        foreach (var (i, j) in MeshTopology.Edges(n))
+        {
+            indices.AddRange([i, j, n + j, i, n + j, n + i]);
+        }
+        return IndexedMesh3D.Create(vertices, indices);
+    }
+
+    /// <summary>
     /// Extrudes a simple XY outline symmetrically about each point's Z: the first ring is the back (Z - thickness / 2), the second
     /// the front. A clockwise outline is reversed first, so rings follow the counter-clockwise outline.
     /// </summary>
@@ -41,7 +68,7 @@ public static class MeshGenerators3D
         Ensure.ThrowIf(outline.Count < 3, "An extrusion needs an outline.");
         Ensure.Positive(thickness);
         var points = CounterClockwise(outline);
-        var triangles = PolygonTriangulation2D.Triangulate(points.Select(p => new Vector2f(p.X, p.Y)), 1e-8);
+        var triangles = PolygonTriangulation2D.Triangulate(points.Select(p => p.XY), 1e-8);
         var n = points.Count;
         var vertices = new List<Vector3f>(n * 2);
         vertices.AddRange(points.Select(p => p with { Z = p.Z - thickness / 2 }));
@@ -56,6 +83,19 @@ public static class MeshGenerators3D
             indices.AddRange([i, j, n + j, i, n + j, n + i]);
         }
         return IndexedMesh3D.Create(vertices, indices);
+    }
+
+    /// <summary>The 2D outline in counter-clockwise order.</summary>
+    public static List<Vector2f> CounterClockwise(ReadOnlySpan<Vector2f> outline)
+    {
+        var points = new List<Vector2f>(outline.Length);
+        foreach (var p in outline) points.Add(p);
+        if (PolygonGeometry2D.SignedAreaTwiceDouble(outline) < 0)
+        {
+            points.Reverse();
+        }
+
+        return points;
     }
 
     /// <summary>The outline in counter-clockwise XY order: itself when it already is, otherwise reversed.</summary>

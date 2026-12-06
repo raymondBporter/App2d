@@ -11,8 +11,10 @@ public static class HeroClips
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
     private static readonly Interpolator<Vector2f, float> SmoothStraightX = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth).With(Vector2f.Channels.X, Interpolation.Linear<float>());
-    private static readonly Interpolator<float, float> StraightTurn = Interpolation.Linear<float>();
-    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.Linear<float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
+    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> StraightLayer = Interpolation.Linear<float>();
+    private static readonly Interpolator<float, float> SmoothLayer = Interpolation.Linear<float>().WithProgress(Easingf.Smooth);
 
     public static SkeletonClip2D BalanceBackward { get; } = new("player-balance-backward", 1f, loop: true)
     {
@@ -24,7 +26,7 @@ public static class HeroClips
                     new(0f, new(0.1545f, -0.0186f)), new(0.125f, new(0.1186f, -0.0109f)), new(0.25f, new(0.1036f, -0.0083f)),
                     new(0.375f, new(0.1186f, -0.0109f)), new(0.5f, new(0.1545f, -0.0186f)), new(0.625f, new(0.19f, -0.0284f)),
                     new(0.75f, new(0.2045f, -0.033f)), new(0.875f, new(0.19f, -0.0284f)), new(1f, new(0.1545f, -0.0186f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.24f), new(0.125f, -0.1834f), new(0.25f, -0.16f), new(0.375f, -0.1834f), new(0.625f, -0.2966f), new(0.75f, -0.32f),
                     new(0.875f, -0.2966f), new(1f, -0.24f))),
             new(Head,
@@ -61,7 +63,7 @@ public static class HeroClips
                     new(0.375f, new(-0.1142f, -0.0101f)), new(0.5f, new(-0.0778f, -0.0047f)), new(0.625f, new(-0.0412f, -0.0013f)),
                     new(0.75f, new(-0.026f, -0.0005f)), new(0.875f, new(-0.0412f, -0.0013f)),
                     new(1f, new(-0.0778f, -0.0047f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0.12f), new(0.125f, 0.1766f), new(0.25f, 0.2f), new(0.375f, 0.1766f), new(0.625f, 0.0634f), new(0.75f, 0.04f),
                     new(0.875f, 0.0634f), new(1f, 0.12f))),
             new(Head,
@@ -143,7 +145,7 @@ public static class HeroClips
                     new(0.8f, new(0f, -0.08f)))),
             new(Chest,
                 Move: Track.Of<Vector2f>(new(0f, new(0.013f, -0.0001f)), new(0.8f, new(0.013f, -0.0001f))),
-                Turn: Track.Linear(new(0f, -0.02f), new(0.8f, -0.02f)),
+                Turn: Track.Angle(new(0f, -0.02f), new(0.8f, -0.02f)),
                 Layer: Track.Linear(new(0f, -0.35f), new(0.8f, -0.35f))),
             new(LeftShoulder,
                 Move: Track.Of<Vector2f>(new(0f, new(0.2917f, 0f)), new(0.8f, new(0.2917f, 0f))),
@@ -193,7 +195,7 @@ public static class HeroClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0.013f, -0.0001f)), new(0.15f, new(0.013f, -0.0001f)), new(0.18f, new(0.0121f, -0.0001f)),
                     new(0.24f, new(0.0017f, 0f)), new(0.27f, new(0f, 0f)), new(0.3f, new(0f, 0f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.02f), new(0.15f, -0.02f), new(0.18f, -0.0187f), new(0.24f, -0.0027f), new(0.27f, 0f), new(0.3f, 0f)),
                 Layer: Track.Linear(
                     new(0f, -0.35f), new(0.15f, -0.35f), new(0.18f, -0.3267f), new(0.24f, -0.0467f), new(0.27f, 0f), new(0.3f, 0f))),
@@ -271,7 +273,7 @@ public static class HeroClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0f, 0f)), new(0.03f, new(0f, 0f)), new(0.06f, new(0.0017f, 0f)), new(0.12f, new(0.0121f, -0.0001f)),
                     new(0.15f, new(0.013f, -0.0001f)), new(0.3f, new(0.013f, -0.0001f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.03f, 0f), new(0.06f, -0.0027f), new(0.12f, -0.0187f), new(0.15f, -0.02f), new(0.3f, -0.02f)),
                 Layer: Track.Linear(
                     new(0f, 0f), new(0.03f, 0f), new(0.06f, -0.0467f), new(0.12f, -0.3267f), new(0.15f, -0.35f), new(0.3f, -0.35f))),
@@ -473,12 +475,12 @@ public static class HeroClips
         [
             new(Chest,
                 Move: Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.03f, new(-0.039f, -0.0012f), Smooth), new(0.2f, new(0f, 0f))),
-                Turn: Track.Linear(new(0f, 0f), new(0.03f, 0.06f, SmoothTurn), new(0.2f, 0f))),
+                Turn: Track.Angle(new(0f, 0f), new(0.03f, 0.06f, SmoothTurn), new(0.2f, 0f))),
             new(Head,
                 Move: Track.Of<Vector2f>(
                     new(0f, new(-0.0076f, -0.0001f)), new(0.03f, new(-0.019f, -0.0005f), Smooth),
                     new(0.2f, new(-0.0076f, -0.0001f)))),
-            new(RightShoulder, Turn: Track.Linear(new(0f, 0f), new(0.03f, 0.32f, SmoothTurn), new(0.2f, 0f))),
+            new(RightShoulder, Turn: Track.Angle(new(0f, 0f), new(0.03f, 0.32f, SmoothTurn), new(0.2f, 0f))),
         ],
         Limbs =
         [
@@ -507,12 +509,12 @@ public static class HeroClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(-0.0519f, -0.0021f)), new(0.03f, new(-0.0843f, -0.0055f), Smooth),
                     new(0.3f, new(-0.0519f, -0.0021f))),
-                Turn: Track.Linear(new(0f, 0.08f), new(0.03f, 0.13f, SmoothTurn), new(0.3f, 0.08f))),
+                Turn: Track.Angle(new(0f, 0.08f), new(0.03f, 0.13f, SmoothTurn), new(0.3f, 0.08f))),
             new(Head,
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0.0076f, -0.0001f)), new(0.03f, new(-0.0076f, -0.0001f), Smooth),
                     new(0.3f, new(0.0076f, -0.0001f)))),
-            new(RightShoulder, Turn: Track.Linear(new(0f, -0.08f), new(0.03f, 0.27f, SmoothTurn), new(0.3f, -0.08f))),
+            new(RightShoulder, Turn: Track.Angle(new(0f, -0.08f), new(0.03f, 0.27f, SmoothTurn), new(0.3f, -0.08f))),
         ],
         Limbs =
         [
@@ -728,9 +730,9 @@ public static class HeroClips
                     new(0f, new(-0.07f, 0f)), new(0.0333f, new(-0.0423f, 0f)), new(0.1f, new(-0.0423f, 0f), Straight),
                     new(0.1167f, new(-0.0621f, 0f), Straight), new(0.1333f, new(0f, 0f), Straight),
                     new(0.1667f, new(0.0867f, 0f)), new(0.2333f, new(0.1024f, 0f)), new(0.25f, new(0.1024f, 0f))),
-                Layer: new(SmoothTurn,
-                    new(0f, 0.1367f), new(0.0333f, 0.0468f), new(0.1f, 0.0468f, StraightTurn),
-                    new(0.1167f, 0.09f, StraightTurn), new(0.1333f, 0f, StraightTurn), new(0.1667f, -0.0366f),
+                Layer: new(SmoothLayer,
+                    new(0f, 0.1367f), new(0.0333f, 0.0468f), new(0.1f, 0.0468f, StraightLayer),
+                    new(0.1167f, 0.09f, StraightLayer), new(0.1333f, 0f, StraightLayer), new(0.1667f, -0.0366f),
                     new(0.2333f, -0.0381f), new(0.25f, -0.0381f))),
             new(RightShoulder,
                 Move: new(Smooth,
@@ -741,9 +743,9 @@ public static class HeroClips
                     new(0f, -5.7523f), new(0.0333f, -3.8612f), new(0.1f, -3.8612f, StraightTurn),
                     new(0.1167f, -3.9312f, StraightTurn), new(0.1333f, -5.5638f, StraightTurn), new(0.1667f, -5.7477f),
                     new(0.2333f, -5.7065f), new(0.25f, -5.7065f)),
-                Layer: new(SmoothTurn,
-                    new(0f, -0.1125f), new(0.0333f, -0.0335f), new(0.1f, -0.0335f, StraightTurn),
-                    new(0.1167f, -0.0697f, StraightTurn), new(0.1333f, 0f, StraightTurn), new(0.1667f, 0.0116f),
+                Layer: new(SmoothLayer,
+                    new(0f, -0.1125f), new(0.0333f, -0.0335f), new(0.1f, -0.0335f, StraightLayer),
+                    new(0.1167f, -0.0697f, StraightLayer), new(0.1333f, 0f, StraightLayer), new(0.1667f, 0.0116f),
                     new(0.2333f, 0.0088f), new(0.25f, 0.0088f))),
         ],
         Limbs =
@@ -837,7 +839,7 @@ public static class HeroClips
                     new(0f, new(0.2106f, -0.0351f), Smooth), new(0.0333f, new(-0.0325f, -0.0008f), Smooth), new(0.1f, new(-0.0325f, -0.0008f)),
                     new(0.1167f, new(0.0649f, -0.0032f)), new(0.1333f, new(0.2045f, -0.033f)), new(0.1667f, new(0.2531f, -0.0513f), Smooth),
                     new(0.2333f, new(0.2351f, -0.044f), Smooth), new(0.25f, new(0.2351f, -0.044f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.33f, SmoothTurn), new(0.0333f, 0.05f, SmoothTurn), new(0.1f, 0.05f), new(0.1167f, -0.1f), new(0.1333f, -0.32f),
                     new(0.1667f, -0.4f, SmoothTurn), new(0.2333f, -0.37f, SmoothTurn), new(0.25f, -0.37f))),
             new(Head,
@@ -851,19 +853,19 @@ public static class HeroClips
                     new(0.1167f, new(0.0558f, 0f)), new(0.1333f, new(-0.066f, 0f)), new(0.1667f, new(-0.0698f, 0f), Smooth),
                     new(0.2333f, new(-0.07f, 0f), Smooth), new(0.25f, new(-0.07f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, -0.0381f, SmoothTurn), new(0.0333f, -0.0382f, SmoothTurn), new(0.1f, -0.0382f), new(0.1167f, -0.0295f),
-                    new(0.1333f, 0.1053f), new(0.1667f, 0.1526f, SmoothTurn), new(0.2333f, 0.1367f, SmoothTurn), new(0.25f, 0.1367f))),
+                    new(0f, -0.0381f, SmoothLayer), new(0.0333f, -0.0382f, SmoothLayer), new(0.1f, -0.0382f), new(0.1167f, -0.0295f),
+                    new(0.1333f, 0.1053f), new(0.1667f, 0.1526f, SmoothLayer), new(0.2333f, 0.1367f, SmoothLayer), new(0.25f, 0.1367f))),
             new(RightShoulder,
                 Move: Track.Of<Vector2f>(
                     new(0f, new(-0.1089f, 0f), Smooth), new(0.0333f, new(-0.1242f, 0f), Smooth), new(0.1f, new(-0.1242f, 0f)),
                     new(0.1167f, new(-0.0617f, 0f)), new(0.1333f, new(0.0922f, 0f)), new(0.1667f, new(0.1088f, 0f), Smooth),
                     new(0.2333f, new(0.1046f, 0f), Smooth), new(0.25f, new(0.1046f, 0f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -5.7065f, SmoothTurn), new(0.0333f, -3.9943f, SmoothTurn), new(0.1f, -3.9943f), new(0.1167f, -3.7921f),
                     new(0.1333f, -5.7407f), new(0.1667f, -5.8149f, SmoothTurn), new(0.2333f, -5.7523f, SmoothTurn), new(0.25f, -5.7523f)),
                 Layer: Track.Linear(
-                    new(0f, 0.0088f, SmoothTurn), new(0.0333f, 0.0045f, SmoothTurn), new(0.1f, 0.0045f), new(0.1167f, 0.0132f),
-                    new(0.1333f, -0.0833f), new(0.1667f, -0.1278f, SmoothTurn), new(0.2333f, -0.1125f, SmoothTurn), new(0.25f, -0.1125f))),
+                    new(0f, 0.0088f, SmoothLayer), new(0.0333f, 0.0045f, SmoothLayer), new(0.1f, 0.0045f), new(0.1167f, 0.0132f),
+                    new(0.1333f, -0.0833f), new(0.1667f, -0.1278f, SmoothLayer), new(0.2333f, -0.1125f, SmoothLayer), new(0.25f, -0.1125f))),
         ],
         Limbs =
         [
@@ -917,9 +919,9 @@ public static class HeroClips
                 Move: new(Smooth,
                     new(0f, new(-0.07f, 0f)), new(0.1833f, new(-0.07f, 0f)), new(0.2633f, new(0.0266f, 0f), Straight),
                     new(0.3333f, new(0.0867f, 0f), Straight), new(0.4033f, new(0.0558f, 0f)), new(0.4833f, new(0f, 0f))),
-                Layer: new(SmoothTurn,
-                    new(0f, 0.1367f), new(0.1833f, 0.1367f), new(0.2633f, -0.0172f, StraightTurn),
-                    new(0.3333f, -0.0366f, StraightTurn), new(0.4033f, -0.0295f), new(0.4833f, 0f))),
+                Layer: new(SmoothLayer,
+                    new(0f, 0.1367f), new(0.1833f, 0.1367f), new(0.2633f, -0.0172f, StraightLayer),
+                    new(0.3333f, -0.0366f, StraightLayer), new(0.4033f, -0.0295f), new(0.4833f, 0f))),
             new(RightShoulder,
                 Move: new(Smooth,
                     new(0f, new(0.1046f, 0f)), new(0.1833f, new(0.1046f, 0f)), new(0.2633f, new(-0.0303f, 0f), Straight),
@@ -927,9 +929,9 @@ public static class HeroClips
                 Turn: new(SmoothTurn,
                     new(0f, -5.7523f), new(0.1833f, -5.7523f), new(0.2633f, -4.6632f, StraightTurn),
                     new(0.3333f, -2.8232f, StraightTurn), new(0.4033f, -1.6908f), new(0.4833f, -1.6408f)),
-                Layer: new(SmoothTurn,
-                    new(0f, -0.1125f), new(0.1833f, -0.1125f), new(0.2633f, 0.0093f, StraightTurn),
-                    new(0.3333f, 0.0116f, StraightTurn), new(0.4033f, 0.0132f), new(0.4833f, 0f))),
+                Layer: new(SmoothLayer,
+                    new(0f, -0.1125f), new(0.1833f, -0.1125f), new(0.2633f, 0.0093f, StraightLayer),
+                    new(0.3333f, 0.0116f, StraightLayer), new(0.4033f, 0.0132f), new(0.4833f, 0f))),
         ],
         Limbs =
         [
@@ -978,9 +980,9 @@ public static class HeroClips
                 Move: new(Smooth,
                     new(0f, new(0.1024f, 0f)), new(0.1833f, new(0.1024f, 0f)), new(0.2633f, new(0.0266f, 0f), Straight),
                     new(0.3333f, new(0.0867f, 0f), Straight), new(0.4033f, new(0.0558f, 0f)), new(0.4833f, new(0f, 0f))),
-                Layer: new(SmoothTurn,
-                    new(0f, -0.0381f), new(0.1833f, -0.0381f), new(0.2633f, -0.0172f, StraightTurn),
-                    new(0.3333f, -0.0366f, StraightTurn), new(0.4033f, -0.0295f), new(0.4833f, 0f))),
+                Layer: new(SmoothLayer,
+                    new(0f, -0.0381f), new(0.1833f, -0.0381f), new(0.2633f, -0.0172f, StraightLayer),
+                    new(0.3333f, -0.0366f, StraightLayer), new(0.4033f, -0.0295f), new(0.4833f, 0f))),
             new(RightShoulder,
                 Move: new(Smooth,
                     new(0f, new(-0.1089f, 0f)), new(0.1833f, new(-0.1089f, 0f)), new(0.2633f, new(-0.0303f, 0f), Straight),
@@ -988,9 +990,9 @@ public static class HeroClips
                 Turn: new(SmoothTurn,
                     new(0f, -5.7065f), new(0.1833f, -5.7065f), new(0.2633f, -4.6632f, StraightTurn),
                     new(0.3333f, -2.8232f, StraightTurn), new(0.4033f, -1.6908f), new(0.4833f, -1.6408f)),
-                Layer: new(SmoothTurn,
-                    new(0f, 0.0088f), new(0.1833f, 0.0088f), new(0.2633f, 0.0093f, StraightTurn),
-                    new(0.3333f, 0.0116f, StraightTurn), new(0.4033f, 0.0132f), new(0.4833f, 0f))),
+                Layer: new(SmoothLayer,
+                    new(0f, 0.0088f), new(0.1833f, 0.0088f), new(0.2633f, 0.0093f, StraightLayer),
+                    new(0.3333f, 0.0116f, StraightLayer), new(0.4033f, 0.0132f), new(0.4833f, 0f))),
         ],
         Limbs =
         [
@@ -1028,7 +1030,7 @@ public static class HeroClips
                     new(0f, new(0.0778f, -0.0047f), Smooth), new(0.12f, new(0.013f, -0.0001f)),
                     new(0.22f, new(-0.026f, -0.0005f)), new(0.3f, new(-0.013f, -0.0001f), Smooth),
                     new(0.42f, new(0.0195f, -0.0003f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.12f, SmoothTurn), new(0.12f, -0.02f), new(0.22f, 0.04f), new(0.3f, 0.02f, SmoothTurn), new(0.42f, -0.03f))),
             new(Head,
                 Move: Track.Of<Vector2f>(
@@ -1036,7 +1038,7 @@ public static class HeroClips
                     new(0.22f, new(-0.0152f, -0.0003f)), new(0.3f, new(-0.0076f, -0.0001f), Smooth),
                     new(0.42f, new(-0.0076f, -0.0001f)))),
             new(RightShoulder,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.1f, SmoothTurn), new(0.12f, 1.62f), new(0.22f, 3.46f), new(0.3f, 4.5924f, SmoothTurn), new(0.42f, 4.6424f))),
         ],
         Limbs =
@@ -1076,7 +1078,7 @@ public static class HeroClips
                     new(0.0333f, new(-0.0325f, -0.0008f)), new(0.05f, new(0.2045f, -0.033f)),
                     new(0.0833f, new(0.2531f, -0.0513f), Smooth), new(0.15f, new(0.2351f, -0.044f), Smooth),
                     new(0.1667f, new(0.2351f, -0.044f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0.1f), new(0.0167f, 0.03f), new(0.0333f, 0.05f), new(0.05f, -0.32f), new(0.0833f, -0.4f, SmoothTurn),
                     new(0.15f, -0.37f, SmoothTurn), new(0.1667f, -0.37f))),
             new(Head,
@@ -1092,18 +1094,18 @@ public static class HeroClips
                     new(0.15f, new(-0.07f, 0f), Smooth), new(0.1667f, new(-0.07f, 0f))),
                 Layer: Track.Linear(
                     new(0f, -0.0366f), new(0.0167f, -0.0382f), new(0.0333f, -0.0382f), new(0.05f, 0.1053f),
-                    new(0.0833f, 0.1526f, SmoothTurn), new(0.15f, 0.1367f, SmoothTurn), new(0.1667f, 0.1367f))),
+                    new(0.0833f, 0.1526f, SmoothLayer), new(0.15f, 0.1367f, SmoothLayer), new(0.1667f, 0.1367f))),
             new(RightShoulder,
                 Move: Track.Of<Vector2f>(
                     new(0f, new(-0.0933f, 0f)), new(0.0167f, new(-0.1242f, 0f)), new(0.0333f, new(-0.1242f, 0f)),
                     new(0.05f, new(0.0922f, 0f)), new(0.0833f, new(0.1088f, 0f), Smooth),
                     new(0.15f, new(0.1046f, 0f), Smooth), new(0.1667f, new(0.1046f, 0f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -1.6908f), new(0.0167f, -1.7708f), new(0.0333f, -3.9943f), new(0.05f, -5.7407f),
                     new(0.0833f, -5.8149f, SmoothTurn), new(0.15f, -5.7523f, SmoothTurn), new(0.1667f, -5.7523f)),
                 Layer: Track.Linear(
                     new(0f, 0.0116f), new(0.0167f, 0.0045f), new(0.0333f, 0.0045f), new(0.05f, -0.0833f),
-                    new(0.0833f, -0.1278f, SmoothTurn), new(0.15f, -0.1125f, SmoothTurn), new(0.1667f, -0.1125f))),
+                    new(0.0833f, -0.1278f, SmoothLayer), new(0.15f, -0.1125f, SmoothLayer), new(0.1667f, -0.1125f))),
         ],
         Limbs =
         [

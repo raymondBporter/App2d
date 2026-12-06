@@ -9,8 +9,8 @@ public static class PersonClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
-    private static readonly Interpolator<float, float> StraightTurn = Interpolation.Linear<float>();
-    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.Linear<float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
+    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
     private static readonly Interpolator<Vector3f, float> StraightOrient = Interpolation.Default<Vector3f, float>();
     private static readonly Interpolator<Vector3f, float> SmoothOrient = Interpolation.Default<Vector3f, float>().WithProgress(Easingf.Smooth);
 
@@ -104,10 +104,10 @@ public static class PersonClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(-0.036f, -0.02f)), new(0.0167f, new(-0.08f, -0.044f)), new(0.05f, new(-0.08f, -0.044f), Smooth),
                     new(0.17f, new(-0.024f, -0.012f), Smooth), new(0.3f, new(0f, 0f))),
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0.16f), new(0.0167f, 0.32f), new(0.05f, 0.32f, SmoothTurn), new(0.17f, 0.08f, SmoothTurn), new(0.3f, 0f))),
             new(Chest,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0.08f), new(0.0167f, 0.16f), new(0.05f, 0.16f, SmoothTurn), new(0.17f, 0.04f, SmoothTurn), new(0.3f, 0f))),
         ],
         Limbs =

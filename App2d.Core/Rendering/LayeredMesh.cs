@@ -19,8 +19,17 @@ public readonly record struct LayeredVertex(Vector3f Position, Color4b Color, XV
 /// </summary>
 public sealed class LayeredMesh(int initialCapacity = 32768)
 {
+    /// <summary>
+    /// How much one unit of physical Z shifts fixed-camera depth relative to one unit of <see cref="Layer"/>.
+    /// Keeps 3D self-occlusion and multi-part prop relief working inside a layer without letting a tilted prop
+    /// cross another body part's layer or its own swoosh.
+    /// </summary>
+    public const float PhysicalDepthScale = .006f;
+
     /// <summary>How much nearer the viewer an outline sits than what it goes round, so it never fights the fill for the same depth.</summary>
     private const float InkLift = .0005f;
+    /// <summary>Fine outline lift for 3D solids so coplanar edges sit on their faces while nearer solid parts still occlude recessed ink.</summary>
+    private const float SolidInkLift = .00008f;
     // Working room for sampling a shape's outline and placing it, and for a solid's placed vertices, face normals and inked
     // edges; kept so painting a shape or a solid allocates nothing.
     private Vector2f[] _flat = new Vector2f[64];
@@ -63,7 +72,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
                 for (var i = 0; i < Count; i++)
                 {
                     var v = Vertices[i];
-                    var vertPos = v.Position + new Vector3f(0, 0, v.Layer);
+                    var vertPos = new Vector3f(v.Position.XY, v.Layer + v.Position.Z * PhysicalDepthScale);
                     _buffer[i] = new VertexPositionColorTexture(vertPos.ToXnaVector3(), v.Color, v.TextureCoordinate);
                 }
                 _bufferVersion = Version;
@@ -78,20 +87,53 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     public Vector3f Max => _geometry.Max;
 
     public void Clear() { _geometry.Clear(); Layer = 0; }
+    public void Vertex(Vector2f point, Color4b color, Vector2f uv = default, float layer = 0) => Vertex(new Vector3f(point, 0), color, uv, layer);
+    [OverloadResolutionPriority(1)]
     public void Vertex(Vector3f point, Color4b color, Vector2f uv = default, float layer = 0) => _geometry.Vertex(point, new(color, Layer + layer), uv);
+    public void Triangle(Vector2f a, Vector2f b, Vector2f c, Color4b color) => Triangle(new Vector3f(a, 0), new Vector3f(b, 0), new Vector3f(c, 0), color);
+    [OverloadResolutionPriority(1)]
     public void Triangle(Vector3f a, Vector3f b, Vector3f c, Color4b color) => _geometry.Triangle(a, b, c, new(color, Layer));
+    public void Triangle(Vector2f a, Vector2f b, Vector2f c, Color4b color, float firstLayer, float secondLayer, float thirdLayer) =>
+        Triangle(new Vector3f(a, 0), new Vector3f(b, 0), new Vector3f(c, 0), color, firstLayer, secondLayer, thirdLayer);
+    [OverloadResolutionPriority(1)]
     public void Triangle(Vector3f a, Vector3f b, Vector3f c, Color4b color, float firstLayer, float secondLayer, float thirdLayer) =>
         _geometry.Triangle(a, b, c, new(color, Layer + firstLayer), new(color, Layer + secondLayer), new(color, Layer + thirdLayer));
+    public void Disk(Vector2f center, float radius, Color4b color) => Disk(new Vector3f(center, 0), radius, color);
+    [OverloadResolutionPriority(1)]
     public void Disk(Vector3f center, float radius, Color4b color, bool dome = false) => _geometry.Disk(center, radius, new(color, Layer), dome);
     public void Ellipse(Vector2f center, Vector2f radii, Func<Vector2f, Vector3f> place, Color4b color, int segments = 24) =>
         _geometry.Ellipse(center, radii, place, new(color, Layer), segments);
+    public void Line(Vector2f start, Vector2f end, float width, Color4b color) => Line(new Vector3f(start, 0), new Vector3f(end, 0), width, color);
+    [OverloadResolutionPriority(1)]
     public void Line(Vector3f start, Vector3f end, float width, Color4b color) => _geometry.Line(start, end, width, new(color, Layer));
+    public void Line(Vector2f start, Vector2f end, float width, Color4b color, float startLayer, float endLayer) =>
+        Line(new Vector3f(start, 0), new Vector3f(end, 0), width, color, startLayer, endLayer);
+    [OverloadResolutionPriority(1)]
     public void Line(Vector3f start, Vector3f end, float width, Color4b color, float startLayer, float endLayer) =>
         _geometry.Line(start, end, width, new(color, Layer + startLayer), new(color, Layer + endLayer));
 
+    /// <summary>Straight 2D strokes through the points, round at every point, at <paramref name="layer"/> on top of the mesh's.</summary>
+    public void Polyline(ReadOnlySpan<Vector2f> points, float width, Color4b color, bool closed = false, float layer = 0)
+    {
+        var placed = Scratch(ref _placed, points.Length)[..points.Length];
+        for (var i = 0; i < points.Length; i++) placed[i] = new(points[i], 0);
+        Polyline(placed, width, color, closed, layer);
+    }
+
     /// <summary>Straight strokes through the points, round at every point, at <paramref name="layer"/> on top of the mesh's.</summary>
+    [OverloadResolutionPriority(1)]
     public void Polyline(ReadOnlySpan<Vector3f> points, float width, Color4b color, bool closed = false, float layer = 0) =>
         _geometry.Polyline(points, width, new(color, Layer + layer), closed);
+
+    /// <summary>Fills a flat shape standing in a 2D frame, on the current layer.</summary>
+    public void Fill(Shape2D shape, Frame2D placement, Color4b color, int roundSegments = 32)
+    {
+        var surface = new Surface(color, Layer);
+        foreach (var triangle in shape.Triangles(Scratch(ref _flat, shape is SimplePolygon2D ? 0 : shape.GetOutlineVertCount(roundSegments)), roundSegments))
+        {
+            _geometry.Triangle(new(placement.TransformPoint(triangle.A), 0), new(placement.TransformPoint(triangle.B), 0), new(placement.TransformPoint(triangle.C), 0), surface);
+        }
+    }
 
     /// <summary>
     /// Fills a flat shape standing in a frame, on the current layer. A polygon is filled by its own triangles, so it may be
@@ -104,6 +146,16 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         {
             _geometry.Triangle(placement.TransformPoint(new(triangle.A, 0)), placement.TransformPoint(new(triangle.B, 0)), placement.TransformPoint(new(triangle.C, 0)), surface);
         }
+    }
+
+    /// <summary>Draws the outline of a flat shape standing in a 2D frame, just in front of its fill and round at every corner.</summary>
+    public void Outline(Shape2D shape, Frame2D placement, Color4b color, float width, int roundSegments = 32)
+    {
+        var count = shape.GetOutlineVertCount(roundSegments);
+        var outline = shape.GetOutlineVerts(Scratch(ref _flat, count), roundSegments);
+        var placed = Scratch(ref _placed, outline.Length)[..outline.Length];
+        for (var i = 0; i < outline.Length; i++) placed[i] = new(placement.TransformPoint(outline[i]), 0);
+        Polyline(placed, width, color, closed: true, -InkLift);
     }
 
     /// <summary>
@@ -142,6 +194,25 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         Polygon(positions, layers, fill, ink, width);
     }
 
+    /// <summary>A fan-filled 2D polygon and/or its outline, each point on its own layer, from points its caller keeps. The outline sits just in front of the fill.</summary>
+    internal void Polygon(ReadOnlySpan<Vector2f> points, ReadOnlySpan<float> layers, Color4b? fill, Color4b? ink, float width)
+    {
+        if (fill is { } color)
+        {
+            foreach (var (a, b, c) in MeshTopology.TriangleFan(points.Length))
+            {
+                Triangle(points[a], points[b], points[c], color, layers[a], layers[b], layers[c]);
+            }
+        }
+        if (ink is { } outline)
+        {
+            foreach (var (a, b) in MeshTopology.Edges(points.Length))
+            {
+                Line(points[a], points[b], width, outline, layers[a] - InkLift, layers[b] - InkLift);
+            }
+        }
+    }
+
     /// <summary>A fan-filled polygon and/or its outline, each point on its own layer, from points its caller keeps. The outline sits just in front of the fill.</summary>
     internal void Polygon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b? fill, Color4b? ink, float width)
     {
@@ -169,6 +240,15 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     public void Path(LayeredContour points, Color4b color, float startWidth, float? endWidth = null) =>
         _geometry.Path(points, new(color, Layer), startWidth, endWidth, Attributes(points, color));
     public void Ribbon(LayeredContour points, Color4b color, float width) => _geometry.Ribbon(points, new(color, Layer), width, Attributes(points, color));
+
+    internal void Ribbon(ReadOnlySpan<Vector2f> points, ReadOnlySpan<float> layers, Color4b color, float width)
+    {
+        _ribbonPoints.Clear();
+        foreach (var p in points) _ribbonPoints.Add(new(p, 0));
+        _pointMaterials.Clear();
+        foreach (var layer in layers) _pointMaterials.Add(new(color, Layer + layer));
+        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials);
+    }
 
     internal void Ribbon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b color, float width)
     {
@@ -217,7 +297,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         }
 
         var layer = Layer;
-        Layer -= InkLift;
+        Layer -= SolidInkLift;
         _edges.Clear();
         topology.FeatureEdges(normals, faces, -Vector3f.UnitZ, .7f, 1e-5f, _edges);
         foreach (var edge in _edges)

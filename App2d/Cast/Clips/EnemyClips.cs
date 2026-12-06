@@ -9,8 +9,8 @@ public static class EnemyClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
-    private static readonly Interpolator<float, float> StraightTurn = Interpolation.Linear<float>();
-    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.Linear<float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
+    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
 
     public static SkeletonClip2D ClubCavemanSlam { get; } = new("club-caveman-slam", 1.8f)
     {

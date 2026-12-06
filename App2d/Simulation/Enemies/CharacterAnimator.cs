@@ -17,17 +17,22 @@ public readonly record struct CharacterEvent(string Name, bool IsCue, string? So
 public sealed class CharacterAnimator
 {
     public const string Idle = "idle", Walk = "walk", Run = "run", Hit = "hit", Death = "death", Attack = "attack", Fire = "fire";
+    public const float RoleBlendSeconds = .1f, ActionBlendSeconds = .06f;
     internal const string Charge = "charge", ChargeWindup = "charge-windup", ChargeRush = "charge-rush", ChargeBrake = "charge-brake";
 
     private readonly PlantedLimbs _planted = new();
+    private readonly PoseTransition _transition;
     private readonly AttachmentAnimator _attachments;
     private bool _fresh, _reversed;
 
     public CharacterAnimator(Combatant character)
     {
         Character = character;
+        _transition = new(character.Skeleton);
         _attachments = new(character);
-        Pose = _attachments.Sample(CharacterPose.Sample(character.Skeleton, Clip(Idle), 0, true));
+        Pose = CharacterPose.Rest(character.Skeleton);
+        _planted.Sample(Pose, Clip(Idle), 0, true, Vector2f.Zero, 1, transition: _transition);
+        _attachments.Sample(Pose);
     }
 
     public Combatant Character { get; }
@@ -57,6 +62,7 @@ public sealed class CharacterAnimator
     public bool TryStart(string action)
     {
         if (Character.Action(action) is not { } found) return false;
+        if (found.Mask is null || Action is not null) _transition.Begin(ActionBlendSeconds);
         Action = found;
         ActionTime = PreviousActionTime = 0;
         ActionSequence++;
@@ -69,7 +75,9 @@ public sealed class CharacterAnimator
     public void EndAction()
     {
         if (Action is not { } action) return;
+        var blend = action.Mask is null || action.Weight(ActionTime) > 1e-3f;
         Action = null;
+        if (blend) _transition.Begin(RoleBlendSeconds);
         if (action.Mask is null)
         {
             _planted.Clear();
@@ -81,6 +89,7 @@ public sealed class CharacterAnimator
     public void Play(string role, bool reversed = false)
     {
         Clip(role);
+        _transition.Begin(ActionBlendSeconds);
         Action = null;
         Role = role;
         RoleTime = 0;
@@ -122,6 +131,7 @@ public sealed class CharacterAnimator
             if (role != Role)
             {
                 Clip(role);
+                _transition.Begin(RoleBlendSeconds);
                 Role = role;
                 RoleTime = 0;
                 _planted.Clear();
@@ -139,14 +149,16 @@ public sealed class CharacterAnimator
             }
         }
 
+        _transition.Advance(dt);
         if (Action is { Mask: null } whole)
         {
-            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing);
+            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing, transition: _transition);
         }
         else
         {
             _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,
-                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null, _reversed);
+                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null,
+                _reversed, transition: _transition);
         }
         if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);
         Pose.Clock = Clock;

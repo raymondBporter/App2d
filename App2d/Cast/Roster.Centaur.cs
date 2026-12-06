@@ -53,7 +53,7 @@ public static partial class Roster
                 [CharacterAnimator.ChargeWindup] = horseScrape,
                 [CharacterAnimator.ChargeRush] = CentaurRig.Horse(QuadrupedClips.QuadrupedRush),
                 [CharacterAnimator.ChargeBrake] = CentaurRig.Horse(QuadrupedClips.QuadrupedBrake),
-                [CharacterAnimator.Hit] = CentaurRig.Person(PersonClips.PersonHit),
+                [CharacterAnimator.Hit] = CentaurRig.Hit,
                 [CharacterAnimator.Death] = Collapse(),
             },
             Actions = archer ?
@@ -157,7 +157,7 @@ public static partial class Roster
         {
             Joints = [.. rider.Joints, new(body,
                 Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(.22f, new(0f, .04f)), new(.73f, new(.08f, -.52f))),
-                Turn: Track.Linear(new(0f, 0f), new(.24f, .24f), new(.73f, -.13f)))],
+                Turn: Track.Angle(new(0f, 0f), new(.24f, .24f), new(.73f, -.13f)))],
             Limbs = [.. rider.Limbs],
             Mounts = rider.Mounts,
             AttachmentStates = rider.AttachmentStates,

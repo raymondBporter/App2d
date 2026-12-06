@@ -3,6 +3,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using System.Collections.Immutable;
+using System.Numerics;
 
 namespace App2d.Core.Characters;
 
@@ -24,6 +25,7 @@ public sealed class CharacterPose
     private readonly RigidTransform2D[] _local, _world;
     private readonly float[] _layers;
     private readonly Vector3f[] _turns;
+    private readonly Quaternion[] _mountRotations;
     // Most poses select no state and play no attachment clip, so these are made when first needed.
     private Dictionary<string, string>? _states;
     private Dictionary<string, ImmutableArray<Attachment>>? _pieces;
@@ -35,6 +37,8 @@ public sealed class CharacterPose
         _world = new RigidTransform2D[skeleton.Count];
         _layers = new float[skeleton.Count];
         _turns = new Vector3f[skeleton.Mounts.Length];
+        _mountRotations = new Quaternion[skeleton.Mounts.Length];
+        Array.Fill(_mountRotations, Quaternion.Identity);
         skeleton.ToWorld(_local, _world);
         skeleton.ToLayers(default, _layers);
     }
@@ -46,8 +50,10 @@ public sealed class CharacterPose
     public ReadOnlySpan<RigidTransform2D> World => _world;
     /// <summary>Each joint's place in the drawing order; smaller is nearer the viewer.</summary>
     public ReadOnlySpan<float> Layers => _layers;
-    /// <summary>How far each mount is turned out of the plane.</summary>
+    /// <summary>How far each mount is turned out of the plane, in radians.</summary>
     public ReadOnlySpan<Vector3f> Turns => _turns;
+    /// <summary>Each mount's out-of-plane rotation as a unit quaternion.</summary>
+    public ReadOnlySpan<Quaternion> MountRotations => _mountRotations;
     /// <summary>Where the feet are, in the skeleton's units.</summary>
     public Vector2f Position { get; set; }
     /// <summary>1 facing +X, -1 facing -X.</summary>
@@ -57,7 +63,7 @@ public sealed class CharacterPose
     /// <summary>Whether the clip shows the character from behind at this moment.</summary>
     public bool SeenFromBehind { get; private set; }
 
-    public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _turns);
+    public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _turns, _mountRotations);
 
     /// <summary>A point of the character's own space, in the world.</summary>
     public Vector2f Place(Vector2f point) => Position + new Vector2f(point.X * Facing, point.Y);
@@ -128,6 +134,7 @@ public sealed class CharacterPose
         _world.CopyTo(copy._world, 0);
         _layers.CopyTo(copy._layers, 0);
         _turns.CopyTo(copy._turns, 0);
+        _mountRotations.CopyTo(copy._mountRotations, 0);
         return copy.CopyAttachmentsFrom(this);
     }
 
@@ -136,7 +143,8 @@ public sealed class CharacterPose
 
     /// <summary>A new pose sampled from a clip: <see cref="Resample"/> into a pose of its own.</summary>
     public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false) => new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed);
+        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null) =>
+        new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed, transition);
 
     /// <summary>
     /// Samples a clip into this pose, in place: its travel is left out, because whoever moves the character owns where it is. A
@@ -147,21 +155,25 @@ public sealed class CharacterPose
     /// <param name="overlay">A second clip laid over the first before the limbs are placed, so a limb is never a mix of two solved poses.</param>
     /// <param name="plant">Given a limb and where the clip plants it, returns where it stays planted: a foot held where it landed.</param>
     /// <param name="reversed">Plays every sideways move and every turn the other way, for a hit taken from behind.</param>
+    /// <param name="transition">Optional cross-fade state that eases out jumps across clip switches before IK places the limbs.</param>
     public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false)
+        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null)
     {
         var skeleton = Skeleton;
         var time = Time(clip, seconds, repeat && clip.Loop);
         Span<RigidTransform2D> local = _local;
         Span<float> keyed = _layers;
         Span<Vector3f> turns = _turns;
+        Span<Quaternion> mounts = _mountRotations;
         Span<LimbSample2D> limbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
         clip.Sample(skeleton, time, local, limbs, reversed);
         clip.SampleLayers(time, keyed);
         clip.SampleMounts(time, turns, reversed);
+        for (var i = 0; i < mounts.Length; i++) mounts[i] = Frame3D.Rotation(turns[i]);
         if (overlay is { Weight: > 0 } over)
         {
             var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
+            var overWeight = MathF.Min(over.Weight, 1);
             Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
             Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
             Span<float> overKeyed = stackalloc float[skeleton.Count];
@@ -169,9 +181,14 @@ public sealed class CharacterPose
             over.Clip.Sample(skeleton, overTime, overLocal, overLimbs, reversed);
             over.Clip.SampleLayers(overTime, overKeyed);
             over.Clip.SampleMounts(overTime, overTurns, reversed);
-            SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, over.Weight);
-            SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, over.Weight);
-            SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, over.Weight);
+            SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, overWeight);
+            SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, overWeight);
+            SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, overWeight);
+            foreach (var mount in over.Mask.Mounts)
+            {
+                var target = Frame3D.Rotation(overTurns[mount]);
+                mounts[mount] = overWeight >= 1 ? target : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], target, overWeight));
+            }
         }
         if (plant is not null)
         {
@@ -181,7 +198,11 @@ public sealed class CharacterPose
                 if (limbs[i] is { Planted: { } planted, Release: 0 }) limbs[i] = limbs[i] with { Planted = plant(i, planted) };
             }
         }
-        SkeletonClip2D.Place(skeleton, local, limbs);
+        Span<LimbGoal2D> goals = stackalloc LimbGoal2D[skeleton.Limbs.Length];
+        SkeletonClip2D.FrameGoals(skeleton, local, limbs, goals);
+        transition?.Apply(local, goals, keyed, turns, mounts);
+        SkeletonClip2D.WorldGoals(skeleton, local, goals);
+        SkeletonIk2D.Place(skeleton, local, goals);
         skeleton.ToWorld(local, _world);
         // Each keyed offset is consumed before its slot becomes the joint's final layer.
         skeleton.ToLayers(keyed, keyed);
@@ -189,6 +210,12 @@ public sealed class CharacterPose
         foreach (var track in clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(time);
         _pieces?.Clear();
         SeenFromBehind = clip.SeenFromBehind(time);
+        if (overlay is { Weight: >= .5f } activeOverlay)
+        {
+            var activeOverTime = Time(activeOverlay.Clip, activeOverlay.Seconds, activeOverlay.Clip.Loop);
+            foreach (var track in activeOverlay.Clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(activeOverTime);
+            if (activeOverlay.Clip.HasViewMarkers()) SeenFromBehind = activeOverlay.Clip.SeenFromBehind(activeOverTime);
+        }
         return this;
     }
 

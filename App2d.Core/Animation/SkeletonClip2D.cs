@@ -142,7 +142,11 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         weight = MathF.Min(weight, 1);
         foreach (var joint in mask.Joints)
         {
-            local[joint] = weight >= 1 ? overLocal[joint] : RigidTransform2D.Lerp(local[joint], overLocal[joint], weight);
+            var under = local[joint];
+            var over = overLocal[joint];
+            local[joint] = weight >= 1
+                ? over
+                : new(Vector2f.Lerp(under.Translation, over.Translation, weight), under.Rotation + Angles.WrapSigned(over.Rotation - under.Rotation) * weight);
         }
         foreach (var limb in mask.Limbs)
         {
@@ -197,14 +201,42 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     /// <summary>Turns limb samples into goals in the skeleton's own space, against the finished pose of the joints that carry them.</summary>
     public static void Goals(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> local, ReadOnlySpan<LimbSample2D> limbs, Span<LimbGoal2D> goals)
     {
+        FrameGoals(skeleton, local, limbs, goals);
+        WorldGoals(skeleton, local, goals);
+    }
+
+    /// <summary>Each limb's goal position in the frame that carries it, and its end turn in the skeleton's space.</summary>
+    internal static void FrameGoals(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> local, ReadOnlySpan<LimbSample2D> limbs, Span<LimbGoal2D> goals)
+    {
         for (var i = 0; i < skeleton.Limbs.Length; i++)
         {
-            var goal = Goal(skeleton, local, skeleton.Limbs[i], limbs[i].Move);
+            var limb = skeleton.Limbs[i];
+            var rest = skeleton.RestWorld[limb.End];
+            // The end holds its resting angle in the skeleton's space, plus whatever its own keys turned it by.
+            var turn = rest.Rotation + local[limb.End].Rotation - skeleton.Joints[limb.End].Rest.Rotation;
+            var inFrame = (limb.Frame == Skeleton2D.NoParent
+                ? rest.Translation
+                : skeleton.RestWorld[limb.Frame].Inverse().TransformPoint(rest.Translation)) + limbs[i].Move;
             if (limbs[i].Planted is { } planted && limbs[i].Release < 1)
             {
-                goal = goal with { Translation = Vector2f.Lerp(planted, goal.Translation, limbs[i].Release) };
+                var plantedInFrame = limb.Frame == Skeleton2D.NoParent
+                    ? planted
+                    : skeleton.WorldOf(local, limb.Frame).Inverse().TransformPoint(planted);
+                inFrame = Vector2f.Lerp(plantedInFrame, inFrame, limbs[i].Release);
             }
-            goals[i] = new(goal, limbs[i].Bend);
+            goals[i] = new(new(inFrame, turn), limbs[i].Bend);
+        }
+    }
+
+    /// <summary>Carries each limb's frame-local goal to where that frame sits in <paramref name="local"/>.</summary>
+    internal static void WorldGoals(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> local, Span<LimbGoal2D> goals)
+    {
+        for (var i = 0; i < skeleton.Limbs.Length; i++)
+        {
+            var frame = skeleton.Limbs[i].Frame;
+            if (frame == Skeleton2D.NoParent) continue;
+            var target = goals[i].Target;
+            goals[i] = goals[i] with { Target = target with { Translation = skeleton.WorldOf(local, frame).TransformPoint(target.Translation) } };
         }
     }
 
@@ -222,16 +254,5 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         Span<LimbGoal2D> goals = stackalloc LimbGoal2D[skeleton.Limbs.Length];
         Goals(skeleton, local, limbs, goals);
         SkeletonIk2D.Place(skeleton, local, goals);
-    }
-
-    /// <summary>Where a limb's end rests in its frame, moved by <paramref name="move"/>, carried to where that frame is in the pose.</summary>
-    private static RigidTransform2D Goal(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> local, Limb2D limb, Vector2f move)
-    {
-        var rest = skeleton.RestWorld[limb.End];
-        // The end holds its resting angle in the skeleton's space, plus whatever its own keys turned it by.
-        var turn = rest.Rotation + local[limb.End].Rotation - skeleton.Joints[limb.End].Rest.Rotation;
-        if (limb.Frame == Skeleton2D.NoParent) return new(rest.Translation + move, turn);
-        var inFrame = skeleton.RestWorld[limb.Frame].Inverse().TransformPoint(rest.Translation) + move;
-        return new(skeleton.WorldOf(local, limb.Frame).TransformPoint(inFrame), turn);
     }
 }

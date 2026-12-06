@@ -25,12 +25,28 @@ public static class AttachmentPainter
     internal static (Color4b Color, float Width)? Edge(AttachmentMaterial material) =>
         material.Outline is { Color: { } hex, Width: > 0 and var width } ? (ColorExtensions.FromHexRgb(hex), width) : null;
 
+    /// <summary>A 2D stroke of straight segments on the mesh's layer: the edge underneath along its whole length, wider by its width on each side, then the stroke itself.</summary>
+    internal static void Stroke(LayeredMesh mesh, ReadOnlySpan<Vector2f> points, AttachmentMaterial material)
+    {
+        var width = material.StrokeWidth ?? 0;
+        if (Edge(material) is { } edge) mesh.Polyline(points, width + edge.Width * 2, edge.Color);
+        if (Fill(material) is { } ink && width > 0) mesh.Polyline(points, width, ink);
+    }
+
     /// <summary>A stroke of straight segments on the mesh's layer: the edge underneath along its whole length, wider by its width on each side, then the stroke itself.</summary>
     internal static void Stroke(LayeredMesh mesh, ReadOnlySpan<Vector3f> points, AttachmentMaterial material)
     {
         var width = material.StrokeWidth ?? 0;
         if (Edge(material) is { } edge) mesh.Polyline(points, width + edge.Width * 2, edge.Color);
         if (Fill(material) is { } ink && width > 0) mesh.Polyline(points, width, ink);
+    }
+
+    /// <summary>One straight 2D stroke: the edge underneath, wider by its width on each side, then the stroke itself.</summary>
+    internal static void Segment(LayeredMesh mesh, Vector2f from, Vector2f to, AttachmentMaterial material, float fromLayer = 0, float toLayer = 0)
+    {
+        var width = material.StrokeWidth ?? 0;
+        if (Edge(material) is { } edge) mesh.Line(from, to, width + edge.Width * 2, edge.Color, fromLayer, toLayer);
+        if (Fill(material) is { } ink && width > 0) mesh.Line(from, to, width, ink, fromLayer, toLayer);
     }
 
     /// <summary>

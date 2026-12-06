@@ -292,4 +292,96 @@ public sealed class CharacterTests
         Assert.Equal(3, new ObjectShader2D(dumbbell).Paints.Length);
         Assert.Throws<InvalidDataException>(() => (dumbbell with { Shapes = [] }).Validate());
     }
+
+    [Fact]
+    public void AMaskedOverlayDrivesAttachmentStatesAndCentaurArcherDrawsItsBow()
+    {
+        var archer = Roster.CentaurArcher.Character;
+        var animator = new CharacterAnimator(archer);
+        Assert.True(animator.TryStart(CharacterAnimator.Attack));
+        var events = new List<CharacterEvent>();
+        var states = new HashSet<string?>();
+        while (!animator.ActionComplete)
+        {
+            events.Clear();
+            animator.Step(1 / 60f, Vector2f.Zero, 1, CharacterAnimator.Idle, 0, false, events);
+            states.Add(animator.Pose.AttachmentState("bow"));
+        }
+        Assert.Contains("nocked", states);
+        Assert.Contains("half", states);
+        Assert.Contains("full", states);
+        Assert.Contains("rest", states);
+    }
+
+    [Fact]
+    public void CentaurHitKeepsAllFourHoovesPlantedWhileFlinching()
+    {
+        var centaur = Roster.Centaur.Character;
+        var hit = centaur.Clip(CharacterAnimator.Hit)!;
+        Assert.Equal(4, hit.Contacts.Length);
+        var planted = new PlantedLimbs();
+        var start = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, 0, false, Vector2f.Zero, 1).World.ToArray();
+        var moved = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, .05, false, new(.06f, 0), 1);
+        int[] hooves =
+        [
+            Centaur.Graft.HostJoints[QuadrupedSkeleton.FarHindFoot],
+            Centaur.Graft.HostJoints[QuadrupedSkeleton.FarFrontFoot],
+            Centaur.Graft.HostJoints[QuadrupedSkeleton.NearHindFoot],
+            Centaur.Graft.HostJoints[QuadrupedSkeleton.NearFrontFoot],
+        ];
+        foreach (var hoof in hooves)
+        {
+            Assert.True(Vector2f.Distance(start[hoof].Translation, moved.Place(moved.World[hoof].Translation)) < 1e-3f);
+        }
+        Assert.Equal("hurt", moved.AttachmentState(PersonFace.Slot));
+    }
+
+    [Fact]
+    public void PersonBodyScalesLimbStrokeWidthAndHandsWithBuildWidth()
+    {
+        static float ArmStroke(System.Collections.Immutable.ImmutableArray<Attachment> body) =>
+            body.OfType<JointPath>().First(p => p.Name == "left-arm").Material.StrokeWidth!.Value;
+        static float HandWidth(System.Collections.Immutable.ImmutableArray<Attachment> body) =>
+            ((Ellipse2D)body.OfType<MountedShape>().First(p => p.Name == "left-hand").Shape).Radii.X;
+
+        var lean = PersonBody.Build(width: .8f);
+        var standard = PersonBody.Standard;
+        var broad = PersonBody.Build(width: 1.45f);
+        Assert.True(ArmStroke(lean) < ArmStroke(standard) && ArmStroke(standard) < ArmStroke(broad));
+        Assert.True(HandWidth(lean) < HandWidth(standard) && HandWidth(standard) < HandWidth(broad));
+    }
+
+    [Fact]
+    public void AngleTracksWrapAcrossTheHalfTurnBoundary()
+    {
+        var track = Core.Animation.Track.Angle(new(0f, 3f), new(1f, -3f));
+        var mid = Angles.WrapSigned(track.Sample(.5f));
+        Assert.Equal(MathF.PI, MathF.Abs(mid), 3);
+    }
+
+    [Fact]
+    public void FlatWardrobePiecesStayIn2DAndOrderByLayerAlone()
+    {
+        var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
+        const int mount = PersonSkeleton.BodyArt;
+        System.Collections.Immutable.ImmutableArray<Attachment>[] flatItems =
+        [
+            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount),
+            PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairBrown, large: true),
+            PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown, large: true),
+            PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
+            PersonWardrobe.HairShort(mount), PersonWardrobe.HairShortBack(mount),
+            PersonWardrobe.RockThrowerBag(mount), PersonWardrobe.ScavengedShell(mount),
+            PersonWardrobe.ThrowingRock(mount),
+        ];
+        var mesh = new LayeredMesh();
+        foreach (var item in flatItems)
+        {
+            Assert.All(item, piece => Assert.IsType<MountedShape>(piece));
+            mesh.Clear();
+            AttachmentPainter.Paint(mesh, pose.Posed, item);
+            Assert.Equal(0, mesh.Min.Z);
+            Assert.Equal(0, mesh.Max.Z);
+        }
+    }
 }

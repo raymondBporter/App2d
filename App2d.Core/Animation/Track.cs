@@ -47,6 +47,8 @@ public static class Track
     public static Track<T> Of<T>(params ReadOnlySpan<Key<T>> keys) where T : IInterpolatable<T, float> => new(Interpolation.Default<T, float>(), keys);
     /// <summary>Interpolates numbers in a straight line.</summary>
     public static Track<float> Linear(params ReadOnlySpan<Key<float>> keys) => new(Interpolation.Linear<float>(), keys);
+    /// <summary>Interpolates angles in radians the shortest way round.</summary>
+    public static Track<float> Angle(params ReadOnlySpan<Key<float>> keys) => new(Interpolation.ShortestAngle<float>(), keys);
     /// <summary>One value for the whole clip.</summary>
     public static Track<T> Constant<T>(T value) => new(Interpolation.Hold<T, float>(), [new(0, value)]);
     /// <summary>Holds each key's value until the next key.</summary>

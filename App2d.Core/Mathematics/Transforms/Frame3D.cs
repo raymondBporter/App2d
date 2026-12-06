@@ -49,6 +49,29 @@ public readonly record struct Frame3D : ITransform<Vector3f>, ITransform<Vector3
     Vector3d ITransform<Vector3d>.TransformDirection(Vector3d local) => Widened(local);
     private Vector3d Widened(Vector3d local) => XAxis.ToVector3d() * local.X + YAxis.ToVector3d() * local.Y + ZAxis.ToVector3d() * local.Z;
 
+    /// <summary>The unit quaternion that rotates about local X, then Y, then Z, in radians.</summary>
+    public static Quaternion Rotation(Vector3f radians)
+    {
+        Ensure.Finite(radians);
+        if (radians == Vector3f.Zero) return Quaternion.Identity;
+        var xy = Quaternion.Concatenate(
+            Quaternion.CreateFromAxisAngle(Vector3.UnitX, radians.X),
+            Quaternion.CreateFromAxisAngle(Vector3.UnitY, radians.Y));
+        return Quaternion.Normalize(Quaternion.Concatenate(xy, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, radians.Z)));
+    }
+
+    /// <summary>Rotates by <paramref name="rotation"/> before placing the origin.</summary>
+    public static Frame3D FromQuaternion(Quaternion rotation, Vector3f origin = default)
+    {
+        Ensure.Finite(new Vector4f(rotation.X, rotation.Y, rotation.Z, rotation.W));
+        var lengthSquared = rotation.LengthSquared();
+        Ensure.Positive(lengthSquared, nameof(rotation));
+        var unit = MathF.Abs(lengthSquared - 1f) < 1e-6f ? rotation : Quaternion.Normalize(rotation);
+        var matrix = Matrix4x4.CreateFromQuaternion(unit);
+        matrix.Translation = origin.ToVector3();
+        return new(matrix);
+    }
+
     /// <summary>Rotates about local X, then Y, then Z, in radians, before placing the origin.</summary>
     public static Frame3D FromRotation(Vector3f radians, Vector3f origin = default)
     {

@@ -20,6 +20,11 @@ public sealed class LayeredContour : IReadOnlyList<Vector3f>
         _layers = layers;
     }
 
+    public LayeredContour(IReadOnlyList<Vector2f> positions, float layer = 0, IReadOnlyList<float>? layers = null)
+        : this([.. (positions ?? throw new ArgumentNullException(nameof(positions))).Select(static p => new Vector3f(p, 0))], layer, layers)
+    {
+    }
+
     public int Count => _positions.Count;
     public Vector3f this[int index] => _positions[index];
     public float LayerAt(int index) => _layer + (_layers?[index] ?? 0);

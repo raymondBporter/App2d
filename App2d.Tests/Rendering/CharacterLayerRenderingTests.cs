@@ -31,4 +31,30 @@ public sealed class CharacterLayerRenderingTests
         target.GetData(pixels);
         Assert.Equal(Color4b.Red, pixels[64 * 128 + 64]);
     }
+
+    [Fact]
+    public void LayerOrderBeatsPhysicalZBetweenLayersWhilePhysicalZResolvesReliefWithinALayer()
+    {
+        var drawing = new LayeredMesh();
+        // A 3D prop reaching 1m toward the camera on a back arm layer (+0.1) must not poke through a flat torso layer (0).
+        drawing.Layer = .1f;
+        drawing.Triangle(new(-44, -16, -1), new(-12, -16, -1), new(-28, 16, -1), Color4b.Blue);
+        drawing.Layer = 0;
+        drawing.Triangle(new(-44, -16), new(-12, -16), new(-28, 16), Color4b.Red);
+
+        // Within the same layer, physical Z still resolves 3D front-vs-back self-occlusion.
+        drawing.Layer = .1f;
+        drawing.Triangle(new(12, -16, .2f), new(44, -16, .2f), new(28, 16, .2f), Color4b.Blue);
+        drawing.Triangle(new(12, -16, -.2f), new(44, -16, -.2f), new(28, 16, -.2f), Color4b.Lime);
+
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, 128, 128, DepthFormat.Depth24, 0);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        using (graphics.Device.UseRenderTarget(target, Color4b.White))
+            renderer.Draw(drawing, LayeredMeshRenderer.Projection(128, 128, new(64), 1), Matrix.Identity);
+        var pixels = new Color4b[128 * 128];
+        target.GetData(pixels);
+        Assert.Equal(Color4b.Red, pixels[64 * 128 + 36]);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + 92]);
+    }
 }

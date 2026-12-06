@@ -87,8 +87,26 @@ public sealed record MountedShape(string Name, int Mount, Shape2D Shape, Attachm
     public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose)
     {
         mesh.Layer = pose.MountLayer(Mount) + Layer;
-        var place = pose.MountFrame(Mount);
         var segments = SegmentsIn(mesh);
+        if (pose.IsMountPlanar(Mount))
+        {
+            var flat = pose.MountFrame2D(Mount);
+            if (AttachmentPainter.Fill(Material) is { } flatFill) mesh.Fill(Shape, flat, flatFill, segments);
+            if (!Patches.IsEmpty)
+            {
+                foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
+                {
+                    for (var i = 0; i < cut.Triangles.Length; i += 3)
+                    {
+                        mesh.Triangle(flat.TransformPoint(cut.Triangles[i]), flat.TransformPoint(cut.Triangles[i + 1]), flat.TransformPoint(cut.Triangles[i + 2]), cut.Color, cut.Lift, cut.Lift, cut.Lift);
+                    }
+                }
+            }
+            if (AttachmentPainter.Edge(Material) is { } flatEdge) mesh.Outline(Shape, flat, flatEdge.Color, flatEdge.Width, segments);
+            return;
+        }
+
+        var place = pose.MountFrame(Mount);
         if (AttachmentPainter.Fill(Material) is { } fill) mesh.Fill(Shape, place, fill, segments);
         if (!Patches.IsEmpty)
         {
@@ -170,12 +188,12 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
     {
         mesh.Layer = 0;
         var count = Corners.Length;
-        Span<Vector3f> points = count <= 128 ? stackalloc Vector3f[count] : new Vector3f[count];
+        Span<Vector2f> points = count <= 128 ? stackalloc Vector2f[count] : new Vector2f[count];
         Span<float> layers = count <= 128 ? stackalloc float[count] : new float[count];
         for (var i = 0; i < count; i++)
         {
             var corner = Corners[i];
-            points[i] = new(pose.Skeleton.Mounts[corner.Mount].World(pose.World).TransformPoint(corner.Point), 0);
+            points[i] = pose.Skeleton.Mounts[corner.Mount].World(pose.World).TransformPoint(corner.Point);
             layers[i] = pose.MountLayer(corner.Mount) + corner.Layer + Layer;
         }
         if (AttachmentPainter.Fill(Material) is { } fill)
@@ -184,7 +202,7 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
         }
         if (!Patches.IsEmpty)
         {
-            Span<Vector3f> placed = stackalloc Vector3f[PatchCut.MostCorners];
+            Span<Vector2f> placed = stackalloc Vector2f[PatchCut.MostCorners];
             Span<float> placedLayers = stackalloc float[PatchCut.MostCorners];
             foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
             {
@@ -274,7 +292,7 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
         // A single segment is just a line.
         if (Joints.Length == 2)
         {
-            AttachmentPainter.Segment(mesh, new(pose.World[Joints[0]].Translation, 0), new(pose.World[Joints[1]].Translation, 0), Material,
+            AttachmentPainter.Segment(mesh, pose.World[Joints[0]].Translation, pose.World[Joints[1]].Translation, Material,
                 pose.LayerOf(Joints[0]) + Layer, pose.LayerOf(Joints[1]) + Layer);
             return;
         }
@@ -293,13 +311,11 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
         var capacity = curve.SampleCapacity(Sections);
         Span<float> samples = capacity <= 128 ? stackalloc float[capacity] : new float[capacity];
         var amounts = curve.SampleParameters(Sections, samples);
-        Span<Vector3f> points = amounts.Length <= 128 ? stackalloc Vector3f[amounts.Length] : new Vector3f[amounts.Length];
+        Span<Vector2f> points = amounts.Length <= 128 ? stackalloc Vector2f[amounts.Length] : new Vector2f[amounts.Length];
         Span<float> layers = amounts.Length <= 128 ? stackalloc float[amounts.Length] : new float[amounts.Length];
         for (var i = 0; i < amounts.Length; i++)
         {
-            var (position, layer) = curve.EvaluateWithAttribute(jointLayers, amounts[i]);
-            points[i] = new(position, 0);
-            layers[i] = layer;
+            (points[i], layers[i]) = curve.EvaluateWithAttribute(jointLayers, amounts[i]);
         }
         // One ribbon through a bending path leaves no seams at the corners.
         if (AttachmentPainter.Edge(Material) is { } edge) mesh.Ribbon(points, layers, edge.Color, width + edge.Width * 2);
@@ -319,6 +335,14 @@ public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f
     {
         if (Points.Length < 2) return;
         mesh.Layer = pose.MountLayer(Mount) + Layer;
+        if (pose.IsMountPlanar(Mount))
+        {
+            var flat = pose.MountFrame2D(Mount);
+            Span<Vector2f> flatPlaced = Points.Length <= 64 ? stackalloc Vector2f[64] : new Vector2f[Points.Length];
+            for (var i = 0; i < Points.Length; i++) flatPlaced[i] = flat.TransformPoint(Points[i]);
+            AttachmentPainter.Stroke(mesh, flatPlaced[..Points.Length], Material);
+            return;
+        }
         var place = pose.MountFrame(Mount);
         Span<Vector3f> placed = Points.Length <= 64 ? stackalloc Vector3f[64] : new Vector3f[Points.Length];
         for (var i = 0; i < Points.Length; i++) placed[i] = place.TransformPoint(new(Points[i], 0));
@@ -333,6 +357,10 @@ public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f
 /// </summary>
 public sealed record MountedSolid(string Name, int Mount, IndexedMesh3D Solid, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
+    /// <summary>A solid made by pushing a flat 2D outline out to a thickness.</summary>
+    public static MountedSolid Extruded(string name, int mount, ReadOnlySpan<Vector2f> outline, float thickness, AttachmentMaterial material, float layer = 0) =>
+        new(name, mount, MeshGenerators3D.Extrude(outline, thickness), material, layer);
+
     /// <summary>A solid made by pushing a flat outline out to a thickness.</summary>
     public static MountedSolid Extruded(string name, int mount, IEnumerable<Vector3f> outline, float thickness, AttachmentMaterial material, float layer = 0) =>
         new(name, mount, MeshGenerators3D.Extrude(MeshGenerators3D.CounterClockwise(outline), thickness), material, layer);

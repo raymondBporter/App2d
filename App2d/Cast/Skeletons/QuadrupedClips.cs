@@ -14,8 +14,8 @@ public static class QuadrupedClips
         [
             new(Body,
                 Move: Track.Of<Vector2f>(new(0f, new(0f, -0.055f)), new(0.25f, new(0.08f, -0.1f)), new(0.65f, new(0f, 0f))),
-                Turn: Track.Linear(new(0f, 0f), new(0.325f, 0.08f), new(0.65f, 0f))),
-            new(Head, Turn: Track.Linear(new(0f, -0.32f), new(0.325f, 0.1f), new(0.65f, 0f))),
+                Turn: Track.Angle(new(0f, 0f), new(0.325f, 0.08f), new(0.65f, 0f))),
+            new(Head, Turn: Track.Angle(new(0f, -0.32f), new(0.325f, 0.1f), new(0.65f, 0f))),
         ],
         Limbs =
         [
@@ -33,7 +33,7 @@ public static class QuadrupedClips
         [
             new(Head,
                 Move: Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.55f, new(0f, -0.18f))),
-                Turn: Track.Linear(new(0f, 0f), new(0.275f, -0.4f), new(0.55f, -0.95f))),
+                Turn: Track.Angle(new(0f, 0f), new(0.275f, -0.4f), new(0.55f, -0.95f))),
         ],
         Contacts = [
             new(FarHind, 0f, 0.55f, new(0f, 0f)), new(FarFront, 0f, 0.55f, new(0f, 0f)), new(NearHind, 0f, 0.55f, new(0f, 0f)),
@@ -45,8 +45,8 @@ public static class QuadrupedClips
         Joints =
         [
             new(Body, Move: Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(1f, new(0f, 0.025f)), new(2f, new(0f, 0f)))),
-            new(Head, Turn: Track.Linear(new(0f, 0f), new(1f, -0.025f), new(2f, 0f))),
-            new(Tail, Turn: Track.Linear(new(0f, 0f), new(1f, 0.12f), new(2f, 0f))),
+            new(Head, Turn: Track.Angle(new(0f, 0f), new(1f, -0.025f), new(2f, 0f))),
+            new(Tail, Turn: Track.Angle(new(0f, 0f), new(1f, 0.12f), new(2f, 0f))),
         ],
         Contacts = [
             new(FarHind, 0f, 2f, new(0f, 0f)), new(FarFront, 0f, 2f, new(0f, 0f)), new(NearHind, 0f, 2f, new(0f, 0f)),
@@ -59,8 +59,8 @@ public static class QuadrupedClips
         [
             new(Head,
                 Move: Track.Of<Vector2f>(new(0f, new(0f, -0.18f)), new(1.2f, new(0f, 0f))),
-                Turn: Track.Linear(new(0f, -0.95f), new(0.6f, -0.35f), new(1.2f, 0f))),
-            new(Tail, Turn: Track.Linear(new(0f, -0.15f), new(0.6f, 0.16f), new(1.2f, 0f))),
+                Turn: Track.Angle(new(0f, -0.95f), new(0.6f, -0.35f), new(1.2f, 0f))),
+            new(Tail, Turn: Track.Angle(new(0f, -0.15f), new(0.6f, 0.16f), new(1.2f, 0f))),
         ],
         Contacts = [
             new(FarHind, 0f, 1.2f, new(0f, 0f)), new(FarFront, 0f, 1.2f, new(0f, 0f)), new(NearHind, 0f, 1.2f, new(0f, 0f)),
@@ -75,8 +75,8 @@ public static class QuadrupedClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0f, 0f)), new(0.0813f, new(0f, 0.025f)), new(0.2437f, new(0f, -0.025f)), new(0.4062f, new(0f, 0.025f)),
                     new(0.5687f, new(0f, -0.025f)), new(0.65f, new(0f, 0f)))),
-            new(Head, Turn: Track.Linear(new(0f, 0f), new(0.325f, -0.04f), new(0.65f, 0f))),
-            new(Tail, Turn: Track.Linear(new(0f, 0.05f), new(0.325f, -0.12f), new(0.65f, 0.05f))),
+            new(Head, Turn: Track.Angle(new(0f, 0f), new(0.325f, -0.04f), new(0.65f, 0f))),
+            new(Tail, Turn: Track.Angle(new(0f, 0.05f), new(0.325f, -0.12f), new(0.65f, 0.05f))),
         ],
         Limbs =
         [
@@ -120,8 +120,8 @@ public static class QuadrupedClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0f, -0.055f)), new(0.06f, new(0f, -0.03f)), new(0.18f, new(0f, -0.08f)), new(0.3f, new(0f, -0.03f)),
                     new(0.42f, new(0f, -0.08f)), new(0.48f, new(0f, -0.055f)))),
-            new(Head, Turn: Track.Linear(new(0f, -0.32f), new(0.24f, -0.36f), new(0.48f, -0.32f))),
-            new(Tail, Turn: Track.Linear(new(0f, 0.05f), new(0.24f, -0.12f), new(0.48f, 0.05f))),
+            new(Head, Turn: Track.Angle(new(0f, -0.32f), new(0.24f, -0.36f), new(0.48f, -0.32f))),
+            new(Tail, Turn: Track.Angle(new(0f, 0.05f), new(0.24f, -0.12f), new(0.48f, 0.05f))),
         ],
         Limbs =
         [
@@ -161,7 +161,7 @@ public static class QuadrupedClips
     {
         Joints =
         [
-            new(Head, Turn: Track.Linear(new(0f, -0.12f), new(0.55f, -0.18f), new(1.1f, -0.12f))),
+            new(Head, Turn: Track.Angle(new(0f, -0.12f), new(0.55f, -0.18f), new(1.1f, -0.12f))),
         ],
         Limbs =
         [
@@ -182,8 +182,8 @@ public static class QuadrupedClips
                 Move: Track.Of<Vector2f>(
                     new(0f, new(0f, 0f)), new(0.15f, new(0f, 0.025f)), new(0.45f, new(0f, -0.025f)), new(0.75f, new(0f, 0.025f)),
                     new(1.05f, new(0f, -0.025f)), new(1.2f, new(0f, 0f)))),
-            new(Head, Turn: Track.Linear(new(0f, 0f), new(0.6f, -0.04f), new(1.2f, 0f))),
-            new(Tail, Turn: Track.Linear(new(0f, 0.05f), new(0.6f, -0.12f), new(1.2f, 0.05f))),
+            new(Head, Turn: Track.Angle(new(0f, 0f), new(0.6f, -0.04f), new(1.2f, 0f))),
+            new(Tail, Turn: Track.Angle(new(0f, 0.05f), new(0.6f, -0.12f), new(1.2f, 0.05f))),
         ],
         Limbs =
         [

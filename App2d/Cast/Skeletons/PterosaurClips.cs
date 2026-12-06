@@ -12,13 +12,13 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, -0.65f), new(0.16f, -0.12f), new(0.32f, 0f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, -0.15f), new(0.16f, 0.1f), new(0.32f, 0.28f))),
-            new(NearBend, Turn: Track.Linear(new(0f, -1.1f), new(0.16f, -0.3f), new(0.32f, 0f))),
-            new(NearLeg, Turn: Track.Linear(new(0f, 0.6f), new(0.16f, 0.3f), new(0.32f, 0.1f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 1.3f), new(0.16f, 0.4f), new(0.32f, -0.28f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0.1f), new(0.32f, 0f))),
-            new(FarLeg, Turn: Track.Linear(new(0f, 0.6f), new(0.16f, 0.3f), new(0.32f, 0.1f))),
+            new(Body, Turn: Track.Angle(new(0f, -0.65f), new(0.16f, -0.12f), new(0.32f, 0f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, -0.15f), new(0.16f, 0.1f), new(0.32f, 0.28f))),
+            new(NearBend, Turn: Track.Angle(new(0f, -1.1f), new(0.16f, -0.3f), new(0.32f, 0f))),
+            new(NearLeg, Turn: Track.Angle(new(0f, 0.6f), new(0.16f, 0.3f), new(0.32f, 0.1f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 1.3f), new(0.16f, 0.4f), new(0.32f, -0.28f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0.1f), new(0.32f, 0f))),
+            new(FarLeg, Turn: Track.Angle(new(0f, 0.6f), new(0.16f, 0.3f), new(0.32f, 0.1f))),
         ],
         Markers = [new("open", 0.16f)],
     };
@@ -27,11 +27,11 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, 0f), new(0.24f, 1.8f), new(0.8f, 1.8f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, 0f), new(0.24f, -0.8f), new(0.8f, -0.8f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.24f, -0.5f), new(0.8f, -0.5f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 0f), new(0.24f, 0.8f), new(0.8f, 0.8f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.24f, 0.5f), new(0.8f, 0.5f))),
+            new(Body, Turn: Track.Angle(new(0f, 0f), new(0.24f, 1.8f), new(0.8f, 1.8f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, 0f), new(0.24f, -0.8f), new(0.8f, -0.8f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.24f, -0.5f), new(0.8f, -0.5f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 0f), new(0.24f, 0.8f), new(0.8f, 0.8f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.24f, 0.5f), new(0.8f, 0.5f))),
         ],
     };
 
@@ -39,13 +39,13 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, -0.4f), new(0.65f, -0.65f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, -0.15f), new(0.65f, -0.15f))),
-            new(NearBend, Turn: Track.Linear(new(0f, -1.1f), new(0.65f, -1.1f))),
-            new(NearLeg, Turn: Track.Linear(new(0f, 0.6f), new(0.65f, 0.6f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 1.3f), new(0.65f, 1.3f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0.1f), new(0.65f, 0.1f))),
-            new(FarLeg, Turn: Track.Linear(new(0f, 0.6f), new(0.65f, 0.6f))),
+            new(Body, Turn: Track.Angle(new(0f, -0.4f), new(0.65f, -0.65f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, -0.15f), new(0.65f, -0.15f))),
+            new(NearBend, Turn: Track.Angle(new(0f, -1.1f), new(0.65f, -1.1f))),
+            new(NearLeg, Turn: Track.Angle(new(0f, 0.6f), new(0.65f, 0.6f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 1.3f), new(0.65f, 1.3f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0.1f), new(0.65f, 0.1f))),
+            new(FarLeg, Turn: Track.Angle(new(0f, 0.6f), new(0.65f, 0.6f))),
         ],
     };
 
@@ -53,12 +53,12 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, 0f), new(0.24f, -0.22f), new(0.48f, -0.4f))),
-            new(Jaw, Turn: Track.Linear(new(0f, 0f), new(0.24f, -0.5f), new(0.48f, 0f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, -0.22f), new(0.24f, -0.15f), new(0.48f, -0.15f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.24f, -1.1f), new(0.48f, -1.1f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 0.22f), new(0.24f, 1.3f), new(0.48f, 1.3f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.24f, 0.1f), new(0.48f, 0.1f))),
+            new(Body, Turn: Track.Angle(new(0f, 0f), new(0.24f, -0.22f), new(0.48f, -0.4f))),
+            new(Jaw, Turn: Track.Angle(new(0f, 0f), new(0.24f, -0.5f), new(0.48f, 0f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, -0.22f), new(0.24f, -0.15f), new(0.48f, -0.15f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.24f, -1.1f), new(0.48f, -1.1f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 0.22f), new(0.24f, 1.3f), new(0.48f, 1.3f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.24f, 0.1f), new(0.48f, 0.1f))),
         ],
         Markers = [new("screech", 0.2f), new("commit", 0.4f)],
     };
@@ -67,11 +67,11 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, 0f), new(0.135f, 0.3f), new(0.45f, 0f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, 0f), new(0.135f, -0.8f), new(0.45f, 0f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.135f, -0.5f), new(0.45f, 0f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 0f), new(0.135f, 0.8f), new(0.45f, 0f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.135f, 0.5f), new(0.45f, 0f))),
+            new(Body, Turn: Track.Angle(new(0f, 0f), new(0.135f, 0.3f), new(0.45f, 0f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, 0f), new(0.135f, -0.8f), new(0.45f, 0f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.135f, -0.5f), new(0.45f, 0f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 0f), new(0.135f, 0.8f), new(0.45f, 0f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.135f, 0.5f), new(0.45f, 0f))),
         ],
     };
 
@@ -80,11 +80,11 @@ public static class PterosaurClips
         Joints =
         [
             new(Body, Move: Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.5f, new(0f, 0.05f)), new(1f, new(0f, 0f)))),
-            new(Head, Turn: Track.Linear(new(0f, -0.08f), new(0.5f, -0.12f), new(1f, -0.08f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, -0.22f), new(0.5f, 0.28f), new(1f, -0.22f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.5f, -0.1f), new(1f, 0f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, 0.22f), new(0.5f, -0.28f), new(1f, 0.22f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.5f, 0.1f), new(1f, 0f))),
+            new(Head, Turn: Track.Angle(new(0f, -0.08f), new(0.5f, -0.12f), new(1f, -0.08f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, -0.22f), new(0.5f, 0.28f), new(1f, -0.22f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.5f, -0.1f), new(1f, 0f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, 0.22f), new(0.5f, -0.28f), new(1f, 0.22f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.5f, 0.1f), new(1f, 0f))),
         ],
     };
 
@@ -92,13 +92,13 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, 0f), new(0.5f, -0.02f), new(1f, 0f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, 0.28f), new(0.5f, 0.12f), new(1f, 0.28f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.5f, -0.08f), new(1f, 0f))),
-            new(NearLeg, Turn: Track.Linear(new(0f, 0.1f), new(0.5f, 0.15f), new(1f, 0.1f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, -0.28f), new(0.5f, -0.12f), new(1f, -0.28f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.5f, 0.08f), new(1f, 0f))),
-            new(FarLeg, Turn: Track.Linear(new(0f, 0.1f), new(0.5f, 0.15f), new(1f, 0.1f))),
+            new(Body, Turn: Track.Angle(new(0f, 0f), new(0.5f, -0.02f), new(1f, 0f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, 0.28f), new(0.5f, 0.12f), new(1f, 0.28f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.5f, -0.08f), new(1f, 0f))),
+            new(NearLeg, Turn: Track.Angle(new(0f, 0.1f), new(0.5f, 0.15f), new(1f, 0.1f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, -0.28f), new(0.5f, -0.12f), new(1f, -0.28f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.5f, 0.08f), new(1f, 0f))),
+            new(FarLeg, Turn: Track.Angle(new(0f, 0.1f), new(0.5f, 0.15f), new(1f, 0.1f))),
         ],
     };
 
@@ -106,11 +106,11 @@ public static class PterosaurClips
     {
         Joints =
         [
-            new(Body, Turn: Track.Linear(new(0f, 0f), new(0.4f, 0.12f), new(1.2f, 0f))),
-            new(NearShoulder, Turn: Track.Linear(new(0f, 0.28f), new(0.4f, -0.22f), new(0.8f, 0.28f), new(1.2f, -0.22f))),
-            new(NearBend, Turn: Track.Linear(new(0f, 0f), new(0.6f, -0.08f), new(1.2f, 0f))),
-            new(FarShoulder, Turn: Track.Linear(new(0f, -0.28f), new(0.4f, 0.22f), new(0.8f, -0.28f), new(1.2f, 0.22f))),
-            new(FarBend, Turn: Track.Linear(new(0f, 0f), new(0.6f, 0.08f), new(1.2f, 0f))),
+            new(Body, Turn: Track.Angle(new(0f, 0f), new(0.4f, 0.12f), new(1.2f, 0f))),
+            new(NearShoulder, Turn: Track.Angle(new(0f, 0.28f), new(0.4f, -0.22f), new(0.8f, 0.28f), new(1.2f, -0.22f))),
+            new(NearBend, Turn: Track.Angle(new(0f, 0f), new(0.6f, -0.08f), new(1.2f, 0f))),
+            new(FarShoulder, Turn: Track.Angle(new(0f, -0.28f), new(0.4f, 0.22f), new(0.8f, -0.28f), new(1.2f, 0.22f))),
+            new(FarBend, Turn: Track.Angle(new(0f, 0f), new(0.6f, 0.08f), new(1.2f, 0f))),
         ],
     };
 
@@ -119,33 +119,33 @@ public static class PterosaurClips
         Joints =
         [
             new(Body,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.24f, -0.22f), new(0.48f, -0.4f), new(1.13f, -0.65f), new(1.29f, -0.12f), new(1.45f, 0f), new(1.95f, -0.02f),
                     new(2.45f, 0f), new(2.85f, 0.12f), new(3.65f, 0f))),
             new(Jaw,
-                Turn: Track.Linear(new(0f, 0f), new(0.24f, -0.5f), new(0.48f, 0f), new(3.65f, 0f))),
+                Turn: Track.Angle(new(0f, 0f), new(0.24f, -0.5f), new(0.48f, 0f), new(3.65f, 0f))),
             new(NearShoulder,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, -0.22f), new(0.24f, -0.15f), new(1.13f, -0.15f), new(1.29f, 0.1f), new(1.45f, 0.28f), new(1.95f, 0.12f),
                     new(2.45f, 0.28f), new(2.85f, -0.22f), new(3.25f, 0.28f), new(3.65f, -0.22f))),
             new(NearBend,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.24f, -1.1f), new(1.13f, -1.1f), new(1.29f, -0.3f), new(1.45f, 0f), new(1.95f, -0.08f), new(2.45f, 0f),
                     new(3.05f, -0.08f), new(3.65f, 0f))),
             new(NearLeg,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.48f, 0.6f), new(1.13f, 0.6f), new(1.29f, 0.3f), new(1.45f, 0.1f), new(1.95f, 0.15f), new(2.45f, 0f),
                     new(3.65f, 0f))),
             new(FarShoulder,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0.22f), new(0.24f, 1.3f), new(1.13f, 1.3f), new(1.29f, 0.4f), new(1.45f, -0.28f), new(1.95f, -0.12f), new(2.45f, -0.28f),
                     new(2.85f, 0.22f), new(3.25f, -0.28f), new(3.65f, 0.22f))),
             new(FarBend,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.24f, 0.1f), new(1.13f, 0.1f), new(1.45f, 0f), new(1.95f, 0.08f), new(2.45f, 0f), new(3.05f, 0.08f),
                     new(3.65f, 0f))),
             new(FarLeg,
-                Turn: Track.Linear(
+                Turn: Track.Angle(
                     new(0f, 0f), new(0.48f, 0.6f), new(1.13f, 0.6f), new(1.29f, 0.3f), new(1.45f, 0.1f), new(1.95f, 0.15f), new(2.45f, 0f),
                     new(3.65f, 0f))),
         ],

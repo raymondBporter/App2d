@@ -39,10 +39,21 @@ public sealed class Frame3DTests
     [Fact]
     public void RotationOrderIsXThenYThenZAndTheNormalRotatesWithTheFrame()
     {
-        var frame = Frame3D.FromRotation(new(MathF.PI / 2, MathF.PI / 2, MathF.PI / 2));
+        var angles = new Vector3f(MathF.PI / 2, MathF.PI / 2, MathF.PI / 2);
+        var frame = Frame3D.FromRotation(angles);
         Near(-Vector3f.UnitZ, frame.XAxis);
         Near(Vector3f.UnitY, frame.YAxis);
         Near(Vector3f.UnitX, frame.ZAxis);
+        var fromQuaternion = Frame3D.FromQuaternion(Frame3D.Rotation(angles));
+        Near(frame.XAxis, fromQuaternion.XAxis);
+        Near(frame.YAxis, fromQuaternion.YAxis);
+        Near(frame.ZAxis, fromQuaternion.ZAxis);
+
+        var arbitrary = new Vector3f(.37f, -.84f, 1.21f);
+        var euler = Frame3D.FromRotation(arbitrary, new(2, -1, 4));
+        var quat = Frame3D.FromQuaternion(Frame3D.Rotation(arbitrary), new(2, -1, 4));
+        Near(euler.TransformPoint(new(3, -2, 5)), quat.TransformPoint(new(3, -2, 5)));
+
         var twist = Frame3D.FromRotation(new(MathF.PI / 2, 0, 0));
         Near(Vector3f.UnitZ, twist.YAxis);
         Near(-Vector3f.UnitY, twist.ZAxis);
