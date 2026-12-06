@@ -3,7 +3,6 @@ using App2d.Core.Assets;
 using App2d.Core.Audio;
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
-using App2d.Core.Geometry.Primitives;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
@@ -14,6 +13,7 @@ using App2d.Views.Level;
 using App2d.Views.Audio;
 using App2d.Views.Hud;
 using App2d.Views.Hero;
+using App2d.Core.Geometry.Meshes.Tessellation;
 
 namespace App2d;
 

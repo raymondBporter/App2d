@@ -185,7 +185,10 @@ internal sealed class Wardrobe
                         pieces = frames[(int)MathF.Round(Realf.Clamp01(seconds / EnemyClips.BowReleaseTime) * (frames.Length - 1))];
                     }
                 }
-                else if (clip.SeenFromBehind(seconds)) pieces = weapon.StowedFromBehind;
+                else if (clip.SeenFromBehind(seconds))
+                {
+                    pieces = weapon.StowedFromBehind;
+                }
             }
             drawn.AddRange(pieces.AsSpan());
         }

@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Meshes;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
@@ -50,7 +51,7 @@ public sealed class ShapeRenderingTests
         var shape = CreateShape(shapeName);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawShape(shape, fillColor: Color4b.Lime, outlineColor: Color4b.White);
         renderer.EndFrame();
@@ -69,14 +70,14 @@ public sealed class ShapeRenderingTests
         var item = new WorldObject2D(shape, material) { Position = new(18, -5), Rotation = .3f };
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(item);
         renderer.EndFrame();
         var expected = graphics.ReadPixels();
         Assert.Contains(expected, pixel => pixel.R > 0 && pixel.B > 0);
 
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(shape, item.Transform.Matrix, material);
         renderer.EndFrame();
@@ -88,7 +89,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawShape(Rectangle2D.Builder.Create(new(-10, -10), new(10, 10)),
             Matrix3x2.CreateTranslation(20, 0), outlineColor: Color4b.White, screenStrokeWidth: 4);
@@ -108,7 +109,7 @@ public sealed class ShapeRenderingTests
             [0, 1, 2, 0, 2, 3]);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawTriangleMesh(mesh, fillColor: Color4b.Lime, outlineColor: Color4b.White);
         renderer.EndFrame();
@@ -123,7 +124,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawShape(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0), Color4b.Blue, Color4b.White);
         renderer.EndFrame();
@@ -141,7 +142,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawShape(HalfSpace2D.Builder.Create(Vector2f.UnitX, offset), Color4b.Blue, Color4b.White);
         renderer.EndFrame();
@@ -159,7 +160,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldSegment(new(-20, 20), new(20, 20), Color4b.Red, 8, cap);
         renderer.EndFrame();
@@ -175,7 +176,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldLine(new Line2D(Vector2f.Zero, Vector2f.UnitX), Color4b.Red, 2);
         renderer.DrawWorldRay(new Ray2D(new(0, -20), Vector2f.UnitX), Color4b.Blue, 2);
@@ -195,7 +196,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldThickSegment(new(-20, 0), new(20, 0), 4, Color4b.Red);
         renderer.EndFrame();
@@ -211,7 +212,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldThickSegment(new(-40, 0), new(40, 0), 2, 10, Color4b.Red);
         renderer.EndFrame();
@@ -227,7 +228,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldThickSegment(new(-20, 0.3f), new(20, 0.3f), 0.1f, Color4b.Red);
         renderer.EndFrame();
@@ -243,7 +244,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldThickPolyline([new(-20, 0), new(0, 0), new(0, 20)], 4, Color4b.Red);
         renderer.EndFrame();
@@ -264,7 +265,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldThickCircle(Vector2f.Zero, 20, Color4b.Red, 4);
         renderer.EndFrame();
@@ -283,7 +284,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawWorldConvexPolygon([new(-20, -20), new(20, -20), new(20, 20), new(-20, 20)], Color4b.Lime, Color4b.Red, 4);
         renderer.EndFrame();
@@ -310,7 +311,7 @@ public sealed class ShapeRenderingTests
         };
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(new WorldObject2D(asset.Bounds(), new ObjectShader2D(asset)));
         renderer.EndFrame();
@@ -329,7 +330,7 @@ public sealed class ShapeRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldThickSegment(Vector2f.Zero, Vector2f.UnitX, 0, Color4b.Red));
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldThickPolyline([Vector2f.Zero, Vector2f.UnitX], -1, Color4b.Red));
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldThickCircle(Vector2f.Zero, 5, Color4b.Red, 0));

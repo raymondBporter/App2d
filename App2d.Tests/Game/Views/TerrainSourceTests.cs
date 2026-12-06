@@ -194,7 +194,7 @@ public sealed class ViewportTerrainSource2DTests
 
         Color4b[] Render()
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(clear);
             renderer.Draw(scene);
             renderer.EndFrame();

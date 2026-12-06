@@ -139,7 +139,10 @@ public sealed class CharacterAnimator
             }
         }
 
-        if (Action is { Mask: null } whole) _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing);
+        if (Action is { Mask: null } whole)
+        {
+            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing);
+        }
         else
         {
             _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,

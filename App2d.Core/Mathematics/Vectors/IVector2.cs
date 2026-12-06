@@ -1,9 +1,8 @@
-using App2d.Core.Mathematics.Vectors;
 using App2d.Core.Validation;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace App2d.Core.Mathematics;
+namespace App2d.Core.Mathematics.Vectors;
 
 /// <summary>
 /// A two-dimensional floating-point vector. A struct supplies X, Y, Create and its operators;

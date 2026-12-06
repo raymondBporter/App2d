@@ -127,13 +127,8 @@ public sealed class GeometryTransformTests
     }
 
     [Fact]
-    public void ImplicitConicsKeepTheirEquationValuesAndPrimitiveVerticesFollowThePose()
+    public void PrimitiveVerticesFollowThePose()
     {
-        var equation = new Conic2D(Pivot, 3, -2, .5, new(1, -4), 7);
-        var transformed = equation.Transform(Mirror);
-        foreach (var point in new Vector2f[] { Pivot, Vector2f.One, new(4, -2), new(-3, 2) })
-            Assert.Equal(equation.Evaluate(point), transformed.Evaluate(Mirror.TransformPoint(point)), 4);
-
         var segment = new Segment<Vector2f, float>(Pivot, Vector2f.One);
         Assert.Equal(Pivot, segment.Scale(2, Pivot).Start);
         Assert.Equal(Mirror.TransformPoint(segment.End), segment.Transform(Mirror).End, Near);

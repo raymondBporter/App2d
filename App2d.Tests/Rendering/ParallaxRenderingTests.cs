@@ -38,7 +38,7 @@ public sealed class ParallaxRenderingTests
 
         Color4b[] Render()
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.Transparent);
             renderer.Draw(layer);
             renderer.Draw(world);
@@ -58,7 +58,7 @@ public sealed class ParallaxRenderingTests
         using var renderer = new Renderer2D(camera, graphics.Device);
         var layer = new ParallaxLayer2D(1f) { RepeatWidth = 64f };
         layer.Scene.Add(Rectangle(64f, 512f, Color4b.White));
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(layer);
         renderer.EndFrame();
@@ -82,7 +82,7 @@ public sealed class ParallaxRenderingTests
 
         Color4b RenderCenter()
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.Transparent);
             renderer.Draw(background);
             renderer.EndFrame();
@@ -101,7 +101,7 @@ public sealed class ParallaxRenderingTests
             new SolidColorShader(Color4b.Red)));
         var world = Rectangle(12f, 12f, Color4b.Lime);
         world.Position = camera.Position;
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.Draw(layer));
         renderer.Draw(world);
@@ -129,7 +129,7 @@ public sealed class ParallaxRenderingTests
 
         Color4b[] Render()
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             game.RenderFrame(renderer, default);
             renderer.EndFrame();
             return graphics.ReadPixels();

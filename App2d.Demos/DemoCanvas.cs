@@ -4,8 +4,7 @@ using System.Numerics;
 
 namespace App2d.Demos;
 
-internal readonly record struct DemoCanvas(Vector2 Min, Vector2 Size, Vector2f Center, float Scale,
-    bool Activated, bool Active, ImDrawListPtr Draw)
+internal readonly record struct DemoCanvas(Vector2 Min, Vector2 Size, Vector2f Center, float Scale, ImDrawListPtr Draw)
 {
     internal Vector2 Max => Min + Size;
     internal Vector2f WorldMin => WorldAt(new(Min.X, Max.Y));
@@ -21,13 +20,13 @@ internal readonly record struct DemoCanvas(Vector2 Min, Vector2 Size, Vector2f C
             () => Ui.Panel("controls", controls, size: new(sidebar, room.Y)));
     }
 
-    internal static DemoCanvas Begin(string id, Vector2f center, Vector2f minimumWorldSize)
+    internal static DemoCanvas Begin(Vector2f center, Vector2f minimumWorldSize)
     {
         var min = ImGui.GetCursorScreenPos();
         var size = Vector2.Max(Vector2.One, ImGui.GetContentRegionAvail());
-        ImGui.InvisibleButton(id, size, ImGuiButtonFlags.MouseButtonLeft);
+        ImGui.Dummy(size);
         var scale = MathF.Min(size.X / minimumWorldSize.X, size.Y / minimumWorldSize.Y);
-        return new(min, size, center, scale, ImGui.IsItemActivated(), ImGui.IsItemActive(), ImGui.GetWindowDrawList());
+        return new(min, size, center, scale, ImGui.GetWindowDrawList());
     }
 
     internal Vector2 ScreenAt(Vector2f point)
@@ -41,8 +40,6 @@ internal readonly record struct DemoCanvas(Vector2 Min, Vector2 Size, Vector2f C
         var delta = (screen - Min - Size / 2f) / Scale;
         return Center + new Vector2f(delta.X, -delta.Y);
     }
-
-    internal Vector2f Pointer() => WorldAt(Vector2.Clamp(ImGui.GetMousePos(), Min, Max));
 
     internal void DrawGrid()
     {

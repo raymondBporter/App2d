@@ -83,7 +83,7 @@ public static partial class Roster
             Movement = Box(1.65f, 2.35f, new(-.22f, 1.175f)),
             Colliders =
             [
-                .. archer ? Array.Empty<CharacterCollider>() : new[]
+                .. archer ? [] : new[]
                 {
                     CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.58f, .34f), mount, item.Tip * CentaurRig.RiderScale),
                     CharacterCollider.OnBody("hooves", ColliderUse.Attack, Box(.98f, 1f), new(.76f, .53f))

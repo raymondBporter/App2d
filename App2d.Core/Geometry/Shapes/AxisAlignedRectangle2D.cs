@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Mathematics.Transforms;
 

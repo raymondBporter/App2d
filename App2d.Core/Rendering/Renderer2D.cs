@@ -45,7 +45,7 @@ public sealed partial class Renderer2D : IDisposable
         _effect = new BasicEffect(device) { VertexColorEnabled = true, World = XnaMatrix.Identity, View = XnaMatrix.Identity };
     }
 
-    public void BeginFrame(int width, int height, FrameTime time)
+    public void BeginFrame(int width, int height)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Ensure.ThrowIf(_frameActive, "EndFrame must be called before beginning another frame.");

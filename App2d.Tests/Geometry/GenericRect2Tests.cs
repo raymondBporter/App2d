@@ -2,6 +2,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Tests.Mathematics;
 using System.Numerics;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Mathematics.Vectors;
 
 namespace App2d.Tests.Geometry;
 

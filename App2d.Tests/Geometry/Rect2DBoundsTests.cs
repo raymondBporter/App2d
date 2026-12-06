@@ -8,6 +8,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Spatial;
 using System.Numerics;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Meshes.Tessellation;
 
 namespace App2d.Tests.Geometry;
 

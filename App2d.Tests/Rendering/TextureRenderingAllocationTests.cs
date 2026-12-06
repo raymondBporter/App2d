@@ -31,13 +31,13 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
                 characters.Draw(character, projection, Microsoft.Xna.Framework.Matrix.Identity, writeDepth: false);
             }
         }
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         Draw();
         renderer.EndFrame();
         var measurements = new long[3];
         for (var attempt = 0; attempt < measurements.Length; attempt++)
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             var before = GC.GetAllocatedBytesForCurrentThread();
             Draw();
             renderer.EndFrame();
@@ -58,7 +58,7 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         // Prime MonoGame's dynamic vertex buffer at the measured batch size as well as the texture.
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         for (var iteration = 0; iteration < 1_000; iteration++)
         {
             renderer.Draw(worldObject);
@@ -75,7 +75,7 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
         var gcs = new int[3];
         for (var attempt = 0; attempt < measurements.Length; attempt++)
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             var gen0 = GC.CollectionCount(0);
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (var iteration = 0; iteration < 1_000; iteration++)

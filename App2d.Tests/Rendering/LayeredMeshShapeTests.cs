@@ -12,14 +12,6 @@ public sealed class LayeredMeshShapeTests
 {
     private static readonly Frame3D Placed = new(new(10, 5, 0), Vector3f.UnitX, Vector3f.UnitY, Vector3f.UnitZ);
 
-    private static HashSet<(Microsoft.Xna.Framework.Vector3, Microsoft.Xna.Framework.Vector3, Microsoft.Xna.Framework.Vector3)> Triangles(LayeredMesh mesh)
-    {
-        var vertices = mesh.Vertices;
-        var triangles = new HashSet<(Microsoft.Xna.Framework.Vector3, Microsoft.Xna.Framework.Vector3, Microsoft.Xna.Framework.Vector3)>();
-        for (var i = 0; i < vertices.Length; i += 3) triangles.Add((vertices[i].Position, vertices[i + 1].Position, vertices[i + 2].Position));
-        return triangles;
-    }
-
     /// <summary>The area of every triangle of one colour, and whether all of them pass a test on their middle point.</summary>
     private static (float Area, bool AllInside) Measure(LayeredMesh mesh, Color4b color, Func<Vector2f, bool> inside)
     {
@@ -28,7 +20,9 @@ public sealed class LayeredMeshShapeTests
         for (var i = 0; i < vertices.Length; i += 3)
         {
             if (vertices[i].Color != color) continue;
-            Vector2f a = new(vertices[i].Position.X, vertices[i].Position.Y), b = new(vertices[i + 1].Position.X, vertices[i + 1].Position.Y), c = new(vertices[i + 2].Position.X, vertices[i + 2].Position.Y);
+            Vector2f a = new(vertices[i].Position.X, vertices[i].Position.Y);
+            Vector2f b = new(vertices[i + 1].Position.X, vertices[i + 1].Position.Y);
+            Vector2f c = new(vertices[i + 2].Position.X, vertices[i + 2].Position.Y);
             area += MathF.Abs((b - a).Cross(c - a)) / 2;
             all &= inside((a + b + c) / 3);
         }

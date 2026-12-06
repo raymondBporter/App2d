@@ -1,4 +1,3 @@
-using App2d.Core.Rendering;
 using ImGuiNET;
 using System.Numerics;
 
@@ -226,49 +225,10 @@ public static class Ui
         return ImGui.DragFloat("##" + label, ref value, speed, min, max, format);
     }
 
-    public static bool Drag2(string label, ref Vector2f value, float speed = .005f, float min = -100, float max = 100)
-    {
-        Label(label);
-        var coordinates = value.ToVector2();
-        if (!ImGui.DragFloat2("##" + label, ref coordinates, speed, min, max, "%.3f"))
-        {
-            return false;
-        }
-
-        value = new(coordinates);
-        return true;
-    }
-
-    public static bool Drag3(string label, ref Vector3f value, float speed = .005f, float min = -100, float max = 100)
-    {
-        Label(label);
-        var coordinates = value.ToVector3();
-        if (!ImGui.DragFloat3("##" + label, ref coordinates, speed, min, max, "%.3f"))
-        {
-            return false;
-        }
-
-        value = new(coordinates);
-        return true;
-    }
-
     public static bool Text(string label, ref string value, uint length = 80)
     {
         Label(label);
         return ImGui.InputText("##" + label, ref value, length);
-    }
-
-    public static bool ColorHex(string label, ref string hex)
-    {
-        var color = ColorExtensions.FromHexRgb(hex);
-        var value = new Vector3(color.R, color.G, color.B) / 255;
-        if (!ImGui.ColorEdit3(label, ref value, ImGuiColorEditFlags.NoInputs))
-        {
-            return false;
-        }
-
-        hex = ColorExtensions.FromVector4(new(value, 1)).ToHexRgb();
-        return true;
     }
 
     /// <summary>A full-width combo; returns the chosen option when it changes.</summary>
@@ -289,48 +249,6 @@ public static class Ui
             ImGui.EndCombo();
         }
         return chosen;
-    }
-
-    /// <summary>A combo over an explicit subset of enum values.</summary>
-    public static T? EnumCombo<T>(string label, T current, IEnumerable<T> options) where T : struct, Enum
-    {
-        Label(label);
-        T? chosen = null;
-        if (ImGui.BeginCombo("##" + label, current.ToString()))
-        {
-            foreach (var option in options)
-            {
-                var selected = EqualityComparer<T>.Default.Equals(option, current);
-                if (ImGui.Selectable(option.ToString(), selected) && !selected)
-                    chosen = option;
-            }
-            ImGui.EndCombo();
-        }
-        return chosen;
-    }
-
-    /// <summary>
-    /// Marks a variant field that overrides its base. Draws the marker and a reset button on the current line; returns true
-    /// when the author asked to reset to base.
-    /// </summary>
-    public static bool OverrideMarker(bool overridden, string id)
-    {
-        if (!overridden)
-        {
-            return false;
-        }
-
-        ImGui.SameLine();
-        ImGui.TextColored(UiTheme.Override, "overridden");
-        ImGui.SameLine();
-        return ImGui.SmallButton("Reset to base##" + id);
-    }
-
-    /// <summary>A label line that shows an override marker and reset, followed by the widget drawn by the caller.</summary>
-    public static bool OverrideLabel(string label, bool overridden)
-    {
-        ImGui.TextUnformatted(label);
-        return OverrideMarker(overridden, label);
     }
 
     public static bool Button(string label, bool enabled = true)

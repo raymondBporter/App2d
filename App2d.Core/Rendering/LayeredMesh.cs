@@ -11,7 +11,7 @@ using XVector3 = Microsoft.Xna.Framework.Vector3;
 namespace App2d.Core.Rendering;
 
 /// <summary>Physical vertex position and independent compositing layer.</summary>
-public readonly record struct LayeredVertex(XVector3 Position, Color4b Color, XVector2 TextureCoordinate, float Layer);
+public readonly record struct LayeredVertex(Vector3f Position, Color4b Color, XVector2 TextureCoordinate, float Layer);
 
 /// <summary>
 /// A triangle mesh whose vertices carry a draw-order layer beside their real position, for cutout art drawn by a fixed camera.
@@ -35,7 +35,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     private readonly struct VertexFactory : IMeshVertexFactory<LayeredVertex, Surface>
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static LayeredVertex Create(Vector3f point, Surface surface, Vector2f uv) => new(new(point.X, point.Y, point.Z), surface.Color, new(uv.X, uv.Y), surface.Layer);
+        public static LayeredVertex Create(Vector3f point, Surface surface, Vector2f uv) => new(point, surface.Color, new(uv.X, uv.Y), surface.Layer);
     }
     private readonly TriangleMeshBuilder3D<LayeredVertex, Surface, VertexFactory> _geometry = new(initialCapacity);
     private VertexPositionColorTexture[] _buffer = [];
@@ -63,7 +63,8 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
                 for (var i = 0; i < Count; i++)
                 {
                     var v = Vertices[i];
-                    _buffer[i] = new(v.Position + new XVector3(0, 0, v.Layer), v.Color, v.TextureCoordinate);
+                    var vertPos = v.Position + new Vector3f(0, 0, v.Layer);
+                    _buffer[i] = new VertexPositionColorTexture(vertPos.ToXnaVector3(), v.Color, v.TextureCoordinate);
                 }
                 _bufferVersion = Version;
             }
@@ -231,6 +232,6 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     {
         destination.Clear();
         foreach (var v in Vertices)
-            destination.Vertex(new(v.Position.X, v.Position.Y, v.Position.Z), v.Color, new(v.TextureCoordinate.X, v.TextureCoordinate.Y));
+            destination.Vertex(v.Position, v.Color, new(v.TextureCoordinate.X, v.TextureCoordinate.Y));
     }
 }

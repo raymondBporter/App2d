@@ -10,6 +10,5 @@
   <ItemGroup>
     <ProjectReference Include="../App2d.Core/App2d.Core.csproj" />
     <ProjectReference Include="../App2d.EditorUi/App2d.EditorUi.csproj" />
-    <InternalsVisibleTo Include="App2d.Tests" />
   </ItemGroup>
 </Project>

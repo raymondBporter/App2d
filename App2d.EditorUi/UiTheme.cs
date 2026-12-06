@@ -8,7 +8,6 @@ public static class UiTheme
 {
     public static readonly Vector4 Accent = new(.42f, .84f, .75f, 1);
     public static readonly Vector4 Warning = new(.98f, .66f, .38f, 1);
-    public static readonly Vector4 Override = new(.55f, .72f, 1, 1);
 
     public static readonly Vector4 Text = new(1, 1, 1, 1);
     public static readonly Vector4 TextDisabled = new(.5f, .5f, .5f, 1);

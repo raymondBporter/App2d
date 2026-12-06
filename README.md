@@ -6,8 +6,8 @@ A 2D engine library and a side-scroller that shows it in action.
 | --- | --- |
 | `App2d.Core` | The library: math, geometry, curves, collision, physics, tiles, skeletons and animation, rendering, audio, input, and the window host. |
 | `App2d` | The game. A side-scroller built on Core. |
-| `App2d.EditorUi` | Dear ImGui helpers for the game's tool windows. |
-| `App2d.Demos` | Small standalone demos of Core. |
+| `App2d.EditorUi` | Shared Dear ImGui host and controls for the in-game editor, equipment screen, standalone demos, and ImageLab. |
+| `App2d.Demos` | Standalone Person demo for trying animation clips, upper-body overlays, and body proportions. |
 | `App2d.Tests` | Tests for Core and the game. |
 | `App2d.Analyzers*` | Roslyn analyzers that keep geometry construction and vector use consistent. |
 

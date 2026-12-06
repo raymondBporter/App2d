@@ -25,7 +25,7 @@ public sealed class ScaledScreenTextTests
 
         Color4b[] Draw(bool automaticWrap)
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.Black);
             if (automaticWrap) renderer.DrawScreenTextWrapped("WIDE WORD WIDE WORD", new(10, 40), width, Color4b.White, scale, maxLines: 2);
             else renderer.DrawScreenText(wrapped, new(10, 40), Color4b.White, scale);
@@ -49,7 +49,7 @@ public sealed class ScaledScreenTextTests
 
         Color4b[] Draw(float scale)
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.Black);
             renderer.DrawScreenText("TEST", new Vector2f(10, 55), Color4b.White, scale);
             renderer.DrawScreenRoundedRectangle(new(105, 105, 120, 120), 0, Color4b.Red);

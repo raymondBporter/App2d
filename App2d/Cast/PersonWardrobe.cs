@@ -287,7 +287,7 @@ public static class PersonWardrobe
             .Add("full", new(Bow(mount, 1, true, scale)));
         return new("bow", mount, states["rest"].Pieces, ArrowRest * scale)
         {
-            Animation = new("rest", states, ImmutableDictionary<string, AttachmentAnimation>.Empty)
+            Animation = new("rest", states, [])
         };
     }
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | [Filled shapes](Shapes/) | `Circle2D`, `Ellipse2D`, `Capsule2`, `AxisAlignedRectangle2D`, `Rectangle2D`, `RoundedRectangle2D`, `Triangle2D`, `ConvexPolygon2D`, `SimplePolygon2D`, `HalfSpace2D`, `CompositeShape2D` |
 | [Curves](Curves/) | `LineSegmentCurve2D`, `PolylineCurve2D`, `RoundedPolylineCurve2D`, `Arc2D`, `QuadraticBezier2D`, `CubicBezier2D`, `BSpline2D`, `NormalOffsetCurve2D` |
-| [Primitives](Primitives/) | Lines and rays for queries, generic segments and triangles for endpoints and vertices, `Rect2f` and `Rect2<,>` for bounds, plus sizes, frames and conic equations |
+| [Primitives](Primitives/) | Lines and rays for queries, generic segments and triangles for endpoints and vertices, `Rect2f` and `Rect2<,>` for bounds, plus sizes and frames |
 | [Meshes](Meshes/) | `TriangleMesh2D` for indexed triangles and boundary edges, `IndexedMesh3D` for solids |
 
 A filled rectangle is an `IShape2D` with area and containment. Its bounding box is a `Rect2f`. A segment you want to evaluate or animate along a path is a `LineSegmentCurve2D`. A segment returned as a mesh edge just carries its endpoints. A `SpatialObject2D` places a shape in the world and caches its bounds and collision pose. [SpatialObject2D](../Spatial/SpatialObject2D.cs)
@@ -24,7 +24,7 @@ A filled rectangle is an `IShape2D` with area and containment. Its bounding box 
 | Get triangles or an outline | `shape.Triangles(scratch)` and `shape.OutlineSegments(scratch)` supply local geometry. Iterate composite parts individually and supply finite clip bounds for a half-space. [Tessellation](Meshes/Tessellation/) |
 | Draw | In an active frame, call `renderer.Draw(shape, localToWorld, material)` with an `IShader2D`. For a color fill or outline use `DrawShape`. For a curve, stroke the points from `Curve2D.ToPolyline` at the desired width. [Shape drawing](../Rendering/Renderer2D.Shapes.cs) |
 
-Scaling fixes the supplied center, or the origin when omitted. A negative amount also turns the geometry 180°. Zero is rejected because it collapses geometry to a point. Scaling and translating an `AxisAlignedRectangle2D` return that concrete type. A similarity that tilts its axes returns a `Rectangle2D` with the actual transformed corners. A `Rect2f` or generic `Rect2` holds bounds, so its transform returns the enclosing axis-aligned box. Conic equations, 2D float segments and vertex triples also support the three operations.
+Scaling fixes the supplied center, or the origin when omitted. A negative amount also turns the geometry 180°. Zero is rejected because it collapses geometry to a point. Scaling and translating an `AxisAlignedRectangle2D` return that concrete type. A similarity that tilts its axes returns a `Rectangle2D` with the actual transformed corners. A `Rect2f` or generic `Rect2` holds bounds, so its transform returns the enclosing axis-aligned box. 2D float segments and vertex triples also support the three operations.
 
 Custom shapes and curves implement `Transform(Similarity2D)` once. The shared scale and translate operations use that implementation.
 

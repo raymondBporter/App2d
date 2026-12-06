@@ -71,7 +71,7 @@ public sealed class GameSmokeTests : IDisposable
             using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
             using (graphics.Device.UseRenderTarget(target, Color4b.Black))
             {
-                renderer.BeginFrame(Width, Height, time);
+                renderer.BeginFrame(Width, Height);
                 game.RenderFrame(renderer, time);
                 renderer.EndFrame();
             }
@@ -194,7 +194,7 @@ public sealed class GameSmokeTests : IDisposable
                 game.AdvancePresentation(time);
                 using (graphics.Device.UseRenderTarget(target, Color4b.Black))
                 {
-                    renderer.BeginFrame(Width, Height, time);
+                    renderer.BeginFrame(Width, Height);
                     game.RenderFrame(renderer, time);
                     renderer.EndFrame();
                     tools.Render();

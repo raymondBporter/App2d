@@ -1,5 +1,5 @@
 using App2d.Core.Geometry.Meshes;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
@@ -24,7 +24,7 @@ public sealed class RetainedMeshRenderingTests
         var camera = new Camera2D();
         using var renderer = new Renderer2D(camera, graphics.Device);
         var mesh = Quad(8);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawMesh(mesh, new SolidColorShader(Color4b.Red), Matrix3x2.CreateTranslation(-24, 0));
         renderer.DrawMesh(mesh, new SolidColorShader(Color4b.Lime), Matrix3x2.CreateTranslation(24, 0));
@@ -38,7 +38,7 @@ public sealed class RetainedMeshRenderingTests
         camera.Position = new(12, 0);
         camera.Zoom = 2;
         camera.Rotation = MathF.PI / 2;
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawMesh(mesh, new SolidColorShader(Color4b.Blue),
             Matrix3x2.CreateScale(2, .5f) * Matrix3x2.CreateTranslation(12, 16));
@@ -75,7 +75,7 @@ public sealed class RetainedMeshRenderingTests
         var mesh = Quad();
         Color4b[] Render(bool retained)
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.White);
             if (retained)
             {
@@ -113,7 +113,7 @@ public sealed class RetainedMeshRenderingTests
         var material = new SpriteShader2D(texture, TextureFilter.Point);
         Color4b Sample()
         {
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             renderer.Clear(Color4b.Transparent);
             renderer.DrawMesh(mesh, material);
             renderer.EndFrame();
@@ -128,7 +128,7 @@ public sealed class RetainedMeshRenderingTests
         Assert.Equal(Color4b.Magenta, Sample());
         Assert.Equal(2, renderer.MeshUploadCount);
         replacement.Dispose();
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         Assert.Throws<ObjectDisposedException>(() => renderer.DrawMesh(mesh, material));
         renderer.EndFrame();
     }
@@ -139,7 +139,7 @@ public sealed class RetainedMeshRenderingTests
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var mesh = Quad(24);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawShape(Rectangle2D.Builder.CreateFromSize(96, 96), Color4b.Red);
         renderer.DrawMesh(mesh, new SolidColorShader(new Color4b(0, 0, 255, 128)), Matrix3x2.CreateTranslation(8, 0));
@@ -160,7 +160,7 @@ public sealed class RetainedMeshRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var mesh = Quad(8);
         var material = new ChangingMaterial { BaseColor = Color4b.Red };
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawMesh(mesh, material, Matrix3x2.CreateTranslation(-24, 0));
         material.BaseColor = Color4b.Blue;
@@ -181,7 +181,7 @@ public sealed class RetainedMeshRenderingTests
         var b = Quad();
         var c = Quad();
         var material = new SolidColorShader(Color4b.White);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.DrawMesh(a, material);
         var bytes = renderer.CachedMeshBytes;
         Assert.True(bytes > 0);
@@ -213,7 +213,7 @@ public sealed class RetainedMeshRenderingTests
         var item = new WorldObject2D(shape, new SolidColorShader(Color4b.Lime));
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(item);
         renderer.Draw(item);
@@ -236,7 +236,7 @@ public sealed class RetainedMeshRenderingTests
         var mesh = new TriangleMesh2D(vertices, [0, 1, vertexCount - 1]);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawMesh(mesh, new SolidColorShader(Color4b.Lime));
         renderer.EndFrame();
@@ -261,7 +261,7 @@ public sealed class RetainedMeshRenderingTests
             [new(-40, -12), new(-16, -12), new(-28, 12), new(16, -12), new(40, -12), new(28, 12)], indices);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.DrawMesh(mesh, new SolidColorShader(Color4b.Lime));
         renderer.EndFrame();

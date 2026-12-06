@@ -122,7 +122,10 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
                 VertexTransforms2D.Transform(RockVertices, vertices, Matrix3x2.CreateScale(size.ToVector2()));
                 visual = new(ConvexPolygon2D.Builder.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134)));
             }
-            else visual = ArrowVisual.Create(textures, size);
+            else
+            {
+                visual = ArrowVisual.Create(textures, size);
+            }
 
             scene.Add(visual, DrawLayers.Shots);
             return (visual, size, rock);

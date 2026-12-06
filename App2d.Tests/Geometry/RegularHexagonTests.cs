@@ -1,6 +1,6 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Distance;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;

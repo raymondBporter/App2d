@@ -1,4 +1,4 @@
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 

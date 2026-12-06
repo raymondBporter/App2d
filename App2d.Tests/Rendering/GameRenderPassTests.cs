@@ -61,7 +61,7 @@ public sealed class GameRenderPassTests
         Color4b[] Render()
         {
             game.Passes.Clear();
-            renderer.BeginFrame(128, 128, default);
+            renderer.BeginFrame(128, 128);
             game.RenderFrame(renderer, default);
             renderer.EndFrame();
             return graphics.ReadPixels();
@@ -83,7 +83,7 @@ public sealed class GameRenderPassTests
         var off = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)) { Position = new(40, 0) });
         off.IsEnabled = false;
 
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         game.RenderFrame(renderer, default);
         renderer.EndFrame();
         var pixels = graphics.ReadPixels();
@@ -95,7 +95,7 @@ public sealed class GameRenderPassTests
         Assert.Equal(background, At(pixels, 104, 64));
 
         game.DrawCollisionShapes = false;
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         game.RenderFrame(renderer, default);
         renderer.EndFrame();
         Assert.Equal(background, At(graphics.ReadPixels(), 24, 64));

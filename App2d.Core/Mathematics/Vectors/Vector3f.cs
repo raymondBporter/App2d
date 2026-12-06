@@ -143,6 +143,7 @@ public readonly record struct Vector3f : IVector3<Vector3f, float>
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Vector3 ToVector3() => _value;
+    public Microsoft.Xna.Framework.Vector3 ToXnaVector3() => new(_value.X, _value.Y, _value.Z);
 
     /// <summary>Widens all coordinates before double-precision arithmetic, including subtraction.</summary>
     public Vector3d ToVector3d() => new(X, Y, Z);

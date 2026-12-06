@@ -18,7 +18,7 @@ public sealed class SceneOrderRenderingTests
 
     private static Color4b[] Render(GraphicsTestContext graphics, Renderer2D renderer, Scene2D scene)
     {
-        renderer.BeginFrame(128, 128, default);
+        renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.White);
         renderer.Draw(scene);
         renderer.EndFrame();

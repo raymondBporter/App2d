@@ -50,7 +50,7 @@ internal static class LevelHud
     /// </summary>
     public static void DrawObjective(Renderer2D renderer, LevelInfo level, Zone? zone, ICombatant? guardian, bool gamepad, Vector2f playerPosition)
     {
-        var guarded = guardian is { IsAlive: true } && zone is not null && zone.Contains(guardian.WorldObject.Position);
+        var guarded = guardian is { IsAlive: true } && zone?.Contains(guardian.WorldObject.Position) == true;
         var isNearBoss = guarded && MathF.Abs(playerPosition.X - guardian!.WorldObject.Position.X) < GuardianRange;
         var objective = guarded && level.GuardianObjective.Length > 0 ? level.GuardianObjective : zone is { Objective.Length: > 0 } ? zone.Objective : DefaultObjective;
         var hint = isNearBoss && level.GuardianHint.Length > 0 ? level.GuardianHint : zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint;

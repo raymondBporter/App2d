@@ -91,7 +91,6 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
     IEnumerator<IRenderable2D> IEnumerable<IRenderable2D>.GetEnumerator() => GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815", Justification = "A mutable foreach cursor has no useful value-equality contract.")]
     public struct Enumerator : IEnumerator<IRenderable2D>
     {
         private List<(IRenderable2D Item, int Layer)>.Enumerator _entries;

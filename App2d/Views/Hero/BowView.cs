@@ -31,7 +31,11 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
             if (!_drawing) _drawVoice = sounds.BeginAt(SoundEffect.BowDraw, state.MuzzlePosition);
             _drawVoice.SetPosition(state.MuzzlePosition);
         }
-        else if (_drawing) Suspend();
+        else if (_drawing)
+        {
+            Suspend();
+        }
+
         _drawing = state.IsCharging;
 
         var count = state.Projectiles.IsDefault ? 0 : state.Projectiles.Length;

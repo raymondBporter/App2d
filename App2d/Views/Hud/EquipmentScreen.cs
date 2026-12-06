@@ -107,7 +107,10 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
             {
                 if (from == _focus || Transfer(from, _focus)) _pickedUp = null;
             }
-            else if (Item(_focus) is not null) _pickedUp = _focus;
+            else if (Item(_focus) is not null)
+            {
+                _pickedUp = _focus;
+            }
         }
         else if (_pickedUp is null && pad.WasPressed(GamepadButton2D.X) && Item(_focus) is { } item)
         {

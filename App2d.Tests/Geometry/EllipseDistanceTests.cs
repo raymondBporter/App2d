@@ -1,7 +1,7 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Distance;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
 
