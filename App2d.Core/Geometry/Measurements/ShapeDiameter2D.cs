@@ -1,4 +1,3 @@
-using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 

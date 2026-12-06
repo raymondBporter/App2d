@@ -84,7 +84,9 @@ public readonly record struct Ray2D : IGeometry2D, IValidatable, ITransformable2
     }
 
     /// <summary>The distance from a point to the ray, measured to the origin for points behind it.</summary>
-    public float DistanceTo(Vector2f point) => Distance2D.Distance(point, this);
+    public float Distance(Vector2f point) => Distance2D.Distance(point, this);
+
+    public float DistanceTo(Vector2f point) => Distance(point);
 
     /// <summary>Tests containment with a distance tolerance of 0.00001 input units, including around the origin.</summary>
     public bool ContainsPoint(Vector2f point) => ContainsPoint(point, LinearGeometry2D.DefaultPointTolerance);

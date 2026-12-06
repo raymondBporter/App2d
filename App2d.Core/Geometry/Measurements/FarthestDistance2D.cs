@@ -1,10 +1,10 @@
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Validation;
 
-namespace App2d.Core.Geometry.Distance;
+namespace App2d.Core.Geometry.Measurements;
 
 /// <summary>Farthest-point distances used by diameters of unions, without sampling drawable outlines.</summary>
-public static class FarthestDistance2D
+internal static class FarthestDistance2D
 {
     /// <summary>The farthest distance between two filled, axis-aligned ellipses. Zero radii also allow points and circles.</summary>
     public static float BetweenEllipses(Vector2f firstCenter, Vector2f firstRadii, Vector2f secondCenter, Vector2f secondRadii)

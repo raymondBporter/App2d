@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
@@ -173,4 +174,12 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
     public Rect2f GetBoundingRect() => this;
 
     public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(this);
+
+    public float Distance(Vector2f point) => Distance2D.Distance(point, this);
+
+    public float SignedDistance(Vector2f point) => Distance2D.SignedDistance(point, this);
+
+    public float Distance(Rect2f other) => Distance2D.Distance(this, other);
+
+    public float SignedDistance(Rect2f other) => Distance2D.SignedDistance(this, other);
 }

@@ -242,9 +242,49 @@ public sealed class Distance2DTests
 
     private static void AssertPair(Shape2D first, Shape2D second, float expected)
     {
-        Assert.Equal(expected, ShapeDistance2D.SignedDistance(first, second), 4);
-        Assert.Equal(expected, ShapeDistance2D.SignedDistance(second, first), 4);
-        Assert.Equal(Math.Max(0f, expected), ShapeDistance2D.Distance(first, second), 4);
+        Assert.Equal(expected, first.SignedDistance(second), 4);
+        Assert.Equal(expected, second.SignedDistance(first), 4);
+        Assert.Equal(Math.Max(0f, expected), first.Distance(second), 4);
+        Assert.Equal(Math.Max(0f, expected), second.Distance(first), 4);
+    }
+
+    [Fact]
+    public void EveryElevenByElevenShapePairSupportsSymmetricUnsignedDistanceIncludingHalfSpaces()
+    {
+        Shape2D[] shapes =
+        [
+            Circle2D.Create(1, new(-6, 0)),
+            Ellipse2D.Create(new(1.5f, 0.8f), new(-2, 0), 0.3f),
+            Capsule2.Create(new(2, -1), new(2, 1), 0.5f),
+            Rectangle2D.FromSize(1.5f, 1f, new(6, 0), 0.2f),
+            AxisAlignedRectangle2D.FromSize(1f, 2f, new(10, 0)),
+            RoundedRectangle2D.FromSize(1.6f, 1.2f, 0.2f, new(14, 0), -0.3f),
+            Triangle2D.Create(new(17, -1), new(19, -1), new(18, 1)),
+            ConvexPolygon2D.CreateRegularHexagon(0.8f, new(22, 0)),
+            SimplePolygon2D.Create([new(25, -1), new(27, -1), new(27, 1), new(26, 0.2f), new(25, 1)]),
+            CompositeShape2D.Create([Circle2D.Create(0.5f, new(30, -0.5f)), Circle2D.Create(0.5f, new(30, 0.5f))]),
+            HalfSpace2D.Create(Vector2f.UnitY, -5f), // solid y <= -5
+        ];
+
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            Assert.Equal(0f, shapes[i].Distance(shapes[i]), 5);
+            for (var j = i + 1; j < shapes.Length; j++)
+            {
+                var forward = shapes[i].Distance(shapes[j]);
+                var reverse = shapes[j].Distance(shapes[i]);
+                Assert.True(forward > 0f, $"{shapes[i].Kind} vs {shapes[j].Kind} expected positive gap, got {forward}");
+                Assert.Equal(forward, reverse, 4);
+            }
+        }
+
+        // Anti-parallel separated half-spaces: y <= -2 and y >= 3 -> gap is 5.
+        var lower = HalfSpace2D.Create(Vector2f.UnitY, -2f);
+        var upper = HalfSpace2D.Create(-Vector2f.UnitY, -3f);
+        Assert.Equal(5f, lower.Distance(upper), 5);
+        Assert.Equal(5f, upper.Distance(lower), 5);
+        // Crossing half-spaces always intersect in 2D -> distance is 0.
+        Assert.Equal(0f, lower.Distance(HalfSpace2D.Create(Vector2f.UnitX, 0f)));
     }
 
     private readonly record struct Region(Vector2f Min, Vector2f Max) : IRect2f;

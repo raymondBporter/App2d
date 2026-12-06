@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Transforms;
@@ -133,5 +134,20 @@ public sealed class TriangleMesh2D : IValidatable, ITransformable2D<TriangleMesh
             }
         }
         return false;
+    }
+
+    public float Distance(Vector2f point) => Math.Max(0f, SignedDistance(point));
+
+    public float SignedDistance(Vector2f point)
+    {
+        Validate();
+        Ensure.Finite(point);
+        var nearestSquared = float.PositiveInfinity;
+        foreach (var edge in BoundarySegments)
+        {
+            nearestSquared = MathF.Min(nearestSquared, Distance2D.DistanceSquaredToSegment(point, edge.Start, edge.End));
+        }
+        var distance = MathF.Sqrt(nearestSquared);
+        return ContainsPoint(point) ? -distance : distance;
     }
 }

@@ -101,7 +101,9 @@ public readonly record struct Line2D : IGeometry2D, IValidatable, ITransformable
     }
 
     /// <summary>The perpendicular distance from a point to the line.</summary>
-    public float DistanceTo(Vector2f point) => Distance2D.Distance(point, this);
+    public float Distance(Vector2f point) => Distance2D.Distance(point, this);
+
+    public float DistanceTo(Vector2f point) => Distance(point);
 
     /// <summary>Tests containment with a perpendicular distance tolerance of 0.00001 input units.</summary>
     public bool ContainsPoint(Vector2f point) => ContainsPoint(point, LinearGeometry2D.DefaultPointTolerance);

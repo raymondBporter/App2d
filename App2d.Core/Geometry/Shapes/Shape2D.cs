@@ -36,4 +36,12 @@ public closed record Shape2D : IGeometry2D, IGeometryValue2D, ITransformable2D<S
 
     /// <inheritdoc/>
     public abstract bool ContainsPoint(Vector2f localPoint);
+
+    public float Distance(Vector2f localPoint) => ShapeDistance2D.Distance(localPoint, this);
+
+    public float SignedDistance(Vector2f localPoint) => ShapeDistance2D.SignedDistance(localPoint, this);
+
+    public float Distance(Shape2D other) => ShapeDistance2D.Distance(this, other);
+
+    public float SignedDistance(Shape2D other) => ShapeDistance2D.SignedDistance(this, other);
 }

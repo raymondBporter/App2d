@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
@@ -30,6 +31,11 @@ public static class TriangleMath2D
 
         public (Vector2f Center, float Radius) GetBoundingCircle() =>
             ShapeBounds2D.BoundingCircleFromPoints([triangle.A, triangle.B, triangle.C]);
+
+        public float SignedDistance(Vector2f point) =>
+            Distance2D.SignedDistanceToConvexPolygon(point, [triangle.A, triangle.B, triangle.C]);
+
+        public float Distance(Vector2f point) => Math.Max(0f, triangle.SignedDistance(point));
     }
 
     public static double SignedAreaTwice<TTriangle>(this TTriangle triangle)

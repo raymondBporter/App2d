@@ -1,26 +1,19 @@
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Distance;
 
 /// <summary>
-/// Distance and signed distance for local or posed shapes, built on <see cref="Distance2D"/>.
-/// Signed distance is positive when separated, zero at contact and negative inside or overlapping;
-/// for two convex solids its magnitude is the shortest translation needed to reach contact.
-/// Finite convex pairs share the support-based query used by collision contacts. Curves are not polygonized.
+/// Distance and signed distance for local or posed shapes in the closed <see cref="Shape2D"/> hierarchy.
+/// Unsigned <see cref="Distance(Shape2D, Shape2D)"/> supports all 11 × 11 shape pairings symmetrically;
+/// <see cref="SignedDistance(Shape2D, Shape2D)"/> supports all convex–convex and convex–half-space pairs.
 /// </summary>
 public static class ShapeDistance2D
 {
-    private static readonly Similarity2D IdentityPose = Similarity2D.FromTranslation(Vector2f.Zero);
-
-    /// <summary>Signed distance from a point to a shape in the same coordinate space.</summary>
-    /// <param name="point">The query point.</param>
-    /// <param name="shape">A circle, ellipse, capsule, rectangle, triangle, convex polygon or half-space.</param>
-    /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
-    /// <exception cref="NotSupportedException">The shape is a composite or an unknown type.</exception>
     public static float SignedDistance(Vector2f point, Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
@@ -39,65 +32,33 @@ public static class ShapeDistance2D
         };
     }
 
-    /// <summary>Signed distance from a point to a shape; argument order does not matter.</summary>
-    /// <param name="shape">The shape.</param>
-    /// <param name="point">The query point.</param>
-    /// <returns>Negative inside, zero on the boundary, positive outside.</returns>
     public static float SignedDistance(Shape2D shape, Vector2f point) => SignedDistance(point, shape);
 
-    /// <summary>Distance from a point to a filled shape; zero inside. Composites take the minimum over their parts.</summary>
-    /// <param name="point">The query point.</param>
-    /// <param name="shape">Any built-in shape, including composites.</param>
-    /// <returns>The nonnegative distance to the filled shape.</returns>
     public static float Distance(Vector2f point, Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
-        if (shape is not CompositeShape2D composite)
+        return shape switch
         {
-            return Math.Max(0f, SignedDistance(point, shape));
-        }
-
-        var distance = float.PositiveInfinity;
-        foreach (var part in composite.Parts)
-        {
-            distance = Math.Min(distance, Distance(point, part));
-        }
-
-        return distance;
+            CompositeShape2D composite => DistancePointToComposite(point, composite),
+            ConvexShape2D or SimplePolygon2D or HalfSpace2D => Math.Max(0f, SignedDistance(point, shape)),
+        };
     }
 
-    /// <summary>Distance from a point to a filled shape; argument order does not matter.</summary>
-    /// <param name="shape">Any built-in shape, including composites.</param>
-    /// <param name="point">The query point.</param>
-    /// <returns>The nonnegative distance to the filled shape.</returns>
     public static float Distance(Shape2D shape, Vector2f point) => Distance(point, shape);
 
-    /// <summary>Signed distance between two shapes expressed in the same coordinate space.</summary>
-    /// <param name="first">The first shape.</param>
-    /// <param name="second">The second shape.</param>
-    /// <returns>The gap when separated, or the negated minimum escape translation when overlapping.</returns>
-    public static float SignedDistance(Shape2D first, Shape2D second) => SignedDistance(first, IdentityPose, second, IdentityPose);
+    public static float SignedDistance(Shape2D first, Shape2D second) =>
+        SignedDistance(first, Similarity2D.Identity, second, Similarity2D.Identity);
 
-    /// <summary>Distance between two filled shapes in the same coordinate space; zero when touching or overlapping.</summary>
-    /// <param name="first">The first shape.</param>
-    /// <param name="second">The second shape.</param>
-    /// <returns>The nonnegative gap.</returns>
-    public static float Distance(Shape2D first, Shape2D second) => Distance(first, IdentityPose, second, IdentityPose);
+    public static float Distance(Shape2D first, Shape2D second) =>
+        Distance(first, Similarity2D.Identity, second, Similarity2D.Identity);
 
-    /// <summary>
-    /// Signed world-unit distance between two posed shapes. Supports every pairing of circles, ellipses, capsules,
-    /// rectangles, triangles and convex polygons, plus any convex shape against a half-space.
-    /// </summary>
-    /// <param name="first">The first shape.</param>
-    /// <param name="firstPose">The first local-to-world similarity.</param>
-    /// <param name="second">The second shape.</param>
-    /// <param name="secondPose">The second local-to-world similarity.</param>
-    /// <returns>The gap when separated, or the negated minimum escape translation when overlapping.</returns>
-    /// <exception cref="NotSupportedException">Composite shapes, simple polygons and half-space pairs.</exception>
     public static float SignedDistance(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose)
     {
         Ensure.ThrowIfNull(first);
         Ensure.ThrowIfNull(second);
+        firstPose.Validate();
+        secondPose.Validate();
+
         return first switch
         {
             ConvexShape2D convexFirst => second switch
@@ -116,47 +77,66 @@ public static class ShapeDistance2D
         };
     }
 
-    /// <summary>World-unit distance between two posed filled shapes. Composites take the minimum over their parts.</summary>
-    /// <param name="first">The first shape.</param>
-    /// <param name="firstPose">The first local-to-world similarity.</param>
-    /// <param name="second">The second shape.</param>
-    /// <param name="secondPose">The second local-to-world similarity.</param>
-    /// <returns>The nonnegative gap.</returns>
     public static float Distance(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose)
     {
         Ensure.ThrowIfNull(first);
         Ensure.ThrowIfNull(second);
-        if (first is SimplePolygon2D firstPolygon)
-        {
-            return Distance(firstPolygon.ConvexPieces, firstPose, second, secondPose);
-        }
+        firstPose.Validate();
+        secondPose.Validate();
 
-        if (second is SimplePolygon2D secondPolygon)
+        return first switch
         {
-            return Distance(first, firstPose, secondPolygon.ConvexPieces, secondPose);
-        }
-
-        if (first is CompositeShape2D composite)
-        {
-            var distance = float.PositiveInfinity;
-            foreach (var part in composite.Parts)
+            ConvexShape2D convexFirst => second switch
             {
-                distance = Math.Min(distance, Distance(part, firstPose, second, secondPose));
-            }
+                ConvexShape2D convexSecond => ShapeConvexQuery2D.Distance(convexFirst, firstPose, convexSecond, secondPose),
+                HalfSpace2D secondPlane => Math.Max(0f, ShapeHalfSpaceQuery2D.Query(convexFirst, firstPose, secondPlane, secondPose).SignedDistance),
+                SimplePolygon2D secondPolygon => Distance(convexFirst, firstPose, secondPolygon.ConvexPieces, secondPose),
+                CompositeShape2D secondComposite => DistanceToComposite(secondComposite, secondPose, convexFirst, firstPose),
+            },
+            HalfSpace2D firstPlane => second switch
+            {
+                ConvexShape2D secondConvex => Math.Max(0f, ShapeHalfSpaceQuery2D.Query(secondConvex, secondPose, firstPlane, firstPose).SignedDistance),
+                HalfSpace2D secondPlane => DistanceBetweenHalfSpaces(firstPlane, firstPose, secondPlane, secondPose),
+                SimplePolygon2D secondPolygon => Distance(firstPlane, firstPose, secondPolygon.ConvexPieces, secondPose),
+                CompositeShape2D secondComposite => DistanceToComposite(secondComposite, secondPose, firstPlane, firstPose),
+            },
+            SimplePolygon2D firstPolygon => Distance(firstPolygon.ConvexPieces, firstPose, second, secondPose),
+            CompositeShape2D firstComposite => DistanceToComposite(firstComposite, firstPose, second, secondPose),
+        };
+    }
 
-            return distance;
-        }
-        if (second is CompositeShape2D)
+    private static float DistancePointToComposite(Vector2f point, CompositeShape2D composite)
+    {
+        var distance = float.PositiveInfinity;
+        foreach (var part in composite.Parts)
         {
-            return Distance(second, secondPose, first, firstPose);
+            distance = Math.Min(distance, Distance(point, part));
         }
+        return distance;
+    }
 
-        if (first is ConvexShape2D convexFirst && second is ConvexShape2D convexSecond)
+    private static float DistanceToComposite(CompositeShape2D composite, Similarity2D compositePose, Shape2D other, Similarity2D otherPose)
+    {
+        var distance = float.PositiveInfinity;
+        foreach (var part in composite.Parts)
         {
-            return ShapeConvexQuery2D.Distance(convexFirst, firstPose, convexSecond, secondPose);
+            distance = Math.Min(distance, Distance(part, compositePose, other, otherPose));
+            if (distance == 0f) break;
+        }
+        return distance;
+    }
+
+    private static float DistanceBetweenHalfSpaces(HalfSpace2D first, Similarity2D firstPose, HalfSpace2D second, Similarity2D secondPose)
+    {
+        var (n1, d1) = ShapeTransforms2D.HalfSpace(first, firstPose);
+        var (n2, d2) = ShapeTransforms2D.HalfSpace(second, secondPose);
+        // Two half-spaces in 2D are disjoint only when their outward normals are anti-parallel and -(d1 + d2) > 0.
+        if (Math.Abs(n1.ToVector2d().Cross(n2.ToVector2d())) <= 1e-6 && Vector2f.Dot(n1, n2) < 0f)
+        {
+            return Math.Max(0f, (float)(-((double)d1 + d2)));
         }
 
-        return Math.Max(0f, SignedDistance(first, firstPose, second, secondPose));
+        return 0f;
     }
 
     private static float SignedDistanceToPerimeter(Vector2f point, Shape2D shape)
@@ -179,6 +159,6 @@ public static class ShapeDistance2D
         return polygon.ContainsPoint(point) ? -distance : distance;
     }
 
-    private static NotSupportedException Unsupported(Shape2D shape) => new($"Signed distance does not support {shape.GetType().Name} in this query. Composite unions support unsigned Distance only.");
-
+    private static NotSupportedException Unsupported(Shape2D shape) =>
+        new($"Signed distance does not support {shape.GetType().Name} in this query. Use unsigned Distance instead.");
 }

@@ -13,7 +13,4 @@ public interface ICurve2D : IGeometryValue2D, IDifferentiableCurve<Vector2f, flo
 {
     new ICurve2D Transform(Similarity2D pose);
     IGeometryValue2D ITransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
-
-    /// <summary>Returns the nonnegative distance from a point to the finite curve, including its endpoints.</summary>
-    float Distance(Vector2f point);
 }

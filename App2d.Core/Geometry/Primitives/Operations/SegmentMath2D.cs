@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
@@ -26,6 +27,10 @@ public static class SegmentMath2D
         public Rect2f GetBoundingRect() => Rect2f.FromPoints(segment.Start, segment.End);
 
         public (Vector2f Center, float Radius) GetBoundingCircle() => CurveBounds2D.BoundingCircleFromBox(Rect2f.FromPoints(segment.Start, segment.End));
+
+        public float Distance(Vector2f point) => Distance2D.DistanceToSegment(point, segment.Start, segment.End);
+
+        public float Distance(Segment<Vector2f, float> other) => Distance2D.DistanceBetweenSegments(segment.Start, segment.End, other.Start, other.End);
     }
 
     extension<TSegment>(TSegment segment) where TSegment : ISegment<TSegment, Vector2f>

@@ -123,7 +123,7 @@ public sealed class PrimitiveBufferViewTests
     public void RepeatedValueAndCachedBoundaryEnumerationDoesNotAllocate()
     {
         var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
-        _ = Sum(mesh);
+        for (var i = 0; i < 100; i++) _ = Sum(mesh);
         var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0d;
         for (var i = 0; i < 1000; i++) sum += Sum(mesh);

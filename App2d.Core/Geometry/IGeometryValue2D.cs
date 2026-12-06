@@ -23,4 +23,7 @@ public interface IGeometryValue2D : IValidatable, ITransformable2D<IGeometryValu
 
     /// <summary>An enclosing circle in local space; unbounded geometry reports an infinite radius.</summary>
     (Vector2f Center, float Radius) GetBoundingCircle();
+
+    /// <summary>Unsigned Euclidean distance from a local-space point to this geometry; zero when inside or on the boundary.</summary>
+    float Distance(Vector2f point);
 }
