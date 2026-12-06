@@ -132,11 +132,7 @@ public sealed class ShapeIntersectionArea2DTests
         Assert.Equal(coarse.Area, fine.Area);
     }
 
-    private static ConvexShape2D Rotated(ConvexShape2D shape, float angle)
-    {
-        Assert.True(Similarity2D.TryFromMatrix(Matrix3x2.CreateRotation(angle), out var pose));
-        return (ConvexShape2D)ShapeTransforms2D.Posed(shape, pose);
-    }
+    private static ConvexShape2D Rotated(ConvexShape2D shape, float angle) => shape.Rotate(angle);
 
     private static ConvexShape2D RandomShape(Random random, int kind)
     {

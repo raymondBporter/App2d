@@ -77,7 +77,7 @@ public sealed class Rectangle2DTests
     [Fact]
     public void ScaledKeepsTheAxis()
     {
-        var scaled = Assert.IsType<Rectangle2D>(ShapeTransforms2D.Scaled(Tilted, 2));
+        var scaled = Assert.IsType<Rectangle2D>(Tilted.Scale(2));
         Assert.Equal(Tilted.Axis, scaled.Axis);
         Assert.Equal(Tilted.HalfSize * 2, scaled.HalfSize);
         Assert.Equal(Tilted.Center * 2, scaled.Center);

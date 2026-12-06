@@ -10,7 +10,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>Source geometry for a union of convex parts. Construction only snapshots its input.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record CompositeShape2D : FiniteShape2D, ISimilarityTransformable2D<CompositeShape2D>
+public sealed record CompositeShape2D : FiniteShape2D, ITransformable2D<CompositeShape2D>
 {
     private readonly Shape2D[]? _parts;
     internal object PartsIdentity => _parts!;

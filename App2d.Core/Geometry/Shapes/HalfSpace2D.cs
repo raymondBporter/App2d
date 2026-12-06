@@ -12,7 +12,7 @@ namespace App2d.Core.Geometry.Shapes;
 /// The normal points toward free space. Area and diameter are infinite; axis-aligned bounds retain the boundary edge.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record HalfSpace2D : Shape2D, ISimilarityTransformable2D<HalfSpace2D>
+public sealed record HalfSpace2D : Shape2D, ITransformable2D<HalfSpace2D>
 {
     public override GeometryKind Kind => GeometryKind.HalfSpace;
 

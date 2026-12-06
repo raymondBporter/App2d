@@ -13,7 +13,7 @@ namespace App2d.Core.Geometry.Curves;
 /// <summary>A finite line segment parameterized from start to end over [0, 1].</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
 public readonly record struct LineSegmentCurve2D :
-    ISimilarityTransformable2D<LineSegmentCurve2D>,
+    ITransformable2D<LineSegmentCurve2D>,
     ICurve2D,
     ITwiceDifferentiableCurve<Vector2f, float>,
     IControlPointCurve<Vector2f, ICurve2D>,

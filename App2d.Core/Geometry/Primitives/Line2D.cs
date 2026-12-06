@@ -10,7 +10,7 @@ namespace App2d.Core.Geometry.Primitives;
 /// An infinite line through <see cref="Origin"/> in both directions along a unit <see cref="Direction"/>.
 /// Construct via <see cref="Create"/> or <see cref="FromDirection"/>: the default value has no direction and is rejected by every query.
 /// </summary>
-public readonly record struct Line2D : IGeometry2D, IValidatable, ISimilarityTransformable2D<Line2D>
+public readonly record struct Line2D : IGeometry2D, IValidatable, ITransformable2D<Line2D>
 {
     [JsonConstructor]
     public Line2D(Vector2f origin, Vector2f direction)
@@ -72,7 +72,7 @@ public readonly record struct Line2D : IGeometry2D, IValidatable, ISimilarityTra
         return Create(pose.TransformPoint(Origin), pose.TransformDirection(Direction));
     }
 
-    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometry2D ITransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
 
     /// <summary>Returns the point at a signed distance along the line.</summary>
     public Vector2f PointAt(float t)

@@ -70,6 +70,21 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
         return new Similarity2D(Vector2f.UnitX, Vector2f.UnitY, translation, 1f);
     }
 
+    /// <summary>Rotates counter-clockwise by an angle in radians about a fixed point.</summary>
+    public static Similarity2D FromRotation(float angleRadians, Vector2f centerOfRotation = default)
+    {
+        Ensure.Finite(angleRadians);
+        Ensure.Finite(centerOfRotation);
+        var xAxis = angleRadians == 0f ? Vector2f.UnitX : Vector2f.Direction(angleRadians);
+        var yAxis = xAxis.PerpCcw;
+        var pivot = centerOfRotation.ToVector2d();
+        var translation = pivot == Vector2d.Zero
+            ? Vector2f.Zero
+            : (pivot - (xAxis.ToVector2d() * pivot.X + yAxis.ToVector2d() * pivot.Y)).ToVector2f();
+        Ensure.Finite(translation);
+        return new Similarity2D(xAxis, yAxis, translation, 1f);
+    }
+
     /// <summary>
     /// A pose whose local +X points along an axis. Local +Y is the counter-clockwise perpendicular, or the clockwise
     /// one when mirrored, so a mirrored actor keeps its up direction while its facing flips.

@@ -12,7 +12,7 @@ namespace App2d.Core.Geometry.Primitives;
 /// Every formula is a member of this struct; nothing forwards to a helper. Another type that has Min and Max
 /// uses them through <see cref="From"/>.
 /// </summary>
-public readonly record struct Rect2<TVector, TReal> : IRect2<TVector, TReal>, IUnboundedValidatable, ISimilarityTransformable2D<Rect2<TVector, TReal>>
+public readonly record struct Rect2<TVector, TReal> : IRect2<TVector, TReal>, IUnboundedValidatable, ITransformable2D<Rect2<TVector, TReal>>
     where TVector : unmanaged, IVector2<TVector, TReal>
     where TReal : unmanaged, IFloatingPointIeee754<TReal>
 {

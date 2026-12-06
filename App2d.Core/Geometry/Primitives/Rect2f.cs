@@ -11,7 +11,7 @@ namespace App2d.Core.Geometry.Primitives;
 /// Infinite bounds are allowed (see <see cref="Unbounded"/>); centers and edge midpoints are then undefined.
 /// Dimensions, anchors, containment, distance and transform queries use the shared rectangle extension members.
 /// </summary>
-public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ISimilarityTransformable2D<Rect2f>
+public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransformable2D<Rect2f>
 {
     /// <summary>The rectangle covering the whole plane, used for half-spaces and other unbounded geometry.</summary>
     public static Rect2f Unbounded { get; } = CreateUnbounded(new Vector2f(float.NegativeInfinity), new Vector2f(float.PositiveInfinity));

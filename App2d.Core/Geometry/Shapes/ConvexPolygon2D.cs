@@ -13,7 +13,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled convex polygon in local space, given in perimeter order in either winding.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record ConvexPolygon2D : ConvexShape2D, ISimilarityTransformable2D<ConvexPolygon2D>
+public sealed record ConvexPolygon2D : ConvexShape2D, ITransformable2D<ConvexPolygon2D>
 {
     private const float Epsilon = 0.0001f;
     private readonly Vector2f[]? _vertices;

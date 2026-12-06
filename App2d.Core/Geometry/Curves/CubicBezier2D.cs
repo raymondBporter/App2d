@@ -12,7 +12,7 @@ namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A cubic Bezier curve with normalized parameter range [0, 1].</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public readonly record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<CubicBezier2D>
+public readonly record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ITransformable2D<CubicBezier2D>
 {
     public GeometryKind Kind => GeometryKind.CubicBezier;
 

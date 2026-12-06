@@ -17,6 +17,9 @@ public static class SegmentMath2D
         public Segment<Vector2f, float> Scale(float amount, Vector2f centerOfScaling = default) =>
             segment.Transform(Similarity2D.FromScale(amount, centerOfScaling));
 
+        public Segment<Vector2f, float> Rotate(float angleRadians, Vector2f centerOfRotation = default) =>
+            segment.Transform(Similarity2D.FromRotation(angleRadians, centerOfRotation));
+
         public Segment<Vector2f, float> Translate(Vector2f offset) => segment.Transform(Similarity2D.FromTranslation(offset));
     }
 

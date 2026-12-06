@@ -25,7 +25,7 @@ public sealed class ShapePosed2DTests
     [MemberData(nameof(Shapes))]
     public void PosedShapeSupportsWhereThePosedOriginalSupports(Shape2D shape)
     {
-        var posed = Assert.IsType<ConvexShape2D>(ShapeTransforms2D.Posed(shape, Pose), exactMatch: false);
+        var posed = Assert.IsType<ConvexShape2D>(shape.Transform(Pose), exactMatch: false);
         Assert.Equal(shape.GetType(), posed.GetType());
         foreach (var angle in new[] { 0f, .9f, 2.2f, 4f })
         {
@@ -40,7 +40,7 @@ public sealed class ShapePosed2DTests
     public void IdentityReturnsTheSameGeometry()
     {
         var box = Rectangle2D.FromSize(3, 1, new(1, 1), .4f);
-        var same = Assert.IsType<Rectangle2D>(ShapeTransforms2D.Posed(box, Similarity2D.Identity));
+        var same = Assert.IsType<Rectangle2D>(box.Transform(Similarity2D.Identity));
         Assert.Equal(box.Center, same.Center, Near);
         Assert.Equal(box.HalfSize, same.HalfSize, Near);
         Assert.Equal(box.Axis, same.Axis, Near);
@@ -50,7 +50,7 @@ public sealed class ShapePosed2DTests
     public void MirrorKeepsOrientedShapesValid()
     {
         var mirrored = Similarity2D.FromAxis(Vector2f.Zero, Vector2f.UnitX, mirror: true);
-        var rounded = Assert.IsType<RoundedRectangle2D>(ShapeTransforms2D.Posed(RoundedRectangle2D.FromSize(3, 2, .5f, new(1, 1), .4f), mirrored));
+        var rounded = Assert.IsType<RoundedRectangle2D>(RoundedRectangle2D.FromSize(3, 2, .5f, new(1, 1), .4f).Transform(mirrored));
         Assert.Equal(new Vector2f(1, -1), rounded.Center, Near);
         Assert.Equal(.5f, rounded.Radius);
     }
@@ -59,11 +59,11 @@ public sealed class ShapePosed2DTests
     public void AxisAlignedRectangleStaysAlignedOnQuarterTurnsAndBecomesOrientedWhenTilted()
     {
         var box = AxisAlignedRectangle2D.Create(new(0, 0), new(2, 1));
-        var turned = Assert.IsType<AxisAlignedRectangle2D>(ShapeTransforms2D.Posed(box, Similarity2D.FromAxis(Vector2f.Zero, Vector2f.UnitY)));
+        var turned = Assert.IsType<AxisAlignedRectangle2D>(box.Transform(Similarity2D.FromAxis(Vector2f.Zero, Vector2f.UnitY)));
         Assert.Equal(new Vector2f(-1, 0), turned.Min, Near);
         Assert.Equal(new Vector2f(0, 2), turned.Max, Near);
         var pose = Similarity2D.FromAxis(new(2, 3), OrientedFrame2D.AxisFromAngle(.5f), mirror: true, scale: 2);
-        var tilted = Assert.IsType<Rectangle2D>(ShapeTransforms2D.Posed(box, pose));
+        var tilted = Assert.IsType<Rectangle2D>(box.Transform(pose));
         foreach (var direction in new[] { Vector2f.UnitX, Vector2f.UnitY, -Vector2f.UnitX, -Vector2f.UnitY })
         {
             var expected = pose.TransformPoint(box.GetSupportPoint(pose.TransposeTransformDirection(direction)));
@@ -75,16 +75,16 @@ public sealed class ShapePosed2DTests
     public void CompositeAndHalfSpacePose()
     {
         var composite = CompositeShape2D.Create([Circle2D.Create(1), Rectangle2D.FromSize(2, 2)]);
-        var posed = Assert.IsType<CompositeShape2D>(ShapeTransforms2D.Posed(composite, Pose));
+        var posed = Assert.IsType<CompositeShape2D>(composite.Transform(Pose));
         Assert.Equal(2, posed.Parts.Length);
         Assert.Equal(composite.Area * 4f, posed.Area, 3);
-        var floor = Assert.IsType<HalfSpace2D>(ShapeTransforms2D.Posed(HalfSpace2D.Create(Vector2f.UnitY, 0f), Similarity2D.FromTranslation(new(0, 3))));
+        var floor = Assert.IsType<HalfSpace2D>(HalfSpace2D.Create(Vector2f.UnitY, 0f).Transform(Similarity2D.FromTranslation(new(0, 3))));
         Assert.Equal(3f, floor.Offset, 5);
     }
 
     [Fact]
     public void PosedRejectsDegeneratePoses()
     {
-        Assert.ThrowsAny<ArgumentException>(() => ShapeTransforms2D.Posed(Circle2D.Create(1), default));
+        Assert.ThrowsAny<ArgumentException>(() => Circle2D.Create(1).Transform(default));
     }
 }

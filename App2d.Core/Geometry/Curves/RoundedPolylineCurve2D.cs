@@ -16,7 +16,7 @@ namespace App2d.Core.Geometry.Curves;
 /// cannot overlap. Repeated points and exact reversals remain finite; an exact reversal has no unique tangent.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<RoundedPolylineCurve2D>
+public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ITransformable2D<RoundedPolylineCurve2D>
 {
     private static readonly ConditionalWeakTable<float[], PolynomialCurveSpan2D[]> PolynomialSpans = [];
 

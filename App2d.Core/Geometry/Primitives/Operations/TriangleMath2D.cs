@@ -18,6 +18,9 @@ public static class TriangleMath2D
         public Triangle<Vector2f> Scale(float amount, Vector2f centerOfScaling = default) =>
             triangle.Transform(Similarity2D.FromScale(amount, centerOfScaling));
 
+        public Triangle<Vector2f> Rotate(float angleRadians, Vector2f centerOfRotation = default) =>
+            triangle.Transform(Similarity2D.FromRotation(angleRadians, centerOfRotation));
+
         public Triangle<Vector2f> Translate(Vector2f offset) => triangle.Transform(Similarity2D.FromTranslation(offset));
     }
 

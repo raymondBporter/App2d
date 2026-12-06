@@ -17,7 +17,7 @@ namespace App2d.Core.Geometry.Shapes;
 /// A rectangle that must stay aligned with the world axes is an <see cref="AxisAlignedRectangle2D"/>.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record Rectangle2D : ConvexShape2D, ISimilarityTransformable2D<Rectangle2D>
+public sealed record Rectangle2D : ConvexShape2D, ITransformable2D<Rectangle2D>
 {
     private readonly Vector2f _axis;
 

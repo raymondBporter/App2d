@@ -112,7 +112,7 @@ public sealed class ShapeTessellation2DTests
         foreach (var triangle in rectangle.Triangles(scratch)) area += triangle.GetArea();
         Assert.Equal(rectangle.Area, area);
 
-        var mirrored = Assert.IsType<AxisAlignedRectangle2D>(ShapeTransforms2D.Posed(rectangle, Similarity2D.FlipX));
+        var mirrored = Assert.IsType<AxisAlignedRectangle2D>(rectangle.Transform(Similarity2D.FlipX));
         Assert.Equal(new Vector2f(-3, 0), mirrored.Min);
         Assert.Equal(new Vector2f(0, 2), mirrored.Max);
     }

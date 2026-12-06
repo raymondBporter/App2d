@@ -10,7 +10,7 @@ namespace App2d.Core.Geometry.Curves;
 /// Offsets another curve along its local normal by a differentiable profile of the parameter, such as a progress map.
 /// Clamps its parameter to [0, 1].
 /// </summary>
-public sealed class NormalOffsetCurve2D : ICurve2D, ISimilarityTransformable2D<NormalOffsetCurve2D>
+public sealed class NormalOffsetCurve2D : ICurve2D, ITransformable2D<NormalOffsetCurve2D>
 {
     private const float JerkStep = 0.001f;
     private readonly ICurve2D _source;

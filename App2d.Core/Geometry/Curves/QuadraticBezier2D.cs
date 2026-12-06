@@ -11,7 +11,7 @@ namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A quadratic Bezier curve over normalized progress [0, 1].</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public readonly record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, IInterpolatable<QuadraticBezier2D, float>, ISimilarityTransformable2D<QuadraticBezier2D>
+public readonly record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, IInterpolatable<QuadraticBezier2D, float>, ITransformable2D<QuadraticBezier2D>
 {
     public GeometryKind Kind => GeometryKind.QuadraticBezier;
 

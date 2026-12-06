@@ -13,7 +13,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled capsule in local space: every point within <see cref="Radius"/> of the spine segment.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record Capsule2 : ConvexShape2D, ISimilarityTransformable2D<Capsule2>
+public sealed record Capsule2 : ConvexShape2D, ITransformable2D<Capsule2>
 {
     public override GeometryKind Kind => GeometryKind.Capsule;
 
@@ -54,8 +54,7 @@ public sealed record Capsule2 : ConvexShape2D, ISimilarityTransformable2D<Capsul
     public override Capsule2 Transform(Similarity2D pose)
     {
         pose.Validate();
-        var (start, end, radius) = ShapeTransforms2D.Capsule(this, pose);
-        return Create(start, end, radius);
+        return Create(pose.TransformPoint(Start), pose.TransformPoint(End), Radius * pose.Scale);
     }
 
     /// <inheritdoc/>

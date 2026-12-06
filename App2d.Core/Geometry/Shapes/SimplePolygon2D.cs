@@ -14,7 +14,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled simple polygon, including concave outlines, in either winding.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record SimplePolygon2D : FiniteShape2D, IInterpolatable<SimplePolygon2D, float>, ISimilarityTransformable2D<SimplePolygon2D>
+public sealed record SimplePolygon2D : FiniteShape2D, IInterpolatable<SimplePolygon2D, float>, ITransformable2D<SimplePolygon2D>
 {
     private const double TriangulationTolerance = 1e-8;
     private readonly Vector2f[]? _vertices;

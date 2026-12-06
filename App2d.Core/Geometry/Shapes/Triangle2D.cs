@@ -11,7 +11,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled triangle in local space. Either perimeter winding is accepted; collinear vertices are rejected.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record Triangle2D : ConvexShape2D, ITriangle<Triangle2D, Vector2f>, ISimilarityTransformable2D<Triangle2D>
+public sealed record Triangle2D : ConvexShape2D, ITriangle<Triangle2D, Vector2f>, ITransformable2D<Triangle2D>
 {
     private const double EdgeTolerance = 0.0001;
     private bool CounterClockwise => this.SignedAreaTwice() > 0;

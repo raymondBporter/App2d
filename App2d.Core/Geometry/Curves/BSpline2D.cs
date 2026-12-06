@@ -16,7 +16,7 @@ namespace App2d.Core.Geometry.Curves;
 /// for polylines and higher degrees are supported when enough control points exist.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<BSpline2D>
+public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ITransformable2D<BSpline2D>
 {
     private readonly Vector2f[]? _controlPoints;
     private static readonly ConditionalWeakTable<Vector2f[], Dictionary<int, Prepared>> PreparedCurves = [];

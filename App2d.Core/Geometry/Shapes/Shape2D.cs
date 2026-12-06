@@ -14,15 +14,15 @@ namespace App2d.Core.Geometry.Shapes;
 /// Use <see cref="ShapeBounds2D"/> for bounds, <see cref="ShapeDistance2D"/> for distances and <see cref="GeometryRaycast2D"/> for ray hits.
 /// </summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.GeometryJsonConverterFactory))]
-public closed record Shape2D : IGeometry2D, IGeometryValue2D, ISimilarityTransformable2D<Shape2D>
+public closed record Shape2D : IGeometry2D, IGeometryValue2D, ITransformable2D<Shape2D>
 {
     public abstract GeometryKind Kind { get; }
 
     public virtual void Validate() { }
 
     public abstract Shape2D Transform(Similarity2D pose);
-    IGeometryValue2D ISimilarityTransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
-    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometryValue2D ITransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometry2D ITransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
 
     /// <summary>The local-space area; infinite shapes report positive infinity.</summary>
     public abstract float Area { get; }

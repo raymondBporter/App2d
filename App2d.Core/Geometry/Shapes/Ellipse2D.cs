@@ -16,7 +16,7 @@ namespace App2d.Core.Geometry.Shapes;
 /// <see cref="Center"/> and <see cref="Axis"/>. Every query projects into that frame and runs the axis-aligned math there.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record Ellipse2D : ConvexShape2D, IInterpolatable<Ellipse2D, float>, ISimilarityTransformable2D<Ellipse2D>
+public sealed record Ellipse2D : ConvexShape2D, IInterpolatable<Ellipse2D, float>, ITransformable2D<Ellipse2D>
 {
     private readonly Vector2f _axis;
 

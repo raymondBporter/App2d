@@ -57,6 +57,10 @@ public sealed class GeometryTransformTests
 
         IGeometryValue2D value = original;
         Assert.Equal(original.Scale(2), Assert.IsType<Circle2D>(value.Scale(2)));
+        Assert.Equal(Pivot + new Vector2f(-2, 1), Circle2D.Create(1, Pivot + new Vector2f(1, 2)).Rotate(MathF.PI / 2f, Pivot).Center, Near);
+        Assert.Equal(Pivot + new Vector2f(0, 3), Arc2D.Create(Pivot + new Vector2f(3, 0), 1, 0, MathF.PI).Rotate(MathF.PI / 2f, Pivot).Center, Near);
+        Assert.IsType<AxisAlignedRectangle2D>(box.Rotate(0f));
+        Assert.IsType<Rectangle2D>(box.Rotate(0.4f));
         Assert.ThrowsAny<ArgumentException>(() => original.Scale(0));
         Assert.ThrowsAny<ArgumentException>(() => original.Scale(float.NaN));
         Assert.ThrowsAny<ArgumentException>(() => original.Scale(1, new(float.PositiveInfinity, 0)));
@@ -138,8 +142,10 @@ public sealed class GeometryTransformTests
     {
         var segment = new Segment<Vector2f, float>(Pivot, Vector2f.One);
         Assert.Equal(Pivot, segment.Scale(2, Pivot).Start);
+        Assert.Equal(Pivot, segment.Rotate(0.7f, Pivot).Start, Near);
         Assert.Equal(Mirror.TransformPoint(segment.End), segment.Transform(Mirror).End, Near);
         var triangle = new Triangle<Vector2f>(Pivot, Vector2f.One, Vector2f.UnitX);
+        Assert.Equal(Pivot, triangle.Rotate(0.7f, Pivot).A, Near);
         Assert.Equal(Mirror.TransformPoint(triangle.C), triangle.Transform(Mirror).C, Near);
     }
 

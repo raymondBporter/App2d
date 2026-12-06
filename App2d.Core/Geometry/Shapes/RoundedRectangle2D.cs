@@ -16,7 +16,7 @@ namespace App2d.Core.Geometry.Shapes;
 /// <see cref="InnerHalfSize"/> expanded by <see cref="Radius"/>, in the frame of <see cref="Center"/> and <see cref="Axis"/>.
 /// </summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record RoundedRectangle2D : ConvexShape2D, ISimilarityTransformable2D<RoundedRectangle2D>
+public sealed record RoundedRectangle2D : ConvexShape2D, ITransformable2D<RoundedRectangle2D>
 {
     private readonly Vector2f _axis;
 

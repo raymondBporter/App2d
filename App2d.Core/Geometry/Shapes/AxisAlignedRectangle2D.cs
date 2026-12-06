@@ -58,6 +58,9 @@ public sealed record AxisAlignedRectangle2D : ConvexShape2D, IRect2f
     public AxisAlignedRectangle2D Scale(float amount, Vector2f centerOfScaling = default) =>
         TransformAligned(Similarity2D.FromScale(amount, centerOfScaling));
 
+    public ConvexShape2D Rotate(float angleRadians, Vector2f centerOfRotation = default) =>
+        Transform(Similarity2D.FromRotation(angleRadians, centerOfRotation));
+
     public AxisAlignedRectangle2D Translate(Vector2f offset) => TransformAligned(Similarity2D.FromTranslation(offset));
 
     private AxisAlignedRectangle2D TransformAligned(Similarity2D pose)

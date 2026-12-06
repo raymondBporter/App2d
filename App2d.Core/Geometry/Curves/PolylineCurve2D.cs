@@ -11,7 +11,7 @@ namespace App2d.Core.Geometry.Curves;
 
 /// <summary>An open polyline parameterized uniformly across its segments.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public readonly record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<PolylineCurve2D>
+public readonly record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ITransformable2D<PolylineCurve2D>
 {
     private readonly Vector2f[]? _points;
 

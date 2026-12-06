@@ -38,7 +38,7 @@ public sealed class ShapeUtilityTests
     public void ScalingKeepsTheTypeAndScalesEveryOutlinePointAboutTheOrigin(string shapeName)
     {
         var shape = CreateShape(shapeName);
-        var scaled = ShapeTransforms2D.Scaled(shape, 2.5f);
+        var scaled = shape.Scale(2.5f);
         Assert.IsType(shape.GetType(), scaled);
         Assert.Equal(shape.Area * 2.5f * 2.5f, scaled.Area, 3);
         var original = Outline(shape);
@@ -48,7 +48,7 @@ public sealed class ShapeUtilityTests
             Assert.True(Vector2f.Distance(original[i] * 2.5f, doubled[i]) < 1e-4f);
         }
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => ShapeTransforms2D.Scaled(shape, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => shape.Scale(0));
     }
 
     [Theory]

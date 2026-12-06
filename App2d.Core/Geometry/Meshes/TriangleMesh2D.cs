@@ -7,7 +7,7 @@ using App2d.Core.Validation;
 namespace App2d.Core.Geometry.Meshes;
 
 /// <summary>An indexed set of filled triangles in XY, independent of rendering and authoring.</summary>
-public sealed class TriangleMesh2D : IValidatable, ISimilarityTransformable2D<TriangleMesh2D>
+public sealed class TriangleMesh2D : IValidatable, ITransformable2D<TriangleMesh2D>
 {
     private readonly Vector2f[] _vertices;
     private readonly int[] _indices;

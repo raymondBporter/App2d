@@ -11,7 +11,7 @@ namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>A filled circle in local space.</summary>
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
-public sealed record Circle2D : ConvexShape2D, ISimilarityTransformable2D<Circle2D>
+public sealed record Circle2D : ConvexShape2D, ITransformable2D<Circle2D>
 {
     public override GeometryKind Kind => GeometryKind.Circle;
 

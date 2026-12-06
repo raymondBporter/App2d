@@ -10,7 +10,7 @@ namespace App2d.Core.Geometry.Primitives;
 /// An origin and a unit direction, extending forward without limit. Distances are in input units.
 /// Construct via <see cref="Create"/> or <see cref="FromDirection"/>: the default value has no direction and is rejected by every query.
 /// </summary>
-public readonly record struct Ray2D : IGeometry2D, IValidatable, ISimilarityTransformable2D<Ray2D>
+public readonly record struct Ray2D : IGeometry2D, IValidatable, ITransformable2D<Ray2D>
 {
     [JsonConstructor]
     public Ray2D(Vector2f origin, Vector2f direction)
@@ -66,7 +66,7 @@ public readonly record struct Ray2D : IGeometry2D, IValidatable, ISimilarityTran
         return Create(pose.TransformPoint(Origin), pose.TransformDirection(Direction));
     }
 
-    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometry2D ITransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
 
     /// <summary>Returns the point at a distance along the ray.</summary>
     public Vector2f PointAt(float t)
