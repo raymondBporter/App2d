@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Json;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
+using App2d.Core.Rendering;
 using System.Numerics;
 using System.Text.Json;
 
@@ -199,23 +199,20 @@ public sealed class Affine2DTests
     }
 
     [Fact]
-    public void ChannelEditsInvalidateSceneBoundsAndCollisionPose()
+    public void ChannelEditsInvalidateWorldObjectBoundsAndContainment()
     {
-        var placed = new SpatialObject2D(Rectangle2D.FromSize(2, 2));
+        var placed = new WorldObject2D(Rectangle2D.FromSize(2, 2), new SolidColorShader(Color4b.White));
         var bounds = placed.WorldBounds;
-        _ = placed.CollisionPose;
         placed.Transform.X = 3;
         Assert.NotEqual(bounds, placed.WorldBounds);
-        Assert.Equal(new(3, 0), placed.CollisionPose.Translation);
+        Assert.True(placed.ContainsWorldPoint(new(3, 0)));
         bounds = placed.WorldBounds;
         placed.Transform.ShearY = .4f;
         Assert.NotEqual(bounds, placed.WorldBounds);
-        Assert.Throws<ArgumentException>(() => placed.CollisionPose);
         placed.Transform.ShearY = 0;
         placed.Transform.ScaleX = 0;
         Assert.False(placed.Transform.TryInverse(out _));
         Assert.False(placed.ContainsWorldPoint(new(3, 0)));
-        Assert.ThrowsAny<ArgumentException>(() => placed.CollisionPose);
     }
 
     [Fact]

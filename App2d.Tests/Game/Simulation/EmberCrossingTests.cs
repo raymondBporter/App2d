@@ -23,7 +23,7 @@ public sealed class EmberCrossingTests
     {
         using var world = LoadWorld();
         var centaur = FindCentaur(world);
-        world.Player.Reset(new(centaur.WorldObject.Position.X + side * 62f, 34f));
+        world.Player.Reset(new(centaur.Position.X + side * 62f, 34f));
         var sawJab = false;
         for (var tick = 0; tick < 104; tick++)
         {
@@ -42,7 +42,7 @@ public sealed class EmberCrossingTests
     {
         using var world = LoadWorld();
         var archer = Assert.Single(world.Level.GoalGuardians, enemy => enemy.Type == Roster.CentaurArcher);
-        world.Player.Reset(new(archer.WorldObject.Position.X + 140 * side, 34));
+        world.Player.Reset(new(archer.Position.X + 140 * side, 34));
         var fired = false;
         for (var tick = 0; tick < 215 && world.Player.Health.Current == world.Player.Health.Maximum; tick++)
         {
@@ -58,7 +58,7 @@ public sealed class EmberCrossingTests
     {
         using var world = LoadWorld();
         var centaur = FindCentaur(world);
-        var start = centaur.WorldObject.Position;
+        var start = centaur.Position;
         world.Player.Reset(new(start.X - 208f, 34f));
         var allCues = new List<string>();
         var mountedSpear = Centaur.Graft.GuestMounts[PersonSkeleton.RightGrip];
@@ -89,7 +89,7 @@ public sealed class EmberCrossingTests
 
             if (tick < 60)
             {
-                Assert.Equal(start.X, centaur.WorldObject.Position.X);
+                Assert.Equal(start.X, centaur.Position.X);
                 Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
             }
         }
@@ -108,16 +108,16 @@ public sealed class EmberCrossingTests
     {
         using var world = LoadWorld();
         var ferry = Assert.Single(world.Level.Objects);
-        var start = ferry.WorldObject.Position;
+        var start = ferry.Position;
         world.Player.Reset(start + new Vector2f(-210f, 50f));
         for (var tick = 0; tick < 154; tick++)
         {
             world.Step(default);
         }
 
-        var boarding = ferry.WorldObject.Position.X;
+        var boarding = ferry.Position.X;
         Assert.InRange(boarding, 4096f, 4300f);
-        world.Player.Reset(new(boarding, ferry.WorldObject.WorldBounds.Top + world.Setup.Traversal.PlayerColliderSize.Y * .5f + 2f));
+        world.Player.Reset(new(boarding, ferry.Body!.WorldBounds.Top + world.Setup.Traversal.PlayerColliderSize.Y * .5f + 2f));
         for (var tick = 0; tick < 110; tick++)
         {
             world.Step(default);
@@ -125,7 +125,7 @@ public sealed class EmberCrossingTests
 
         Assert.True(world.Player.IsGrounded);
         Assert.True(world.Player.Position.X > boarding + 65f);
-        Assert.InRange(world.Player.Position.X - ferry.WorldObject.Position.X, -16f, 16f);
+        Assert.InRange(world.Player.Position.X - ferry.Position.X, -16f, 16f);
     }
 
     [Fact]
@@ -200,13 +200,13 @@ public sealed class EmberCrossingTests
         {
             using var world = LoadWorld();
             configure(world.Physics.CollisionSystem);
-            world.Player.Reset(new(FindCentaur(world).WorldObject.Position.X - 150f, 34f));
+            world.Player.Reset(new(FindCentaur(world).Position.X - 150f, 34f));
             var trace = new List<(Vector2f, int)>();
             for (var tick = 0; tick < 600; tick++)
             {
                 world.Step(new PlayerCommand(1f, 0f, tick / 45 % 2 == 0, false, false, tick / 30 % 3 == 0));
                 trace.Add((world.Player.Position, world.Player.Health.Current));
-                trace.AddRange(world.Level.Enemies.All.Select(enemy => (enemy.WorldObject.Position, enemy.Health.Current)));
+                trace.AddRange(world.Level.Enemies.All.Select(enemy => (enemy.Position, enemy.Health.Current)));
             }
 
             Assert.Contains(world.Level.Enemies.All, enemy => enemy.Health.Current < enemy.Health.Maximum);

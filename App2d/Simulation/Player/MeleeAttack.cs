@@ -1,6 +1,5 @@
 using App2d.Core;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Player;
@@ -8,10 +7,8 @@ namespace App2d.Simulation.Player;
 /// <summary>
 /// A timed melee overlap placed directly in front of its owner.
 /// </summary>
-internal sealed class MeleeAttack(SpatialObject2D worldObject, MeleeAttackProfile profile)
+internal sealed class MeleeAttack(Shape2D shape, MeleeAttackProfile profile)
 {
-    // One placed hit box per shape, so a swing that comes round again uses the box it had before.
-    private readonly Dictionary<Shape2D, SpatialObject2D> _hitboxes = new(ReferenceEqualityComparer.Instance) { [worldObject.Shape] = worldObject };
     private float _elapsedSeconds;
     private float _inputBufferSeconds;
 
@@ -20,8 +17,10 @@ internal sealed class MeleeAttack(SpatialObject2D worldObject, MeleeAttackProfil
     /// <summary>A timing for the next swing to start, taken up when it starts (immediately or from the input buffer).</summary>
     public MeleeAttackProfile? NextProfile { get; set; }
 
-    /// <summary>The hit box; a profile with its own <see cref="MeleeAttackProfile.Shape"/> swaps it in when its swing starts.</summary>
-    public SpatialObject2D WorldObject { get; private set; } = worldObject;
+    /// <summary>The hit box shape; a profile with its own <see cref="MeleeAttackProfile.Shape"/> swaps it in when its swing starts.</summary>
+    public Shape2D Shape { get; private set; } = Ensure.RequireNotNull(shape);
+    /// <summary>World position of the hit box.</summary>
+    public Vector2f Position { get; private set; }
     /// <summary>Which swing this is: one more each time one starts.</summary>
     public int AttackId { get; private set; }
     public float DurationSeconds => Profile.DurationSeconds;
@@ -105,22 +104,14 @@ internal sealed class MeleeAttack(SpatialObject2D worldObject, MeleeAttackProfil
     private void Take(MeleeAttackProfile profile)
     {
         Profile = profile;
-        if (profile.Shape is { } shape && !ReferenceEquals(shape, WorldObject.Shape))
+        if (profile.Shape is { } nextShape)
         {
-            if (!_hitboxes.TryGetValue(shape, out var hitbox))
-            {
-                _hitboxes.Add(shape, hitbox = new(shape));
-            }
-
-            WorldObject = hitbox;
+            Shape = nextShape;
         }
     }
 
-    private void PositionHitbox(Vector2f ownerPosition, float facing)
-    {
-        WorldObject.Position = ownerPosition + new Vector2f(facing * Profile.ForwardOffset, Profile.VerticalOffset);
-        WorldObject.Rotation = 0f;
-    }
+    private void PositionHitbox(Vector2f ownerPosition, float facing) =>
+        Position = ownerPosition + new Vector2f(facing * Profile.ForwardOffset, Profile.VerticalOffset);
 }
 
 internal readonly record struct MeleeAttackProfile

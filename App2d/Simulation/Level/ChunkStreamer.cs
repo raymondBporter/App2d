@@ -1,11 +1,11 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Simulation.Level;
 
@@ -17,9 +17,9 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
 
     private readonly PhysicsWorld2D _physics = Ensure.RequireNotNull(physics);
     private readonly IChunkedTileMap2D _tileMap = Ensure.RequireNotNull(tileMap);
-    private readonly Dictionary<TileChunk2D, List<ChunkCollider>> _loadedChunks = [];
-    private readonly List<SpatialObject2D> _platforms = [];
+    private readonly Dictionary<TileChunk2D, List<RigidBody2D>> _loadedChunks = [];
     private readonly List<TileChunk2D> _unloadBuffer = [];
+    private int _loadedColliderCount;
     /// <summary>The chunk the loaded set was last built around.</summary>
     private TileChunk2D? _center;
 
@@ -33,9 +33,8 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
         }
     }
 
-    public IReadOnlyList<SpatialObject2D> Platforms => _platforms;
     public int ActiveChunkCount => _loadedChunks.Count;
-    public int LoadedColliderCount => _platforms.Count;
+    public int LoadedColliderCount => _loadedColliderCount;
     public static int MaximumActiveChunkCount => (HorizontalChunkRadius * 2 + 1) * (VerticalChunkRadius * 2 + 1);
 
     public bool IsChunkActive(TileChunk2D chunk) => _loadedChunks.ContainsKey(chunk);
@@ -100,43 +99,41 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
 
     private void Load(TileChunk2D chunk)
     {
-        var colliders = new List<ChunkCollider>();
+        var bodies = new List<RigidBody2D>();
         foreach (var collision in _tileMap.BuildCollisionRectangles(chunk))
         {
             var isOneWay = collision.Kind.IsOneWay();
             var bounds = isOneWay
                 ? Rect2f.Create(new Vector2f(collision.Bounds.Min.X, collision.Bounds.Max.Y - OneWaySurfaceThickness), collision.Bounds.Max)
                 : collision.Bounds;
-            var platform = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(bounds.Size))
-            {
-                Position = bounds.Center
-            };
-            _platforms.Add(platform);
 
-            var body = _physics.AddBody(platform, BodyMotionType2D.Static);
+            var body = _physics.AddBody(
+                AxisAlignedRectangle2D.FromSize(bounds.Size),
+                Similarity2D.FromTranslation(bounds.Center),
+                BodyMotionType2D.Static);
             body.Restitution = 0f;
             body.CollisionLayer = worldLayer;
             body.CollisionMask = collisionMask;
             var surface = PlatformRules.Attach(_physics).Surface(body);
             surface.OneWaySurfaceNormal = isOneWay ? Vector2f.UnitY : null;
             surface.IsWallGrippable = collision.Kind.IsGrippable();
-            colliders.Add(new ChunkCollider(platform, body));
+            bodies.Add(body);
         }
 
-        _loadedChunks.Add(chunk, colliders);
+        _loadedChunks.Add(chunk, bodies);
+        _loadedColliderCount += bodies.Count;
         Version++;
     }
 
     private void Unload(TileChunk2D chunk)
     {
-        foreach (var collider in _loadedChunks[chunk])
+        var bodies = _loadedChunks[chunk];
+        foreach (var body in bodies)
         {
-            _physics.RemoveBody(collider.Body);
-            _platforms.Remove(collider.Platform);
+            _physics.RemoveBody(body);
         }
+        _loadedColliderCount -= bodies.Count;
         _loadedChunks.Remove(chunk);
         Version++;
     }
-
-    private readonly record struct ChunkCollider(SpatialObject2D Platform, RigidBody2D Body);
 }

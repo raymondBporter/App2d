@@ -2,7 +2,6 @@ using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Collision.Contacts;
@@ -13,13 +12,13 @@ namespace App2d.Core.Collision.Contacts;
 /// </summary>
 public static partial class ShapeCollision2D
 {
-    /// <summary>Finds the deepest contact between two placed objects.</summary>
-    /// <param name="first">The first object; the contact normal moves it out of the second.</param>
-    /// <param name="second">The second object.</param>
-    /// <param name="contact">The deepest contact, with the normal pointing from the second object toward the first.</param>
-    /// <returns>True when the objects penetrate; touching produces no contact.</returns>
-    public static bool TryGetContact(SpatialObject2D first, SpatialObject2D second, out CollisionContact2D contact)
-        => TryGetContact(first.Shape, first.CollisionPose, second.Shape, second.CollisionPose, out contact);
+    /// <summary>Finds the deepest contact between two colliders.</summary>
+    public static bool TryGetContact(Collider2D first, Collider2D second, out CollisionContact2D contact)
+    {
+        Ensure.ThrowIfNull(first);
+        Ensure.ThrowIfNull(second);
+        return TryGetContact(first.Shape, first.Pose, second.Shape, second.Pose, out contact);
+    }
 
     /// <summary>Finds the deepest penetrating contact directly from shapes and their placements, without registering objects.</summary>
     public static bool TryGetContact(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose, out CollisionContact2D contact)

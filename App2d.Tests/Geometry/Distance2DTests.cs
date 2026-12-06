@@ -1,8 +1,8 @@
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Geometry;
 
@@ -159,44 +159,31 @@ public sealed class Distance2DTests
     }
 
     [Fact]
-    public void SpatialQueriesRespectRotationReflectionScaleAndWorldUnits()
+    public void PosedQueriesRespectRotationReflectionScaleAndWorldUnits()
     {
-        var box = new SpatialObject2D(Rectangle2D.FromSize(2, 4));
-        box.Transform.Scale = new(-2, 2);
-        box.Rotation = MathF.PI / 2;
-        box.Position = new(10, 20); // world extents x=6..14, y=18..22
-        var circle = new SpatialObject2D(Circle2D.Create(1))
-        {
-            Scale = 2,
-            Position = new(19, 22)
-        };
-        Assert.Equal(3f, SpatialDistance2D.SignedDistance(box, circle), 4);
-        Assert.Equal(3f, SpatialDistance2D.SignedDistance(circle, box), 4);
-        Assert.Equal(3f, SpatialDistance2D.Distance(box, circle), 4);
-        Assert.Equal(-2f, SpatialDistance2D.SignedDistance(new Vector2f(10, 20), box), 4);
-        Assert.Equal(5f, SpatialDistance2D.SignedDistance(new Vector2f(17, 26), box), 4);
-        Assert.Equal(3f, ShapeDistance2D.SignedDistance(box.Shape, box.CollisionPose, circle.Shape, circle.CollisionPose), 4);
-        circle.Position = new(15, 22);
-        Assert.Equal(-1f, SpatialDistance2D.SignedDistance(box, circle), 4); // pose cache refreshes
-        box.Transform.Scale = new(2, 1);
-        Assert.Throws<ArgumentException>(() => SpatialDistance2D.Distance(box, circle));
+        var boxShape = Rectangle2D.FromSize(2, 4);
+        var boxPose = Similarity2D.FromAxis(new(10, 20), -Vector2f.UnitY, mirror: true, scale: 2f); // world extents x=6..14, y=18..22
+        var circleShape = Circle2D.Create(1);
+        var circlePose = Similarity2D.FromTranslation(new(19, 22)).WithScale(2f);
+        Assert.Equal(3f, ShapeDistance2D.SignedDistance(boxShape, boxPose, circleShape, circlePose), 4);
+        Assert.Equal(3f, ShapeDistance2D.SignedDistance(circleShape, circlePose, boxShape, boxPose), 4);
+        Assert.Equal(3f, ShapeDistance2D.Distance(boxShape, boxPose, circleShape, circlePose), 4);
+        Assert.Equal(-2f, ShapeDistance2D.SignedDistance(new Vector2f(10, 20), boxShape, boxPose), 4);
+        Assert.Equal(5f, ShapeDistance2D.SignedDistance(new Vector2f(17, 26), boxShape, boxPose), 4);
+        circlePose = circlePose.WithTranslation(new(15, 22));
+        Assert.Equal(-1f, ShapeDistance2D.SignedDistance(boxShape, boxPose, circleShape, circlePose), 4);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ShapeDistance2D.Distance(boxShape, default, circleShape, circlePose));
     }
 
     [Fact]
     public void TransformedHalfSpaceUsesItsWorldBoundary()
     {
-        var wall = new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitX, 1))
-        {
-            Scale = 2,
-            Rotation = MathF.PI / 2,
-            Position = new(3, 5) // boundary y = 7
-        };
-        var circle = new SpatialObject2D(Circle2D.Create(1))
-        {
-            Position = new(3, 10)
-        };
-        Assert.Equal(2f, SpatialDistance2D.SignedDistance(circle, wall), 4);
-        Assert.Equal(2f, SpatialDistance2D.SignedDistance(wall, circle), 4);
+        var wall = HalfSpace2D.Create(Vector2f.UnitX, 1);
+        var wallPose = Similarity2D.FromTranslation(new(3, 5)).WithRotation(MathF.PI / 2).WithScale(2); // boundary y = 7
+        var circle = Circle2D.Create(1);
+        var circlePose = Similarity2D.FromTranslation(new(3, 10));
+        Assert.Equal(2f, ShapeDistance2D.SignedDistance(circle, circlePose, wall, wallPose), 4);
+        Assert.Equal(2f, ShapeDistance2D.SignedDistance(wall, wallPose, circle, circlePose), 4);
     }
 
     [Fact]

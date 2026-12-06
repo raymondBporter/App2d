@@ -1,9 +1,11 @@
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Collision.Filtering;
+using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Spatial;
-using App2d.Core.Validation;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 
 namespace App2d.Core.Collision;
 
@@ -63,13 +65,17 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         set => Replace(ref _dynamicBroadPhase, RequireUnused(value, _staticBroadPhase), ColliderMobility2D.Dynamic);
     }
 
-    public Collider2D AddCollider(SpatialObject2D worldObject, ColliderMobility2D mobility = ColliderMobility2D.Static, int? restoredId = null)
+    public Collider2D AddCollider(Shape2D shape, ColliderMobility2D mobility = ColliderMobility2D.Static, int? restoredId = null) =>
+        AddCollider(shape, Similarity2D.Identity, mobility, restoredId);
+
+    public Collider2D AddCollider(Shape2D shape, Similarity2D pose, ColliderMobility2D mobility = ColliderMobility2D.Static, int? restoredId = null)
     {
-        Ensure.ThrowIfNull(worldObject);
+        Ensure.ThrowIfNull(shape);
+        pose.Validate();
         var id = restoredId ?? _nextColliderId;
         Ensure.ThrowIf(id <= 0 || id == int.MaxValue || (restoredId.HasValue && _colliders.Any(c => c.Id == id)), "Invalid or duplicate collider ID.");
         _nextColliderId = Math.Max(_nextColliderId, id + 1);
-        var collider = new Collider2D(this, id, worldObject, mobility);
+        var collider = new Collider2D(this, id, shape, pose, mobility);
         _colliders.Add(collider);
         OnChanged(collider);
         return collider;
@@ -110,7 +116,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             }
 
             _queryCandidates.Clear();
-            _staticBroadPhase.Query(first.WorldObject.WorldBounds, _queryCandidates);
+            _staticBroadPhase.Query(first.WorldBounds, _queryCandidates);
             foreach (var second in _queryCandidates)
             {
                 if (_combinedFilter.ShouldTest(first, second))
@@ -138,7 +144,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         foreach (var pair in _candidatePairs)
         {
             LastNarrowPhaseTestCount++;
-            if (ContactProvider.TryGetContact(pair.First.WorldObject, pair.Second.WorldObject, out var contact))
+            if (ContactProvider.TryGetContact(pair.First.Shape, pair.First.Pose, pair.Second.Shape, pair.Second.Pose, out var contact))
             {
                 contacts.Add(new CollisionPair2D(pair.First, pair.Second, contact));
             }
@@ -149,26 +155,28 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     {
         RequireOwned(first);
         RequireOwned(second);
-        if (!PairFilter.ShouldTest(first, second) || !first.WorldObject.WorldBounds.Intersects(second.WorldObject.WorldBounds))
+        if (!PairFilter.ShouldTest(first, second) || !first.WorldBounds.Intersects(second.WorldBounds))
         {
             contact = default;
             return false;
         }
 
-        return ContactProvider.TryGetContact(first.WorldObject, second.WorldObject, out contact);
+        return ContactProvider.TryGetContact(first.Shape, first.Pose, second.Shape, second.Pose, out contact);
     }
 
-    public bool TryGetContact(SpatialObject2D query, Collider2D collider, out Contacts.CollisionContact2D contact)
+    public bool TryGetContact(Shape2D queryShape, Similarity2D queryPose, Collider2D collider, out Contacts.CollisionContact2D contact)
     {
-        Ensure.ThrowIfNull(query);
+        Ensure.ThrowIfNull(queryShape);
+        queryPose.Validate();
         RequireOwned(collider);
-        if (!collider.IsEnabled || !query.WorldBounds.Intersects(collider.WorldObject.WorldBounds))
+        var queryBounds = ShapeBounds2D.CalculateTransformed(queryShape, queryPose);
+        if (!collider.IsEnabled || !queryBounds.Intersects(collider.WorldBounds))
         {
             contact = default;
             return false;
         }
 
-        return ContactProvider.TryGetContact(query, collider.WorldObject, out contact);
+        return ContactProvider.TryGetContact(queryShape, queryPose, collider.Shape, collider.Pose, out contact);
     }
 
     /// <summary>
@@ -238,16 +246,17 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     }
 
     /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
-    public int Overlap(SpatialObject2D query, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
+    public int Overlap(Shape2D queryShape, Similarity2D queryPose, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
     {
-        Ensure.ThrowIfNull(query);
+        Ensure.ThrowIfNull(queryShape);
+        queryPose.Validate();
         Ensure.ThrowIfNull(overlaps);
         overlaps.Clear();
-        QueryBounds(query.WorldBounds, _queryCandidates, layerMask, includeSensors, excluded, queryLayer);
+        QueryBounds(ShapeBounds2D.CalculateTransformed(queryShape, queryPose), _queryCandidates, layerMask, includeSensors, excluded, queryLayer);
 
         foreach (var collider in _queryCandidates)
         {
-            if (ContactProvider.TryGetContact(query, collider.WorldObject, out var contact))
+            if (ContactProvider.TryGetContact(queryShape, queryPose, collider.Shape, collider.Pose, out var contact))
             {
                 overlaps.Add(new CollisionOverlap2D(collider, contact));
             }
@@ -255,6 +264,10 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
         return overlaps.Count;
     }
+
+    /// <summary>Narrow-phase contacts of a world-space shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
+    public int Overlap(Shape2D worldQueryShape, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null) =>
+        Overlap(worldQueryShape, Similarity2D.Identity, overlaps, layerMask, includeSensors, excluded, queryLayer);
 
     internal void OnMobilityChanged(Collider2D collider, ColliderMobility2D previous)
     {
@@ -293,11 +306,11 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             }
             else if (collider.Proxy < 0)
             {
-                collider.Proxy = BroadPhaseOf(collider.Mobility).Add(collider, collider.WorldObject.WorldBounds);
+                collider.Proxy = BroadPhaseOf(collider.Mobility).Add(collider, collider.WorldBounds);
             }
             else
             {
-                BroadPhaseOf(collider.Mobility).Move(collider.Proxy, collider.WorldObject.WorldBounds);
+                BroadPhaseOf(collider.Mobility).Move(collider.Proxy, collider.WorldBounds);
             }
         }
 

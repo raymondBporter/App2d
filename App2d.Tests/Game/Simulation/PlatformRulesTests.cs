@@ -1,8 +1,8 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Simulation.Level;
 
 namespace App2d.Tests.Game.Simulation;
@@ -28,9 +28,9 @@ public sealed class PlatformCollisionRules2DTests
         dropping.LinearVelocity = new(0f, -20f);
         platform.LinearVelocity = new(30f, 0f);
         world.Step(1f / 60f);
-        Assert.Equal(-5f, dropping.WorldObject.Position.X, 4);
-        Assert.Equal(5.5f, staying.WorldObject.Position.X, 4);
-        Assert.True(dropping.WorldObject.Position.Y < 1f);
+        Assert.Equal(-5f, dropping.Position.X, 4);
+        Assert.Equal(5.5f, staying.Position.X, 4);
+        Assert.True(dropping.Position.Y < 1f);
         Assert.Equal(originalMask, dropping.CollisionMask);
         Assert.DoesNotContain(world.LastContacts, c => c.First == dropping || c.Second == dropping);
     }
@@ -85,7 +85,7 @@ public sealed class PlatformCollisionRules2DTests
         Assert.Same(rules, PlatformRules.Attach(world));
         var platform = AddPlatform(world);
         var actor = AddActor(world, 0f);
-        actor.WorldObject.Position = new(0f, 0.8f);
+        actor.Position = new(0f, 0.8f);
         policy.TestPairs = false;
         Assert.False(world.CanCollide(actor, platform));
         world.Step(1f / 60f);
@@ -103,11 +103,7 @@ public sealed class PlatformCollisionRules2DTests
 
     private static RigidBody2D AddPlatform(PhysicsWorld2D world, BodyMotionType2D motion = BodyMotionType2D.Static)
     {
-        var spatial = new SpatialObject2D(Rectangle2D.FromSize(40f, 2f))
-        {
-            Position = new(0f, -1f)
-        };
-        var platform = world.AddBody(spatial, motion);
+        var platform = world.AddBody(Rectangle2D.FromSize(40f, 2f), Similarity2D.FromTranslation(new(0f, -1f)), motion);
         platform.Restitution = 0f;
         PlatformRules.Attach(world).Surface(platform).OneWaySurfaceNormal = Vector2f.UnitY;
         return platform;
@@ -115,11 +111,7 @@ public sealed class PlatformCollisionRules2DTests
 
     private static RigidBody2D AddActor(PhysicsWorld2D world, float x)
     {
-        var spatial = new SpatialObject2D(Circle2D.Create(1f))
-        {
-            Position = new(x, 1f)
-        };
-        var actor = world.AddBody(spatial, BodyMotionType2D.Dynamic);
+        var actor = world.AddBody(Circle2D.Create(1f), Similarity2D.FromTranslation(new(x, 1f)), BodyMotionType2D.Dynamic);
         actor.Restitution = 0f;
         return actor;
     }

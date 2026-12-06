@@ -278,7 +278,8 @@ public sealed partial class PlayerLocomotion
         _wasGroundedBeforePhysics = false;
         IsWallGripping = false;
         IsDashing = false;
-        _body.WorldObject.Transform.Scale = Vector2f.One;
+        _body.Scale = 1f;
+        _body.IsMirrored = false;
         _body.GravityScale = 1f;
         _platformRules.ClearIgnoredPlatforms(_body);
     }
@@ -331,7 +332,7 @@ public sealed partial class PlayerLocomotion
 
     private void RecordPrePhysicsState()
     {
-        _positionBeforePhysics = _body.WorldObject.Position;
+        _positionBeforePhysics = _body.Position;
         _verticalSpeedBeforePhysics = _body.LinearVelocity.Y;
         _gravityScaleBeforePhysics = _body.GravityScale;
     }
@@ -470,7 +471,7 @@ public sealed partial class PlayerLocomotion
 
     private bool HasWallSupport(float direction, float maximumGap)
     {
-        var bodyBounds = _body.WorldObject.WorldBounds;
+        var bodyBounds = _body.WorldBounds;
         QueryBodyBounds(ExpandedSide(bodyBounds, direction, maximumGap));
         foreach (var collider in _queryResults)
         {
@@ -485,7 +486,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldObject.WorldBounds;
+            var otherBounds = other.WorldBounds;
             if (!otherBounds.IsFinite)
             {
                 continue;
@@ -522,7 +523,7 @@ public sealed partial class PlayerLocomotion
             return false;
         }
 
-        var bodyBounds = _body.WorldObject.WorldBounds;
+        var bodyBounds = _body.WorldBounds;
         QueryBodyBounds(ExpandedDown(bodyBounds, maximumGap));
         foreach (var collider in _queryResults)
         {
@@ -536,7 +537,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldObject.WorldBounds;
+            var otherBounds = other.WorldBounds;
             if (!otherBounds.IsFinite || !HasHorizontalSupport(bodyBounds, otherBounds))
             {
                 continue;
@@ -560,7 +561,7 @@ public sealed partial class PlayerLocomotion
             return 0;
         }
 
-        var bounds = _body.WorldObject.WorldBounds;
+        var bounds = _body.WorldBounds;
         var supportLeft = float.PositiveInfinity;
         var supportRight = float.NegativeInfinity;
         QueryBodyBounds(ExpandedDown(bounds, Metrics.GroundProbeDistance));
@@ -571,7 +572,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var support = other.WorldObject.WorldBounds;
+            var support = other.WorldBounds;
             var gap = bounds.Bottom - support.Top;
             if (!support.IsFinite || gap < -0.01f || gap > Metrics.GroundProbeDistance ||
                 support.Right <= bounds.Left || support.Left >= bounds.Right)
@@ -599,7 +600,7 @@ public sealed partial class PlayerLocomotion
     private bool TryBeginDropThrough()
     {
         List<RigidBody2D>? oneWaySupports = null;
-        var bodyBounds = _body.WorldObject.WorldBounds;
+        var bodyBounds = _body.WorldBounds;
         QueryBodyBounds(ExpandedDown(bodyBounds, Metrics.GroundProbeDistance));
         foreach (var collider in _queryResults)
         {
@@ -613,7 +614,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldObject.WorldBounds;
+            var otherBounds = other.WorldBounds;
             if (!otherBounds.IsFinite || !HasHorizontalSupport(bodyBounds, otherBounds))
             {
                 continue;
@@ -659,10 +660,10 @@ public sealed partial class PlayerLocomotion
 
     private void RemovePassedOneWayPlatforms()
     {
-        var bodyTop = _body.WorldObject.WorldBounds.Top;
+        var bodyTop = _body.WorldBounds.Top;
         _platformRules.RemoveIgnoredPlatformsWhere(_body, platform =>
             !_physics.Bodies.Contains(platform) ||
-            bodyTop < platform.WorldObject.WorldBounds.Bottom);
+            bodyTop < platform.WorldBounds.Bottom);
     }
 
     private bool HasGroundContact()
@@ -702,7 +703,7 @@ public sealed partial class PlayerLocomotion
             }
         }
 
-        var bodyBounds = _body.WorldObject.WorldBounds;
+        var bodyBounds = _body.WorldBounds;
         QueryBodyBounds(ExpandedDown(bodyBounds, Metrics.LandingSnapDistance));
         foreach (var collider in _queryResults)
         {
@@ -711,7 +712,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldObject.WorldBounds;
+            var otherBounds = other.WorldBounds;
             if (!otherBounds.IsFinite || !HasHorizontalSupport(bodyBounds, otherBounds))
             {
                 continue;
@@ -734,7 +735,7 @@ public sealed partial class PlayerLocomotion
             return false;
         }
 
-        var bodyBounds = _body.WorldObject.WorldBounds;
+        var bodyBounds = _body.WorldBounds;
         var nearestGap = float.PositiveInfinity;
         QueryBodyBounds(ExpandedDown(bodyBounds, Metrics.LandingSnapDistance));
         foreach (var collider in _queryResults)
@@ -749,7 +750,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldObject.WorldBounds;
+            var otherBounds = other.WorldBounds;
             if (!otherBounds.IsFinite || !HasHorizontalSupport(bodyBounds, otherBounds))
             {
                 continue;
@@ -767,7 +768,7 @@ public sealed partial class PlayerLocomotion
             return false;
         }
 
-        _body.WorldObject.Position -= new Vector2f(0f, nearestGap);
+        _body.Position -= new Vector2f(0f, nearestGap);
         _body.LinearVelocity = new Vector2f(_body.LinearVelocity.X, 0f);
         return true;
     }
@@ -834,11 +835,11 @@ public sealed partial class PlayerLocomotion
 
     private bool CanOccupy(Vector2f position)
     {
-        var originalPosition = _body.WorldObject.Position;
-        _body.WorldObject.Position = position;
+        var originalPosition = _body.Position;
+        _body.Position = position;
         try
         {
-            QueryBodyBounds(_body.WorldObject.WorldBounds);
+            QueryBodyBounds(_body.WorldBounds);
             foreach (var collider in _queryResults)
             {
                 if (collider.UserData is not RigidBody2D other)
@@ -864,13 +865,13 @@ public sealed partial class PlayerLocomotion
         }
         finally
         {
-            _body.WorldObject.Position = originalPosition;
+            _body.Position = originalPosition;
         }
     }
 
     private void CompleteCornerCorrection(Vector2f position, float verticalSpeed)
     {
-        _body.WorldObject.Position = position;
+        _body.Position = position;
         _body.LinearVelocity = new Vector2f(_body.LinearVelocity.X, verticalSpeed);
     }
 

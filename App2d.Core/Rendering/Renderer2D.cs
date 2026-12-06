@@ -5,7 +5,6 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
@@ -94,12 +93,12 @@ public sealed partial class Renderer2D : IDisposable
     public void Draw(WorldObject2D worldObject)
     {
         RequireFrame();
-        if (!worldObject.IsVisible || IsCulled(worldObject))
+        if (!worldObject.IsVisible || IsCulled(worldObject.WorldBounds))
         {
             return;
         }
 
-        DrawMaterial(worldObject.Shape, View.LocalToDevice(worldObject.Transform.Matrix), worldObject.LocalBounds, worldObject.Shader);
+        DrawMaterial(worldObject.Shape, View.LocalToDevice(worldObject.Matrix), worldObject.LocalBounds, worldObject.Shader);
     }
 
     private void SelectMaterial(IShader2D shader)
@@ -498,7 +497,7 @@ public sealed partial class Renderer2D : IDisposable
         }
     }
 
-    private bool IsCulled(SpatialObject2D item) => item.WorldBounds.IsFinite && !item.WorldBounds.Intersects(View.VisibleWorldBounds);
+    private bool IsCulled(Rect2f worldBounds) => worldBounds.IsFinite && !worldBounds.Intersects(View.VisibleWorldBounds);
     private Rect2f GetVisibleLocalBounds(Matrix3x2 matrix)
     {
         if (!Matrix3x2.Invert(matrix, out var inverse))

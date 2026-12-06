@@ -4,7 +4,6 @@ using App2d.Core.Input;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using App2d.Rendering;
 
@@ -93,7 +92,7 @@ public abstract class Game2D : IDisposable
                 if (collider.IsEnabled)
                 {
                     var (fill, outline) = DebugColors(collider);
-                    renderer.DrawShapeOverlay(collider.WorldObject, fill, outline, 2f);
+                    renderer.DrawShapeOverlay(collider, fill, outline, 2f);
                 }
             }
         }

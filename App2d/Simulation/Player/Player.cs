@@ -1,8 +1,8 @@
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
@@ -48,14 +48,10 @@ public sealed class Player : ICombatant
         Ensure.ThrowIf(!id.IsValid, "A person requires a valid entity ID.", nameof(id));
         Id = id;
 
-        WorldObject = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(
-            traversal.PlayerColliderSize,
-            new Vector2f(traversal.PlayerColliderCenterOffsetX, 0f)))
-        {
-            Position = spawnPoint
-        };
-
-        Body = physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
+        Body = physics.AddBody(
+            AxisAlignedRectangle2D.FromSize(traversal.PlayerColliderSize, new Vector2f(traversal.PlayerColliderCenterOffsetX, 0f)),
+            Similarity2D.FromTranslation(spawnPoint),
+            BodyMotionType2D.Dynamic);
         Body.Restitution = 0f;
         Body.Mass = mass;
         Body.CollisionLayer = bodyLayer;
@@ -76,11 +72,10 @@ public sealed class Player : ICombatant
     }
 
     public EntityId2D Id { get; }
-    public SpatialObject2D WorldObject { get; }
     public RigidBody2D Body { get; }
     public Health Health { get; }
     public Faction Faction { get; }
-    public Vector2f Position => WorldObject.Position;
+    public Vector2f Position => Body.Position;
     public float Facing { get; private set; } = 1f;
     public float InvulnerabilitySeconds { get; private set; }
     public float LandingSpeedThisFrame { get; private set; }
@@ -238,8 +233,7 @@ public sealed class Player : ICombatant
         }
 
         Facing = MathF.Sign(direction);
-        var scale = WorldObject.Transform.Scale;
-        WorldObject.Transform.Scale = new Vector2f(Facing, scale.Y);
+        Body.IsMirrored = Facing < 0f;
     }
 
     public bool TakeDamage(int damage, Vector2f knockback)
@@ -318,7 +312,7 @@ public sealed class Player : ICombatant
             Health.Reset();
         }
 
-        WorldObject.Position = spawnPoint;
+        Body.Position = spawnPoint;
         Body.IsCollider = _simulationEnabled;
         Body.MotionType = _simulationEnabled
             ? BodyMotionType2D.Dynamic

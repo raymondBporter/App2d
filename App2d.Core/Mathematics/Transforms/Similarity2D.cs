@@ -42,6 +42,16 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     /// <summary>True when the pose flips handedness, such as a character mirrored to face the other way.</summary>
     public bool IsMirrored => new Vector2d(XAxis).Cross(new(YAxis)) < 0d;
 
+    /// <summary>The counter-clockwise angle of the pose's forward axis in radians; mirroring preserves this angle.</summary>
+    public float Rotation
+    {
+        get
+        {
+            var forward = IsMirrored ? -XAxis : XAxis;
+            return forward.Y == 0f && forward.X > 0f ? 0f : forward.AngleRadians;
+        }
+    }
+
     /// <summary>Checks that this pose has finite components and a nonzero scale.</summary>
     public void Validate()
     {
@@ -132,6 +142,38 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
     {
         Ensure.Finite(offset);
         return new Similarity2D(XAxis, YAxis, Translation + offset, Scale);
+    }
+
+    /// <summary>The same orientation, mirror and scale placed at a new world translation.</summary>
+    public Similarity2D WithTranslation(Vector2f translation)
+    {
+        Ensure.Finite(translation);
+        Validate();
+        return new Similarity2D(XAxis, YAxis, translation, Scale);
+    }
+
+    /// <summary>The same translation, mirror and scale turned to a new counter-clockwise angle in radians.</summary>
+    public Similarity2D WithRotation(float angleRadians)
+    {
+        Ensure.Finite(angleRadians);
+        Validate();
+        var forward = angleRadians == 0f ? Vector2f.UnitX : Vector2f.Direction(angleRadians);
+        return FromAxis(Translation, IsMirrored ? -forward : forward, IsMirrored, Scale);
+    }
+
+    /// <summary>The same translation, orientation and mirror at a new positive uniform scale.</summary>
+    public Similarity2D WithScale(float scale)
+    {
+        Ensure.Positive(scale);
+        Validate();
+        return FromAxis(Translation, XAxis, IsMirrored, scale);
+    }
+
+    /// <summary>The same translation, rotation and scale with the requested handedness.</summary>
+    public Similarity2D WithMirrored(bool mirrored)
+    {
+        Validate();
+        return IsMirrored == mirrored ? this : new Similarity2D(-XAxis, YAxis, Translation, Scale);
     }
 
     /// <summary>The same pose scaled about the world origin: the axes and the translation all grow by the factor.</summary>

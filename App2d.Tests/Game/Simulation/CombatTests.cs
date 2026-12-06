@@ -1,8 +1,8 @@
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
@@ -19,8 +19,7 @@ public sealed class CombatTests
             Id = arena.Ids.Allocate();
             Faction = faction;
             Health = new(health);
-            WorldObject = new(AxisAlignedRectangle2D.FromSize(10, 20)) { Position = position };
-            Body = arena.Physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
+            Body = arena.Physics.AddBody(AxisAlignedRectangle2D.FromSize(10, 20), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
             Body.EntityId = Id;
             Body.CollisionLayer = faction == Faction.Player ? Layers.Player : Layers.Enemy;
             Body.CollisionMask = faction == Faction.Player ? Layers.PlayerMask : Layers.World;
@@ -28,7 +27,6 @@ public sealed class CombatTests
         }
 
         public EntityId2D Id { get; }
-        public SpatialObject2D WorldObject { get; }
         public RigidBody2D Body { get; }
         public Health Health { get; }
         public Faction Faction { get; }
@@ -47,7 +45,7 @@ public sealed class CombatTests
             return true;
         }
 
-        public bool GuardFaces(Vector2f from) => (from.X - WorldObject.Position.X) * Facing > 0;
+        public bool GuardFaces(Vector2f from) => (from.X - Body.Position.X) * Facing > 0;
         public void OnBlocked(Vector2f position) => Blocks.Add(position);
     }
 
@@ -67,7 +65,7 @@ public sealed class CombatTests
 
         public Collider2D Sensor(Vector2f position, Vector2f size, CollisionMask layer, CollisionMask mask, EntityId2D owner = default, object? data = null)
         {
-            var collider = Collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)) { Position = position }, ColliderMobility2D.Dynamic);
+            var collider = Collision.AddCollider(AxisAlignedRectangle2D.FromSize(size), Similarity2D.FromTranslation(position), ColliderMobility2D.Dynamic);
             collider.IsSensor = true;
             collider.CollisionLayer = layer;
             collider.CollisionMask = mask;
@@ -76,8 +74,8 @@ public sealed class CombatTests
             return collider;
         }
 
-        public Collider2D Hurt(Fighter enemy, Vector2f offset) => Sensor(enemy.WorldObject.Position + offset, new(10, 10), Layers.EnemyHurt, Layers.PlayerAttack, enemy.Id);
-        public Collider2D Guard(Fighter enemy, Vector2f offset) => Sensor(enemy.WorldObject.Position + offset, new(4, 20), Layers.EnemyGuard, Layers.PlayerAttack, enemy.Id);
+        public Collider2D Hurt(Fighter enemy, Vector2f offset) => Sensor(enemy.Body.Position + offset, new(10, 10), Layers.EnemyHurt, Layers.PlayerAttack, enemy.Id);
+        public Collider2D Guard(Fighter enemy, Vector2f offset) => Sensor(enemy.Body.Position + offset, new(4, 20), Layers.EnemyGuard, Layers.PlayerAttack, enemy.Id);
 
         public (Collider2D Collider, Attack Attack) Swing(Fighter attacker, Vector2f position, Vector2f size, int damage = 2)
         {
@@ -85,8 +83,8 @@ public sealed class CombatTests
             {
                 Sequence = 1,
                 Damage = damage,
-                From = attacker.WorldObject.Position,
-                Knockback = target => Attack.Away(target, attacker.WorldObject.Position.X),
+                From = attacker.Body.Position,
+                Knockback = target => Attack.Away(target, attacker.Body.Position.X),
                 Landed = Landings.Add
             };
             return (Sensor(position, size, Layers.Attack(attacker.Faction), Layers.Targets(attacker.Faction), attacker.Id, attack), attack);
@@ -94,7 +92,7 @@ public sealed class CombatTests
 
         public Collider2D Wall(Vector2f position, Vector2f size)
         {
-            var body = Physics.AddBody(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)) { Position = position }, BodyMotionType2D.Static);
+            var body = Physics.AddBody(AxisAlignedRectangle2D.FromSize(size), Similarity2D.FromTranslation(position), BodyMotionType2D.Static);
             body.CollisionLayer = Layers.World;
             return body.Collider;
         }
@@ -210,7 +208,7 @@ public sealed class CombatTests
         Assert.Equal(blocked ? 10 : 8, enemy.Health.Current);
         Assert.Equal(blocked ? 1 : 0, enemy.Blocks.Count);
         // A block is where the guard is, and uses the swing up like a hit would.
-        if (blocked) Assert.InRange(landing.Position.X, guard.WorldObject.WorldBounds.Min.X, guard.WorldObject.WorldBounds.Max.X);
+        if (blocked) Assert.InRange(landing.Position.X, guard.WorldBounds.Min.X, guard.WorldBounds.Max.X);
         arena.Combat.Resolve();
         Assert.Single(arena.Landings);
     }

@@ -4,7 +4,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
+using App2d.Core.Rendering;
 using System.Numerics;
 
 namespace App2d.Tests.Geometry;
@@ -73,7 +73,7 @@ public sealed class ShapeBoundsPrecisionTests
         var pose = Similarity2D.FromAxis(new(10, 20), -Vector2f.UnitX, mirror: true, scale: 2);
         Assert.Equal(reflectedBounds, ShapeBounds2D.CalculateTransformed(halfSpace, pose));
 
-        var item = new SpatialObject2D(halfSpace);
+        var item = new WorldObject2D(halfSpace, new SolidColorShader(Color4b.White));
         item.Transform.CopyFrom(Affine2D.FromMatrix(new(-2, 0, 0, 2, 10, 20)));
         Assert.Equal(reflectedBounds, item.WorldBounds);
     }
@@ -88,13 +88,13 @@ public sealed class ShapeBoundsPrecisionTests
     }
 
     [Fact]
-    public void StretchedSpatialObjectBoundsEncloseTransformedOutline()
+    public void StretchedWorldObjectBoundsEncloseTransformedOutline()
     {
         Shape2D[] shapes = [Circle2D.Create(2, new(1, -3)), Ellipse2D.Create(new(3, 1), new(-2, 4))];
         Matrix3x2[] matrices = [Matrix3x2.CreateRotation(.7f), new(2, .5f, -.6f, -3, 10, -20), new(0, 0, 0, 2, 3, 4)];
         foreach (var shape in shapes)
         {
-            var item = new SpatialObject2D(shape);
+            var item = new WorldObject2D(shape, new SolidColorShader(Color4b.White));
             foreach (var matrix in matrices)
             {
                 item.Transform.CopyFrom(Affine2D.FromMatrix(matrix));

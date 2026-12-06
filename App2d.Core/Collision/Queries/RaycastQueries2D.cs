@@ -1,34 +1,32 @@
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Collision.Queries;
 
 public static class RaycastQueries2D
 {
-    public static bool Raycast<T>(
-        this IEnumerable<T> worldObjects,
+    public static bool Raycast(
+        this IEnumerable<Collider2D> colliders,
         Ray2D ray,
         float maxDistance,
-        out RaycastHit2D<T> hit,
-        RayQueryFilter2D<T>? filter = null)
-        where T : SpatialObject2D =>
-        Raycast(worldObjects, ray, maxDistance, out hit, filter, SelectObject);
+        out RaycastHit2D<Collider2D> hit,
+        RayQueryFilter2D<Collider2D>? filter = null) =>
+        Raycast(colliders, ray, maxDistance, out hit, filter, SelectCollider);
 
-    internal static bool Raycast<T, TState>(IEnumerable<T> worldObjects, Ray2D ray, float maxDistance,
-        out RaycastHit2D<T> hit, TState state, Func<T, TState, SpatialObject2D?> select) where T : class
+    internal static bool Raycast<T, TState>(IEnumerable<T> items, Ray2D ray, float maxDistance,
+        out RaycastHit2D<T> hit, TState state, Func<T, TState, Collider2D?> select) where T : class
     {
-        Ensure.ThrowIfNull(worldObjects);
+        Ensure.ThrowIfNull(items);
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
 
         var found = false;
         var nearestDistance = maxDistance;
         hit = default;
-        foreach (var item in worldObjects)
+        foreach (var item in items)
         {
-            if (select(item, state) is not { } placement ||
-                !SpatialRaycast2D.TryIntersect(ray, placement, nearestDistance, out var geometry))
+            if (select(item, state) is not { } collider ||
+                !collider.TryRaycast(ray, nearestDistance, out var geometry))
             {
                 continue;
             }
@@ -41,19 +39,18 @@ public static class RaycastQueries2D
         return found;
     }
 
-    public static int RaycastAll<T>(
-        this IEnumerable<T> worldObjects,
+    public static int RaycastAll(
+        this IEnumerable<Collider2D> colliders,
         Ray2D ray,
         float maxDistance,
-        Span<RaycastHit2D<T>> hits,
-        RayQueryFilter2D<T>? filter = null)
-        where T : SpatialObject2D =>
-        RaycastAll(worldObjects, ray, maxDistance, hits, filter, SelectObject);
+        Span<RaycastHit2D<Collider2D>> hits,
+        RayQueryFilter2D<Collider2D>? filter = null) =>
+        RaycastAll(colliders, ray, maxDistance, hits, filter, SelectCollider);
 
-    internal static int RaycastAll<T, TState>(IEnumerable<T> worldObjects, Ray2D ray, float maxDistance,
-        Span<RaycastHit2D<T>> hits, TState state, Func<T, TState, SpatialObject2D?> select) where T : class
+    internal static int RaycastAll<T, TState>(IEnumerable<T> items, Ray2D ray, float maxDistance,
+        Span<RaycastHit2D<T>> hits, TState state, Func<T, TState, Collider2D?> select) where T : class
     {
-        Ensure.ThrowIfNull(worldObjects);
+        Ensure.ThrowIfNull(items);
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
         if (hits.IsEmpty)
@@ -62,10 +59,10 @@ public static class RaycastQueries2D
         }
 
         var hitCount = 0;
-        foreach (var item in worldObjects)
+        foreach (var item in items)
         {
-            if (select(item, state) is not { } placement ||
-                !SpatialRaycast2D.TryIntersect(ray, placement, maxDistance, out var geometry))
+            if (select(item, state) is not { } collider ||
+                !collider.TryRaycast(ray, maxDistance, out var geometry))
             {
                 continue;
             }
@@ -76,8 +73,8 @@ public static class RaycastQueries2D
         return hitCount;
     }
 
-    private static SpatialObject2D? SelectObject<T>(T worldObject, RayQueryFilter2D<T>? filter) where T : SpatialObject2D =>
-        filter is null || filter(worldObject) ? Ensure.RequireNotNull(worldObject) : null;
+    private static Collider2D? SelectCollider(Collider2D collider, RayQueryFilter2D<Collider2D>? filter) =>
+        filter is null || filter(collider) ? Ensure.RequireNotNull(collider) : null;
 
     private static void InsertSorted<T>(
         Span<RaycastHit2D<T>> hits,

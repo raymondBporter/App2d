@@ -8,8 +8,8 @@ namespace App2d.Core.Geometry.Distance;
 
 /// <summary>
 /// Low-level Euclidean distance and signed distance kernels over raw primitive parameters in one coordinate space.
-/// Higher-level shape, curve, and placed-object queries live on the geometry types themselves and in
-/// <see cref="ShapeDistance2D"/>, <see cref="CurveDistance2D"/>, and <see cref="Spatial.SpatialDistance2D"/>.
+/// Higher-level shape and curve queries live on the geometry types themselves and in
+/// <see cref="ShapeDistance2D"/> and <see cref="CurveDistance2D"/>.
 /// </summary>
 public static class Distance2D
 {

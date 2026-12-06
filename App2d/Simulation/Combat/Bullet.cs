@@ -1,7 +1,6 @@
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Combat;
@@ -18,12 +17,11 @@ public sealed class Bullet
         Size = size;
     }
 
-    internal Collider2D Collider { get; }
+    public Collider2D Collider { get; }
     public Attack Attack => (Attack)Collider.UserData!;
-    public SpatialObject2D WorldObject => Collider.WorldObject;
     public Vector2f Size { get; }
     public EntityId2D Id { get; internal set; }
-    public Vector2f Position => WorldObject.Position;
+    public Vector2f Position => Collider.Position;
     /// <summary>Where it was shot from.</summary>
     public Vector2f Origin { get; internal set; }
     public Vector2f Velocity { get; internal set; }
@@ -51,7 +49,7 @@ public sealed class Bullets(CollisionSystem2D collision, EntityId2D owner, Facti
     {
         Ensure.Positive(lifetime);
         var bullet = _all.FirstOrDefault(spare => !spare.IsActive && spare.Size == size) ?? Create(size);
-        bullet.WorldObject.Position = position;
+        bullet.Collider.Position = position;
         bullet.Id = id;
         bullet.Origin = origin ?? position;
         bullet.Velocity = velocity;
@@ -72,7 +70,7 @@ public sealed class Bullets(CollisionSystem2D collision, EntityId2D owner, Facti
         foreach (var bullet in _flying)
         {
             var drop = new Vector2f(0, bullet.Gravity * deltaSeconds);
-            bullet.WorldObject.Position += (bullet.Velocity - drop * .5f) * deltaSeconds;
+            bullet.Collider.Position += (bullet.Velocity - drop * .5f) * deltaSeconds;
             bullet.Velocity -= drop;
             bullet.RemainingLifetime -= deltaSeconds;
             if (bullet.RemainingLifetime <= 0f)
@@ -97,7 +95,7 @@ public sealed class Bullets(CollisionSystem2D collision, EntityId2D owner, Facti
 
     private Bullet Create(Vector2f size)
     {
-        var collider = collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)), ColliderMobility2D.Dynamic);
+        var collider = collision.AddCollider(AxisAlignedRectangle2D.FromSize(size), ColliderMobility2D.Dynamic);
         collider.IsSensor = true;
         collider.IsEnabled = false;
         collider.EntityId = owner;

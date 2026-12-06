@@ -106,8 +106,8 @@ public sealed class LevelView : IDisposable
         _goalFlag?.Shader = _level.IsGoalUnlocked ? OpenFlag : LockedFlag;
         foreach (var (item, visual) in _objects)
         {
-            visual.Position = item.WorldObject.Position;
-            visual.Rotation = item.WorldObject.Rotation;
+            visual.Position = item.Position;
+            visual.Rotation = item.Rotation;
             visual.IsVisible = item.IsEnabled;
         }
     }

@@ -2,7 +2,6 @@ using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Collision;
 
@@ -76,12 +75,12 @@ public sealed class CirclePolygonBoundaryTests
     {
         var world = new PhysicsWorld2D { Gravity = new(0f, -10f) };
         var polygon = SimplePolygon2D.Create([new(-20, 0), new(-2, 0), new(0, 0), new(2, 0), new(20, 0), new(20, -10), new(-20, -10)]);
-        var ground = world.AddBody(new SpatialObject2D(polygon), BodyMotionType2D.Static);
+        var ground = world.AddBody(polygon, BodyMotionType2D.Static);
         ground.Friction = 1f;
         ground.Restitution = 0f;
-        var wheel = world.AddBody(new SpatialObject2D(Circle2D.Create(1f)), BodyMotionType2D.Dynamic);
+        var wheel = world.AddBody(Circle2D.Create(1f), BodyMotionType2D.Dynamic);
         wheel.SetMassFromShape(1f);
-        wheel.WorldObject.Position = new(-5f, 1f);
+        wheel.Position = new(-5f, 1f);
         wheel.LinearVelocity = new(4f, 0f);
         wheel.AngularVelocity = -4f;
         wheel.FreezeRotation = false;

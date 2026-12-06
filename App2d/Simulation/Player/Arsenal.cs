@@ -2,7 +2,6 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 
@@ -12,7 +11,7 @@ public sealed partial class Arsenal
 {
     private readonly PlayerMelee _melee;
     private readonly Bow _bow;
-    private readonly List<SpatialObject2D> _hitboxes = [];
+    private readonly List<Collider2D> _hitboxes = [];
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
     {
@@ -21,7 +20,7 @@ public sealed partial class Arsenal
         Ensure.ThrowIfNull(collision);
         _spellHealth = health;
         _spellTuning = spells.Validate();
-        _spellPosition = () => ownerBody.WorldObject.Position;
+        _spellPosition = () => ownerBody.Position;
         _energy = _spellTuning.StartingEnergy;
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
@@ -78,7 +77,7 @@ public sealed partial class Arsenal
     /// Every hit box showing now: the swing's, the arrows' and the blasts'. This and <see cref="GetActiveSwordHitboxes"/> fill
     /// the one list the arsenal keeps, so what either returns holds until the next call to either.
     /// </summary>
-    public IReadOnlyList<SpatialObject2D> GetActiveAttackHitboxes()
+    public IReadOnlyList<Collider2D> GetActiveAttackHitboxes()
     {
         _hitboxes.Clear();
         _melee.AppendActiveHitboxes(_hitboxes);
@@ -88,7 +87,7 @@ public sealed partial class Arsenal
     }
 
     /// <summary>The swing's hit boxes that cut, such as grass.</summary>
-    public IReadOnlyList<SpatialObject2D> GetActiveSwordHitboxes()
+    public IReadOnlyList<Collider2D> GetActiveSwordHitboxes()
     {
         _hitboxes.Clear();
         _melee.AppendSwordHitboxes(_hitboxes);

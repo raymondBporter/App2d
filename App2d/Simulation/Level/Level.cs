@@ -4,9 +4,9 @@ using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
@@ -83,12 +83,10 @@ public sealed partial class Level : IDisposable
         GoalThing = _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.Goal);
         if (GoalThing is { } goal)
         {
-            var goalObject = new SpatialObject2D(AxisAlignedRectangle2D.Create(
-                new Vector2f(-_tileSize, -_tileSize), new Vector2f(_tileSize, _tileSize * 4f)))
-            {
-                Position = goal.Position
-            };
-            _goalCollider = _physics.CollisionSystem.AddCollider(goalObject, ColliderMobility2D.Static);
+            _goalCollider = _physics.CollisionSystem.AddCollider(
+                AxisAlignedRectangle2D.Create(new Vector2f(-_tileSize, -_tileSize), new Vector2f(_tileSize, _tileSize * 4f)),
+                Similarity2D.FromTranslation(goal.Position),
+                ColliderMobility2D.Static);
             _goalCollider.IsSensor = true;
             _goalCollider.CollisionLayer = Layers.Trigger;
             _goalCollider.CollisionMask = Layers.Player;
@@ -124,7 +122,7 @@ public sealed partial class Level : IDisposable
         foreach (var enemy in _guardians)
         {
             if (!enemy.IsAlive) continue;
-            var distance = Vector2f.DistanceSquared(enemy.WorldObject.Position, position);
+            var distance = Vector2f.DistanceSquared(enemy.Position, position);
             if (nearest is null || distance < least)
             {
                 nearest = enemy;
@@ -142,9 +140,9 @@ public sealed partial class Level : IDisposable
     public int LoadedColliderCount => _streamer.LoadedColliderCount;
     public static int MaximumActiveChunkCount => ChunkStreamer.MaximumActiveChunkCount;
 
-    public bool CanReachGoal(SpatialObject2D playerObject)
+    public bool CanReachGoal(Collider2D playerCollider)
     {
-        QueryTriggers(0f, playerObject, out _, out var touchingGoal);
+        QueryTriggers(0f, playerCollider, out _, out var touchingGoal);
         return touchingGoal;
     }
 
@@ -194,7 +192,7 @@ public sealed partial class Level : IDisposable
 
             var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World);
             combat.Combatants.Register(enemy);
-            Enemies.Register(enemy, TileMap.WorldToChunk(enemy.WorldObject.Position));
+            Enemies.Register(enemy, TileMap.WorldToChunk(enemy.Position));
             if (!goalGuardianThingIds.IsDefaultOrEmpty && goalGuardianThingIds.Contains(thing.ThingId))
             {
                 _guardians.Add(enemy);
@@ -212,18 +210,18 @@ public sealed partial class Level : IDisposable
     }
 
     /// <summary>Queries all trigger sensors around the player in a single broadphase lookup.</summary>
-    public void QueryTriggers(float deltaSeconds, SpatialObject2D playerObject, out LevelThing? activatedCheckpoint, out bool touchingGoal)
+    public void QueryTriggers(float deltaSeconds, Collider2D playerCollider, out LevelThing? activatedCheckpoint, out bool touchingGoal)
     {
         Ensure.NonNegative(deltaSeconds);
-        Ensure.ThrowIfNull(playerObject);
+        Ensure.ThrowIfNull(playerCollider);
         activatedCheckpoint = null;
         touchingGoal = false;
 
         var queryId = ++_triggerQueryId;
-        _physics.CollisionSystem.QueryBounds(playerObject.WorldBounds, _triggerCandidates, Layers.Trigger, includeSensors: true);
+        _physics.CollisionSystem.QueryBounds(playerCollider.WorldBounds, _triggerCandidates, Layers.Trigger, includeSensors: true);
         foreach (var candidate in _triggerCandidates)
         {
-            if (!ShapeCollision2D.Overlaps(playerObject.Shape, playerObject.CollisionPose, candidate.WorldObject.Shape, candidate.WorldObject.CollisionPose))
+            if (!ShapeCollision2D.Overlaps(playerCollider.Shape, playerCollider.Pose, candidate.Shape, candidate.Pose))
             {
                 continue;
             }
@@ -248,9 +246,9 @@ public sealed partial class Level : IDisposable
     }
 
     /// <summary>The save point the player just walked into, if any.</summary>
-    public LevelThing? UpdateSavePoints(float deltaSeconds, SpatialObject2D playerObject)
+    public LevelThing? UpdateSavePoints(float deltaSeconds, Collider2D playerCollider)
     {
-        QueryTriggers(deltaSeconds, playerObject, out var checkpoint, out _);
+        QueryTriggers(deltaSeconds, playerCollider, out var checkpoint, out _);
         return checkpoint;
     }
 
@@ -312,7 +310,7 @@ public sealed partial class Level : IDisposable
     {
         foreach (var item in _objects)
         {
-            item.SetSimulationEnabled(_streamer.IsChunkActive(TileMap.WorldToChunk(item.WorldObject.Position)));
+            item.SetSimulationEnabled(_streamer.IsChunkActive(TileMap.WorldToChunk(item.Position)));
         }
     }
 

@@ -1,8 +1,8 @@
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Physics;
 
@@ -14,7 +14,7 @@ public sealed class PhysicsCollisionSystem2DTests
         var collision = new CollisionSystem2D();
         var physics = new PhysicsWorld2D(collision);
         var body = physics.AddBody(
-            new SpatialObject2D(Circle2D.Create(5f)),
+            Circle2D.Create(5f),
             BodyMotionType2D.Dynamic);
 
         Assert.Same(body.Collider, Assert.Single(collision.Colliders));
@@ -30,24 +30,24 @@ public sealed class PhysicsCollisionSystem2DTests
         static List<Vector2f> Run(CollisionSystem2D collision)
         {
             var physics = new PhysicsWorld2D(collision) { Gravity = new(0f, -600f) };
-            physics.AddBody(new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
+            physics.AddBody(HalfSpace2D.Create(Vector2f.UnitY, 0f), BodyMotionType2D.Static);
             for (var i = 0; i < 6; i++)
             {
-                physics.AddBody(new SpatialObject2D(Rectangle2D.FromSize(60f, 8f)) { Position = new(i * 50f, 20f + i * 6f) }, BodyMotionType2D.Static);
+                physics.AddBody(Rectangle2D.FromSize(60f, 8f), Similarity2D.FromTranslation(new(i * 50f, 20f + i * 6f)), BodyMotionType2D.Static);
             }
 
             var bodies = new List<RigidBody2D>();
             for (var i = 0; i < 24; i++)
             {
-                var shape = new SpatialObject2D(i % 2 == 0 ? Circle2D.Create(5f + i % 3) : Rectangle2D.FromSize(10f, 8f + i % 4)) { Position = new(i * 11f, 80f + i % 5 * 14f) };
-                bodies.Add(physics.AddBody(shape, BodyMotionType2D.Dynamic));
+                var shape = i % 2 == 0 ? (Shape2D)Circle2D.Create(5f + i % 3) : Rectangle2D.FromSize(10f, 8f + i % 4);
+                bodies.Add(physics.AddBody(shape, Similarity2D.FromTranslation(new(i * 11f, 80f + i % 5 * 14f)), BodyMotionType2D.Dynamic));
             }
 
             var trace = new List<Vector2f>();
             for (var step = 0; step < 240; step++)
             {
                 physics.Step(1f / 120f);
-                trace.AddRange(bodies.Select(body => body.WorldObject.Position));
+                trace.AddRange(bodies.Select(body => body.Position));
             }
 
             Assert.Contains(bodies, body => physics.IsTouching(body));
@@ -72,13 +72,9 @@ public sealed class PhysicsCollisionSystem2DTests
             VelocityIterations = 1
         };
         physics.AddBody(
-            new SpatialObject2D(Circle2D.Create(10f)),
+            Circle2D.Create(10f),
             BodyMotionType2D.Static);
-        var dynamicObject = new SpatialObject2D(Circle2D.Create(10f))
-        {
-            Position = new Vector2f(15f, 0f)
-        };
-        physics.AddBody(dynamicObject, BodyMotionType2D.Dynamic);
+        physics.AddBody(Circle2D.Create(10f), Similarity2D.FromTranslation(new Vector2f(15f, 0f)), BodyMotionType2D.Dynamic);
 
         physics.Step(1f / 60f);
 

@@ -1,7 +1,7 @@
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Combat;
 using System.Collections.Immutable;
 
@@ -49,10 +49,10 @@ internal sealed class PlayerProjectiles
     }
 
     /// <summary>Adds the hit box of every shot in flight.</summary>
-    public void AppendActiveHitboxes(List<SpatialObject2D> hitboxes)
+    public void AppendActiveHitboxes(List<Collider2D> hitboxes)
     {
         var flying = _bullets.Flying;
-        for (var i = 0; i < flying.Count; i++) hitboxes.Add(flying[i].WorldObject);
+        for (var i = 0; i < flying.Count; i++) hitboxes.Add(flying[i].Collider);
     }
 
     public void Update(float deltaSeconds) => _bullets.Advance(deltaSeconds);
@@ -61,11 +61,9 @@ internal sealed class PlayerProjectiles
     {
         // Never spawn a projectile beyond a thin wall intersecting the barrel.
         var offset = origin - owner;
-        var barrel = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(Math.Abs(offset.X) + _shot.Size.X, 4))
-        {
-            Position = owner + new Vector2f(offset.X * .5f, offset.Y)
-        };
-        if (_collision.Overlap(barrel, _overlaps, _worldLayer, includeSensors: false) > 0)
+        var barrelShape = AxisAlignedRectangle2D.FromSize(Math.Abs(offset.X) + _shot.Size.X, 4);
+        var barrelPose = Similarity2D.FromTranslation(owner + new Vector2f(offset.X * .5f, offset.Y));
+        if (_collision.Overlap(barrelShape, barrelPose, _overlaps, _worldLayer, includeSensors: false) > 0)
         {
             _impact(origin, EntityId2D.None);
             return;

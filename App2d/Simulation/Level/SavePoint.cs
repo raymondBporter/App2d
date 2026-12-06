@@ -2,7 +2,7 @@ using App2d.Core.Collision;
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Level;
@@ -22,12 +22,10 @@ public sealed class SavePoint : IDisposable
         Spec = spec;
         _collision = collision;
         BasePosition = spec.Position - new Vector2f(0f, respawnGroundOffset);
-        WorldObject = new SpatialObject2D(AxisAlignedRectangle2D.Create(
-            new Vector2f(-64f, -8f), new Vector2f(64f, 132f)))
-        {
-            Position = BasePosition
-        };
-        Collider = collision.AddCollider(WorldObject, ColliderMobility2D.Static);
+        Collider = collision.AddCollider(
+            AxisAlignedRectangle2D.Create(new Vector2f(-64f, -8f), new Vector2f(64f, 132f)),
+            Similarity2D.FromTranslation(BasePosition),
+            ColliderMobility2D.Static);
         Collider.IsSensor = true;
         Collider.CollisionLayer = Layers.Trigger;
         Collider.CollisionMask = Layers.Player;
@@ -38,17 +36,16 @@ public sealed class SavePoint : IDisposable
     public bool IsActive { get; private set; }
     /// <summary>Where it stands on the ground.</summary>
     public Vector2f BasePosition { get; }
-    public SpatialObject2D WorldObject { get; }
     public Collider2D Collider { get; }
     internal long LastTouchedQuery { get; set; }
 
-    public bool Update(float deltaSeconds, SpatialObject2D playerObject)
+    public bool Update(float deltaSeconds, Collider2D playerCollider)
     {
         Ensure.NonNegative(deltaSeconds);
-        Ensure.ThrowIfNull(playerObject);
+        Ensure.ThrowIfNull(playerCollider);
         var isInside = Collider.IsEnabled &&
-            WorldObject.WorldBounds.Intersects(playerObject.WorldBounds) &&
-            ShapeCollision2D.Overlaps(playerObject.Shape, playerObject.CollisionPose, WorldObject.Shape, WorldObject.CollisionPose);
+            Collider.WorldBounds.Intersects(playerCollider.WorldBounds) &&
+            ShapeCollision2D.Overlaps(playerCollider.Shape, playerCollider.Pose, Collider.Shape, Collider.Pose);
         return SetTouching(isInside);
     }
 

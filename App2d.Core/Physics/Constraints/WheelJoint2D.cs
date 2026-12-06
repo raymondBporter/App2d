@@ -32,7 +32,7 @@ public sealed class WheelJoint2D : IPhysicsConstraint2D
     public Vector2f FirstLocalAxis { get; }
     public Vector2f FirstWorldAnchor => JointMath2D.Anchor(First, FirstLocalAnchor);
     public Vector2f SecondWorldAnchor => JointMath2D.Anchor(Second, SecondLocalAnchor);
-    public Vector2f WorldAxis => Vector2f.Normalize(Vector2f.TransformNormal(FirstLocalAxis, First.WorldObject.Transform.Matrix));
+    public Vector2f WorldAxis => Vector2f.Normalize(First.Pose.TransformDirection(FirstLocalAxis));
     public float Translation => Vector2f.Dot(SecondWorldAnchor - FirstWorldAnchor, WorldAxis);
     public float LateralError => Vector2f.Dot(SecondWorldAnchor - FirstWorldAnchor, WorldAxis.PerpCcw);
     public bool IsEnabled { get; set; } = true;

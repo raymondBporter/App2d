@@ -9,7 +9,7 @@
 | [Primitives](Primitives/) | Lines and rays for queries, generic segments and triangles for endpoints and vertices, `Rect2f` and `Rect2<,>` for bounds, plus `Size2D` and frames |
 | [Meshes](Meshes/) | `TriangleMesh2D` for indexed triangles and boundary edges, `IndexedMesh3D` and `Triangle3D` for solids |
 
-A filled rectangle is a `Shape2D` (`FiniteShape2D` / `ConvexShape2D`) with area and containment. Its bounding box is a `Rect2f`. A segment you want to evaluate or animate along a path is a `LineSegmentCurve2D`. A segment returned as a mesh edge just carries its endpoints. A `SpatialObject2D` places a shape in the world and caches its bounds and collision pose. [SpatialObject2D](../Spatial/SpatialObject2D.cs)
+A filled rectangle is a `Shape2D` (`FiniteShape2D` / `ConvexShape2D`) with area and containment. Its bounding box is a `Rect2f`. A segment you want to evaluate or animate along a path is a `LineSegmentCurve2D`. A segment returned as a mesh edge just carries its endpoints. A `Collider2D` places a shape in a collision world with a `Similarity2D` pose and caches its bounds. [Collider2D](../Collision/Collider2D.cs)
 
 ## Pick an operation
 
@@ -33,6 +33,6 @@ Shapes form a closed hierarchy (`Shape2D` → `FiniteShape2D` → `ConvexShape2D
 | What you have | What to call |
 | --- | --- |
 | A shape or curve and an optional affine transform | `GeometryRaycast2D.TryIntersect` dispatches to the shape or curve algorithm. Direct curve hits support arcs and polynomial spans. [Geometry raycasts](Intersection/Raycast/GeometryRaycast2D.cs) |
-| One placed shape | `SpatialRaycast2D.TryIntersect` checks cached bounds and uses the object's collision pose. [Spatial raycast](../Spatial/SpatialRaycast2D.cs) |
-| A collection of placed objects | `objects.Raycast` returns the nearest hit. `objects.RaycastAll` fills a caller-supplied buffer, nearest first. [Collection queries](../Collision/Queries/RaycastQueries2D.cs) |
+| One similarity-posed shape or collider | `ShapeRaycast2D.TryIntersect` (or `collider.TryRaycast`) checks bounds and casts in local space. [Shape raycast](Intersection/Raycast/ShapeRaycast2D.cs) |
+| A collection of colliders | `colliders.Raycast` returns the nearest hit. `colliders.RaycastAll` fills a caller-supplied buffer, nearest first. [Collection queries](../Collision/Queries/RaycastQueries2D.cs) |
 | A physics world | `world.Raycast` and `world.RaycastAll` select eligible bodies by layer, sensor status and an optional predicate, then use the same collection queries. [Physics queries](../Physics/Queries/PhysicsRaycastQueries2D.cs) |

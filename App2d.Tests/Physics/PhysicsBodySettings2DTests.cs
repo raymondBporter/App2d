@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Physics;
 
@@ -20,12 +19,12 @@ public sealed class PhysicsBodySettings2DTests
             Restitution = .15f
         };
         var world = new PhysicsWorld2D();
-        var spatial = new SpatialObject2D(Circle2D.Create(2));
+        var shape = Circle2D.Create(2);
 
-        var body = settings.CreateBody(world, spatial);
+        var body = settings.CreateBody(world, shape);
 
         Assert.Same(body, Assert.Single(world.Bodies));
-        Assert.Same(spatial, body.WorldObject);
+        Assert.Same(shape, body.Shape);
         Assert.Same(body, body.Collider.UserData);
         Assert.Equal(BodyMotionType2D.Kinematic, body.MotionType);
         Assert.Equal(3f, body.Mass);
@@ -48,7 +47,7 @@ public sealed class PhysicsBodySettings2DTests
         typeof(PhysicsBodySettings2D).GetProperty(property)!.SetValue(settings, float.NaN);
         var world = new PhysicsWorld2D();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => settings.CreateBody(world, new SpatialObject2D(Circle2D.Create(2))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => settings.CreateBody(world, Circle2D.Create(2)));
         Assert.Empty(world.Bodies);
     }
 }

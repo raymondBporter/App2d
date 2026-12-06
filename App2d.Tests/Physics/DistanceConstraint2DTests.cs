@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Constraints;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Physics;
 
@@ -15,7 +15,7 @@ public sealed class DistanceConstraint2DTests
 
         Assert.True(constraint.Limits.IsSingleton);
         Assert.True(constraint.SolvePosition(1f / 60f));
-        Assert.Equal(6f, second.WorldObject.Position.X, 4);
+        Assert.Equal(6f, second.Position.X, 4);
     }
 
     [Fact]
@@ -25,15 +25,15 @@ public sealed class DistanceConstraint2DTests
         var constraint = new DistanceConstraint2D(first, second, Interval<float>.Create(4f, 6f));
 
         Assert.True(constraint.SolvePosition(1f / 60f));
-        Assert.Equal(6f, second.WorldObject.Position.X, 4);
+        Assert.Equal(6f, second.Position.X, 4);
 
-        second.WorldObject.Position = new Vector2f(2f, 0f);
+        second.Position = new Vector2f(2f, 0f);
         Assert.True(constraint.SolvePosition(1f / 60f));
-        Assert.Equal(4f, second.WorldObject.Position.X, 4);
+        Assert.Equal(4f, second.Position.X, 4);
 
-        second.WorldObject.Position = new Vector2f(5f, 0f);
+        second.Position = new Vector2f(5f, 0f);
         Assert.False(constraint.SolvePosition(1f / 60f));
-        Assert.Equal(5f, second.WorldObject.Position.X, 4);
+        Assert.Equal(5f, second.Position.X, 4);
     }
 
     [Fact]
@@ -69,17 +69,9 @@ public sealed class DistanceConstraint2DTests
     private static (RigidBody2D First, RigidBody2D Second) CreateBodies(float firstX, float secondX)
     {
         var world = new PhysicsWorld2D { Gravity = Vector2f.Zero };
-        var firstObject = new SpatialObject2D(Circle2D.Create(0.5f))
-        {
-            Position = new Vector2f(firstX, 0f)
-        };
-        var secondObject = new SpatialObject2D(Circle2D.Create(0.5f))
-        {
-            Position = new Vector2f(secondX, 0f)
-        };
         return (
-            world.AddBody(firstObject, BodyMotionType2D.Static),
-            world.AddBody(secondObject, BodyMotionType2D.Dynamic));
+            world.AddBody(Circle2D.Create(0.5f), Similarity2D.FromTranslation(new Vector2f(firstX, 0f)), BodyMotionType2D.Static),
+            world.AddBody(Circle2D.Create(0.5f), Similarity2D.FromTranslation(new Vector2f(secondX, 0f)), BodyMotionType2D.Dynamic));
     }
 }
 

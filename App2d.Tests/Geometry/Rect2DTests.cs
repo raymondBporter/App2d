@@ -1,7 +1,6 @@
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
 using System.Numerics;
 using System.Text.Json;
 using App2d.Core.Geometry.Primitives.Operations;
@@ -137,7 +136,7 @@ public sealed class Rect2DTests
         Assert.True(bounds.Intersects(axisAligned));
         Assert.True(axisAligned.Contains(bounds));
         Assert.True(axisAligned.Contains(Sample));
-        Assert.Equal(bounds, new SpatialObject2D(shape).LocalBounds);
+        Assert.Equal(bounds, ShapeBounds2D.Calculate(shape));
         Assert.Equal(axisAligned.Area, ((IRect2f)axisAligned).Area);
         Assert.Equal(shape.ContainsPoint(Sample.Max), axisAligned.Contains(Sample.Max));
         Assert.False(typeof(Shape2D).IsAssignableFrom(typeof(Rect2f)));

@@ -15,7 +15,7 @@ internal static class JointMath2D
         Ensure.Finite(secondAnchor);
     }
 
-    internal static Vector2f Anchor(RigidBody2D body, Vector2f local) => Vector2f.Transform(local, body.WorldObject.Transform.Matrix);
+    internal static Vector2f Anchor(RigidBody2D body, Vector2f local) => body.Pose.TransformPoint(local);
 
     // Point velocity changes by K * impulse. Angular inertia adds the lever-arm terms.
     // Inverting this 2x2 matrix gives the effective mass of a coincident-anchor constraint.
@@ -58,8 +58,8 @@ internal static class JointMath2D
     {
         if (translation == Vector2f.Zero && rotation == 0f) return;
         var center = body.WorldCenterOfMass + translation;
-        body.WorldObject.Rotation += rotation;
-        body.WorldObject.Position += center - body.WorldCenterOfMass;
+        if (rotation != 0f) body.Rotation += rotation;
+        body.Position += center - body.WorldCenterOfMass;
     }
 }
 

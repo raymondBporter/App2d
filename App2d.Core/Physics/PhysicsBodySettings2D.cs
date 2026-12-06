@@ -1,4 +1,5 @@
-using App2d.Core.Spatial;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Text.Json.Serialization;
 
@@ -28,12 +29,17 @@ public sealed record PhysicsBodySettings2D
     }
 
     /// <summary>Validates before registering anything. Identity and collision layers belong to the spawning world.</summary>
-    public RigidBody2D CreateBody(PhysicsWorld2D world, SpatialObject2D worldObject)
+    public RigidBody2D CreateBody(PhysicsWorld2D world, Shape2D shape) =>
+        CreateBody(world, shape, Similarity2D.Identity);
+
+    /// <summary>Validates before registering anything. Identity and collision layers belong to the spawning world.</summary>
+    public RigidBody2D CreateBody(PhysicsWorld2D world, Shape2D shape, Similarity2D pose)
     {
         Ensure.ThrowIfNull(world);
-        Ensure.ThrowIfNull(worldObject);
+        Ensure.ThrowIfNull(shape);
+        pose.Validate();
         Validate();
-        var body = world.AddBody(worldObject, MotionType);
+        var body = world.AddBody(shape, pose, MotionType);
         ApplyTo(body);
         return body;
     }

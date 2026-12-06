@@ -5,7 +5,7 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Geometry;
 
@@ -101,13 +101,12 @@ public sealed class TriangleMesh2DTests
     {
         var mesh = PolygonTriangulation2D.Triangulate(Notched);
         var shape = mesh.ToCompositeShape();
-        var world = new SpatialObject2D(shape);
-        var solidPoint = new SpatialObject2D(Circle2D.Create(.1f, new(.5f, 1.5f)));
-        var notch = new SpatialObject2D(Circle2D.Create(.1f, new(1.5f, 1.5f)));
+        var solidPoint = Circle2D.Create(.1f, new(.5f, 1.5f));
+        var notch = Circle2D.Create(.1f, new(1.5f, 1.5f));
 
         Assert.Equal(mesh.Area, shape.Area, 5);
-        Assert.True(ShapeCollision2D.TryGetContact(world, solidPoint, out _));
-        Assert.False(ShapeCollision2D.TryGetContact(world, notch, out _));
+        Assert.True(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, solidPoint, Similarity2D.Identity, out _));
+        Assert.False(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, notch, Similarity2D.Identity, out _));
     }
 
     [Theory]

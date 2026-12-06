@@ -1,7 +1,7 @@
+using App2d.Core.Collision;
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Collision;
 
@@ -27,14 +27,14 @@ public sealed class ShapePlacementTests
     {
         var shape = Capsule2.Create(new(-1, -2), new(-1, 2), 1);
         var pose = Similarity2D.FromAxis(new(4, 3), Vector2f.UnitY, mirror: true, scale: 2);
-        var first = new SpatialObject2D(shape);
-        first.Transform.CopyFrom(pose.ToAffine());
-        var second = new SpatialObject2D(CompositeShape2D.Create([Circle2D.Create(2, new(4, 4)), Circle2D.Create(1, new(50, 50))]));
-        Assert.True(ShapeCollision2D.Overlaps(shape, pose, second.Shape, second.CollisionPose));
+        var system = new CollisionSystem2D();
+        var first = system.AddCollider(shape, pose);
+        var second = system.AddCollider(CompositeShape2D.Create([Circle2D.Create(2, new(4, 4)), Circle2D.Create(1, new(50, 50))]));
+        Assert.True(ShapeCollision2D.Overlaps(shape, pose, second.Shape, second.Pose));
         Assert.True(ShapeCollision2D.TryGetContact(first, second, out var expected));
-        Assert.True(ShapeCollision2D.TryGetContact(shape, pose, second.Shape, second.CollisionPose, out var actual));
+        Assert.True(ShapeCollision2D.TryGetContact(shape, pose, second.Shape, second.Pose, out var actual));
         Assert.Equal(expected, actual);
-        Assert.True(ShapeCollision2D.TryGetContact(second.Shape, second.CollisionPose, shape, pose, out var reversed));
+        Assert.True(ShapeCollision2D.TryGetContact(second.Shape, second.Pose, shape, pose, out var reversed));
         Assert.Equal(-actual.Normal, reversed.Normal);
         Assert.Equal(actual.PenetrationDepth, reversed.PenetrationDepth);
     }

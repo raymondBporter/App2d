@@ -1,19 +1,16 @@
+using App2d.Core.Collision;
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Collision;
 
 public sealed class PolygonContactTests
 {
-    private static SpatialObject2D At(Shape2D shape, Vector2f position, float rotation = 0f)
+    private static Collider2D At(Shape2D shape, Vector2f position, float rotation = 0f)
     {
-        var placed = new SpatialObject2D(shape)
-        {
-            Position = position,
-            Rotation = rotation
-        };
-        return placed;
+        var system = new CollisionSystem2D();
+        return system.AddCollider(shape, Similarity2D.FromTranslation(position).WithRotation(rotation));
     }
 
     private static ConvexPolygon2D Diamond(float size) => ConvexPolygon2D.Create([new(0, -size), new(size, 0), new(0, size), new(-size, 0)]);

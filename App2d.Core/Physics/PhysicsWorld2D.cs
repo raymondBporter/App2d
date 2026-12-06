@@ -1,9 +1,10 @@
 using App2d.Core.Collision;
 using App2d.Core.Collision.Filtering;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics.Filtering;
 using App2d.Core.Physics.Integration;
 using App2d.Core.Physics.Solvers;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Physics;
@@ -53,14 +54,18 @@ public sealed class PhysicsWorld2D
     public int LastCandidatePairCount { get; private set; }
     public IList<IPhysicsConstraint2D> Constraints => _constraints;
 
-    public RigidBody2D AddBody(SpatialObject2D worldObject, BodyMotionType2D motionType, int? restoredColliderId = null)
+    public RigidBody2D AddBody(Shape2D shape, BodyMotionType2D motionType, int? restoredColliderId = null) =>
+        AddBody(shape, Similarity2D.Identity, motionType, restoredColliderId);
+
+    public RigidBody2D AddBody(Shape2D shape, Similarity2D pose, BodyMotionType2D motionType, int? restoredColliderId = null)
     {
         var collider = CollisionSystem.AddCollider(
-            worldObject,
+            shape,
+            pose,
             motionType == BodyMotionType2D.Static
                 ? ColliderMobility2D.Static
                 : ColliderMobility2D.Dynamic, restoredColliderId);
-        var body = new RigidBody2D(worldObject, motionType, collider);
+        var body = new RigidBody2D(collider, motionType);
         collider.UserData = body;
         _bodies.Add(body);
         return body;
@@ -119,8 +124,7 @@ public sealed class PhysicsWorld2D
         TransferContactMotion(deltaSeconds);
         foreach (var body in _bodies)
         {
-            body.PreviousPosition = body.WorldObject.Position;
-            body.PreviousRotation = body.WorldObject.Rotation;
+            body.PreviousPose = body.Pose;
         }
 
         _lastContacts.Clear();
@@ -191,7 +195,7 @@ public sealed class PhysicsWorld2D
             }
 
             var displacement = surface.LinearVelocity * deltaSeconds;
-            rider.WorldObject.Position += displacement - normal * Vector2f.Dot(displacement, normal);
+            rider.Position += displacement - normal * Vector2f.Dot(displacement, normal);
             var relativeNormalSpeed = Vector2f.Dot(rider.LinearVelocity - surface.LinearVelocity, normal);
             rider.LinearVelocity -= normal * relativeNormalSpeed;
         }

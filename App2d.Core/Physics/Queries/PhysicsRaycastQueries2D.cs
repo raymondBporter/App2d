@@ -1,7 +1,6 @@
 using App2d.Core.Collision;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Physics.Queries;
@@ -24,7 +23,7 @@ public static class PhysicsRaycastQueries2D
             foreach (var collider in world.RayColliders)
             {
                 if (collider.UserData is not RigidBody2D body || !IsEligible(body, acceptedLayers, includeSensors, filter) ||
-                    !SpatialRaycast2D.TryIntersect(ray, body.WorldObject, nearestDistance, out var geometry))
+                    !collider.TryRaycast(ray, nearestDistance, out var geometry))
                 {
                     continue;
                 }
@@ -54,7 +53,7 @@ public static class PhysicsRaycastQueries2D
             foreach (var collider in world.RayColliders)
             {
                 if (collider.UserData is not RigidBody2D body || !IsEligible(body, acceptedLayers, includeSensors, filter) ||
-                    !SpatialRaycast2D.TryIntersect(ray, body.WorldObject, maxDistance, out var geometry))
+                    !collider.TryRaycast(ray, maxDistance, out var geometry))
                 {
                     continue;
                 }

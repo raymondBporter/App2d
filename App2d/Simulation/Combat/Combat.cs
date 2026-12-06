@@ -37,7 +37,7 @@ public sealed class Attack(EntityId2D attacker, Faction faction, HitLedger? ledg
     /// <summary>A knockback up and away from where the blow came from.</summary>
     public static Vector2f Away(ICombatant target, float fromX, float horizontal = 220f, float vertical = 170f)
     {
-        float direction = MathF.Sign(target.WorldObject.Position.X - fromX);
+        float direction = MathF.Sign(target.Position.X - fromX);
         if (direction == 0f)
         {
             direction = target is Player.Player player ? -player.Facing : 1f;
@@ -156,10 +156,10 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
             return;
         }
 
-        var bounds = reach.Attack.WorldObject.WorldBounds;
+        var bounds = reach.Attack.WorldBounds;
         if (target is null)
         {
-            attack.Landed?.Invoke(new(attack, null, bounds.OverlapCenter(reach.Body!.WorldObject.WorldBounds), false, false));
+            attack.Landed?.Invoke(new(attack, null, bounds.OverlapCenter(reach.Body!.WorldBounds), false, false));
             return;
         }
 
@@ -174,7 +174,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
             return;
         }
 
-        var position = bounds.OverlapCenter((blocked ? reach.Guard! : reach.Body!).WorldObject.WorldBounds);
+        var position = bounds.OverlapCenter((blocked ? reach.Guard! : reach.Body!).WorldBounds);
         var damaged = false;
         if (blocked)
         {
@@ -209,7 +209,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
             direction = Vector2f.Normalize(direction);
         }
 
-        DamageResolved?.Invoke(new CombatDamage(target.Id, target.Faction, target.WorldObject.Position, killed)
+        DamageResolved?.Invoke(new CombatDamage(target.Id, target.Faction, target.Position, killed)
         {
             Contact = new CombatContact(attack.Attacker, attack.Sequence, position, direction, attack.Impact)
         });

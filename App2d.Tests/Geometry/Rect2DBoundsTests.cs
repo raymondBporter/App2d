@@ -5,7 +5,7 @@ using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
+using App2d.Core.Rendering;
 using System.Numerics;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Meshes.Tessellation;
@@ -83,16 +83,16 @@ public sealed class Rect2DBoundsTests
         foreach (var shape in shapes)
         {
             Assert.Equal(expected, ShapeBounds2D.Calculate(shape));
-            Assert.Equal(expected, new SpatialObject2D(shape).LocalBounds);
+            Assert.Equal(expected, new WorldObject2D(shape, new SolidColorShader(Color4b.White)).LocalBounds);
         }
         Assert.Equal(Rect2f.Create(new(-1, 0), new(5, 6)), ShapeBounds2D.Calculate(Circle2D.Create(3, new(2, 3))));
     }
 
     [Fact]
-    public void SpatialObjectCalculatesLocalBoundsOnceAndRefreshesWorldBoundsForEveryTransformChange()
+    public void WorldObjectCalculatesLocalBoundsOnceAndRefreshesWorldBoundsForEveryTransformChange()
     {
         var shape = AxisAlignedRectangle2D.Create(new(-2, -1), new(4, 3));
-        var item = new SpatialObject2D(shape);
+        var item = new WorldObject2D(shape, new SolidColorShader(Color4b.White));
         var local = Rect2f.Create(new(-2, -1), new(4, 3));
         Assert.Equal(local, item.LocalBounds);
         Assert.Equal(local, item.WorldBounds);
@@ -153,7 +153,7 @@ public sealed class Rect2DBoundsTests
     public void RotatingACircleKeepsItsWorldBoundsTight()
     {
         var circle = Circle2D.Create(2, new(1, -3));
-        var item = new SpatialObject2D(circle)
+        var item = new WorldObject2D(circle, new SolidColorShader(Color4b.White))
         {
             Rotation = MathF.PI / 4,
             Position = new(10, 20)
@@ -171,7 +171,7 @@ public sealed class Rect2DBoundsTests
     [Fact]
     public void AxisAlignedHalfSpacesRetainTheirBoundaryThroughTranslationAndScale()
     {
-        var item = new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0));
+        var item = new WorldObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0), new SolidColorShader(Color4b.White));
         var local = Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, 0));
         Assert.Equal(local, item.LocalBounds);
         Assert.Equal(local, item.WorldBounds);
@@ -190,7 +190,7 @@ public sealed class Rect2DBoundsTests
     public void UnknownNonconvexShapesFailExplicitlyAndNullShapesAreRejected()
     {
         Assert.Throws<ArgumentNullException>(() => ShapeBounds2D.Calculate(null!));
-        Assert.Throws<ArgumentNullException>(() => new SpatialObject2D(null!));
+        Assert.Throws<ArgumentNullException>(() => new WorldObject2D(null!, new SolidColorShader(Color4b.White)));
     }
 
     private static Rect2f CornerBounds(Rect2f bounds, Matrix3x2 matrix)

@@ -3,7 +3,6 @@ using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 
@@ -25,22 +24,12 @@ public sealed class PlacedCollider
     public Collider2D Collider { get; }
     /// <summary>What it does to what it touches, when it is an attack collider.</summary>
     public Attack? Attack => Collider.UserData as Attack;
-    public SpatialObject2D Object => Collider.WorldObject;
     public string Name => Definition.Name;
     public ColliderUse Use => Definition.Use;
     public bool Enabled => Collider.IsEnabled;
-    public Rect2f Bounds => Object.WorldBounds;
+    public Rect2f Bounds => Collider.WorldBounds;
 
-    internal void Place(Similarity2D pose)
-    {
-        var transform = Object.Transform;
-        var mirrored = pose.IsMirrored;
-        var rotation = (mirrored ? -pose.XAxis : pose.XAxis).AngleRadians;
-        var scale = new Vector2f(mirrored ? -pose.Scale : pose.Scale, pose.Scale);
-        if (transform.Position != pose.Translation) transform.Position = pose.Translation;
-        if (transform.Rotation != rotation) transform.Rotation = rotation;
-        if (transform.Scale != scale) transform.Scale = scale;
-    }
+    internal void Place(Similarity2D pose) => Collider.Pose = pose;
 
     internal void SetEnabled(bool enabled) => Collider.IsEnabled = enabled;
 }
@@ -66,7 +55,7 @@ public sealed class CharacterColliders
         Scale = scale;
         foreach (var definition in character.Colliders)
         {
-            var collider = system.AddCollider(new SpatialObject2D(definition.Shape), ColliderMobility2D.Dynamic);
+            var collider = system.AddCollider(definition.Shape, ColliderMobility2D.Dynamic);
             collider.IsSensor = true;
             collider.EntityId = owner;
             collider.IsEnabled = false;

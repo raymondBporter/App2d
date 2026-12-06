@@ -61,8 +61,8 @@ public sealed partial class PlayerLocomotion
 
         // Ease the collider (including its facing-dependent offset) toward the
         // ladder, only if this step is clear. Climbing retains solid collision.
-        var bounds = _body.WorldObject.WorldBounds;
-        var position = _body.WorldObject.Position;
+        var bounds = _body.WorldBounds;
+        var position = _body.Position;
         var offset = MoveTowards(bounds.Center.X, ladder.Center.X, Metrics.LadderAlignSpeed * deltaSeconds) - bounds.Center.X;
         position = position with { X = position.X + offset };
         if (!CanOccupy(position))
@@ -70,7 +70,7 @@ public sealed partial class PlayerLocomotion
             DetachFromLadder();
             return false;
         }
-        _body.WorldObject.Position = position;
+        _body.Position = position;
 
         IsClimbingLadder = true;
         IsGrounded = IsWallGripping = false;
@@ -99,7 +99,7 @@ public sealed partial class PlayerLocomotion
             return false;
         }
 
-        var bounds = _body.WorldObject.WorldBounds;
+        var bounds = _body.WorldBounds;
         var size = _tileMap.TileSize;
         var origin = _tileMap.Origin;
         // Give the center a little reach beyond either edge of a ladder tile.

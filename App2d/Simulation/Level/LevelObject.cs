@@ -1,9 +1,9 @@
 using App2d.Core;
 using App2d.Core.Collision;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Level;
@@ -13,6 +13,7 @@ public sealed class LevelObject : IDisposable
 {
     private readonly PhysicsWorld2D _physics;
     private readonly CurveMotion2D? _motion;
+    private Vector2f _position;
     private Vector2f _pausedVelocity;
     private float _pausedSpin;
     private double _time;
@@ -27,13 +28,9 @@ public sealed class LevelObject : IDisposable
         Id = id;
         Placement = placement;
         var asset = placement.Asset;
-        var shape = asset.Outline();
         _motion = asset.Motion?.CreateMotion(placement.Position);
-        WorldObject = new(shape)
-        {
-            Position = _motion?.Position(0) ?? placement.Position
-        };
-        Body = asset.Physics?.CreateBody(physics, WorldObject);
+        _position = _motion?.Position(0) ?? placement.Position;
+        Body = asset.Physics?.CreateBody(physics, asset.Outline(), Similarity2D.FromTranslation(_position));
         if (Body is not null)
         {
             Body.EntityId = id;
@@ -50,8 +47,9 @@ public sealed class LevelObject : IDisposable
 
     public EntityId2D Id { get; }
     public ObjectPlacement2D Placement { get; }
-    public SpatialObject2D WorldObject { get; }
     public RigidBody2D? Body { get; }
+    public Vector2f Position => Body?.Position ?? _position;
+    public float Rotation => Body?.Rotation ?? 0f;
     public bool IsEnabled { get; private set; } = true;
 
     public void Update(float dt)
@@ -62,8 +60,8 @@ public sealed class LevelObject : IDisposable
         _time += dt;
         if (_motion is null) return;
         var target = _motion.Position(_time);
-        if (Body is not null) Body.LinearVelocity = dt == 0 ? Vector2f.Zero : (target - WorldObject.Position) / dt;
-        else WorldObject.Position = target;
+        if (Body is not null) Body.LinearVelocity = dt == 0 ? Vector2f.Zero : (target - Body.Position) / dt;
+        else _position = target;
     }
 
     public void SetSimulationEnabled(bool enabled)

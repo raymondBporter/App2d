@@ -141,8 +141,8 @@ public sealed class DistanceConstraint2D : IPhysicsConstraint2D
         }
 
         var correction = evaluation.Direction * (evaluation.Limit.Error * PositionStrength / inverseMassSum);
-        First.WorldObject.Position += correction * First.InverseMass;
-        Second.WorldObject.Position -= correction * Second.InverseMass;
+        First.Position += correction * First.InverseMass;
+        Second.Position -= correction * Second.InverseMass;
         return true;
     }
 }

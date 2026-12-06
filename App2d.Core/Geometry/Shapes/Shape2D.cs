@@ -5,12 +5,11 @@ using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Spatial;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>
-/// A closed hierarchy of filled 2D shapes in their own coordinate space. Shapes remain immutable while attached to a <see cref="SpatialObject2D"/>.
+/// A closed hierarchy of filled 2D shapes in their own coordinate space.
 /// Use <see cref="ShapeBounds2D"/> for bounds, <see cref="ShapeDistance2D"/> for distances and <see cref="GeometryRaycast2D"/> for ray hits.
 /// </summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.GeometryJsonConverterFactory))]

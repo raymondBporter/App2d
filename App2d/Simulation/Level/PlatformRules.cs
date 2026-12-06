@@ -6,9 +6,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace App2d.Simulation.Level;
@@ -123,34 +121,27 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
         {
             return false;
         }
-        if (!surface.WorldObject.WorldBounds.IsFinite || !other.WorldObject.WorldBounds.IsFinite)
+        if (!surface.WorldBounds.IsFinite || !other.WorldBounds.IsFinite)
         {
             return false;
         }
 
-        var face = MaximumProjection(surface.WorldObject, surfaceNormal);
+        var face = MaximumProjection(surface.Shape, surface.Pose, surfaceNormal);
         if (MathF.Abs(Vector2f.Dot(geometry.Point, surfaceNormal) - face) > settings.OneWaySlop + geometry.PenetrationDepth)
         {
             return false;
         }
         // A tumbling body's previous support point must use its previous rotation as well as position.
-        var pose = other.WorldObject.CollisionPose;
-        var rotation = Matrix3x2.CreateRotation(other.PreviousRotation - other.WorldObject.Rotation);
-        var previousPose = Similarity2D.FromAxis(other.PreviousPosition,
-            Vector2f.TransformNormal(pose.XAxis, rotation), pose.IsMirrored, pose.Scale);
-        var previousNearSide = -MaximumProjection(other.WorldObject.Shape, previousPose, -surfaceNormal);
+        var previousNearSide = -MaximumProjection(other.Shape, other.PreviousPose, -surfaceNormal);
         if (previousNearSide < face - settings.OneWaySlop)
         {
             return false;
         }
         var relativeMotion = Vector2f.Dot(
-            other.WorldObject.Position - other.PreviousPosition -
-            (surface.WorldObject.Position - surface.PreviousPosition), surfaceNormal);
+            other.Position - other.PreviousPosition -
+            (surface.Position - surface.PreviousPosition), surfaceNormal);
         return relativeMotion <= 0f && Vector2f.Dot(other.LinearVelocity - surface.LinearVelocity, surfaceNormal) <= 0f;
     }
-
-    private static float MaximumProjection(SpatialObject2D worldObject, Vector2f normal) =>
-        MaximumProjection(worldObject.Shape, worldObject.CollisionPose, normal);
 
     private static float MaximumProjection(Shape2D shape, Similarity2D pose, Vector2f normal)
     {

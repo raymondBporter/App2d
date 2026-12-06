@@ -2,7 +2,6 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 
@@ -23,7 +22,7 @@ internal abstract class MeleeWeapon
     private readonly MeleeAttack _attack;
     private readonly Attack _strike;
     // One collider per hit box shape a swing can have, made the first time that swing does damage.
-    private readonly Dictionary<SpatialObject2D, Collider2D> _hitboxes = [];
+    private readonly Dictionary<Shape2D, Collider2D> _hitboxes = new(ReferenceEqualityComparer.Instance);
     private float _attackDirection = 1f;
     private float _bufferedAttackDirection = 1f;
     // With an authored hero, which of its swings is playing and which one starts next: a press chains to the next swing of
@@ -40,7 +39,7 @@ internal abstract class MeleeWeapon
         _publish = Ensure.RequireNotNull(publish);
         _authored = authored;
         _knockback = knockback;
-        _attack = new(new SpatialObject2D(hitboxShape), attackProfile);
+        _attack = new(hitboxShape, attackProfile);
         // Its own ledger: this weapon's swing numbers mean nothing to another weapon of the same owner.
         _strike = new(ownerBody.EntityId, ownerFaction, new HitLedger())
         {
@@ -56,7 +55,7 @@ internal abstract class MeleeWeapon
             _attack.ElapsedSeconds, _attack.DurationSeconds, _swing, _weapon) : default;
 
     /// <summary>The swing's hit box while it shows, otherwise null.</summary>
-    public SpatialObject2D? ActiveHitbox => _attack.IsVisible ? _attack.WorldObject : null;
+    public Collider2D? ActiveHitbox { get; private set; }
 
     protected float UseSwing(float facing, string? action = null, HeroWeapon weapon = HeroWeapon.Sword)
     {
@@ -95,10 +94,10 @@ internal abstract class MeleeWeapon
     public virtual void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
         _sinceSwing = _attack.IsInProgress ? 0 : _sinceSwing + deltaSeconds;
-        if (_attack.Update(deltaSeconds, _ownerBody.WorldObject.Position, _attackDirection))
+        if (_attack.Update(deltaSeconds, _ownerBody.Position, _attackDirection))
         {
             _attackDirection = _bufferedAttackDirection;
-            _attack.Update(0f, _ownerBody.WorldObject.Position, _attackDirection);
+            _attack.Update(0f, _ownerBody.Position, _attackDirection);
             NotifyAttackStarted();
         }
 
@@ -111,32 +110,34 @@ internal abstract class MeleeWeapon
         Collider2D? live = null;
         if (_attack.IsDamageActive)
         {
-            if (!_hitboxes.TryGetValue(_attack.WorldObject, out live))
+            if (!_hitboxes.TryGetValue(_attack.Shape, out live))
             {
-                live = _collision.AddCollider(_attack.WorldObject, ColliderMobility2D.Dynamic);
+                live = _collision.AddCollider(_attack.Shape, ColliderMobility2D.Dynamic);
                 live.IsSensor = true;
                 live.EntityId = _strike.Attacker;
                 live.CollisionLayer = Layers.Attack(_strike.Faction);
                 live.CollisionMask = Layers.Targets(_strike.Faction);
                 live.UserData = _strike;
-                _hitboxes.Add(_attack.WorldObject, live);
+                _hitboxes.Add(_attack.Shape, live);
             }
 
+            live.Position = _attack.Position;
             _strike.Sequence = _attack.AttackId;
             _strike.Group = _authored?.HitGroup(_swing) ?? "";
             _strike.Damage = WeaponCatalog.Get(_weapon).Damage;
             _strike.Impact = SwingImpact;
-            _strike.From = _ownerBody.WorldObject.Position;
+            _strike.From = _ownerBody.Position;
             _strike.Direction = _knockback.X == 0 ? new Vector2f(0, MathF.Sign(_knockback.Y)) : new Vector2f(_attackDirection, 0);
         }
 
+        ActiveHitbox = live;
         foreach (var hitbox in _hitboxes.Values)
         {
             hitbox.IsEnabled = ReferenceEquals(hitbox, live);
         }
     }
 
-    protected Vector2f OwnerPosition => _ownerBody.WorldObject.Position;
+    protected Vector2f OwnerPosition => _ownerBody.Position;
     protected void ReportImpact(Vector2f position) => _publish(new SwordImpact(position));
     /// <summary>The swing landed on something, whether or not it did damage.</summary>
     protected virtual void OnHit()

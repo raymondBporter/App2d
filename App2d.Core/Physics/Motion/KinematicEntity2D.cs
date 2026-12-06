@@ -1,6 +1,6 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Physics.Motion;
@@ -22,11 +22,10 @@ public sealed class KinematicEntity2D : IDisposable
         Id = id;
         _physics = Ensure.RequireNotNull(physics);
         Motion = Ensure.RequireNotNull(motion);
-        WorldObject = new SpatialObject2D(Ensure.RequireNotNull(shape));
+        Ensure.ThrowIfNull(shape);
         var start = motion.Position(0d);
         Ensure.Finite(start);
-        WorldObject.Position = start;
-        Body = physics.AddBody(WorldObject, BodyMotionType2D.Kinematic);
+        Body = physics.AddBody(shape, Similarity2D.FromTranslation(start), BodyMotionType2D.Kinematic);
         Body.EntityId = id;
         Body.Restitution = 0f;
         Body.CollisionLayer = collisionLayer;
@@ -35,7 +34,6 @@ public sealed class KinematicEntity2D : IDisposable
 
     public EntityId2D Id { get; }
     public IKinematicMotion2D Motion { get; }
-    public SpatialObject2D WorldObject { get; }
     public RigidBody2D Body { get; }
     public double TimeSeconds { get; private set; }
     /// <summary>Instantaneous path velocity; the physics body's velocity is the step-average displacement.</summary>
@@ -57,7 +55,7 @@ public sealed class KinematicEntity2D : IDisposable
         var pathVelocity = Motion.Velocity(nextTime);
         Ensure.Finite(target);
         Ensure.Finite(pathVelocity);
-        var displacement = target - WorldObject.Position;
+        var displacement = target - Body.Position;
         Ensure.Finite(displacement);
         Body.LinearVelocity = displacement / deltaSeconds;
         Ensure.Finite(Body.LinearVelocity);

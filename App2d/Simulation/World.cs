@@ -129,7 +129,7 @@ public sealed class World : IDisposable
         Player.Health.Reset(Respawn.HitPoints);
         Level.SetActiveSavePoint(Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
-        _ = Level.UpdateSavePoints(0f, Player.WorldObject);
+        _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
 
         Combat.DamageResolved += damage => _events.Add(new DamageDealt(damage));
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
@@ -241,7 +241,7 @@ public sealed class World : IDisposable
         Level.Enemies.AdvanceShots();
         Combat.Resolve();
         Player.BounceFromDownAttack();
-        if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.WorldObject.WorldBounds, out var sourceX))
+        if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.Body.WorldBounds, out var sourceX))
         {
             Player.TryTakeDamageFromX(1, sourceX, 180f, 300f);
         }
@@ -249,7 +249,7 @@ public sealed class World : IDisposable
 
     private void UpdateProgress(float dt)
     {
-        Level.QueryTriggers(dt, Player.WorldObject, out var checkpoint, out var touchingGoal);
+        Level.QueryTriggers(dt, Player.Body.Collider, out var checkpoint, out var touchingGoal);
         if (checkpoint is not null)
         {
             Player.Health.Reset();
@@ -274,7 +274,7 @@ public sealed class World : IDisposable
         RestartSeconds = 0f;
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Level.UpdateStreaming(Respawn.Position);
-        _ = Level.UpdateSavePoints(0f, Player.WorldObject);
+        _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
         ReachedGoal = false;
         _events.Add(new PlayerRespawned(Respawn.Position));
     }

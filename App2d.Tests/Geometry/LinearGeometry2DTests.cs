@@ -1,9 +1,10 @@
+using App2d.Core.Collision;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Intersection;
+using App2d.Core.Geometry.Intersection.Raycast;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Geometry;
 
@@ -170,8 +171,8 @@ public sealed class LinearGeometry2DTests
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Line2D).ClosestPoint(default); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Ray2D).ContainsPoint(default); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Line2D).Intersects(Line2D.Create(default, Vector2f.UnitX)); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => { SpatialRaycast2D.IntersectsBounds(default, Rect2f.Unbounded, 10); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => { Array.Empty<SpatialObject2D>().Raycast(default, 10, out _); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { ShapeRaycast2D.IntersectsBounds(default, Rect2f.Unbounded, 10); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { Array.Empty<Collider2D>().Raycast(default, 10, out _); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { Line2D.Create(default, Vector2f.UnitX).PointAt(float.NaN); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { Ray2D.Create(default, Vector2f.UnitX).DistanceTo(new(float.NaN, 0)); });
     }

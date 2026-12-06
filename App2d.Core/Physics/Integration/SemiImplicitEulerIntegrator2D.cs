@@ -31,12 +31,18 @@ public sealed class SemiImplicitEulerIntegrator2D : IPhysicsIntegrator2D
         if (body.LocalCenterOfMass != Vector2f.Zero && body.AngularVelocity != 0f)
         {
             var center = body.WorldCenterOfMass + body.LinearVelocity * deltaSeconds;
-            body.WorldObject.Rotation += body.AngularVelocity * deltaSeconds;
-            body.WorldObject.Position += center - body.WorldCenterOfMass;
+            body.Rotation += body.AngularVelocity * deltaSeconds;
+            body.Position += center - body.WorldCenterOfMass;
             return;
         }
 
-        body.WorldObject.Position += body.LinearVelocity * deltaSeconds;
-        body.WorldObject.Rotation += body.AngularVelocity * deltaSeconds;
+        if (body.LinearVelocity != Vector2f.Zero)
+        {
+            body.Position += body.LinearVelocity * deltaSeconds;
+        }
+        if (body.AngularVelocity != 0f)
+        {
+            body.Rotation += body.AngularVelocity * deltaSeconds;
+        }
     }
 }

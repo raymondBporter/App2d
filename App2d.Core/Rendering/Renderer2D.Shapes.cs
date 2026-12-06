@@ -1,3 +1,4 @@
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Intersection;
 using App2d.Core.Geometry.Meshes;
@@ -5,10 +6,10 @@ using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
@@ -61,19 +62,42 @@ public sealed partial class Renderer2D
         DrawShapeCore(shape, matrix, bounds, fillColor, outlineColor, screenStrokeWidth);
     }
 
-    /// <summary>Draws the shape and transform of an existing spatial object.</summary>
-    public void DrawShape(SpatialObject2D item, Color4b? fillColor = null, Color4b? outlineColor = null,
+    /// <summary>Draws a local shape through a similarity pose.</summary>
+    public void DrawShape(Shape2D shape, Similarity2D pose, Color4b? fillColor = null, Color4b? outlineColor = null, float screenStrokeWidth = 2f)
+    {
+        pose.Validate();
+        DrawShape(shape, pose.ToMatrix(), fillColor, outlineColor, screenStrokeWidth);
+    }
+
+    /// <summary>Draws the shape and pose of a collider.</summary>
+    public void DrawShape(Collider2D item, Color4b? fillColor = null, Color4b? outlineColor = null,
         float screenStrokeWidth = 2f)
     {
         RequireFrame();
         Ensure.ThrowIfNull(item);
         ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
-        if (IsCulled(item))
+        if (IsCulled(item.WorldBounds))
         {
             return;
         }
 
-        var matrix = View.LocalToDevice(item.Transform.Matrix);
+        var matrix = View.LocalToDevice(item.Pose.ToMatrix());
+        DrawShapeCore(item.Shape, matrix, item.LocalBounds, fillColor, outlineColor, screenStrokeWidth);
+    }
+
+    /// <summary>Draws the shape and transform of an existing world visual.</summary>
+    public void DrawShape(WorldObject2D item, Color4b? fillColor = null, Color4b? outlineColor = null,
+        float screenStrokeWidth = 2f)
+    {
+        RequireFrame();
+        Ensure.ThrowIfNull(item);
+        ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
+        if (IsCulled(item.WorldBounds))
+        {
+            return;
+        }
+
+        var matrix = View.LocalToDevice(item.Matrix);
         DrawShapeCore(item.Shape, matrix, item.LocalBounds, fillColor, outlineColor, screenStrokeWidth);
     }
 
@@ -142,10 +166,16 @@ public sealed partial class Renderer2D
         }
     }
 
-    public void DrawShapeOutline(SpatialObject2D item, Color4b color, float screenStrokeWidth = 2f) =>
+    public void DrawShapeOutline(Collider2D item, Color4b color, float screenStrokeWidth = 2f) =>
         DrawShape(item, outlineColor: color, screenStrokeWidth: screenStrokeWidth);
 
-    public void DrawShapeOverlay(SpatialObject2D item, Color4b fillColor, Color4b outlineColor, float screenStrokeWidth = 2f) =>
+    public void DrawShapeOverlay(Collider2D item, Color4b fillColor, Color4b outlineColor, float screenStrokeWidth = 2f) =>
+        DrawShape(item, fillColor, outlineColor, screenStrokeWidth);
+
+    public void DrawShapeOutline(WorldObject2D item, Color4b color, float screenStrokeWidth = 2f) =>
+        DrawShape(item, outlineColor: color, screenStrokeWidth: screenStrokeWidth);
+
+    public void DrawShapeOverlay(WorldObject2D item, Color4b fillColor, Color4b outlineColor, float screenStrokeWidth = 2f) =>
         DrawShape(item, fillColor, outlineColor, screenStrokeWidth);
 
     /// <summary>Strokes a shape's outline at a width in device pixels. <paramref name="join"/> caps the start of every segment, which on a closed outline is every corner once.</summary>

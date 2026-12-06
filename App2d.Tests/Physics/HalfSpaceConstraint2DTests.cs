@@ -1,9 +1,10 @@
+using App2d.Core.Collision;
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Geometry.Shapes;
-using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Physics;
 
 namespace App2d.Tests.Physics;
 
@@ -12,15 +13,13 @@ public sealed class HalfSpaceConstraint2DTests
     [Fact]
     public void ResolutionUsesWorldUnitsAndStopsAtContactWithATransformedPlane()
     {
-        var wall = new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitX, 1))
-        {
-            Scale = 2,
-            Rotation = MathF.PI / 2,
-            Position = new(3, 5)
-        };
-        var box = new SpatialObject2D(Rectangle2D.FromSize(2, 2));
-        box.Transform.Scale = new(-2, 2);
-        box.Position = new(3, 8);
+        var system = new CollisionSystem2D();
+        var wall = system.AddCollider(
+            HalfSpace2D.Create(Vector2f.UnitX, 1),
+            Similarity2D.FromTranslation(new(3, 5)).WithRotation(MathF.PI / 2).WithScale(2));
+        var box = system.AddCollider(
+            Rectangle2D.FromSize(2, 2),
+            Similarity2D.FromTranslation(new(3, 8)).WithScale(2).WithMirrored(true));
 
         Assert.True(ShapeCollision2D.TryGetContact(box, wall, out var expected));
         Assert.True(HalfSpaceConstraint2D.ConstrainOutside(box, wall, out CollisionContact2D contact));

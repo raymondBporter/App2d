@@ -1,4 +1,4 @@
-using App2d.Core.Spatial;
+using App2d.Core.Collision;
 
 namespace App2d.Simulation.Player;
 
@@ -20,7 +20,7 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / chargeSeconds);
-    public void AppendActiveHitboxes(List<SpatialObject2D> hitboxes) => bolts.AppendActiveHitboxes(hitboxes);
+    public void AppendActiveHitboxes(List<Collider2D> hitboxes) => bolts.AppendActiveHitboxes(hitboxes);
 
     public void SetInput(bool held, bool canCharge)
     {

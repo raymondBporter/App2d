@@ -1,7 +1,6 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Constraints;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Physics;
 
@@ -47,7 +46,7 @@ public sealed class SoftPointJoint2DTests
         frame.Mass = 3f;
         frame.MomentOfInertia = 2f;
         var wheel = AddBody(world, BodyMotionType2D.Dynamic);
-        wheel.WorldObject.Position = Vector2f.UnitY;
+        wheel.Position = Vector2f.UnitY;
         wheel.LinearVelocity = Vector2f.UnitX * 5f;
         wheel.AngularVelocity = 8f;
         var joint = new SoftPointJoint2D(frame, wheel, Vector2f.UnitY, Vector2f.Zero);
@@ -67,15 +66,15 @@ public sealed class SoftPointJoint2DTests
     public void LocalAnchorsUseRotationScaleAndCenterOfMass()
     {
         var world = new PhysicsWorld2D();
-        var frame = world.AddBody(new SpatialObject2D(Circle2D.Create(1f, new Vector2f(2f, 0f))), BodyMotionType2D.Dynamic);
+        var frame = world.AddBody(Circle2D.Create(1f, new Vector2f(2f, 0f)), BodyMotionType2D.Dynamic);
         frame.FreezeRotation = false;
         frame.IsCollider = false;
-        frame.WorldObject.Position = new(3f, 4f);
-        frame.WorldObject.Rotation = MathF.PI / 2f;
-        frame.WorldObject.Scale = 2f;
+        frame.Position = new(3f, 4f);
+        frame.Rotation = MathF.PI / 2f;
+        frame.Scale = 2f;
         frame.SetMassFromShape(2f);
         var wheel = AddBody(world, BodyMotionType2D.Dynamic);
-        wheel.WorldObject.Position = new(4f, 12f);
+        wheel.Position = new(4f, 12f);
         var joint = new SoftPointJoint2D(frame, wheel, new(4f, 0f), Vector2f.Zero);
         Assert.InRange(Vector2f.Distance(new(3f, 12f), joint.FirstWorldAnchor), 0f, 0.00001f);
         joint.PrepareVelocity(1f / 120f);
@@ -115,7 +114,7 @@ public sealed class SoftPointJoint2DTests
         var world = new PhysicsWorld2D();
         var anchor = AddBody(world, BodyMotionType2D.Static);
         var body = AddBody(world, BodyMotionType2D.Dynamic);
-        body.WorldObject.Position = Vector2f.UnitX;
+        body.Position = Vector2f.UnitX;
         var joint = new SoftPointJoint2D(anchor, body, Vector2f.Zero, Vector2f.Zero);
         world.Constraints.Add(joint);
         return (world, body, joint);
@@ -123,7 +122,7 @@ public sealed class SoftPointJoint2DTests
 
     private static RigidBody2D AddBody(PhysicsWorld2D world, BodyMotionType2D type)
     {
-        var body = world.AddBody(new SpatialObject2D(Circle2D.Create(1f)), type);
+        var body = world.AddBody(Circle2D.Create(1f), type);
         body.IsCollider = false;
         body.FreezeRotation = false;
         return body;

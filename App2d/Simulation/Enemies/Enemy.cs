@@ -7,9 +7,9 @@ using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
-using App2d.Core.Spatial;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
 using System.Collections.Immutable;
@@ -36,8 +36,7 @@ public sealed class Enemy : ICombatant
     private readonly List<HitWindow> _openHits = [];
     private readonly CollisionSystem2D _collision;
     private readonly PhysicsWorld2D _physics;
-    // Probes are placed and asked about many times a tick; each is made once.
-    private readonly SpatialObject2D _groundProbe = new(AxisAlignedRectangle2D.FromSize(4, 8));
+    private static readonly Shape2D GroundProbe = AxisAlignedRectangle2D.FromSize(4, 8);
     private readonly CollisionMask _worldLayer;
     private bool _enabled;
     private float _cooldown, _hurt, _dt;
@@ -73,11 +72,7 @@ public sealed class Enemy : ICombatant
         _worldLayer = worldLayer;
         _flight = type.Control.Flight is { } flight ? new(flight) : null;
         _movement = ShapeBounds2D.Calculate(type.Character.Movement);
-        WorldObject = new(AxisAlignedRectangle2D.FromSize(_movement.Size * Scale))
-        {
-            Position = position
-        };
-        Body = physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
+        Body = physics.AddBody(AxisAlignedRectangle2D.FromSize(_movement.Size * Scale), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
         Body.EntityId = id;
         Body.CollisionLayer = Layers.Enemy;
         Body.CollisionMask = worldLayer;
@@ -86,7 +81,7 @@ public sealed class Enemy : ICombatant
         Health = new(type.Health);
         Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
         {
-            attack.Knockback = target => Attack.Away(target, WorldObject.Position.X);
+            attack.Knockback = target => Attack.Away(target, Body.Position.X);
             attack.Landed = landing =>
             {
                 if (landing.Damaged)
@@ -107,8 +102,8 @@ public sealed class Enemy : ICombatant
     public EnemyType Type { get; }
     public Combatant Character => Type.Character;
     public EntityId2D Id { get; }
-    public SpatialObject2D WorldObject { get; }
     public RigidBody2D Body { get; }
+    public Vector2f Position => Body.Position;
     public Health Health { get; }
     public Faction Faction => Faction.Enemy;
     public bool IsAlive => Health.IsAlive;
@@ -123,7 +118,7 @@ public sealed class Enemy : ICombatant
     /// <summary>What it has shot or thrown that is still in flight. They keep flying after it falls.</summary>
     public IReadOnlyList<Bullet> Bolts => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
-    private Vector2f Root => WorldObject.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
+    private Vector2f Root => Body.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
     private (string Slot, string State)? AttachmentReaction => !IsAlive ? (PersonFace.Slot, "knocked-out") : _hurt > 0 ? (PersonFace.Slot, "hurt") : null;
 
     public void SetSimulationEnabled(bool isEnabled)
@@ -155,7 +150,7 @@ public sealed class Enemy : ICombatant
         _cooldown = MathF.Max(0, _cooldown - dt);
         _hurt = MathF.Max(0, _hurt - dt);
         Body.AngularVelocity = 0;
-        WorldObject.Rotation = 0;
+        Body.Rotation = 0;
         if (!IsAlive)
         {
             return;
@@ -174,13 +169,13 @@ public sealed class Enemy : ICombatant
 
         if (_flight is not null)
         {
-            var velocity = _flight.Update(dt, WorldObject.Position, targetPosition,
+            var velocity = _flight.Update(dt, Body.Position, targetPosition,
                 _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
-            if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - WorldObject.Position) &&
+            if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - Body.Position) &&
                 _animator.TryStart(CharacterAnimator.Attack))
             {
                 _cooldown = _animator.Action!.Clip.Duration + config.Cooldown;
-                _flight.Begin(WorldObject.Position);
+                _flight.Begin(Body.Position);
                 _chargeBlocked = false;
                 velocity = Vector2f.Zero;
             }
@@ -216,7 +211,7 @@ public sealed class Enemy : ICombatant
             Body.LinearVelocity = new(_facing * speed * Scale, Body.LinearVelocity.Y);
             return;
         }
-        var delta = targetPosition - WorldObject.Position;
+        var delta = targetPosition - Body.Position;
         if (Math.Abs(delta.X) > 1)
         {
             _facing = Math.Sign(delta.X);
@@ -271,12 +266,12 @@ public sealed class Enemy : ICombatant
     {
         // A mounted archer can see a target below its ledge. Melee needs a clear path at the target's height.
         if (!_shootsArrows) return BarrelBlocked(target);
-        var aim = target - WorldObject.Position;
-        return aim.LengthSquared() > 0 && _physics.Raycast(Ray2D.Create(WorldObject.Position, aim), aim.Length(), out _, _worldLayer, includeSensors: false);
+        var aim = target - Body.Position;
+        return aim.LengthSquared() > 0 && _physics.Raycast(Ray2D.Create(Body.Position, aim), aim.Length(), out _, _worldLayer, includeSensors: false);
     }
 
     private bool ChargeLaneClear(float dt, Vector2f toTarget) => CanAdvance(dt, _facing) &&
-        !_physics.Raycast(Ray2D.Create(WorldObject.Position, toTarget), toTarget.Length(), out _, _worldLayer, includeSensors: false);
+        !_physics.Raycast(Ray2D.Create(Body.Position, toTarget), toTarget.Length(), out _, _worldLayer, includeSensors: false);
 
     private float RecoveryAltitude(Vector2f target)
     {
@@ -300,7 +295,7 @@ public sealed class Enemy : ICombatant
         var top = float.NegativeInfinity;
         foreach (var collider in _queryColliders)
         {
-            var bounds = collider.WorldObject.WorldBounds;
+            var bounds = collider.WorldBounds;
             if (!PenetratesConvexHull(columnHull, columnMin, columnMax, collider))
             {
                 continue;
@@ -319,8 +314,8 @@ public sealed class Enemy : ICombatant
     private bool CanFly(Vector2f displacement)
     {
         var steps = Math.Max(1, (int)MathF.Ceiling(displacement.Length() / 4f));
-        var p0 = WorldObject.Position + displacement * (1f / steps);
-        var p1 = WorldObject.Position + displacement;
+        var p0 = Body.Position + displacement * (1f / steps);
+        var p1 = Body.Position + displacement;
         var half = _movement.Size * (Scale * 0.5f);
         var sweptMin = Vector2f.Min(p0, p1) - half;
         var sweptMax = Vector2f.Max(p0, p1) + half;
@@ -346,17 +341,15 @@ public sealed class Enemy : ICombatant
     // Look beyond the leading foot by this tick's travel: do not walk off ledges or into walls.
     private bool CanAdvance(float dt, int direction, float? speed = null)
     {
-        var bounds = WorldObject.WorldBounds;
-        var x = WorldObject.Position.X + direction *
+        var bounds = Body.WorldBounds;
+        var x = Body.Position.X + direction *
             (_movement.Width * Scale / 2 + (speed ?? Type.Control.WalkSpeed) * Scale * dt + 3);
-        _groundProbe.Position = new(x, bounds.Min.Y - 3);
-        if (_collision.Overlap(_groundProbe, _overlaps, _worldLayer, includeSensors: false) == 0)
+        if (_collision.Overlap(GroundProbe, Similarity2D.FromTranslation(new(x, bounds.Min.Y - 3)), _overlaps, _worldLayer, includeSensors: false) == 0)
         {
             return false;
         }
 
-        _groundProbe.Position = new(x, bounds.Min.Y + 8);
-        return _collision.Overlap(_groundProbe, _overlaps, _worldLayer, includeSensors: false) == 0;
+        return _collision.Overlap(GroundProbe, Similarity2D.FromTranslation(new(x, bounds.Min.Y + 8)), _overlaps, _worldLayer, includeSensors: false) == 0;
     }
 
     public void SyncAfterPhysics()
@@ -428,7 +421,7 @@ public sealed class Enemy : ICombatant
     private void SyncColliders()
     {
         _animator.ActiveHits(_openHits);
-        Colliders.Sync(Pose, _chargeBlocked ? null : _openHits, _animator.ActionSequence, WorldObject.Position, IsAlive, GuardUp);
+        Colliders.Sync(Pose, _chargeBlocked ? null : _openHits, _animator.ActionSequence, Body.Position, IsAlive, GuardUp);
     }
 
     /// <summary>Whether the shield is up: alive, not staggered and the action has not passed its guard-open event.</summary>
@@ -468,8 +461,8 @@ public sealed class Enemy : ICombatant
     private bool BarrelBlocked(Vector2f muzzle)
     {
         const float halfProbe = 2f;
-        var min = new Vector2f(MathF.Min(WorldObject.Position.X, muzzle.X) - halfProbe, muzzle.Y - halfProbe);
-        var max = new Vector2f(MathF.Max(WorldObject.Position.X, muzzle.X) + halfProbe, muzzle.Y + halfProbe);
+        var min = new Vector2f(MathF.Min(Body.Position.X, muzzle.X) - halfProbe, muzzle.Y - halfProbe);
+        var max = new Vector2f(MathF.Max(Body.Position.X, muzzle.X) + halfProbe, muzzle.Y + halfProbe);
         if (_collision.QueryBounds(Rect2f.Create(min, max), _queryColliders, _worldLayer, includeSensors: false) == 0)
         {
             return false;
@@ -526,23 +519,22 @@ public sealed class Enemy : ICombatant
 
     private static bool PenetratesConvexHull(ReadOnlySpan<Vector2f> worldHull, Vector2f hullMin, Vector2f hullMax, Collider2D collider)
     {
-        var worldObject = collider.WorldObject;
-        var bounds = worldObject.WorldBounds;
+        var bounds = collider.WorldBounds;
         if (bounds.Max.X <= hullMin.X || bounds.Min.X >= hullMax.X || bounds.Max.Y <= hullMin.Y || bounds.Min.Y >= hullMax.Y)
         {
             return false;
         }
 
         // Fast exact check for unrotated axis-aligned boxes when the query hull is also an axis-aligned rectangle.
-        if (worldHull.Length == 4 && worldObject.Shape is AxisAlignedRectangle2D && worldObject.Rotation == 0f)
+        if (worldHull.Length == 4 && collider.Shape is AxisAlignedRectangle2D && collider.Rotation == 0f)
         {
             return true;
         }
 
-        return PenetratesShape(new ConvexProxy2D(worldHull), worldObject.Shape, worldObject.CollisionPose);
+        return PenetratesShape(new ConvexProxy2D(worldHull), collider.Shape, collider.Pose);
     }
 
-    private static bool PenetratesShape(ConvexProxy2D hullProxy, Shape2D shape, App2d.Core.Mathematics.Transforms.Similarity2D pose)
+    private static bool PenetratesShape(ConvexProxy2D hullProxy, Shape2D shape, Similarity2D pose)
     {
         if (shape is SimplePolygon2D simple)
         {
@@ -593,7 +585,7 @@ public sealed class Enemy : ICombatant
     }
 
     /// <summary>Its guard faces a blow from the side it is turned to.</summary>
-    public bool GuardFaces(Vector2f from) => (from.X - WorldObject.Position.X) * _facing > 0;
+    public bool GuardFaces(Vector2f from) => (from.X - Body.Position.X) * _facing > 0;
 
     public void OnBlocked(Vector2f position)
     {

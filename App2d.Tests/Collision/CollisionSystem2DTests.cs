@@ -3,7 +3,7 @@ using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Collision;
 
@@ -19,11 +19,8 @@ public sealed class CollisionSystem2DTests
         var random = new Random(173);
         for (var i = 0; i < 80; i++)
         {
-            var shape = new SpatialObject2D(Rectangle2D.FromSize(8 + i % 7, 10))
-            {
-                Position = new(random.Next(-8, 9) * 16, random.Next(-4, 5) * 16)
-            };
-            system.AddCollider(shape, i % 2 == 0 ? ColliderMobility2D.Static : ColliderMobility2D.Dynamic);
+            var pose = Similarity2D.FromTranslation(new(random.Next(-8, 9) * 16, random.Next(-4, 5) * 16));
+            system.AddCollider(Rectangle2D.FromSize(8 + i % 7, 10), pose, i % 2 == 0 ? ColliderMobility2D.Static : ColliderMobility2D.Dynamic);
         }
         var results = new List<Collider2D>();
         for (var i = 0; i < 40; i++)
@@ -31,7 +28,7 @@ public sealed class CollisionSystem2DTests
             var min = new Vector2f(random.Next(-10, 10) * 16, random.Next(-6, 6) * 16);
             var query = Rect2f.Create(min, min + new Vector2f(i % 3 * 16, i % 4 * 16));
             system.QueryBounds(query, results);
-            var expected = system.Colliders.Where(c => query.Intersects(c.WorldObject.WorldBounds)).Select(c => c.Id).Order();
+            var expected = system.Colliders.Where(c => query.Intersects(c.WorldBounds)).Select(c => c.Id).Order();
             Assert.Equal(expected, results.Select(c => c.Id).Order());
         }
     }
@@ -40,11 +37,7 @@ public sealed class CollisionSystem2DTests
     public void UnrepresentableGridCoordinatesUseTheOverflowPathWithoutLosingColliders()
     {
         var system = new CollisionSystem2D(new GridBroadPhase2D<Collider2D>(1e-20f), new GridBroadPhase2D<Collider2D>(1e-20f));
-        var shape = new SpatialObject2D(Circle2D.Create(2))
-        {
-            Position = new(50, -50)
-        };
-        var collider = system.AddCollider(shape);
+        var collider = system.AddCollider(Circle2D.Create(2), Similarity2D.FromTranslation(new(50, -50)));
         var results = new List<Collider2D>();
         system.QueryBounds(Rect2f.Create(new(49, -51), new(51, -49)), results);
         Assert.Same(collider, Assert.Single(results));
@@ -56,8 +49,7 @@ public sealed class CollisionSystem2DTests
     public void RegistersAndRemovesColliders()
     {
         var system = new CollisionSystem2D();
-        var collider = system.AddCollider(
-            new SpatialObject2D(Circle2D.Create(10f)));
+        var collider = system.AddCollider(Circle2D.Create(10f));
 
         Assert.Same(collider, Assert.Single(system.Colliders));
         Assert.True(system.RemoveCollider(collider));
@@ -68,7 +60,7 @@ public sealed class CollisionSystem2DTests
     public void BoundsQueriesDistinguishAnOmittedMaskFromAnEmptyOne()
     {
         var system = new CollisionSystem2D();
-        var collider = system.AddCollider(new SpatialObject2D(Circle2D.Create(4f)));
+        var collider = system.AddCollider(Circle2D.Create(4f));
         collider.CollisionLayer = WorldLayer.With(ActorLayer);
         collider.CollisionMask = ActorLayer;
         var results = new List<Collider2D>();
@@ -83,9 +75,8 @@ public sealed class CollisionSystem2DTests
     public void BoundsQueriesUseLayersAndTrackDynamicMovement()
     {
         var system = new CollisionSystem2D(new GridBroadPhase2D<Collider2D>(32f), new GridBroadPhase2D<Collider2D>(32f));
-        var worldObject = new SpatialObject2D(Circle2D.Create(4f));
         var collider = system.AddCollider(
-            worldObject,
+            Circle2D.Create(4f),
             ColliderMobility2D.Dynamic);
         collider.CollisionLayer = ActorLayer;
         var results = new List<Collider2D>();
@@ -99,7 +90,7 @@ public sealed class CollisionSystem2DTests
             results,
             WorldLayer));
 
-        worldObject.Position = new Vector2f(100f, 0f);
+        collider.Position = new Vector2f(100f, 0f);
 
         Assert.Equal(0, system.QueryBounds(
             Rect2f.Create(new Vector2f(-5f), new Vector2f(5f)),
@@ -115,14 +106,13 @@ public sealed class CollisionSystem2DTests
     public void StaticTransformChangesRefreshTheStaticIndex()
     {
         var system = new CollisionSystem2D(new GridBroadPhase2D<Collider2D>(32f), new GridBroadPhase2D<Collider2D>(32f));
-        var worldObject = new SpatialObject2D(Circle2D.Create(4f));
-        system.AddCollider(worldObject, ColliderMobility2D.Static);
+        var collider = system.AddCollider(Circle2D.Create(4f), ColliderMobility2D.Static);
         var results = new List<Collider2D>();
         system.QueryBounds(
             Rect2f.Create(new Vector2f(-5f), new Vector2f(5f)),
             results);
 
-        worldObject.Position = new Vector2f(100f, 0f);
+        collider.Position = new Vector2f(100f, 0f);
 
         Assert.Equal(1, system.QueryBounds(
             Rect2f.Create(new Vector2f(95f, -5f), new Vector2f(105f, 5f)),
@@ -133,19 +123,11 @@ public sealed class CollisionSystem2DTests
     public void CollectContactsFindsDynamicAgainstStaticWithoutStaticPairs()
     {
         var system = new CollisionSystem2D();
-        var firstStatic = system.AddCollider(
-            new SpatialObject2D(Circle2D.Create(10f)));
-        var secondStaticObject = new SpatialObject2D(Circle2D.Create(10f))
-        {
-            Position = new Vector2f(5f, 0f)
-        };
-        system.AddCollider(secondStaticObject);
-        var dynamicObject = new SpatialObject2D(Circle2D.Create(10f))
-        {
-            Position = new Vector2f(15f, 0f)
-        };
+        var firstStatic = system.AddCollider(Circle2D.Create(10f));
+        system.AddCollider(Circle2D.Create(10f), Similarity2D.FromTranslation(new Vector2f(5f, 0f)));
         var dynamicCollider = system.AddCollider(
-            dynamicObject,
+            Circle2D.Create(10f),
+            Similarity2D.FromTranslation(new Vector2f(15f, 0f)),
             ColliderMobility2D.Dynamic);
         var contacts = new List<CollisionPair2D>();
 
@@ -175,21 +157,19 @@ public sealed class CollisionSystem2DTests
     };
 
     /// <summary>A crowd of circles and boxes, a third of them dynamic, some disabled, some sensors, on two layers.</summary>
-    private static List<SpatialObject2D> Populate(CollisionSystem2D system)
+    private static List<Collider2D> Populate(CollisionSystem2D system)
     {
         var random = new Random(911);
-        var objects = new List<SpatialObject2D>();
+        var objects = new List<Collider2D>();
         for (var i = 0; i < 120; i++)
         {
-            var worldObject = new SpatialObject2D(i % 2 == 0 ? Circle2D.Create(3 + i % 5) : Rectangle2D.FromSize(6 + i % 7, 5 + i % 3))
-            {
-                Position = new(random.Next(-60, 60), random.Next(-30, 30))
-            };
-            var collider = system.AddCollider(worldObject, i % 3 == 0 ? ColliderMobility2D.Dynamic : ColliderMobility2D.Static);
+            var shape = i % 2 == 0 ? (Shape2D)Circle2D.Create(3 + i % 5) : Rectangle2D.FromSize(6 + i % 7, 5 + i % 3);
+            var pose = Similarity2D.FromTranslation(new(random.Next(-60, 60), random.Next(-30, 30)));
+            var collider = system.AddCollider(shape, pose, i % 3 == 0 ? ColliderMobility2D.Dynamic : ColliderMobility2D.Static);
             collider.CollisionLayer = i % 4 == 0 ? ActorLayer : WorldLayer;
             collider.IsSensor = i % 11 == 0;
             collider.IsEnabled = i % 13 != 0;
-            objects.Add(worldObject);
+            objects.Add(collider);
         }
 
         return objects;
@@ -240,8 +220,8 @@ public sealed class CollisionSystem2DTests
     public void ADisabledColliderIsFoundByNothingUntilItIsEnabledAgain()
     {
         var system = new CollisionSystem2D();
-        var still = system.AddCollider(new SpatialObject2D(Circle2D.Create(10f)));
-        var mover = system.AddCollider(new SpatialObject2D(Circle2D.Create(10f)) { Position = new(5f, 0f) }, ColliderMobility2D.Dynamic);
+        var still = system.AddCollider(Circle2D.Create(10f));
+        var mover = system.AddCollider(Circle2D.Create(10f), Similarity2D.FromTranslation(new(5f, 0f)), ColliderMobility2D.Dynamic);
         var found = new List<Collider2D>();
         var contacts = new List<CollisionPair2D>();
 
@@ -288,16 +268,12 @@ public sealed class CollisionSystem2DTests
     public void OverlapReturnsExactContactsFromNearbyCandidates()
     {
         var system = new CollisionSystem2D();
-        var target = new SpatialObject2D(Circle2D.Create(10f))
-        {
-            Position = new Vector2f(15f, 0f)
-        };
-        var collider = system.AddCollider(target);
+        var collider = system.AddCollider(Circle2D.Create(10f), Similarity2D.FromTranslation(new Vector2f(15f, 0f)));
         collider.CollisionLayer = ActorLayer;
         var overlaps = new List<CollisionOverlap2D>();
 
         var count = system.Overlap(
-            new SpatialObject2D(Circle2D.Create(10f)),
+            Circle2D.Create(10f),
             overlaps,
             ActorLayer);
 

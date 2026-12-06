@@ -3,7 +3,7 @@ using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Collision;
 
@@ -16,52 +16,35 @@ public sealed class CompositeShapeTests
         Rectangle2D.Create(new Vector2f(-2f, -2f), new Vector2f(0f, 2f)),
         Rectangle2D.Create(new Vector2f(0f, -2f), new Vector2f(2f, 0f))]);
 
-    private static SpatialObject2D At(Shape2D shape, Vector2f position)
-    {
-        var worldObject = new SpatialObject2D(shape)
-        {
-            Position = position
-        };
-        return worldObject;
-    }
-
     [Fact]
     public void NotchOfAnLIsEmpty()
     {
         // A small circle sitting fully inside the L's notch must NOT collide —
         // a convex-hull treatment would wrongly report contact here.
-        var l = At(LShape(), Vector2f.Zero);
-        var circle = At(Circle2D.Create(0.5f), new Vector2f(1.2f, 1.2f));
-
-        Assert.False(Provider.TryGetContact(circle, l, out _));
+        Assert.False(Provider.TryGetContact(Circle2D.Create(0.5f), Similarity2D.FromTranslation(new Vector2f(1.2f, 1.2f)), LShape(), Similarity2D.Identity, out _));
     }
 
     [Fact]
     public void FootOfTheLCollides()
     {
-        var l = At(LShape(), Vector2f.Zero);
-        var circle = At(Circle2D.Create(0.5f), new Vector2f(1.2f, -0.3f));
-
-        Assert.True(Provider.TryGetContact(circle, l, out var contact));
+        Assert.True(Provider.TryGetContact(Circle2D.Create(0.5f), Similarity2D.FromTranslation(new Vector2f(1.2f, -0.3f)), LShape(), Similarity2D.Identity, out var contact));
         Assert.True(contact.PenetrationDepth > 0f);
     }
 
     [Fact]
     public void CompositeVsCompositeCollides()
     {
-        var first = At(LShape(), Vector2f.Zero);
-        var second = At(LShape(), new Vector2f(3.5f, -1f));
-
-        Assert.True(Provider.TryGetContact(first, second, out var contact));
+        Assert.True(Provider.TryGetContact(LShape(), Similarity2D.Identity, LShape(), Similarity2D.FromTranslation(new Vector2f(3.5f, -1f)), out var contact));
         Assert.True(contact.PenetrationDepth > 0f);
     }
 
     [Fact]
     public void RaycastHitsTheNearestPart()
     {
-        var dumbbell = At(CompositeShape2D.Create([
+        var system = new CollisionSystem2D();
+        var dumbbell = system.AddCollider(CompositeShape2D.Create([
             Circle2D.Create(1f, new Vector2f(-3f, 0f)),
-            Circle2D.Create(1f, new Vector2f(3f, 0f))]), new Vector2f(10f, 0f));
+            Circle2D.Create(1f, new Vector2f(3f, 0f))]), Similarity2D.FromTranslation(new Vector2f(10f, 0f)));
 
         var found = new[] { dumbbell }.Raycast(Ray2D.Create(Vector2f.Zero, Vector2f.UnitX), 20f, out var hit);
 

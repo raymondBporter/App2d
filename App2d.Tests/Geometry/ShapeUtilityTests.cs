@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Tests.Geometry;
@@ -85,14 +85,14 @@ public sealed class ShapeUtilityTests
     [Fact]
     public void BoundingCircleStaysValidWhenTheObjectRotates()
     {
-        var box = new SpatialObject2D(Rectangle2D.Create(new(-3, -1), new(3, 1)));
-        var (center, radius) = ShapeBounds2D.CalculateBoundingCircle(box.Shape);
+        var shape = Rectangle2D.Create(new(-3, -1), new(3, 1));
+        var (center, radius) = ShapeBounds2D.CalculateBoundingCircle(shape);
         Span<Vector2f> corners = stackalloc Vector2f[4];
         for (var i = 0; i < 12; i++)
         {
-            box.Rotation = i * MathF.Tau / 12;
-            var worldCenter = Vector2f.Transform(center, box.Transform.Matrix);
-            ShapeTransforms2D.WriteWorldOutline(box.Shape, box.CollisionPose, corners);
+            var pose = Similarity2D.FromRotation(i * MathF.Tau / 12);
+            var worldCenter = pose.TransformPoint(center);
+            ShapeTransforms2D.WriteWorldOutline(shape, pose, corners);
             foreach (var corner in corners)
             {
                 Assert.True(Vector2f.Distance(corner, worldCenter) <= radius + 1e-4f);

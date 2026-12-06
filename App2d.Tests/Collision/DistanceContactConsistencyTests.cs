@@ -1,6 +1,7 @@
 using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Collision;
 
@@ -33,12 +34,12 @@ public sealed class DistanceContactConsistencyTests
         {
             for (var i = 0; i < 50; i++)
             {
-                var first = Place(firstShape);
-                var second = Place(secondShape);
-                var distance = SpatialDistance2D.SignedDistance(first, second);
-                var reversed = SpatialDistance2D.SignedDistance(second, first);
+                var firstPose = RandomPose();
+                var secondPose = RandomPose();
+                var distance = ShapeDistance2D.SignedDistance(firstShape, firstPose, secondShape, secondPose);
+                var reversed = ShapeDistance2D.SignedDistance(secondShape, secondPose, firstShape, firstPose);
                 Assert.True(MathF.Abs(distance - reversed) < .0001f, $"Asymmetric distance: {distance}, {reversed}");
-                var hasContact = ShapeCollision2D.TryGetContact(first, second, out var contact);
+                var hasContact = ShapeCollision2D.TryGetContact(firstShape, firstPose, secondShape, secondPose, out var contact);
                 Assert.Equal(distance < 0f, hasContact);
                 if (hasContact)
                 {
@@ -48,16 +49,10 @@ public sealed class DistanceContactConsistencyTests
             }
         }
 
-        SpatialObject2D Place(Shape2D shape)
-        {
-            var placed = new SpatialObject2D(shape)
-            {
-                Position = new(random.NextFloat(-3f, 3f), random.NextFloat(-3f, 3f)),
-                Rotation = random.NextFloat(MathF.Tau)
-            };
-            var scale = random.NextFloat(.5f, 2f);
-            placed.Transform.Scale = new(random.Next(2) == 0 ? -scale : scale, scale);
-            return placed;
-        }
+        Similarity2D RandomPose() => Similarity2D.FromAxis(
+            new(random.NextFloat(-3f, 3f), random.NextFloat(-3f, 3f)),
+            Vector2f.Direction(random.NextFloat(MathF.Tau)),
+            mirror: random.Next(2) == 0,
+            scale: random.NextFloat(.5f, 2f));
     }
 }

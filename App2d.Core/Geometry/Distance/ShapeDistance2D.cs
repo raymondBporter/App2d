@@ -46,6 +46,26 @@ public static class ShapeDistance2D
 
     public static float Distance(Shape2D shape, Vector2f point) => Distance(point, shape);
 
+    public static float SignedDistance(Vector2f worldPoint, Shape2D shape, Similarity2D pose)
+    {
+        Ensure.ThrowIfNull(shape);
+        pose.Validate();
+        return SignedDistance(pose.InverseTransformPoint(worldPoint), shape) * pose.Scale;
+    }
+
+    public static float SignedDistance(Shape2D shape, Similarity2D pose, Vector2f worldPoint) =>
+        SignedDistance(worldPoint, shape, pose);
+
+    public static float Distance(Vector2f worldPoint, Shape2D shape, Similarity2D pose)
+    {
+        Ensure.ThrowIfNull(shape);
+        pose.Validate();
+        return Distance(pose.InverseTransformPoint(worldPoint), shape) * pose.Scale;
+    }
+
+    public static float Distance(Shape2D shape, Similarity2D pose, Vector2f worldPoint) =>
+        Distance(worldPoint, shape, pose);
+
     public static float SignedDistance(Shape2D first, Shape2D second) =>
         SignedDistance(first, Similarity2D.Identity, second, Similarity2D.Identity);
 

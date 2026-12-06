@@ -1,6 +1,8 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Measurements;
-using App2d.Core.Spatial;
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Physics;
@@ -13,18 +15,43 @@ public sealed class RigidBody2D
 
     private BodyMotionType2D _motionType;
 
-    internal RigidBody2D(SpatialObject2D worldObject, BodyMotionType2D motionType, Collider2D collider)
+    internal RigidBody2D(Collider2D collider, BodyMotionType2D motionType)
     {
-        WorldObject = Ensure.RequireNotNull(worldObject);
         Collider = Ensure.RequireNotNull(collider);
         _motionType = motionType;
         Collider.Mobility = ToColliderMobility(motionType);
-        PreviousPosition = worldObject.Position;
-        PreviousRotation = worldObject.Rotation;
+        PreviousPose = collider.Pose;
     }
 
-    public SpatialObject2D WorldObject { get; }
     public Collider2D Collider { get; }
+    public Shape2D Shape => Collider.Shape;
+    public Rect2f LocalBounds => Collider.LocalBounds;
+    public Rect2f WorldBounds => Collider.WorldBounds;
+    public Similarity2D Pose
+    {
+        get => Collider.Pose;
+        set => Collider.Pose = value;
+    }
+    public Vector2f Position
+    {
+        get => Collider.Position;
+        set => Collider.Position = value;
+    }
+    public float Rotation
+    {
+        get => Collider.Rotation;
+        set => Collider.Rotation = value;
+    }
+    public float Scale
+    {
+        get => Collider.Scale;
+        set => Collider.Scale = value;
+    }
+    public bool IsMirrored
+    {
+        get => Collider.IsMirrored;
+        set => Collider.IsMirrored = value;
+    }
     public BodyMotionType2D MotionType
     {
         get => _motionType;
@@ -41,8 +68,8 @@ public sealed class RigidBody2D
     /// <summary>Defaults to the transform origin; shape-derived mass methods set the actual local centroid.</summary>
     public Vector2f LocalCenterOfMass { get; private set; }
     public Vector2f WorldCenterOfMass => LocalCenterOfMass == Vector2f.Zero
-        ? WorldObject.Position
-        : Vector2f.Transform(LocalCenterOfMass, WorldObject.Transform.Matrix);
+        ? Position
+        : Pose.TransformPoint(LocalCenterOfMass);
 
     /// <summary>
     /// When true (the default) contacts and constraints never impart spin; the body only
@@ -51,8 +78,9 @@ public sealed class RigidBody2D
     public bool FreezeRotation { get; set; } = true;
     public Vector2f AccumulatedForce { get; private set; }
     public float AccumulatedTorque { get; private set; }
-    public Vector2f PreviousPosition { get; internal set; }
-    public float PreviousRotation { get; internal set; }
+    public Similarity2D PreviousPose { get; internal set; }
+    public Vector2f PreviousPosition => PreviousPose.Translation;
+    public float PreviousRotation => PreviousPose.Rotation;
     internal Vector2f LastStepLinearVelocity { get; set; }
     public float GravityScale { get; set; } = 1f;
     public float Restitution { get; set; } = 0.5f;
@@ -137,8 +165,8 @@ public sealed class RigidBody2D
     public void SetMassFromDensity(float density = 1f)
     {
         Ensure.Positive(density);
-        var properties = ShapeMassProperties2D.Calculate(WorldObject.Shape, density);
-        var scale = (double)WorldObject.Scale;
+        var properties = ShapeMassProperties2D.Calculate(Shape, density);
+        var scale = (double)Scale;
         ApplyMassProperties(properties, properties.Mass * scale * scale,
             properties.MomentOfInertia * scale * scale * scale * scale);
     }
@@ -147,8 +175,8 @@ public sealed class RigidBody2D
     public void SetMassFromShape(float mass)
     {
         Ensure.Positive(mass);
-        var properties = ShapeMassProperties2D.Calculate(WorldObject.Shape).WithMass(mass);
-        var scale = (double)WorldObject.Scale;
+        var properties = ShapeMassProperties2D.Calculate(Shape).WithMass(mass);
+        var scale = (double)Scale;
         ApplyMassProperties(properties, mass, properties.MomentOfInertia * scale * scale);
     }
 
@@ -159,7 +187,7 @@ public sealed class RigidBody2D
         var nextInertia = Ensure.Positive((float)inertia);
         var nextCenter = properties.CenterOfMass.ToVector2f();
         Ensure.Finite(nextCenter);
-        var nextWorldCenter = Vector2f.Transform(nextCenter, WorldObject.Transform.Matrix);
+        var nextWorldCenter = Pose.TransformPoint(nextCenter);
         Ensure.Finite(nextWorldCenter);
         // Preserve the velocity field when the reference point changes on an already spinning body.
         var nextVelocity = VelocityAtOffset(nextWorldCenter - WorldCenterOfMass);

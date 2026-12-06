@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Simulation.Level;
@@ -30,8 +30,8 @@ public sealed class GiantTreeLevel2DTests
         }
 
         Assert.True(game.Player.IsGrounded);
-        Assert.Equal(branch.Bounds.Top, game.Player.WorldObject.WorldBounds.Bottom, 2);
-        var standingY = game.Player.WorldObject.Position.Y;
+        Assert.Equal(branch.Bounds.Top, game.Player.Body.WorldBounds.Bottom, 2);
+        var standingY = game.Player.Position.Y;
         for (var i = 0; i < 12; i++)
         {
             Step(new()
@@ -40,7 +40,7 @@ public sealed class GiantTreeLevel2DTests
             });
         }
 
-        Assert.True(game.Player.WorldObject.Position.Y > standingY + 30);
+        Assert.True(game.Player.Position.Y > standingY + 30);
 
         void Step(PlayerCommand command) => game.Step(command);
     }
@@ -51,11 +51,10 @@ public sealed class GiantTreeLevel2DTests
         var tree = new GiantTree(Vector2f.Zero, new(), 3107);
         using var level = TestLevels.Create(Map(), out var physics, giantTrees: [tree]);
         var branch = tree.Branches[0].Bounds;
-        var actor = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(20, 40))
-        {
-            Position = new(branch.Center.X, branch.Bottom - 30)
-        };
-        var body = physics.AddBody(actor, BodyMotionType2D.Dynamic);
+        var body = physics.AddBody(
+            AxisAlignedRectangle2D.FromSize(20, 40),
+            Similarity2D.FromTranslation(new(branch.Center.X, branch.Bottom - 30)),
+            BodyMotionType2D.Dynamic);
         body.CollisionLayer = Layers.Player;
         body.CollisionMask = Layers.World;
         body.LinearVelocity = new(0, 200);
@@ -64,7 +63,7 @@ public sealed class GiantTreeLevel2DTests
             physics.Step(1f / 120f);
         }
 
-        Assert.True(actor.WorldBounds.Bottom > branch.Top);
+        Assert.True(body.WorldBounds.Bottom > branch.Top);
         Assert.Equal(200, body.LinearVelocity.Y, 3);
 
         var platforms = level.GiantTreeBranches.ToArray();
@@ -89,7 +88,7 @@ public sealed class GiantTreeLevel2DTests
         for (var i = 0; i < replacement.Branches.Length; i++)
         {
             var expected = replacement.Branches[i].Bounds;
-            var actual = level.GiantTreeBranches[i].WorldObject.WorldBounds;
+            var actual = level.GiantTreeBranches[i].WorldBounds;
             Assert.InRange(Vector2f.Distance(expected.Min, actual.Min), 0, 0.001f);
             Assert.InRange(Vector2f.Distance(expected.Max, actual.Max), 0, 0.001f);
         }

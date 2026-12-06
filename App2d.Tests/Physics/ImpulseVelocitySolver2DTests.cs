@@ -1,27 +1,18 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Solvers;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Physics;
 
 public sealed class ImpulseVelocitySolver2DTests
 {
-    private static RigidBody2D DynamicBody(PhysicsWorld2D world, Vector2f position)
-    {
-        var worldObject = new SpatialObject2D(Rectangle2D.FromSize(2f, 2f))
-        {
-            Position = position
-        };
-        return world.AddBody(worldObject, BodyMotionType2D.Dynamic);
-    }
+    private static RigidBody2D DynamicBody(PhysicsWorld2D world, Vector2f position) =>
+        world.AddBody(Rectangle2D.FromSize(2f, 2f), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
 
-    private static RigidBody2D StaticGround(PhysicsWorld2D world)
-    {
-        var worldObject = new SpatialObject2D(Rectangle2D.FromSize(100f, 2f, new Vector2f(0f, -1f)));
-        return world.AddBody(worldObject, BodyMotionType2D.Static);
-    }
+    private static RigidBody2D StaticGround(PhysicsWorld2D world) =>
+        world.AddBody(Rectangle2D.FromSize(100f, 2f, new Vector2f(0f, -1f)), BodyMotionType2D.Static);
 
     [Fact]
     public void OffCenterContactSpinsAnUnfrozenBody()

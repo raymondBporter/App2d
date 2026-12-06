@@ -4,7 +4,7 @@ using App2d.Core.Hosting;
 using App2d.Core.Input;
 using App2d.Core.Physics;
 using App2d.Core.Collision;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Rendering;
 
@@ -76,11 +76,11 @@ public sealed class GameRenderPassTests
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         var world = new PhysicsWorld2D();
         game.AttachWorld(world);
-        world.AddBody(new SpatialObject2D(Rectangle2D.FromSize(20, 20)) { Position = new(-40, 0) }, BodyMotionType2D.Static);
+        world.AddBody(Rectangle2D.FromSize(20, 20), Similarity2D.FromTranslation(new(-40, 0)), BodyMotionType2D.Static);
         // Not a body at all: the overlay shows what the collision system holds, whoever put it there.
-        var sensor = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.FromSize(20, 20)), ColliderMobility2D.Dynamic);
+        var sensor = world.CollisionSystem.AddCollider(Rectangle2D.FromSize(20, 20), ColliderMobility2D.Dynamic);
         sensor.IsSensor = true;
-        var off = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.FromSize(20, 20)) { Position = new(40, 0) });
+        var off = world.CollisionSystem.AddCollider(Rectangle2D.FromSize(20, 20), Similarity2D.FromTranslation(new(40, 0)));
         off.IsEnabled = false;
 
         renderer.BeginFrame(128, 128);

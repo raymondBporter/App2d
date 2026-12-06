@@ -1,10 +1,11 @@
 using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Intersection.Raycast;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Spatial;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Tests.Geometry;
 
@@ -29,7 +30,6 @@ public sealed class Triangle2DTests
         Assert.Equal(new Vector2f(4, 0), triangle.GetSupportPoint(Vector2f.UnitX));
         Assert.Equal(new Vector2f(0, 3), triangle.GetSupportPoint(Vector2f.UnitY));
         Assert.Equal(Rect2f.Create(default, new(4, 3)), ShapeBounds2D.Calculate(triangle));
-        Assert.Equal(Rect2f.Create(default, new(4, 3)), new SpatialObject2D(triangle).LocalBounds);
         Assert.Equal(-1f, ShapeDistance2D.SignedDistance(new Vector2f(1, 1), triangle), 5);
         Assert.Equal(1f, ShapeDistance2D.Distance(new Vector2f(5, 0), triangle), 5);
     }
@@ -68,23 +68,20 @@ public sealed class Triangle2DTests
         var local = reversed
             ? Triangle2D.Create(new(0, -1), new(0, 1), new(2, -1))
             : Triangle2D.Create(new(0, -1), new(2, -1), new(0, 1));
-        var item = new SpatialObject2D(local)
-        {
-            Position = new(10, 0)
-        };
-        Assert.True(SpatialRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), item, 20, out var hit));
+        var pose = Similarity2D.FromTranslation(new(10, 0));
+        Assert.True(ShapeRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), local, pose, 20, out var hit));
         Assert.Equal(10f, hit.Distance, 5);
         Assert.Equal(new Vector2f(10, 0), hit.Point);
         Assert.Equal(-Vector2f.UnitX, hit.Normal);
-        Assert.False(SpatialRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), item, 9, out _));
-        item.Rotation = MathF.PI / 2;
-        Assert.True(SpatialRaycast2D.TryIntersect(Ray2D.Create(new(10, -5), Vector2f.UnitY), item, 20, out _));
+        Assert.False(ShapeRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), local, pose, 9, out _));
+        pose = pose.WithRotation(MathF.PI / 2);
+        Assert.True(ShapeRaycast2D.TryIntersect(Ray2D.Create(new(10, -5), Vector2f.UnitY), local, pose, 20, out _));
     }
 
     [Fact]
     public void CollisionContactsWorkInBothOrdersWithEachSupportedShapeFamily()
     {
-        var triangle = new SpatialObject2D(RightTriangle());
+        var triangle = RightTriangle();
         Shape2D[] others =
         [
             Circle2D.Create(.4f, new(1, 1)),
@@ -97,9 +94,8 @@ public sealed class Triangle2DTests
         ];
         foreach (var shape in others)
         {
-            var other = new SpatialObject2D(shape);
-            Assert.True(ShapeCollision2D.TryGetContact(triangle, other, out var forward), shape.GetType().Name);
-            Assert.True(ShapeCollision2D.TryGetContact(other, triangle, out var reverse), shape.GetType().Name);
+            Assert.True(ShapeCollision2D.TryGetContact(triangle, Similarity2D.Identity, shape, Similarity2D.Identity, out var forward), shape.GetType().Name);
+            Assert.True(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, triangle, Similarity2D.Identity, out var reverse), shape.GetType().Name);
             Assert.True(forward.PenetrationDepth > 0f, shape.GetType().Name);
             Assert.Equal(forward.PenetrationDepth, reverse.PenetrationDepth, 4);
             Assert.True(Vector2f.Distance(-forward.Normal, reverse.Normal) < .0001f, shape.GetType().Name);

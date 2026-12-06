@@ -3,9 +3,9 @@ using App2d.Core.Collision.Contacts;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
-using App2d.Core.Spatial;
 
 namespace App2d.Tests.Collision;
 
@@ -14,13 +14,11 @@ public sealed class CollisionQueries2DTests
     [Fact]
     public void OverlappingCirclesReturnTheirPenetration()
     {
-        var first = new SpatialObject2D(Circle2D.Create(10f));
-        var second = new SpatialObject2D(Circle2D.Create(10f))
-        {
-            Position = new Vector2f(15f, 0f)
-        };
-
-        var intersects = ShapeCollision2D.TryGetContact(first, second, out var contact);
+        var circle = Circle2D.Create(10f);
+        var intersects = ShapeCollision2D.TryGetContact(
+            circle, Similarity2D.Identity,
+            circle, Similarity2D.FromTranslation(new Vector2f(15f, 0f)),
+            out var contact);
 
         Assert.True(intersects);
         Assert.Equal(5f, contact.PenetrationDepth, 5);
@@ -28,19 +26,14 @@ public sealed class CollisionQueries2DTests
     }
 
     [Fact]
-    public void RaycastReturnsTheNearestSpatialObject()
+    public void RaycastReturnsTheNearestCollider()
     {
-        var farther = new SpatialObject2D(Circle2D.Create(2f))
-        {
-            Position = new Vector2f(10f, 0f)
-        };
-        var nearer = new SpatialObject2D(Circle2D.Create(2f))
-        {
-            Position = new Vector2f(5f, 0f)
-        };
-        SpatialObject2D[] objects = [farther, nearer];
+        var system = new CollisionSystem2D();
+        var farther = system.AddCollider(Circle2D.Create(2f), Similarity2D.FromTranslation(new Vector2f(10f, 0f)));
+        var nearer = system.AddCollider(Circle2D.Create(2f), Similarity2D.FromTranslation(new Vector2f(5f, 0f)));
+        Collider2D[] colliders = [farther, nearer];
 
-        var found = objects.Raycast(
+        var found = colliders.Raycast(
             Ray2D.Create(Vector2f.Zero, Vector2f.UnitX),
             20f,
             out var hit);
@@ -56,7 +49,7 @@ public sealed class CollisionQueries2DTests
     public void BodyRaycastsKeepTheNearestMatchingBodiesInDistanceOrder()
     {
         var world = new PhysicsWorld2D();
-        RigidBody2D Add(float x) => world.AddBody(new SpatialObject2D(Circle2D.Create(1)) { Position = new(x, 0) }, BodyMotionType2D.Static);
+        RigidBody2D Add(float x) => world.AddBody(Circle2D.Create(1), Similarity2D.FromTranslation(new(x, 0)), BodyMotionType2D.Static);
         Add(12);
         var middle = Add(8);
         var first = Add(5);
@@ -79,11 +72,10 @@ public sealed class CollisionQueries2DTests
     [Fact]
     public void RaycastHitsARotatedRectangle()
     {
-        var box = new SpatialObject2D(Rectangle2D.FromSize(4f, 4f))
-        {
-            Position = new Vector2f(10f, 0f),
-            Rotation = MathF.PI / 4f
-        };
+        var system = new CollisionSystem2D();
+        var box = system.AddCollider(Rectangle2D.FromSize(4f, 4f));
+        box.Position = new Vector2f(10f, 0f);
+        box.Rotation = MathF.PI / 4f;
 
         var found = new[] { box }.Raycast(
             Ray2D.Create(Vector2f.Zero, Vector2f.UnitX), 20f, out var hit);

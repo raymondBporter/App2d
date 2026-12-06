@@ -1,11 +1,11 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Spatial;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Simulation.Level;
 
@@ -39,11 +39,10 @@ public sealed partial class Level
         {
             foreach (var branch in tree.Branches)
             {
-                var platform = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(branch.Bounds.Size))
-                {
-                    Position = branch.Bounds.Center
-                };
-                var body = _physics.AddBody(platform, BodyMotionType2D.Static);
+                var body = _physics.AddBody(
+                    AxisAlignedRectangle2D.FromSize(branch.Bounds.Size),
+                    Similarity2D.FromTranslation(branch.Bounds.Center),
+                    BodyMotionType2D.Static);
                 body.CollisionLayer = Layers.World;
                 body.CollisionMask = CollisionMask.All;
                 PlatformRules.Attach(_physics).Surface(body).OneWaySurfaceNormal = Vector2f.UnitY;
