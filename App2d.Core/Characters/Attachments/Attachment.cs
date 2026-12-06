@@ -51,7 +51,7 @@ public sealed record PaintPatch(string Fill, ImmutableArray<Vector2f> Corners)
 }
 
 /// <summary>A flat shape drawn in a mount's own axes, filled and edged. It moves and turns with the mount and never bends.</summary>
-public sealed record MountedShape(string Name, int Mount, IShape2D Shape, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
+public sealed record MountedShape(string Name, int Mount, Shape2D Shape, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
     /// <summary>How many straight pieces a round shape's outline is cut into.</summary>
     public const int RoundSegments = 48;
@@ -264,7 +264,7 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
     {
         var corners = new Vector2f[Joints.Length];
         for (var i = 0; i < corners.Length; i++) corners[i] = world[Joints[i]].Translation;
-        return RoundedPolylineCurve2D.Builder.Create(corners, Softness);
+        return RoundedPolylineCurve2D.Create(corners, Softness);
     }
 
     public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose)
@@ -338,14 +338,14 @@ public sealed record MountedSolid(string Name, int Mount, IndexedMesh3D Solid, A
         new(name, mount, MeshGenerators3D.Extrude(MeshGenerators3D.CounterClockwise(outline), thickness), material, layer);
 
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>
-        mounts[Mount] < 0 ? null : this with { Mount = mounts[Mount], Solid = scale == 1 ? Solid : new([.. Solid.Vertices.Select(v => v * scale)], Solid.Triangles) };
+        mounts[Mount] < 0 ? null : this with { Mount = mounts[Mount], Solid = scale == 1 ? Solid : IndexedMesh3D.Create(Solid.Vertices.Select(v => v * scale), Solid.Triangles) };
 
     /// <summary>Flipping a solid turns every face inside out, so each triangle is wound the other way to face outward again.</summary>
     public override Attachment Mirrored()
     {
         var indices = Solid.Triangles.ToArray();
         for (var i = 0; i + 2 < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
-        return this with { Solid = new([.. Solid.Vertices.Select(v => new Vector3f(-v.X, v.Y, v.Z))], indices) };
+        return this with { Solid = IndexedMesh3D.Create(Solid.Vertices.Select(v => new Vector3f(-v.X, v.Y, v.Z)), indices) };
     }
 
     public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose)

@@ -148,7 +148,7 @@ public sealed class CurveOperationsTests
     [Fact]
     public void AnyTwoDimensionalCurveCanBecomeAPolyline()
     {
-        var arc = Arc2D.Builder.Create(Vector2f.Zero, 2, 0, MathF.PI);
+        var arc = Arc2D.Create(Vector2f.Zero, 2, 0, MathF.PI);
         var half = arc.Ops.Slice(0f, .5f);
 
         var polyline = Curve2D.ToPolyline(half, 4, 12f, .01f);

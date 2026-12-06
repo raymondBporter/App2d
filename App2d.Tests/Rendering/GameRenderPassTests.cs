@@ -76,11 +76,11 @@ public sealed class GameRenderPassTests
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         var world = new PhysicsWorld2D();
         game.AttachWorld(world);
-        world.AddBody(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)) { Position = new(-40, 0) }, BodyMotionType2D.Static);
+        world.AddBody(new SpatialObject2D(Rectangle2D.FromSize(20, 20)) { Position = new(-40, 0) }, BodyMotionType2D.Static);
         // Not a body at all: the overlay shows what the collision system holds, whoever put it there.
-        var sensor = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)), ColliderMobility2D.Dynamic);
+        var sensor = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.FromSize(20, 20)), ColliderMobility2D.Dynamic);
         sensor.IsSensor = true;
-        var off = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(20, 20)) { Position = new(40, 0) });
+        var off = world.CollisionSystem.AddCollider(new SpatialObject2D(Rectangle2D.FromSize(20, 20)) { Position = new(40, 0) });
         off.IsEnabled = false;
 
         renderer.BeginFrame(128, 128);
@@ -110,7 +110,7 @@ public sealed class GameRenderPassTests
         public void AttachWorld(PhysicsWorld2D world) => PhysicsWorld = world;
 
         public TestGame() => Scene.Add(new WorldObject2D(
-            Rectangle2D.Builder.CreateFromSize(512, 512), new SolidColorShader(Color4b.Red)));
+            Rectangle2D.FromSize(512, 512), new SolidColorShader(Color4b.Red)));
 
         public override void Update(FrameTime time, InputState input)
         {

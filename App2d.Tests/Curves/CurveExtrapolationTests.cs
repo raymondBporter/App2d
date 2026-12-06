@@ -28,7 +28,7 @@ public sealed class CurveExtrapolationTests
     [Fact]
     public void ArcContinuesRoundItsCircle()
     {
-        var arc = Arc2D.Builder.Create(Vector2f.Zero, 1, 0, MathF.PI / 2);
+        var arc = Arc2D.Create(Vector2f.Zero, 1, 0, MathF.PI / 2);
 
         var point = arc.Evaluate(2);
         var tangent = arc.Derivative(2);
@@ -42,7 +42,7 @@ public sealed class CurveExtrapolationTests
     [Fact]
     public void PolylineContinuesItsEndSegments()
     {
-        var polyline = PolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)]);
+        var polyline = PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]);
 
         Assert.Equal(new Vector2f(1, 2), polyline.Evaluate(1.5f));
         Assert.Equal(new Vector2f(-1, 0), polyline.Evaluate(-.5f));
@@ -54,7 +54,7 @@ public sealed class CurveExtrapolationTests
     public void BSplineContinuesItsEndSpan()
     {
         // A degree-1 spline through two points is a line, so its continuation is known exactly.
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(2, 4)], 1);
+        var spline = BSpline2D.Create([new(0, 0), new(2, 4)], 1);
 
         Assert.Equal(new Vector2f(4, 8), spline.Evaluate(2));
         Assert.Equal(new Vector2f(-2, -4), spline.Evaluate(-1));
@@ -64,8 +64,8 @@ public sealed class CurveExtrapolationTests
     public void NaNDerivativeStaysNaNEvenWhereTheTangentIsConstant()
     {
         Assert.True(float.IsNaN(LineSegmentCurve2D.Create(new(1, 2), new(4, 6)).Derivative(float.NaN).X));
-        Assert.True(float.IsNaN(PolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)]).Derivative(float.NaN).Y));
-        Assert.True(float.IsNaN(BSpline2D.Builder.Create([new(0, 0), new(2, 4)], 1).Derivative(float.NaN).X));
+        Assert.True(float.IsNaN(PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]).Derivative(float.NaN).Y));
+        Assert.True(float.IsNaN(BSpline2D.Create([new(0, 0), new(2, 4)], 1).Derivative(float.NaN).X));
     }
 
     [Fact]

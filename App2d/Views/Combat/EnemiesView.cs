@@ -120,7 +120,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             {
                 var vertices = new Vector2f[RockVertices.Length];
                 VertexTransforms2D.Transform(RockVertices, vertices, Matrix3x2.CreateScale(size.ToVector2()));
-                visual = new(ConvexPolygon2D.Builder.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134)));
+                visual = new(ConvexPolygon2D.Create(vertices), new SolidColorShader(new Color4b(133, 139, 134)));
             }
             else
             {

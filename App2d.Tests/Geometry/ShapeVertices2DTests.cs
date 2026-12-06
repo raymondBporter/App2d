@@ -20,18 +20,18 @@ public sealed class ShapeVertices2DTests
         nameof(ConvexPolygon2D)
     ];
 
-    private static IConvexShape2D CreateShape(string shapeName) => shapeName switch
+    private static ConvexShape2D CreateShape(string shapeName) => shapeName switch
     {
-        nameof(Circle2D) => Circle2D.Builder.Create(1.5f, new(1, 2)),
-        nameof(Capsule2) => Capsule2.Builder.Create(new(-2, 1), new(3, 2), .3f),
-        nameof(Rectangle2D) => Rectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        nameof(RoundedRectangle2D) => RoundedRectangle2D.Builder.Create(new(-2, -1), new(2, 1), .5f),
-        "VerticalCapsule" => RoundedRectangle2D.Builder.CreateFromSize(2, 4, 1, new(1, 2)),
-        "HorizontalCapsule" => RoundedRectangle2D.Builder.CreateFromSize(4, 2, 1, new(1, 2)),
-        "CollapsedCircle" => RoundedRectangle2D.Builder.CreateFromSize(2, 2, 1, new(1, 2)),
-        nameof(Triangle2D) => Triangle2D.Builder.Create(new(0, 0), new(2, 0), new(1, 3)),
-        nameof(ConvexPolygon2D) => ConvexPolygon2D.Builder.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
+        nameof(Circle2D) => Circle2D.Create(1.5f, new(1, 2)),
+        nameof(Capsule2) => Capsule2.Create(new(-2, 1), new(3, 2), .3f),
+        nameof(Rectangle2D) => Rectangle2D.Create(new(-1, -2), new(3, 1)),
+        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Create(new(-1, -2), new(3, 1)),
+        nameof(RoundedRectangle2D) => RoundedRectangle2D.Create(new(-2, -1), new(2, 1), .5f),
+        "VerticalCapsule" => RoundedRectangle2D.FromSize(2, 4, 1, new(1, 2)),
+        "HorizontalCapsule" => RoundedRectangle2D.FromSize(4, 2, 1, new(1, 2)),
+        "CollapsedCircle" => RoundedRectangle2D.FromSize(2, 2, 1, new(1, 2)),
+        nameof(Triangle2D) => Triangle2D.Create(new(0, 0), new(2, 0), new(1, 3)),
+        nameof(ConvexPolygon2D) => ConvexPolygon2D.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
         _ => throw new ArgumentOutOfRangeException(nameof(shapeName), shapeName, null)
     };
 
@@ -78,15 +78,15 @@ public sealed class ShapeVertices2DTests
     public void RoundedRectanglesReturnInsetCornersOrACollapsedSegmentOrPoint()
     {
         Span<Vector2f> buffer = stackalloc Vector2f[4];
-        var rounded = RoundedRectangle2D.Builder.Create(new(-2, -1), new(2, 1), .5f);
+        var rounded = RoundedRectangle2D.Create(new(-2, -1), new(2, 1), .5f);
         var core = rounded.GetVerts(buffer, out var radius);
         Assert.Equal(.5f, radius);
         Assert.Equal([new(-1.5f, -.5f), new(1.5f, -.5f), new(1.5f, .5f), new(-1.5f, .5f)], core.ToArray());
 
-        var capsule = RoundedRectangle2D.Builder.CreateFromSize(4, 2, 1);
+        var capsule = RoundedRectangle2D.FromSize(4, 2, 1);
         Assert.Equal([new(-1, 0), new(1, 0)], capsule.GetVerts(buffer, out radius).ToArray());
         Assert.Equal(1f, radius);
-        var circle = RoundedRectangle2D.Builder.CreateFromSize(2, 2, 1, new(3, 4));
+        var circle = RoundedRectangle2D.FromSize(2, 2, 1, new(3, 4));
         Assert.Equal([new(3, 4)], circle.GetVerts(buffer, out radius).ToArray());
         Assert.Equal(1f, radius);
     }
@@ -97,7 +97,7 @@ public sealed class ShapeVertices2DTests
         Span<Vector2f> buffer = stackalloc Vector2f[40];
         var sentinel = new Vector2f(123, 456);
         buffer.Fill(sentinel);
-        var circle = Circle2D.Builder.Create(2, new(1, 3));
+        var circle = Circle2D.Create(2, new(1, 3));
         var core = circle.GetVerts(buffer, out var radius);
         Assert.Equal(1, core.Length);
         Assert.Equal(2f, radius);
@@ -118,12 +118,12 @@ public sealed class ShapeVertices2DTests
     [Fact]
     public void EllipsesAndConcavePolygonsHaveOutlinesButNoExactPolygonalConvexCore()
     {
-        IShape2D[] shapes =
+        Shape2D[] shapes =
         [
-            Ellipse2D.Builder.Create(new(2, 1)),
-            SimplePolygon2D.Builder.Create([new(0, 0), new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)]),
-            CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1)]),
-            HalfSpace2D.Builder.Create(Vector2f.UnitY, 0)
+            Ellipse2D.Create(new(2, 1)),
+            SimplePolygon2D.Create([new(0, 0), new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)]),
+            CompositeShape2D.Create([Circle2D.Create(1)]),
+            HalfSpace2D.Create(Vector2f.UnitY, 0)
         ];
         foreach (var shape in shapes)
         {
@@ -144,8 +144,8 @@ public sealed class ShapeVertices2DTests
     [Fact]
     public void PlacedOutlinesTransformTheWrittenSpanAndLeaveExtraStorageUntouched()
     {
-        // Runtime objects retain an IShape2D. Box the value once, before measuring outline work.
-        IShape2D capsule = Capsule2.Builder.Create(new(-2, 1), new(3, 2), .3f);
+        // Runtime objects retain an Shape2D. Box the value once, before measuring outline work.
+        Shape2D capsule = Capsule2.Create(new(-2, 1), new(3, 2), .3f);
         Span<Vector2f> local = stackalloc Vector2f[capsule.GetOutlineVertCount(24)];
         capsule.GetOutlineVerts(local, 24);
         Span<Vector2f> buffer = stackalloc Vector2f[40];
@@ -169,7 +169,7 @@ public sealed class ShapeVertices2DTests
     [Fact]
     public void ShortBuffersAndInvalidSamplingAreRejectedBeforeWriting()
     {
-        var rectangle = Rectangle2D.Builder.CreateFromSize(2, 2);
+        var rectangle = Rectangle2D.FromSize(2, 2);
         var shortBuffer = Enumerable.Repeat(new Vector2f(123), 3).ToArray();
         Assert.Throws<ArgumentOutOfRangeException>(() => rectangle.GetVerts(shortBuffer, out _));
         Assert.All(shortBuffer, point => Assert.Equal(new Vector2f(123), point));

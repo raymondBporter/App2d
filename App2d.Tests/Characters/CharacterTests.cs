@@ -1,7 +1,7 @@
 using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
@@ -197,7 +197,7 @@ public sealed class CharacterTests
     [Fact]
     public void MountedShapesMirrorAndScaleTheirGeometryAndPaintTogether()
     {
-        var circle = Circle2D.Builder.Create(2, new(3, 4));
+        var circle = Circle2D.Create(2, new(3, 4));
         var piece = new MountedShape("mark", 0, circle, new())
         {
             Patches = [new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])]
@@ -205,7 +205,7 @@ public sealed class CharacterTests
         var mirrored = Assert.IsType<MountedShape>(piece.Mirrored());
         var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered([], [7], 2));
         Assert.Equal(7, scaled.Mount);
-        Assert.Equal(Circle2D.Builder.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
+        Assert.Equal(Circle2D.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
         Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], scaled.Patches.Single().Corners.ToArray());
         Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered([], [7])).Shape);
     }

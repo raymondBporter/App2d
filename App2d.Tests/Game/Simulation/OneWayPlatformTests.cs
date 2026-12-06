@@ -30,7 +30,7 @@ public sealed class OneWayPlatform2DTests
     {
         var world = CreateWorld();
         AddOneWayPlatform(world, Vector2f.Zero, new Vector2f(32f, 8f));
-        var actorObject = new SpatialObject2D(Circle2D.Builder.Create(5f))
+        var actorObject = new SpatialObject2D(Circle2D.Create(5f))
         {
             Position = new Vector2f(-18f, 8.5f)
         };
@@ -50,7 +50,7 @@ public sealed class OneWayPlatform2DTests
     {
         var world = CreateWorld();
         AddOneWayPlatform(world, Vector2f.Zero, new Vector2f(32f, 8f));
-        var actorObject = new SpatialObject2D(Circle2D.Builder.Create(5f))
+        var actorObject = new SpatialObject2D(Circle2D.Create(5f))
         {
             Position = new Vector2f(0f, 10f)
         };
@@ -70,7 +70,7 @@ public sealed class OneWayPlatform2DTests
     {
         var world = CreateWorld();
         AddOneWayPlatform(world, Vector2f.Zero, new Vector2f(32f, 8f));
-        var actorObject = new SpatialObject2D(Circle2D.Builder.Create(5f))
+        var actorObject = new SpatialObject2D(Circle2D.Create(5f))
         {
             Position = new Vector2f(0f, -10f)
         };
@@ -136,7 +136,7 @@ public sealed class OneWayPlatform2DTests
     {
         var world = CreateWorld();
         world.Gravity = new Vector2f(0f, -100f);
-        var surfaceObject = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(32f, 8f));
+        var surfaceObject = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(32f, 8f));
         var surface = world.AddBody(surfaceObject, BodyMotionType2D.Kinematic);
         PlatformRules.Attach(world).Surface(surface).OneWaySurfaceNormal = Vector2f.UnitY;
         surface.TransfersContactMotion = true;
@@ -161,14 +161,14 @@ public sealed class OneWayPlatform2DTests
     {
         var world = CreateWorld();
         var normal = Vector2f.Normalize(new Vector2f(-1f, 1f));
-        var surfaceObject = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(8f, 32f))
+        var surfaceObject = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(8f, 32f))
         {
             Rotation = MathF.PI / 4f
         };
         var surface = world.AddBody(surfaceObject, BodyMotionType2D.Static);
         PlatformRules.Attach(world).Surface(surface).OneWaySurfaceNormal = normal;
         surface.Restitution = 0f;
-        var actorObject = new SpatialObject2D(Circle2D.Builder.Create(2f))
+        var actorObject = new SpatialObject2D(Circle2D.Create(2f))
         {
             Position = normal * 20f
         };
@@ -197,7 +197,7 @@ public sealed class OneWayPlatform2DTests
         Vector2f size)
     {
         var platformObject = new SpatialObject2D(
-            AxisAlignedRectangle2D.Builder.CreateFromSize(size))
+            AxisAlignedRectangle2D.FromSize(size))
         {
             Position = position
         };
@@ -215,7 +215,7 @@ public sealed class OneWayPlatform2DTests
         Vector2f size)
     {
         var actorObject = new SpatialObject2D(
-            AxisAlignedRectangle2D.Builder.CreateFromSize(size))
+            AxisAlignedRectangle2D.FromSize(size))
         {
             Position = position
         };

@@ -54,7 +54,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     public bool? IsContinuous { get; }
 
     /// <summary>The declared input span as an ordered interval; [0, 1] for an ordinary easing curve.</summary>
-    public Interval<TReal> Domain => Interval<TReal>.Builder.Create(TReal.Min(InputBegin, InputEnd), TReal.Max(InputBegin, InputEnd));
+    public Interval<TReal> Domain => Interval<TReal>.Create(TReal.Min(InputBegin, InputEnd), TReal.Max(InputBegin, InputEnd));
 
     public TReal Evaluate(TReal phase) => _sample(phase);
 

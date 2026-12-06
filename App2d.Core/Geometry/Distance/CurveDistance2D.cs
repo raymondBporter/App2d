@@ -3,19 +3,20 @@ using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.RootFinding;
 using App2d.Core.Validation;
+using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Geometry.Distance;
 
 /// <summary>Point distance queries for finite curves, with polyline sampling for curves without a direct query.</summary>
 public static class CurveDistance2D
 {
-    public static float Distance(Vector2f point, ICurve2D curve)
+    public static float Distance<TCurve>(Vector2f point, TCurve curve) where TCurve : ICurve2D
     {
         Ensure.ThrowIfNull(curve);
         return curve.Distance(point);
     }
 
-    public static float Distance(ICurve2D curve, Vector2f point) => Distance(point, curve);
+    public static float Distance<TCurve>(TCurve curve, Vector2f point) where TCurve : ICurve2D => Distance(point, curve);
 
     /// <summary>Distance over a cubic interval with the control points passed by value.</summary>
     public static float Distance(Vector2f point, CubicBezier2D curve, float from, float to)
@@ -29,7 +30,7 @@ public static class CurveDistance2D
     }
 
     /// <summary>Distance to the part of a curve between two ordered parameters in [0, 1]. Equal parameters measure to that one point.</summary>
-    public static float Distance(Vector2f point, ICurve2D curve, float from, float to)
+    public static float Distance<TCurve>(Vector2f point, TCurve curve, float from, float to) where TCurve : ICurve2D
     {
         Ensure.ThrowIfNull(curve);
         Ensure.InRange(from, 0f, 1f);
@@ -37,19 +38,41 @@ public static class CurveDistance2D
         return DistanceOnInterval(point, curve, from, to);
     }
 
-    internal static float DistanceOnInterval(Vector2f point, ICurve2D curve, double from, double to)
+    internal static float DistanceOnInterval<TCurve>(Vector2f point, TCurve curve, double from, double to) where TCurve : ICurve2D
     {
         if (from == to) return (float)(curve.Evaluate((float)from).ToVector2d() - point.ToVector2d()).Length();
         if (from == 0 && to == 1) return curve.Distance(point);
 
-        // An arc has its own closed form. Everything made of polynomial pieces shares one solver; the rest is sampled.
-        return curve switch
+        if (typeof(TCurve) == typeof(Arc2D)) return Unsafe.As<TCurve, Arc2D>(ref curve).Distance(point, from, to);
+        if (typeof(TCurve) == typeof(RoundedPolylineCurve2D)) return Unsafe.As<TCurve, RoundedPolylineCurve2D>(ref curve).Distance(point, from, to);
+        if (TryGetPolynomialSpans(ref curve, out var spans))
+            return (float)Math.Sqrt(PolynomialDistanceSquared(point.ToVector2d(), spans, from, to, double.PositiveInfinity));
+
+        if (!typeof(TCurve).IsValueType)
         {
-            Arc2D arc => arc.Distance(point, from, to),
-            RoundedPolylineCurve2D rounded => rounded.Distance(point, from, to),
-            IPolynomialCurve2D polynomial => (float)Math.Sqrt(PolynomialDistanceSquared(point.ToVector2d(), polynomial.GetPolynomialSpans(), from, to, double.PositiveInfinity)),
-            _ => SampledDistance(point, curve, 128, from, to)
-        };
+            return curve switch
+            {
+                Arc2D arc => arc.Distance(point, from, to),
+                RoundedPolylineCurve2D rounded => rounded.Distance(point, from, to),
+                IPolynomialCurve2D polynomial => (float)Math.Sqrt(PolynomialDistanceSquared(point.ToVector2d(), polynomial.GetPolynomialSpans(), from, to, double.PositiveInfinity)),
+                _ => SampledDistance(point, curve, 128, from, to)
+            };
+        }
+
+        return SampledDistance(point, curve, 128, from, to);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TryGetPolynomialSpans<TCurve>(ref TCurve curve, out PolynomialSpans2D spans) where TCurve : ICurve2D
+    {
+        if (typeof(TCurve) == typeof(LineSegmentCurve2D)) { spans = Unsafe.As<TCurve, LineSegmentCurve2D>(ref curve).GetPolynomialSpans(); return true; }
+        if (typeof(TCurve) == typeof(PolylineCurve2D)) { spans = Unsafe.As<TCurve, PolylineCurve2D>(ref curve).GetPolynomialSpans(); return true; }
+        if (typeof(TCurve) == typeof(RoundedPolylineCurve2D)) { spans = Unsafe.As<TCurve, RoundedPolylineCurve2D>(ref curve).GetPolynomialSpans(); return true; }
+        if (typeof(TCurve) == typeof(QuadraticBezier2D)) { spans = Unsafe.As<TCurve, QuadraticBezier2D>(ref curve).GetPolynomialSpans(); return true; }
+        if (typeof(TCurve) == typeof(CubicBezier2D)) { spans = Unsafe.As<TCurve, CubicBezier2D>(ref curve).GetPolynomialSpans(); return true; }
+        if (typeof(TCurve) == typeof(BSpline2D)) { spans = Unsafe.As<TCurve, BSpline2D>(ref curve).GetPolynomialSpans(); return true; }
+        spans = default;
+        return false;
     }
 
     /// <summary>

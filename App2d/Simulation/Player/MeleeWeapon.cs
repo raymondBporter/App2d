@@ -32,7 +32,7 @@ internal abstract class MeleeWeapon
     private string? _swing, _nextSwing;
     private HeroWeapon _weapon, _nextWeapon;
 
-    protected MeleeWeapon(CollisionSystem2D collision, RigidBody2D ownerBody, IShape2D hitboxShape, MeleeAttackProfile attackProfile, Vector2f knockback, Faction ownerFaction, Action<float> attackStarted, Action<WeaponEvent> publish, HeroCombat? authored = null)
+    protected MeleeWeapon(CollisionSystem2D collision, RigidBody2D ownerBody, Shape2D hitboxShape, MeleeAttackProfile attackProfile, Vector2f knockback, Faction ownerFaction, Action<float> attackStarted, Action<WeaponEvent> publish, HeroCombat? authored = null)
     {
         _collision = Ensure.RequireNotNull(collision);
         _ownerBody = Ensure.RequireNotNull(ownerBody);

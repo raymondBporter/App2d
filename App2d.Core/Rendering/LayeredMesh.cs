@@ -97,7 +97,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     /// Fills a flat shape standing in a frame, on the current layer. A polygon is filled by its own triangles, so it may be
     /// concave; any other shape is a fan of its outline.
     /// </summary>
-    public void Fill(IShape2D shape, Frame3D placement, Color4b color, int roundSegments = 32)
+    public void Fill(Shape2D shape, Frame3D placement, Color4b color, int roundSegments = 32)
     {
         var surface = new Surface(color, Layer);
         foreach (var triangle in shape.Triangles(Scratch(ref _flat, shape is SimplePolygon2D ? 0 : shape.GetOutlineVertCount(roundSegments)), roundSegments))
@@ -110,7 +110,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     /// Draws the outline of a flat shape standing in a frame, just in front of its fill and round at every corner. The width
     /// is measured after placing, so a shape tipped out of the plane keeps an even line.
     /// </summary>
-    public void Outline(IShape2D shape, Frame3D placement, Color4b color, float width, int roundSegments = 32)
+    public void Outline(Shape2D shape, Frame3D placement, Color4b color, float width, int roundSegments = 32)
     {
         var count = shape.GetOutlineVertCount(roundSegments);
         var outline = shape.GetOutlineVerts(Scratch(ref _flat, count), roundSegments);

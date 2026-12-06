@@ -16,10 +16,9 @@ namespace App2d.Core.Geometry.Bounds;
 public static partial class ShapeBounds2D
 {
     /// <summary>The axis-aligned bounds of a shape in its own coordinate space.</summary>
-    /// <param name="shape">Any built-in shape or custom convex shape.</param>
+    /// <param name="shape">Any shape in the closed <see cref="Shape2D"/> hierarchy.</param>
     /// <returns>The local bounding box. Unbounded axes use infinite endpoints.</returns>
-    /// <exception cref="NotSupportedException">The shape is an unknown non-convex type.</exception>
-    public static Rect2f Calculate(IShape2D shape)
+    public static Rect2f Calculate(Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
         return shape switch
@@ -29,14 +28,12 @@ public static partial class ShapeBounds2D
             Capsule2 capsule => Rect2f.FromCapsule(capsule.Start, capsule.End, capsule.Radius),
             RoundedRectangle2D rounded => rounded.Frame.BoxBounds(rounded.InnerHalfSize, rounded.Radius),
             Rectangle2D rectangle => rectangle.Frame.BoxBounds(rectangle.HalfSize),
-            IRect2f rectangle => rectangle.ToRect(),
-            Triangle2D triangle => Rect2f.Builder.Create(Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C), Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C)),
+            AxisAlignedRectangle2D rectangle => rectangle.ToRect(),
+            Triangle2D triangle => Rect2f.Create(Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C), Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C)),
             ConvexPolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             SimplePolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             CompositeShape2D composite => Composite(composite.Parts),
             HalfSpace2D halfSpace => TransformedHalfSpace(halfSpace, Vector2d.UnitX, Vector2d.UnitY, Vector2d.Zero),
-            IConvexShape2D convex => Convex(convex),
-            _ => throw new NotSupportedException($"No bounds calculation is registered for {shape.GetType().Name}."),
         };
     }
 
@@ -44,7 +41,7 @@ public static partial class ShapeBounds2D
     /// Bounds after a similarity pose. Circles use one scaled radius, ellipses use analytic extents, and half-spaces retain every finite edge.
     /// Other shapes conservatively transform their local bounding rectangle.
     /// </summary>
-    public static Rect2f CalculateTransformed(IShape2D shape, Similarity2D pose)
+    public static Rect2f CalculateTransformed(Shape2D shape, Similarity2D pose)
     {
         var xAxis = pose.XAxis.ToVector2d();
         var yAxis = pose.YAxis.ToVector2d();
@@ -60,20 +57,20 @@ public static partial class ShapeBounds2D
     }
 
     /// <summary>Bounds of an affine-placed spatial object, reusing its cached local box.</summary>
-    internal static Rect2f CalculateAffineTransformed(IShape2D shape, Matrix3x2 transform, Rect2f localBounds)
+    internal static Rect2f CalculateAffineTransformed(Shape2D shape, Matrix3x2 transform, Rect2f localBounds)
     {
         var (xAxis, yAxis, translation) = transform.GetRows();
         return CalculateProjectedBounds(shape, xAxis.ToVector2d(), yAxis.ToVector2d(), translation.ToVector2d(), localBounds);
     }
 
     /// <summary>Bounds of a placed shape in the reference pose's local coordinates.</summary>
-    internal static Rect2f CalculateInFrame(IShape2D shape, Similarity2D pose, Similarity2D frame)
+    internal static Rect2f CalculateInFrame(Shape2D shape, Similarity2D pose, Similarity2D frame)
     {
         var (xAxis, yAxis, translation) = pose.GetAxesRelativeTo(frame);
         return CalculateProjectedBounds(shape, xAxis, yAxis, translation);
     }
 
-    private static Rect2f CalculateProjectedBounds(IShape2D shape, Vector2d xAxis, Vector2d yAxis, Vector2d translation, Rect2f? localBounds = null)
+    private static Rect2f CalculateProjectedBounds(Shape2D shape, Vector2d xAxis, Vector2d yAxis, Vector2d translation, Rect2f? localBounds = null)
     {
         Ensure.ThrowIfNull(shape);
         return shape switch
@@ -96,55 +93,48 @@ public static partial class ShapeBounds2D
     /// </summary>
     /// <param name="shape">Any built-in shape or custom convex shape.</param>
     /// <returns>The local center and radius; a half-space reports an infinite radius.</returns>
-    public static (Vector2f Center, float Radius) CalculateBoundingCircle(IShape2D shape)
+    public static (Vector2f Center, float Radius) CalculateBoundingCircle(Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
-        switch (shape)
+        return shape switch
         {
-            case Circle2D circle:
-                return (circle.Center, circle.Radius);
-            case Ellipse2D ellipse:
-                return (ellipse.Center, Math.Max(ellipse.Radii.X, ellipse.Radii.Y));
-            case Capsule2 capsule:
-                return (capsule.Center, float.IsFinite(capsule.Diameter) ? capsule.Diameter / 2
-                    : (float)(Vector2d.Distance(capsule.Start.ToVector2d(), capsule.End.ToVector2d()) / 2 + capsule.Radius));
-            case RoundedRectangle2D rounded:
-                return (rounded.Center, (float)(new Vector2d(rounded.InnerHalfSize).Length() + rounded.Radius));
-            case Rectangle2D rectangle:
-                return (rectangle.Center, (float)new Vector2d(rectangle.HalfSize).Length());
-            case HalfSpace2D:
-                return (Vector2f.Zero, float.PositiveInfinity);
-            case CompositeShape2D composite:
-                {
-                    var center = Calculate(composite).Center;
-                    var radius = 0f;
-                    foreach (var part in composite.Parts)
-                    {
-                        var (partCenter, partRadius) = CalculateBoundingCircle(part);
-                        radius = Math.Max(radius, Vector2f.Distance(center, partCenter) + partRadius);
-                    }
-                    return (center, radius);
-                }
-            default:
-                {
-                    var bounds = Calculate(shape);
-                    var count = shape.GetOutlineVertCount();
-                    if (count == 0)
-                    {
-                        return (bounds.Center, bounds.HalfSize.Length());
-                    }
+            Circle2D circle => (circle.Center, circle.Radius),
+            Ellipse2D ellipse => (ellipse.Center, Math.Max(ellipse.Radii.X, ellipse.Radii.Y)),
+            Capsule2 capsule => (capsule.Center, float.IsFinite(capsule.Diameter) ? capsule.Diameter / 2
+                : (float)(Vector2d.Distance(capsule.Start.ToVector2d(), capsule.End.ToVector2d()) / 2 + capsule.Radius)),
+            RoundedRectangle2D rounded => (rounded.Center, (float)(new Vector2d(rounded.InnerHalfSize).Length() + rounded.Radius)),
+            Rectangle2D rectangle => (rectangle.Center, (float)new Vector2d(rectangle.HalfSize).Length()),
+            HalfSpace2D => (Vector2f.Zero, float.PositiveInfinity),
+            CompositeShape2D composite => CompositeBoundingCircle(composite),
+            AxisAlignedRectangle2D or Triangle2D or ConvexPolygon2D or SimplePolygon2D => PolygonalBoundingCircle(shape),
+        };
+    }
 
-                    Span<Vector2f> vertices = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
-                    shape.GetOutlineVerts(vertices);
-                    var radiusSquared = 0d;
-                    foreach (var vertex in vertices)
-                    {
-                        radiusSquared = Math.Max(radiusSquared, Vector2d.DistanceSquared(bounds.Center.ToVector2d(), vertex.ToVector2d()));
-                    }
-
-                    return (bounds.Center, (float)Math.Sqrt(radiusSquared));
-                }
+    private static (Vector2f Center, float Radius) CompositeBoundingCircle(CompositeShape2D composite)
+    {
+        var center = Calculate(composite).Center;
+        var radius = 0f;
+        foreach (var part in composite.Parts)
+        {
+            var (partCenter, partRadius) = CalculateBoundingCircle(part);
+            radius = Math.Max(radius, Vector2f.Distance(center, partCenter) + partRadius);
         }
+        return (center, radius);
+    }
+
+    private static (Vector2f Center, float Radius) PolygonalBoundingCircle(Shape2D shape)
+    {
+        var bounds = Calculate(shape);
+        var count = shape.GetOutlineVertCount();
+        Span<Vector2f> vertices = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
+        shape.GetOutlineVerts(vertices);
+        var radiusSquared = 0d;
+        foreach (var vertex in vertices)
+        {
+            radiusSquared = Math.Max(radiusSquared, Vector2d.DistanceSquared(bounds.Center.ToVector2d(), vertex.ToVector2d()));
+        }
+
+        return (bounds.Center, (float)Math.Sqrt(radiusSquared));
     }
 
     private static Rect2f BoundsFromRadiusVectors(Vector2d center, Vector2d xRadius, Vector2d yRadius)
@@ -172,13 +162,13 @@ public static partial class ShapeBounds2D
     }
 
     private static Rect2f OutwardRoundedBox(Vector2d min, Vector2d max) =>
-        Rect2f.Builder.CreateUnbounded(new(Lower(min.X), Lower(min.Y)), new(Upper(max.X), Upper(max.Y)));
+        Rect2f.CreateUnbounded(new(Lower(min.X), Lower(min.Y)), new(Upper(max.X), Upper(max.Y)));
 
     private static Rect2f TransformedHalfSpace(HalfSpace2D halfSpace, Vector2d xAxis, Vector2d yAxis, Vector2d translation)
     {
         var (minX, maxX) = HalfSpaceAxis(halfSpace, xAxis.X, yAxis.X, translation.X);
         var (minY, maxY) = HalfSpaceAxis(halfSpace, xAxis.Y, yAxis.Y, translation.Y);
-        return Rect2f.Builder.CreateUnbounded(new(minX, minY), new(maxX, maxY));
+        return Rect2f.CreateUnbounded(new(minX, minY), new(maxX, maxY));
     }
 
     private static (float Min, float Max) HalfSpaceAxis(HalfSpace2D halfSpace, double x, double y, double translation)
@@ -213,7 +203,7 @@ public static partial class ShapeBounds2D
         return result < value ? MathF.BitIncrement(result) : result;
     }
 
-    private static Rect2f Composite(ReadOnlySpan<IShape2D> parts)
+    private static Rect2f Composite(ReadOnlySpan<Shape2D> parts)
     {
         var bounds = Calculate(parts[0]);
         foreach (var part in parts[1..])
@@ -223,8 +213,4 @@ public static partial class ShapeBounds2D
 
         return bounds;
     }
-
-    private static Rect2f Convex(IConvexShape2D shape) => Rect2f.Builder.Create(
-        new(shape.GetSupportPoint(-Vector2f.UnitX).X, shape.GetSupportPoint(-Vector2f.UnitY).Y),
-        new(shape.GetSupportPoint(Vector2f.UnitX).X, shape.GetSupportPoint(Vector2f.UnitY).Y));
 }

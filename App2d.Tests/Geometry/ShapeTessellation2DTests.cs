@@ -12,20 +12,20 @@ namespace App2d.Tests.Geometry;
 
 public sealed class ShapeTessellation2DTests
 {
-    public static TheoryData<IShape2D> FiniteShapes =>
+    public static TheoryData<Shape2D> FiniteShapes =>
     [
-        Circle2D.Builder.Create(2), Ellipse2D.Builder.Create(new(2, 1)),
-        Capsule2.Builder.Create(new(-1, 0), new(1, 0), 1),
-        Rectangle2D.Builder.Create(Vector2f.Zero, new(4, 3)), AxisAlignedRectangle2D.Builder.Create(Vector2f.Zero, new(4, 3)),
-        RoundedRectangle2D.Builder.Create(Vector2f.Zero, new(4, 3), .5f),
-        Triangle2D.Builder.Create(Vector2f.Zero, new(4, 0), new(0, 3)),
-        ConvexPolygon2D.Builder.Create([Vector2f.Zero, new(2, 0), new(3, 1), new(0, 2)]),
-        SimplePolygon2D.Builder.Create([Vector2f.Zero, new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)])
+        Circle2D.Create(2), Ellipse2D.Create(new(2, 1)),
+        Capsule2.Create(new(-1, 0), new(1, 0), 1),
+        Rectangle2D.Create(Vector2f.Zero, new(4, 3)), AxisAlignedRectangle2D.Create(Vector2f.Zero, new(4, 3)),
+        RoundedRectangle2D.Create(Vector2f.Zero, new(4, 3), .5f),
+        Triangle2D.Create(Vector2f.Zero, new(4, 0), new(0, 3)),
+        ConvexPolygon2D.Create([Vector2f.Zero, new(2, 0), new(3, 1), new(0, 2)]),
+        SimplePolygon2D.Create([Vector2f.Zero, new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)])
     ];
 
     [Theory]
     [MemberData(nameof(FiniteShapes))]
-    public void ShapeTriangleAndSegmentViewsAgreeWithItsAreaAndOutline(IShape2D shape)
+    public void ShapeTriangleAndSegmentViewsAgreeWithItsAreaAndOutline(Shape2D shape)
     {
         Span<Vector2f> buffer = stackalloc Vector2f[260];
         var area = 0d;
@@ -43,7 +43,7 @@ public sealed class ShapeTessellation2DTests
     [Fact]
     public void ConcaveTrianglesReuseTopologyAndLeaveTheNotchEmpty()
     {
-        IShape2D shape = SimplePolygon2D.Builder.Create([Vector2f.Zero, new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)]);
+        Shape2D shape = SimplePolygon2D.Create([Vector2f.Zero, new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)]);
         foreach (var triangle in shape.Triangles([])) Assert.False(triangle.Contains(new(2, 2)));
         Assert.Equal(4, shape.Triangles([]).Count);
         Assert.Equal(6, shape.OutlineSegments([]).Count);
@@ -56,7 +56,7 @@ public sealed class ShapeTessellation2DTests
     [InlineData(16)]
     public void RoundedCornerSamplingIsConfigurableAndRespectsCallerStorage(int segments)
     {
-        IShape2D shape = RoundedRectangle2D.Builder.Create(Vector2f.Zero, new(4, 3), .5f);
+        Shape2D shape = RoundedRectangle2D.Create(Vector2f.Zero, new(4, 3), .5f);
         var count = shape.GetOutlineVertCount(cornerSegments: segments);
         Assert.Equal(4 * (segments + 1), count);
         var buffer = Enumerable.Repeat(new Vector2f(99), count + 1).ToArray();
@@ -73,8 +73,8 @@ public sealed class ShapeTessellation2DTests
     [InlineData(10, 0, 24d)]
     public void ClippedHalfSpaceFillAndTrueBoundaryStaySeparate(float offset, int boundaryCount, double expectedArea)
     {
-        IShape2D shape = HalfSpace2D.Builder.Create(Vector2f.UnitY, offset);
-        var bounds = Rect2f.Builder.Create(new(-3, -2), new(3, 2));
+        Shape2D shape = HalfSpace2D.Create(Vector2f.UnitY, offset);
+        var bounds = Rect2f.Create(new(-3, -2), new(3, 2));
         Span<Vector2f> buffer = stackalloc Vector2f[5];
         var area = 0d;
         foreach (var triangle in shape.Triangles(buffer, clipBounds: bounds)) area += triangle.GetArea();
@@ -94,7 +94,7 @@ public sealed class ShapeTessellation2DTests
     [Fact]
     public void CurveQualityRespondsToScaleAndRemainsBoundedAtExtremeSizes()
     {
-        IShape2D circle = Circle2D.Builder.Create(10);
+        Shape2D circle = Circle2D.Create(10);
         Assert.True(circle.RoundSegmentsFor(Matrix3x2.CreateScale(10)) > circle.RoundSegmentsFor(Matrix3x2.Identity));
         Assert.Equal(128, ShapeTessellation2D.CurveSegments(float.MaxValue, Matrix3x2.CreateScale(float.MaxValue)));
         Assert.Equal(16, ShapeTessellation2D.CurveSegments(0, Matrix3x2.Identity));
@@ -102,9 +102,9 @@ public sealed class ShapeTessellation2DTests
     }
 
     [Fact]
-    public void RectangleInterfaceShapesUseTheSharedOutlineAndTrianglePath()
+    public void AxisAlignedRectanglesUseTheSharedOutlineAndTrianglePath()
     {
-        IShape2D rectangle = new CustomRectangle();
+        Shape2D rectangle = AxisAlignedRectangle2D.Create(Vector2f.Zero, new(3, 2));
         Span<Vector2f> scratch = stackalloc Vector2f[4];
         Assert.Equal(4, rectangle.GetVertCount());
         Assert.Equal(4, rectangle.OutlineSegments(scratch).Count);
@@ -156,7 +156,7 @@ public sealed class ShapeTessellation2DTests
     [Fact]
     public void WarmSamplingAndStrokeIterationDoesNotAllocate()
     {
-        IShape2D shape = Circle2D.Builder.Create(2);
+        Shape2D shape = Circle2D.Create(2);
         _ = Sum(shape);
         var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0d;
@@ -165,7 +165,7 @@ public sealed class ShapeTessellation2DTests
         Assert.True(sum > 0);
         Assert.Equal(0, allocated);
 
-        static double Sum(IShape2D shape)
+        static double Sum(Shape2D shape)
         {
             Span<Vector2f> scratch = stackalloc Vector2f[128];
             var sum = 0d;
@@ -204,15 +204,5 @@ public sealed class ShapeTessellation2DTests
         Assert.Same(original, PolygonTriangulationCache2D.GetXY(points));
         points[1] += new Vector3f(2, 0, 0);
         Assert.NotSame(original, PolygonTriangulationCache2D.GetXY(points));
-    }
-
-    private readonly record struct CustomRectangle : IShape2D, IRect2f
-    {
-        public IShape2D Transform(Similarity2D pose) => AxisAlignedRectangle2D.Builder.Create(Min, Max).Transform(pose);
-        public GeometryKind Kind => GeometryKind.Custom;
-        public Vector2f Min => Vector2f.Zero;
-        public Vector2f Max => new(3, 2);
-        public float Area => 6;
-        public bool ContainsPoint(Vector2f point) => this.Contains(point);
     }
 }

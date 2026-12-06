@@ -5,20 +5,26 @@ using App2d.Core.Validation;
 namespace App2d.Core.Geometry.Meshes;
 
 /// <summary>A triangle mesh as shared vertices and three indices per face, counter-clockwise seen from outside.</summary>
-public sealed record IndexedMesh3D(IReadOnlyList<Vector3f> Vertices, IReadOnlyList<int> Triangles)
+public sealed record IndexedMesh3D(IReadOnlyList<Vector3f> Vertices, IReadOnlyList<int> Triangles) : IValidatable
 {
     public int FaceCount => Triangles.Count / 3;
+
+    public static IndexedMesh3D Create(IEnumerable<Vector3f> vertices, IEnumerable<int> triangles) =>
+        new IndexedMesh3D([.. Ensure.RequireNotNull(vertices)], [.. Ensure.RequireNotNull(triangles)]).Validated();
 
     /// <summary>Rejects missing faces, indices outside the vertices and degenerate triangles.</summary>
     public void Validate()
     {
+        Ensure.ThrowIfNull(Vertices);
+        Ensure.ThrowIfNull(Triangles);
         if (Vertices.Count < 3 || Triangles.Count < 3 || Triangles.Count % 3 != 0)
             throw new InvalidDataException("A mesh needs indexed triangles.");
         if (Triangles.Any(i => i < 0 || i >= Vertices.Count))
             throw new InvalidDataException("Mesh triangle index outside vertices.");
         for (var i = 0; i < Triangles.Count; i += 3)
         {
-            Ensure.GreaterThan(new Triangle3D(Vertices[Triangles[i]], Vertices[Triangles[i + 1]], Vertices[Triangles[i + 2]]).DoubleArea, 1e-8d);
+            var triangle = Triangle3D.Create(Vertices[Triangles[i]], Vertices[Triangles[i + 1]], Vertices[Triangles[i + 2]]);
+            Ensure.GreaterThan(triangle.DoubleArea, 1e-8d);
         }
     }
 }
@@ -49,7 +55,7 @@ public static class MeshGenerators3D
         {
             indices.AddRange([i, j, n + j, i, n + j, n + i]);
         }
-        return new(vertices, indices);
+        return IndexedMesh3D.Create(vertices, indices);
     }
 
     /// <summary>The outline in counter-clockwise XY order: itself when it already is, otherwise reversed.</summary>
@@ -67,8 +73,11 @@ public static class MeshGenerators3D
     /// <summary>An axis-aligned box about the origin. Faces come in pairs of triangles: -Z, +Z, -X, +X, +Y, -Y.</summary>
     public static IndexedMesh3D Box(Vector3f halfExtents)
     {
+        Ensure.Positive(halfExtents.X);
+        Ensure.Positive(halfExtents.Y);
+        Ensure.Positive(halfExtents.Z);
         var (x, y, z) = (halfExtents.X, halfExtents.Y, halfExtents.Z);
         Vector3f[] corners = [new(-x, -y, -z), new(x, -y, -z), new(x, y, -z), new(-x, y, -z), new(-x, -y, z), new(x, -y, z), new(x, y, z), new(-x, y, z)];
-        return new(corners, [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5, 3, 7, 6, 3, 6, 2, 0, 1, 5, 0, 5, 4]);
+        return IndexedMesh3D.Create(corners, [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5, 3, 7, 6, 3, 6, 2, 0, 1, 5, 0, 5, 4]);
     }
 }

@@ -1,43 +1,62 @@
 using App2d.Core.Geometry.Measurements;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Shapes;
 
 /// <summary>Source geometry for a union of convex parts. Construction only snapshots its input.</summary>
-public readonly partial record struct CompositeShape2D : IShape2D, ISimilarityTransformable2D<CompositeShape2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public sealed record CompositeShape2D : FiniteShape2D, ISimilarityTransformable2D<CompositeShape2D>
 {
-    public GeometryKind Kind => GeometryKind.Composite;
-
-    public CompositeShape2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        var parts = new IConvexShape2D[Parts.Length];
-        for (var i = 0; i < parts.Length; i++)
-            parts[i] = ((IConvexShape2D)Parts[i]).Transform(pose);
-
-        return Builder.Create(parts, IncludeOverlap, AreaOutlineSegments);
-    }
-
-    IShape2D IShape2D.Transform(Similarity2D pose) => Transform(pose);
-
-    private readonly IShape2D[]? _parts;
+    private readonly Shape2D[]? _parts;
     internal object PartsIdentity => _parts!;
-    private static readonly ConditionalWeakTable<IShape2D[], Dictionary<int, float>> UnionAreas = [];
-    public CompositeShape2D(IShape2D[] parts, bool includeOverlap = true, int areaOutlineSegments = ShapeArea2D.DefaultOutlineSegments)
+    private static readonly ConditionalWeakTable<Shape2D[], Dictionary<int, float>> UnionAreas = [];
+
+    public override GeometryKind Kind => GeometryKind.Composite;
+
+    public CompositeShape2D() { }
+
+    public CompositeShape2D(Shape2D[] parts, bool includeOverlap = true, int areaOutlineSegments = ShapeArea2D.DefaultOutlineSegments)
     {
         _parts = parts?.ToArray();
         IncludeOverlap = includeOverlap;
         AreaOutlineSegments = areaOutlineSegments;
     }
 
-    public ReadOnlySpan<IShape2D> Parts { get => _parts; init => _parts = value.ToArray(); }
+    public ReadOnlySpan<Shape2D> Parts { get => _parts; init => _parts = value.ToArray(); }
     public bool IncludeOverlap { get; init; } = true;
     public int AreaOutlineSegments { get; init; } = ShapeArea2D.DefaultOutlineSegments;
-    public CompositeShape2D() { }
 
-    public float Area
+    public override void Validate()
+    {
+        Ensure.ThrowIfTooShort(Parts, 1, "parts");
+        Ensure.ThrowIfContainsNull(Parts, "parts");
+        Ensure.GreaterThanOrEqual(AreaOutlineSegments, 3);
+        foreach (var part in Parts)
+        {
+            if (part is not ConvexShape2D) throw new InvalidOperationException("Composite parts must be convex.");
+            part.Validate();
+        }
+    }
+
+    public static CompositeShape2D Create(IEnumerable<ConvexShape2D> parts, bool includeOverlap = true, int areaOutlineSegments = ShapeArea2D.DefaultOutlineSegments) =>
+        new CompositeShape2D([.. Ensure.RequireNotNull(parts)], includeOverlap, areaOutlineSegments).Validated();
+
+    public override CompositeShape2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        var parts = new ConvexShape2D[Parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+            parts[i] = ((ConvexShape2D)Parts[i]).Transform(pose);
+
+        return Create(parts, IncludeOverlap, AreaOutlineSegments);
+    }
+
+    public override float Area
     {
         get
         {
@@ -52,15 +71,17 @@ public readonly partial record struct CompositeShape2D : IShape2D, ISimilarityTr
             {
                 if (!areas.TryGetValue(AreaOutlineSegments, out var area))
                 {
-                    area = ShapeArea2D.Union(_parts!.Cast<IConvexShape2D>().ToArray(), AreaOutlineSegments);
+                    area = ShapeArea2D.Union(_parts!.Cast<ConvexShape2D>().ToArray(), AreaOutlineSegments);
                     areas[AreaOutlineSegments] = area;
                 }
                 return area;
             }
         }
     }
-    public float Diameter => ShapeDiameter2D.Calculate(this);
-    public bool ContainsPoint(Vector2f point)
+
+    public override float Diameter => ShapeDiameter2D.Calculate(this);
+
+    public override bool ContainsPoint(Vector2f point)
     {
         foreach (var part in Parts) if (part.ContainsPoint(point)) return true;
         return false;

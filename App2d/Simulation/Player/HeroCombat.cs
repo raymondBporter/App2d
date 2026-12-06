@@ -1,5 +1,5 @@
 using App2d.Core.Characters;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
@@ -26,7 +26,7 @@ public sealed class HeroCombat
     private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
     private readonly float _halfHeight;
     private Vector2f? _standingMuzzle, _wallMuzzle;
-    private readonly Dictionary<string, IShape2D> _shapes = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, Shape2D> _shapes = [with(StringComparer.Ordinal)];
 
     private readonly Dictionary<(string, HeroWeapon), MeleeAttackProfile> _profiles = [];
 
@@ -59,7 +59,7 @@ public sealed class HeroCombat
     /// <summary>The swing with a name, or the first swing of the chain.</summary>
     public CharacterAction Swing(string? name) => Character.Action(name ?? Attack) ?? throw new InvalidDataException($"'{Character.Name}' has no '{name ?? Attack}' action.");
 
-    public IShape2D Shape(string? swing = null) => _shapes[Swing(swing).Name];
+    public Shape2D Shape(string? swing = null) => _shapes[Swing(swing).Name];
     public int Damage(string? swing = null) => Swing(swing).Hits[0].Strike.Damage;
     /// <summary>The group a swing's contacts are counted once in.</summary>
     public string HitGroup(string? swing = null) => Swing(swing).Hits[0].Group;
@@ -85,7 +85,7 @@ public sealed class HeroCombat
         {
             var size = ShapeBounds2D.Calculate(shape).Size;
             var extra = extraReach * WorldUnitsPerModelUnit;
-            shape = AxisAlignedRectangle2D.Builder.CreateFromSize(size.X + extra, size.Y);
+            shape = AxisAlignedRectangle2D.FromSize(size.X + extra, size.Y);
             centre += new Vector2f(extra * .5f, 0);
         }
         var duration = swing.Clip.Duration / item.Speed;

@@ -10,22 +10,22 @@ namespace App2d.Core.Geometry.Convex;
 public static class ShapeConvexQuery2D
 {
     /// <summary>Queries two shapes using exact cores and radii, or analytic support mappings such as an ellipse's.</summary>
-    public static ConvexQueryResult2D Query(IConvexShape2D first, Similarity2D firstPose, IConvexShape2D second, Similarity2D secondPose)
+    public static ConvexQueryResult2D Query(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose)
         => Query(first, firstPose, second, secondPose, penetration: true);
 
     /// <summary>The gap or negative escape depth, without constructing boundary witnesses where possible.</summary>
-    public static float SignedDistance(IConvexShape2D first, Similarity2D firstPose, IConvexShape2D second, Similarity2D secondPose)
+    public static float SignedDistance(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose)
         => Query(first, firstPose, second, secondPose, penetration: true, witnesses: false).SignedDistance;
 
     /// <summary>The nonnegative gap, skipping penetration calculations when the cores overlap.</summary>
-    public static float Distance(IConvexShape2D first, Similarity2D firstPose, IConvexShape2D second, Similarity2D secondPose)
+    public static float Distance(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose)
         => Math.Max(0f, Query(first, firstPose, second, secondPose, penetration: false).SignedDistance);
 
     /// <summary>True for touching or overlapping shapes, without calculating penetration depth.</summary>
-    public static bool Intersects(IConvexShape2D first, Similarity2D firstPose, IConvexShape2D second, Similarity2D secondPose)
+    public static bool Intersects(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose)
         => Query(first, firstPose, second, secondPose, penetration: false).SignedDistance <= 0f;
 
-    private static ConvexQueryResult2D Query(IConvexShape2D first, Similarity2D firstPose, IConvexShape2D second, Similarity2D secondPose, bool penetration, bool witnesses = true)
+    private static ConvexQueryResult2D Query(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose, bool penetration, bool witnesses = true)
     {
         // The point-to-ellipse solver is both cheaper and more accurate than EPA for this common pair.
         if (first is Circle2D circle && second is Ellipse2D ellipse)

@@ -8,7 +8,7 @@ public sealed class Size2DTests
     [Fact]
     public void DimensionsAreNamedAndConvertExplicitlyToVectors()
     {
-        var size = new Size2D(12f, 7f);
+        var size = Size2D.Create(12f, 7f);
 
         Assert.True(size.IsValid);
         Assert.Equal(12f, size.Width);
@@ -27,7 +27,7 @@ public sealed class Size2DTests
     [InlineData(float.NegativeInfinity)]
     public void DimensionsMustBePositiveAndFinite(float invalid)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Size2D(invalid, 1f));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Size2D(1f, invalid));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Size2D.Create(invalid, 1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Size2D.Create(1f, invalid));
     }
 }

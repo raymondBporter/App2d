@@ -1,6 +1,6 @@
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
@@ -146,16 +146,16 @@ public static class PersonWardrobe
         new(0.078f, -0.065f, 0f), new(0.104f, -0.065f, 0f), new(0.112f, -0.057f, 0f), new(0.112f, 0.057f, 0f), new(0.104f, 0.065f, 0f),
         new(0.078f, 0.065f, 0f), new(0.07f, 0.057f, 0f), new(0.07f, -0.057f, 0f));
     private static readonly IndexedMesh3D SheathMesh3 = Extrude(0.067f, new(0.71f, -0.036f, 0f), new(0.85f, 0f, 0f), new(0.71f, 0.036f, 0f));
-    private static readonly IndexedMesh3D SpearMesh1 = new([
+    private static readonly IndexedMesh3D SpearMesh1 = IndexedMesh3D.Create([
         new(-0.5f, -0.024f, -0.0195f), new(1.12f, -0.021f, -0.0195f), new(1.12f, 0.021f, -0.0195f), new(-0.5f, 0.024f, -0.0195f),
         new(-0.5f, -0.024f, 0.0195f), new(1.12f, -0.021f, 0.0195f), new(1.12f, 0.021f, 0.0195f), new(-0.5f, 0.024f, 0.0195f)], [0, 2, 1, 4, 5, 6, 0, 3, 2, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
-    private static readonly IndexedMesh3D SpearMesh2 = new([
+    private static readonly IndexedMesh3D SpearMesh2 = IndexedMesh3D.Create([
         new(-0.5f, -0.031f, -0.025f), new(-0.41f, -0.031f, -0.025f), new(-0.41f, 0.031f, -0.025f), new(-0.5f, 0.031f, -0.025f),
         new(-0.5f, -0.031f, 0.025f), new(-0.41f, -0.031f, 0.025f), new(-0.41f, 0.031f, 0.025f), new(-0.5f, 0.031f, 0.025f)], [0, 2, 1, 4, 5, 6, 0, 3, 2, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
-    private static readonly IndexedMesh3D SpearMesh3 = new([
+    private static readonly IndexedMesh3D SpearMesh3 = IndexedMesh3D.Create([
         new(1.035f, -0.039f, -0.032f), new(1.115f, -0.039f, -0.032f), new(1.115f, 0.039f, -0.032f), new(1.035f, 0.039f, -0.032f),
         new(1.035f, -0.039f, 0.032f), new(1.115f, -0.039f, 0.032f), new(1.115f, 0.039f, 0.032f), new(1.035f, 0.039f, 0.032f)], [0, 2, 1, 4, 5, 6, 0, 3, 2, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
-    private static readonly IndexedMesh3D SpearMesh4 = new([
+    private static readonly IndexedMesh3D SpearMesh4 = IndexedMesh3D.Create([
         new(1.1f, -0.076f, 0f), new(1.1f, 0f, -0.022f), new(1.1f, 0.076f, 0f), new(1.1f, 0f, 0.022f), new(1.17f, -0.0547f, 0f),
         new(1.17f, 0f, -0.022f), new(1.17f, 0.0547f, 0f), new(1.17f, 0f, 0.022f), new(1.38f, 0f, 0f)], [0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4, 4, 5, 8, 1, 2, 6, 1, 6, 5, 5, 6, 8, 2, 3, 7, 2, 7, 6, 6, 7, 8, 3, 0, 4, 3, 4, 7, 7, 4, 8]);
     private static readonly IndexedMesh3D SwordMesh1 = Extrude(0.06f,
@@ -207,23 +207,23 @@ public static class PersonWardrobe
     /// <summary>A copper greave for the left shin; flip it for the right.</summary>
     public static ImmutableArray<Attachment> CopperGreaves(int mount, float layer = 0) =>
     [
-        new MountedShape("copper-greaves/piece", mount, SimplePolygon2D.Builder.Create([new(0.0081f, 0.0725f), new(-0.0179f, 0.0482f), new(-0.0208f, 0.4086f), new(0.0052f, 0.4115f), new(0.0289f, 0.2781f)]), Paint("#856d43"), layer),
+        new MountedShape("copper-greaves/piece", mount, SimplePolygon2D.Create([new(0.0081f, 0.0725f), new(-0.0179f, 0.0482f), new(-0.0208f, 0.4086f), new(0.0052f, 0.4115f), new(0.0289f, 0.2781f)]), Paint("#856d43"), layer),
     ];
 
     /// <summary>Russet leather gloves.</summary>
     public static ImmutableArray<Attachment> GloveLeather(int mount, float layer = 0) =>
     [
-        new MountedShape("glove-leather/palm", mount, Ellipse2D.Builder.Create(new(0.053f, 0.068f), new(0f, -0.018f)), Paint("#b7593f", 0.01f, "#402d32"), layer - 0.016f),
-        new MountedShape("glove-leather/cuff", mount, Rectangle2D.Builder.FromSize(0.114f, 0.032f, new(0f, 0.034f)), Paint("#e6b87a", 0.008f, "#402d32"), layer - 0.018f),
-        new MountedShape("glove-leather/stitch", mount, Rectangle2D.Builder.FromSize(0.058f, 0.009f, new(0f, -0.012f)), Paint("#e6b87a"), layer - 0.02f),
+        new MountedShape("glove-leather/palm", mount, Ellipse2D.Create(new(0.053f, 0.068f), new(0f, -0.018f)), Paint("#b7593f", 0.01f, "#402d32"), layer - 0.016f),
+        new MountedShape("glove-leather/cuff", mount, Rectangle2D.FromSize(0.114f, 0.032f, new(0f, 0.034f)), Paint("#e6b87a", 0.008f, "#402d32"), layer - 0.018f),
+        new MountedShape("glove-leather/stitch", mount, Rectangle2D.FromSize(0.058f, 0.009f, new(0f, -0.012f)), Paint("#e6b87a"), layer - 0.02f),
     ];
 
     /// <summary>Blue steel gauntlets.</summary>
     public static ImmutableArray<Attachment> GloveSteel(int mount, float layer = 0) =>
     [
-        new MountedShape("glove-steel/palm", mount, Ellipse2D.Builder.Create(new(0.058f, 0.071f), new(0f, -0.018f)), Paint("#679fb8", 0.011f, "#24384c"), layer - 0.016f),
-        new MountedShape("glove-steel/cuff", mount, Rectangle2D.Builder.FromSize(0.124f, 0.055f, new(0f, 0.045f)), Paint("#365b79", 0.009f, "#24384c"), layer - 0.018f),
-        new MountedShape("glove-steel/plate", mount, Rectangle2D.Builder.FromSize(0.073f, 0.018f, new(0f, -0.014f)), Paint("#c6e4e9", 0.004f, "#365b79"), layer - 0.02f),
+        new MountedShape("glove-steel/palm", mount, Ellipse2D.Create(new(0.058f, 0.071f), new(0f, -0.018f)), Paint("#679fb8", 0.011f, "#24384c"), layer - 0.016f),
+        new MountedShape("glove-steel/cuff", mount, Rectangle2D.FromSize(0.124f, 0.055f, new(0f, 0.045f)), Paint("#365b79", 0.009f, "#24384c"), layer - 0.018f),
+        new MountedShape("glove-steel/plate", mount, Rectangle2D.FromSize(0.073f, 0.018f, new(0f, -0.014f)), Paint("#c6e4e9", 0.004f, "#365b79"), layer - 0.02f),
     ];
 
     /// <summary>Short tousled hair.</summary>

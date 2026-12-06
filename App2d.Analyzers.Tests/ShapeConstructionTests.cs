@@ -13,7 +13,7 @@ namespace App2d.Analyzers.Tests;
 
 public sealed class ShapeConstructionTests
 {
-    private const string Imports = "using App2d.Core.Geometry.Primitives; using App2d.Core.Geometry.Shapes; using App2d.Core.Geometry.Curves; using App2d.Core.Mathematics; ";
+    private const string Imports = "using App2d.Core.Geometry.Primitives; using App2d.Core.Geometry.Shapes; using App2d.Core.Geometry.Curves; using App2d.Core.Geometry.Meshes; using App2d.Core.Mathematics; using App2d.Core.Mathematics.Progress; ";
 
     private static readonly ImmutableArray<MetadataReference> References =
         [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -24,6 +24,13 @@ public sealed class ShapeConstructionTests
     [
         "new Rect2f(Vector2f.Zero, Vector2f.One)",
         "new Rect2<Vector2f, float>(Vector2f.Zero, Vector2f.One)",
+        "new Size2D(4f, 5f)",
+        "new Line2D(Vector2f.Zero, Vector2f.UnitX)",
+        "new Ray2D(Vector2f.Zero, Vector2f.UnitX)",
+        "new Ray3D(Vector3f.Zero, Vector3f.UnitZ)",
+        "new Triangle3D(Vector3f.Zero, Vector3f.UnitX, Vector3f.UnitY)",
+        "new TriangleMesh2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY], [0, 1, 2])",
+        "new IndexedMesh3D([Vector3f.Zero, Vector3f.UnitX, Vector3f.UnitY], [0, 1, 2])",
         "new Interval<float>(0f, 1f)",
         "new Circle2D(2)",
         "new Ellipse2D(new Vector2f(2, 1), Vector2f.Zero, Vector2f.UnitX)",
@@ -35,18 +42,20 @@ public sealed class ShapeConstructionTests
         "new ConvexPolygon2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY])",
         "new SimplePolygon2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY])",
         "new HalfSpace2D(Vector2f.UnitY, 2)",
-        "new CompositeShape2D([Circle2D.Builder.Create(2)])",
+        "new CompositeShape2D([Circle2D.Create(2)])",
         "new LineSegmentCurve2D(Vector2f.Zero, Vector2f.One)",
         "new PolylineCurve2D([Vector2f.Zero, Vector2f.One])",
+        "new RoundedPolylineCurve2D([Vector2f.Zero, Vector2f.One], 0.5f)",
         "new Arc2D(Vector2f.Zero, 2, 0, 1)",
         "new QuadraticBezier2D(Vector2f.Zero, Vector2f.UnitY, Vector2f.One)",
         "new CubicBezier2D(Vector2f.Zero, Vector2f.UnitY, Vector2f.UnitX, Vector2f.One)",
-        "new BSpline2D([Vector2f.Zero, Vector2f.UnitY, Vector2f.UnitX, Vector2f.One])"
+        "new BSpline2D([Vector2f.Zero, Vector2f.UnitY, Vector2f.UnitX, Vector2f.One])",
+        "new NormalOffsetCurve2D(LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.One), ProgressMap<float>.Forward)"
     ];
 
     [Theory]
     [MemberData(nameof(Constructors))]
-    public async Task EveryBuiltInConstructorHasACompilingBuilderFix(string expression)
+    public async Task EveryBuiltInConstructorHasACompilingFactoryFix(string expression)
     {
         var source = Imports + "class Example { object Make() => " + expression + "; }";
         using var workspace = new AdhocWorkspace();
@@ -59,19 +68,19 @@ public sealed class ShapeConstructionTests
 
         var actions = await GetFixesAsync(document, diagnostic);
         var fixedDocument = await ApplyAsync(Assert.Single(actions), document.Id);
-        Assert.Contains(".Builder.Create(", (await fixedDocument.GetTextAsync()).ToString());
+        Assert.Contains(".Create(", (await fixedDocument.GetTextAsync()).ToString());
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
 
     [Theory]
-    [InlineData("Circle2D Make() => new(2);", "Circle2D Make() => Circle2D.Builder.Create(2);")]
-    [InlineData("Circle2D Make() => new Circle2D(center: Next(), radius: Radius());", "Circle2D Make() => Circle2D.Builder.Create(center: Next(), radius: Radius());")]
-    [InlineData("Circle2D Make() => new Circle2D(/* radius */ 2, new(1, 2));", "Circle2D Make() => Circle2D.Builder.Create(/* radius */ 2, new(1, 2));")]
-    [InlineData("Circle2D Make() => new global::App2d.Core.Geometry.Shapes.Circle2D(2);", "Circle2D Make() => Circle2D.Builder.Create(2);")]
-    [InlineData("Circle2D Make() => new Disk(2);", "Circle2D Make() => Circle2D.Builder.Create(2);")]
-    [InlineData("HalfSpace2D Make() => new HalfSpace2D(offset: 2, outwardNormal: Vector2f.UnitY);", "HalfSpace2D Make() => HalfSpace2D.Builder.Create(offset: 2, outwardNormal: Vector2f.UnitY);")]
-    [InlineData("Arc2D Make() => new(Vector2f.Zero, 2, 0, 1);", "Arc2D Make() => Arc2D.Builder.Create(Vector2f.Zero, 2, 0, 1);")]
-    [InlineData("BSpline2D Make() => new BSpline2D(degree: 1, controlPoints: new[] { Next(), Vector2f.One });", "BSpline2D Make() => BSpline2D.Builder.Create(degree: 1, controlPoints: new[] { Next(), Vector2f.One });")]
+    [InlineData("Circle2D Make() => new(2);", "Circle2D Make() => Circle2D.Create(2);")]
+    [InlineData("Circle2D Make() => new Circle2D(center: Next(), radius: Radius());", "Circle2D Make() => Circle2D.Create(center: Next(), radius: Radius());")]
+    [InlineData("Circle2D Make() => new Circle2D(/* radius */ 2, new(1, 2));", "Circle2D Make() => Circle2D.Create(/* radius */ 2, new(1, 2));")]
+    [InlineData("Circle2D Make() => new global::App2d.Core.Geometry.Shapes.Circle2D(2);", "Circle2D Make() => Circle2D.Create(2);")]
+    [InlineData("Circle2D Make() => new Disk(2);", "Circle2D Make() => Circle2D.Create(2);")]
+    [InlineData("HalfSpace2D Make() => new HalfSpace2D(offset: 2, outwardNormal: Vector2f.UnitY);", "HalfSpace2D Make() => HalfSpace2D.Create(offset: 2, outwardNormal: Vector2f.UnitY);")]
+    [InlineData("Arc2D Make() => new(Vector2f.Zero, 2, 0, 1);", "Arc2D Make() => Arc2D.Create(Vector2f.Zero, 2, 0, 1);")]
+    [InlineData("BSpline2D Make() => new BSpline2D(degree: 1, controlPoints: new[] { Next(), Vector2f.One });", "BSpline2D Make() => BSpline2D.Create(degree: 1, controlPoints: new[] { Next(), Vector2f.One });")]
     public async Task FixPreservesArgumentsAndSupportsTargetTypingAndAliases(string member, string expected)
     {
         using var workspace = new AdhocWorkspace();
@@ -110,11 +119,13 @@ public sealed class ShapeConstructionTests
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
 
-    [Fact]
-    public async Task ExplicitValidationOfAValueIsAValidConstructionBoundary()
+    [Theory]
+    [InlineData("new Circle2D(2).Validated()")]
+    [InlineData("new Rect2f(Vector2f.Zero, new(float.PositiveInfinity, 1f)).Validated(allowUnbounded: true)")]
+    public async Task ExplicitValidationOfAValueIsAValidConstructionBoundary(string expression)
     {
         using var workspace = new AdhocWorkspace();
-        var document = CreateDocument(workspace, Imports + "using App2d.Core.Geometry.Builders; class Example { object Make() => new Circle2D(2).Validated(); }");
+        var document = CreateDocument(workspace, Imports + "using App2d.Core.Geometry; class Example { object Make() => " + expression + "; }");
         Assert.Empty(await AnalyzeAsync(document));
     }
 
@@ -130,7 +141,7 @@ public sealed class ShapeConstructionTests
         var fixedDocument = await ApplyAsync(Assert.Single(await GetFixesAsync(document, diagnostic)), document.Id);
         var root = (CompilationUnitSyntax)(await fixedDocument.GetSyntaxRootAsync())!;
         var call = Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>());
-        Assert.Equal("Circle2D.Builder.Create(31f)", call.ToString());
+        Assert.Equal("Circle2D.Create(31f)", call.ToString());
         Assert.Single(root.Usings, directive => directive.Name?.ToString() == "App2d.Core.Geometry.Shapes");
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
@@ -145,7 +156,7 @@ public sealed class ShapeConstructionTests
         var fixedDocument = await ApplyAsync(Assert.Single(await GetFixesAsync(document, diagnostic)), document.Id);
         var root = (CompilationUnitSyntax)(await fixedDocument.GetSyntaxRootAsync())!;
         Assert.Empty(root.Usings);
-        Assert.Equal("Circle2D.Builder.Create(31f)", Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToString());
+        Assert.Equal("Circle2D.Create(31f)", Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToString());
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
 
@@ -167,7 +178,7 @@ public sealed class ShapeConstructionTests
         Assert.Contains("// Keep the file header.", root.ToFullString());
         Assert.Single(root.Usings, directive => directive.Name?.ToString() == "App2d.Core.Geometry.Shapes");
         Assert.Single(root.Members.OfType<FileScopedNamespaceDeclarationSyntax>());
-        Assert.Equal("Circle2D.Builder.Create(31f)", Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToString());
+        Assert.Equal("Circle2D.Create(31f)", Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToString());
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
 
@@ -186,7 +197,7 @@ public sealed class ShapeConstructionTests
         var diagnostic = Assert.Single(await AnalyzeAsync(document));
         var fixedDocument = await ApplyAsync(Assert.Single(await GetFixesAsync(document, diagnostic)), document.Id);
         var root = (await fixedDocument.GetSyntaxRootAsync())!;
-        Assert.Equal("global::App2d.Core.Geometry.Shapes.Circle2D.Builder.Create(31f)",
+        Assert.Equal("global::App2d.Core.Geometry.Shapes.Circle2D.Create(31f)",
             Assert.Single(root.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToString());
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
@@ -215,15 +226,15 @@ public sealed class ShapeConstructionTests
     }
 
     [Fact]
-    public async Task IgnoresBuildersAndUnrelatedTypes()
+    public async Task IgnoresFactoriesAndUnrelatedTypes()
     {
         using var workspace = new AdhocWorkspace();
         var document = CreateDocument(workspace, Imports + """
             class Example
             {
-                object Make() => Circle2D.Builder.Create(2);
-                object Data() => Circle2D.Builder.Create(2, Vector2f.Zero);
-                object CurveData() => Arc2D.Builder.Create(Vector2f.Zero, 2, 0, 1);
+                object Make() => Circle2D.Create(2);
+                object Data() => Circle2D.Create(2, Vector2f.Zero);
+                object CurveData() => Arc2D.Create(Vector2f.Zero, 2, 0, 1);
                 object Other() => new Other.Circle2D();
             }
             namespace Other { public struct Circle2D { } }
@@ -240,13 +251,10 @@ public sealed class ShapeConstructionTests
             {
                 public readonly record struct Circle2D(float Radius)
                 {
-                    public static class Builder
-                    {
-                        public static Circle2D Create(float radius) => new(radius);
-                    }
+                    public static Circle2D Create(float radius) => new(radius);
                 }
             }
-            class Builder { object Make() => new App2d.Core.Geometry.Shapes.Circle2D(2); }
+            class Other { object Make() => new App2d.Core.Geometry.Shapes.Circle2D(2); }
             """);
         Assert.Single(await AnalyzeAsync(document));
     }
@@ -275,7 +283,7 @@ public sealed class ShapeConstructionTests
         var action = await provider.GetFixAllProvider().GetFixAsync(context);
         var fixedDocument = await ApplyAsync(Assert.IsType<CodeAction>(action, false), document.Id);
         Assert.Empty(await AnalyzeAsync(fixedDocument));
-        Assert.Equal(2, (await fixedDocument.GetTextAsync()).ToString().Split(".Builder.Create(").Length - 1);
+        Assert.Equal(2, (await fixedDocument.GetTextAsync()).ToString().Split("Circle2D.Create(").Length - 1);
     }
 
     [Fact]
@@ -299,7 +307,7 @@ public sealed class ShapeConstructionTests
         var fixedDocument = await ApplyAsync(Assert.IsType<CodeAction>(action, false), document.Id);
         var root = (CompilationUnitSyntax)(await fixedDocument.GetSyntaxRootAsync())!;
         Assert.Single(root.Usings, directive => directive.Name?.ToString() == "App2d.Core.Geometry.Shapes");
-        Assert.All(root.DescendantNodes().OfType<InvocationExpressionSyntax>(), call => Assert.Equal("Circle2D.Builder.Create", call.Expression.ToString()));
+        Assert.All(root.DescendantNodes().OfType<InvocationExpressionSyntax>(), call => Assert.Equal("Circle2D.Create", call.Expression.ToString()));
         Assert.Empty(await AnalyzeAsync(fixedDocument));
     }
 

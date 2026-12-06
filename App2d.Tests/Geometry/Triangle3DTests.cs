@@ -7,13 +7,13 @@ public sealed class Triangle3DTests
     [Fact]
     public void NormalAndAreaFollowWinding()
     {
-        var triangle = new Triangle3D(Vector3f.Zero, new(2, 0, 0), new(0, 3, 0));
+        var triangle = Triangle3D.Create(Vector3f.Zero, new(2, 0, 0), new(0, 3, 0));
         Assert.Equal(6d, triangle.DoubleArea);
         Assert.Equal(3d, triangle.Area);
         Assert.True(triangle.TryGetUnitNormal(out var normal));
         Assert.Equal(Vector3f.UnitZ, normal);
 
-        Assert.True(new Triangle3D(triangle.A, triangle.C, triangle.B).TryGetUnitNormal(out normal));
+        Assert.True(Triangle3D.Create(triangle.A, triangle.C, triangle.B).TryGetUnitNormal(out normal));
         Assert.Equal(-Vector3f.UnitZ, normal);
     }
 
@@ -22,7 +22,7 @@ public sealed class Triangle3DTests
     [InlineData(1e30f)]
     public void UnitNormalHandlesFloatUnderflowAndOverflowInTheCrossProduct(float scale)
     {
-        var triangle = new Triangle3D(Vector3f.Zero, new(scale, 0, 0), new(0, scale, 0));
+        var triangle = Triangle3D.Create(Vector3f.Zero, new(scale, 0, 0), new(0, scale, 0));
         Assert.True(triangle.TryGetUnitNormal(out var normal));
         Assert.Equal(Vector3f.UnitZ, normal);
         Assert.Equal((double)scale * scale, triangle.DoubleArea, 12);
@@ -31,7 +31,7 @@ public sealed class Triangle3DTests
     [Fact]
     public void DistantVerticesAreWidenedBeforeSubtractingEdges()
     {
-        var triangle = new Triangle3D(new(-float.MaxValue, 0, 0),
+        var triangle = Triangle3D.Create(new(-float.MaxValue, 0, 0),
             new(float.MaxValue, 0, 0), new(-float.MaxValue, 1, 1));
         Assert.Equal(2 * Math.Sqrt(2) * float.MaxValue, triangle.DoubleArea, 1e24);
         Assert.True(triangle.TryGetUnitNormal(out var normal));
@@ -57,11 +57,11 @@ public sealed class Triangle3DTests
     [Fact]
     public void DegenerateTriangleReturnsNoNormal()
     {
-        var triangle = new Triangle3D(Vector3f.Zero, Vector3f.One, new(2, 2, 2));
+        var triangle = Triangle3D.Create(Vector3f.Zero, Vector3f.One, new(2, 2, 2));
         Assert.Equal(0d, triangle.DoubleArea);
         Assert.False(triangle.TryGetUnitNormal(out var normal));
         Assert.Equal(Vector3f.Zero, normal);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Triangle3D(Vector3f.Zero,
+        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle3D.Create(Vector3f.Zero,
             new(float.NaN, 0, 0), Vector3f.UnitY));
     }
 

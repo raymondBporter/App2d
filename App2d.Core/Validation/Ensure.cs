@@ -10,14 +10,16 @@ namespace App2d.Core.Validation;
 public static partial class Ensure
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#pragma warning disable CS8777
     public static void ThrowIfNull<T>([NotNull] T? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null, string? message = null)
     {
-        if (value is null)
+        if (!typeof(T).IsValueType && value is null)
         {
             ThrowNullException(paramName, message);
         }
     }
+#pragma warning restore CS8777
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T RequireNotNull<T>([NotNull] T? value,

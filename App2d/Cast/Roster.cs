@@ -26,6 +26,4 @@ public static partial class Roster
 
     /// <summary>Something that happens at one of its clip's markers.</summary>
     private static ActionCue Cue(string name, SkeletonClip2D clip, string marker, string? sound = null) => new(name, clip.Marker(marker)!.Value, sound);
-
-    private static Rectangle2D Box(float width, float height, Vector2f center = default) => Rectangle2D.Builder.FromSize(width, height, center);
 }

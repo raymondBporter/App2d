@@ -18,7 +18,7 @@ public sealed class MonoGameRenderingTests
     {
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        var triangle = Triangle2D.Builder.Create(new(-16, -12), new(16, -12), new(0, 16));
+        var triangle = Triangle2D.Create(new(-16, -12), new(16, -12), new(0, 16));
         var item = new WorldObject2D(triangle, new SolidColorShader(Color4b.Lime));
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
@@ -51,7 +51,7 @@ public sealed class MonoGameRenderingTests
         using var texture = CreateTexture();
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
-        var halfSpace = HalfSpace2D.Builder.Create(Vector2f.UnitY, 0);
+        var halfSpace = HalfSpace2D.Create(Vector2f.UnitY, 0);
         var item = new WorldObject2D(halfSpace, new SolidColorShader(Color4b.Blue));
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
@@ -69,7 +69,7 @@ public sealed class MonoGameRenderingTests
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
-        Assert.Equal(Rect2f.Builder.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, 0)), item.LocalBounds);
+        Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, 0)), item.LocalBounds);
         Assert.Equal(Color4b.Blue, pixels[80 * 128 + 64]);
         Assert.Equal(Color4b.Transparent, pixels[48 * 128 + 64]);
     }
@@ -81,8 +81,8 @@ public sealed class MonoGameRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.Draw(new WorldObject2D(Circle2D.Builder.Create(12, new(-30, 20)), new SolidColorShader(Color4b.Lime)));
-        renderer.Draw(new WorldObject2D(Capsule2.Builder.Create(new(10, 20), new(35, 20), 8), new SolidColorShader(Color4b.Blue)));
+        renderer.Draw(new WorldObject2D(Circle2D.Create(12, new(-30, 20)), new SolidColorShader(Color4b.Lime)));
+        renderer.Draw(new WorldObject2D(Capsule2.Create(new(10, 20), new(35, 20), 8), new SolidColorShader(Color4b.Blue)));
         renderer.DrawScreenRoundedRectangle(new(10, 95, 60, 120), 10, Color4b.Red);
         renderer.DrawWorldCircle(new(0, -10), 8, Color4b.White);
         renderer.EndFrame();
@@ -112,7 +112,7 @@ public sealed class MonoGameRenderingTests
         var sprite = new SpriteShader2D(texture, TextureFilter.Point) { FlipX = flipX, FlipY = flipY };
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.Draw(new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64), sprite));
+        renderer.Draw(new WorldObject2D(Rectangle2D.FromSize(64, 64), sprite));
         renderer.EndFrame();
         var pixels = graphics.ReadPixels();
         Color4b[] expected = [Color4b.Red, Color4b.Lime, Color4b.Blue, Color4b.Yellow];
@@ -151,7 +151,7 @@ public sealed class MonoGameRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.Draw(new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64),
+        renderer.Draw(new WorldObject2D(Rectangle2D.FromSize(64, 64),
             new TextureShader2D(texture, new Vector2f(32), filterMode: TextureFilter.Point)));
         renderer.EndFrame();
         var pixels = graphics.ReadPixels();
@@ -168,7 +168,7 @@ public sealed class MonoGameRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.Draw(new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64),
+        renderer.Draw(new WorldObject2D(Rectangle2D.FromSize(64, 64),
             new TextureShader2D(texture, new Vector2f(64), filterMode: TextureFilter.Point, imageOrigin: new Vector2f(-32, 32))));
         renderer.EndFrame();
         var pixels = graphics.ReadPixels();
@@ -184,8 +184,8 @@ public sealed class MonoGameRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var scene = new Scene2D
         {
-            { new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64, 64), new SolidColorShader(Color4b.Lime)), 1 },
-            new WorldObject2D(Rectangle2D.Builder.CreateFromSize(96, 96), new LinearGradientShader(Color4b.Red, Color4b.Blue))
+            { new WorldObject2D(Rectangle2D.FromSize(64, 64), new SolidColorShader(Color4b.Lime)), 1 },
+            new WorldObject2D(Rectangle2D.FromSize(96, 96), new LinearGradientShader(Color4b.Red, Color4b.Blue))
         };
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);

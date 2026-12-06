@@ -31,7 +31,7 @@ internal static class TileEditorView
         if (hasTile)
         {
             var bounds = editor.GridGeometry.GetCellBounds(new Vector2i(tileX, tileY));
-            renderer.DrawShape(Rectangle2D.Builder.Create(bounds.Min, bounds.Max),
+            renderer.DrawShape(Rectangle2D.Create(bounds.Min, bounds.Max),
                 outlineColor: GameUiTheme.EditorSelection, screenStrokeWidth: 2f);
         }
     }

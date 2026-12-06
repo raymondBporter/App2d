@@ -152,9 +152,9 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
     private static float MaximumProjection(SpatialObject2D worldObject, Vector2f normal) =>
         MaximumProjection(worldObject.Shape, worldObject.CollisionPose, normal);
 
-    private static float MaximumProjection(IShape2D shape, Similarity2D pose, Vector2f normal)
+    private static float MaximumProjection(Shape2D shape, Similarity2D pose, Vector2f normal)
     {
-        if (shape is IConvexShape2D convex)
+        if (shape is ConvexShape2D convex)
         {
             var point = pose.TransformPoint(convex.GetSupportPoint(pose.TransposeTransformDirection(normal)));
             return Vector2f.Dot(point, normal);

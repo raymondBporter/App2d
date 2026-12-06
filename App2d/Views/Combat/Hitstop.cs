@@ -1,6 +1,6 @@
 using App2d.Core;
 using App2d.Core.Characters;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
 using App2d.Views.Hero;

@@ -31,7 +31,7 @@ public sealed class Vector2JsonConverterTests
     public static TheoryData<string> AuthoringOptions =>
     [
         nameof(IGeometryValue2D),
-        nameof(IShape2D),
+        nameof(Shape2D),
         nameof(ICurve2D),
         nameof(JsonProfiles.Objects)
     ];
@@ -39,7 +39,7 @@ public sealed class Vector2JsonConverterTests
     private static JsonSerializerOptions GetOptions(string optionsName) => optionsName switch
     {
         nameof(IGeometryValue2D) => GeometryJson2D.JsonOptions,
-        nameof(IShape2D) => GeometryJson2D.JsonOptions,
+        nameof(Shape2D) => GeometryJson2D.JsonOptions,
         nameof(ICurve2D) => GeometryJson2D.JsonOptions,
         nameof(JsonProfiles.Objects) => JsonProfiles.Objects,
         _ => throw new ArgumentOutOfRangeException(nameof(optionsName), optionsName, null)

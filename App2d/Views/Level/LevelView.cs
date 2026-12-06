@@ -175,11 +175,11 @@ public sealed class LevelView : IDisposable
 
     private void CreateGoal(Vector2f position)
     {
-        var pole = new WorldObject2D(Capsule2.Builder.Create(Vector2f.Zero, new Vector2f(0f, 190f), 5f), new SolidColorShader(new Color4b(238, 242, 232)))
+        var pole = new WorldObject2D(Capsule2.Create(Vector2f.Zero, new Vector2f(0f, 190f), 5f), new SolidColorShader(new Color4b(238, 242, 232)))
         {
             Position = position
         };
-        var flag = new WorldObject2D(ConvexPolygon2D.Builder.Create([Vector2f.Zero, new Vector2f(92f, -30f), new Vector2f(0f, -60f)]), OpenFlag)
+        var flag = new WorldObject2D(ConvexPolygon2D.Create([Vector2f.Zero, new Vector2f(92f, -30f), new Vector2f(0f, -60f)]), OpenFlag)
         {
             Position = position + new Vector2f(0f, 185f)
         };

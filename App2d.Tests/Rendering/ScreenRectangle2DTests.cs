@@ -8,7 +8,7 @@ public sealed class ScreenRectangle2DTests
     [Fact]
     public void PositiveSizeCanCreateAndBeReadFromScreenBounds()
     {
-        var size = new Size2D(40f, 60f);
+        var size = Size2D.Create(40f, 60f);
         var bounds = ScreenRectangle2D.FromTopLeftAndSize(new Vector2f(10f, 20f), size);
 
         Assert.Equal(new ScreenRectangle2D(10f, 20f, 50f, 80f), bounds);

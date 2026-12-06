@@ -20,7 +20,7 @@ public sealed class PhysicsBodySettings2DTests
             Restitution = .15f
         };
         var world = new PhysicsWorld2D();
-        var spatial = new SpatialObject2D(Circle2D.Builder.Create(2));
+        var spatial = new SpatialObject2D(Circle2D.Create(2));
 
         var body = settings.CreateBody(world, spatial);
 
@@ -48,7 +48,7 @@ public sealed class PhysicsBodySettings2DTests
         typeof(PhysicsBodySettings2D).GetProperty(property)!.SetValue(settings, float.NaN);
         var world = new PhysicsWorld2D();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => settings.CreateBody(world, new SpatialObject2D(Circle2D.Builder.Create(2))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => settings.CreateBody(world, new SpatialObject2D(Circle2D.Create(2))));
         Assert.Empty(world.Bodies);
     }
 }

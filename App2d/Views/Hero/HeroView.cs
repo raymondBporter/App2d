@@ -2,7 +2,7 @@ using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
@@ -64,7 +64,7 @@ public sealed class HeroView : IDisposable
         {
             Swoosh = _swoosh,
             Scale = _worldUnitsPerModelUnit,
-            Extent = Rect2f.Builder.Create(new(-5, -3), new(5, 7))
+            Extent = Rect2f.Create(new(-5, -3), new(5, 7))
         };
         scene.Add(_visual, DrawLayers.Hero);
         Wardrobe = new(moves);

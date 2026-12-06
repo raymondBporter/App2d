@@ -83,7 +83,7 @@ public sealed class GenericBezierOperationsTests
     [Fact]
     public void TheTwoDimensionalCubicUsesTheSameSubdivision()
     {
-        var planar = CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
+        var planar = CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
         var generic = new CubicBezier<Vector2f, float>(planar.Start, planar.Control1, planar.Control2, planar.End);
 
         var (left, right) = planar.Split(.3f);

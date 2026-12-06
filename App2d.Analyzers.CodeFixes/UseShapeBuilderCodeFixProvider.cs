@@ -37,8 +37,8 @@ public sealed class UseShapeBuilderCodeFixProvider : CodeFixProvider
         if (creation.Initializer is not null)
         {
             var validator = model.Compilation.GetTypeByMetadataName(GeometrySymbols.ValidationTypeName);
-            var geometryValue = model.Compilation.GetTypeByMetadataName("App2d.Core.Geometry.IGeometryValue2D");
-            if (validator is null || geometryValue is null || !shape.AllInterfaces.Contains(geometryValue, SymbolEqualityComparer.Default)) return;
+            var validatable = model.Compilation.GetTypeByMetadataName(GeometrySymbols.ValidatableTypeName);
+            if (validator is null || validatable is null || !shape.AllInterfaces.Contains(validatable, SymbolEqualityComparer.Default)) return;
             var validatorReference = (ExpressionSyntax)SyntaxGenerator.GetGenerator(context.Document).TypeExpression(validator)
                 .WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation);
             var target = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
@@ -53,13 +53,8 @@ public sealed class UseShapeBuilderCodeFixProvider : CodeFixProvider
 
         // Retaining the original argument list preserves named arguments, comments, and evaluation order.
         if (creation.ArgumentList is null) return;
-        var builder = shape.GetTypeMembers("Builder").SingleOrDefault();
-        if (builder is null)
-        {
-            return;
-        }
 
-        foreach (var factory in builder.GetMembers("Create").OfType<IMethodSymbol>())
+        foreach (var factory in shape.GetMembers("Create").OfType<IMethodSymbol>())
         {
             if (!factory.IsStatic || factory.DeclaredAccessibility != Accessibility.Public ||
                 !SymbolEqualityComparer.Default.Equals(factory.ReturnType, shape))
@@ -72,8 +67,7 @@ public sealed class UseShapeBuilderCodeFixProvider : CodeFixProvider
             var shapeReference = (ExpressionSyntax)SyntaxGenerator.GetGenerator(context.Document).TypeExpression(shape)
                 .WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation);
             var target = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-                SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, shapeReference, SyntaxFactory.IdentifierName("Builder")),
-                SyntaxFactory.IdentifierName("Create"));
+                shapeReference, SyntaxFactory.IdentifierName("Create"));
             var candidate = SyntaxFactory.InvocationExpression(target, creation.ArgumentList);
             // Speculative binding also checks implicit conversions, optional arguments, overloads, and aliases.
             var bound = model.GetSpeculativeSymbolInfo(creation.SpanStart, candidate, SpeculativeBindingOption.BindAsExpression);
@@ -84,7 +78,7 @@ public sealed class UseShapeBuilderCodeFixProvider : CodeFixProvider
 
             context.RegisterCodeFix(
                 CodeAction.Create(
-                    "Use " + shape.Name + ".Builder.Create",
+                    "Use " + shape.Name + ".Create",
                     cancellationToken => ReplaceAsync(context.Document, creation, candidate, cancellationToken),
                     equivalenceKey: ShapeConstructionAnalyzer.DiagnosticId),
                 context.Diagnostics);

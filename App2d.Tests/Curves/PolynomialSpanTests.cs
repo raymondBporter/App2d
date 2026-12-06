@@ -12,11 +12,11 @@ public sealed class PolynomialSpanTests
     public static TheoryData<ICurve2D, int, int> PolynomialCurves => new()
     {
         { LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 1, 1 },
-        { QuadraticBezier2D.Builder.Create(new(-1, 1), new(0, -1), new(1, 1)), 1, 2 },
-        { CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 1, 3 },
-        { PolylineCurve2D.Builder.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)]), 3, 1 },
-        { BSpline2D.Builder.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]), 2, 3 },
-        { RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(10, 0), new(10, 10)]), 3, 2 }
+        { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 1, 2 },
+        { CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 1, 3 },
+        { PolylineCurve2D.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)]), 3, 1 },
+        { BSpline2D.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]), 2, 3 },
+        { RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3, 2 }
     };
 
     [Theory]
@@ -50,7 +50,7 @@ public sealed class PolynomialSpanTests
     public void QueriesAgainstSinglePieceCurvesDoNotAllocate()
     {
         ICurve2D line = LineSegmentCurve2D.Create(new(0, 0), new(4, 0));
-        CubicBezier2D cubic = CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
+        CubicBezier2D cubic = CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
         var query = new Vector2f(2, 3);
         var sum = 0f;
         var allocated = long.MaxValue;
@@ -74,7 +74,7 @@ public sealed class PolynomialSpanTests
     [Fact]
     public void AnArcIsNotPolynomial()
     {
-        ICurve2D arc = Arc2D.Builder.Create(Vector2f.Zero, 1, 0, 1);
+        ICurve2D arc = Arc2D.Create(Vector2f.Zero, 1, 0, 1);
 
         Assert.False(arc is IPolynomialCurve2D);
     }
@@ -82,7 +82,7 @@ public sealed class PolynomialSpanTests
     [Fact]
     public void ARayOntoASharedPolylineVertexReportsOneHitThere()
     {
-        var polyline = PolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(2, 0)]);
+        var polyline = PolylineCurve2D.Create([new(0, 0), new(1, 0), new(2, 0)]);
 
         Assert.True(CurveRaycast2D.TryIntersect(new(1, 3), -Vector2f.UnitY, polyline, 10, out var hit));
 
@@ -93,7 +93,7 @@ public sealed class PolynomialSpanTests
     [Fact]
     public void IntervalQueriesWorkOnAnyPolynomialCurve()
     {
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]);
+        var spline = BSpline2D.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]);
         var query = new Vector2f(4, 0);
 
         var whole = spline.Distance(query);

@@ -28,8 +28,8 @@ public sealed class Direction2DTests
         Assert.Equal(direction, line.UnitDirection);
         Assert.Equal(direction.Vector, ray.Direction);
         Assert.Equal(direction.Vector, line.Direction);
-        Assert.Equal(new Ray2D(new(2, 3), new Vector2f(3, 4)), ray);
-        Assert.Equal(new Line2D(new(2, 3), new Vector2f(3, 4)), line);
+        Assert.Equal(Ray2D.Create(new(2, 3), new Vector2f(3, 4)), ray);
+        Assert.Equal(Line2D.Create(new(2, 3), new Vector2f(3, 4)), line);
         Assert.Equal(new Vector2f(5, 7), ray.PointAt(5));
         Assert.Equal(direction, Direction2D.FromPoints(new(2, 3), new(5, 7)));
     }

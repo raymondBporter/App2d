@@ -1,5 +1,5 @@
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -17,7 +17,7 @@ public static class ShapeEditing2D
     /// <returns>This definition when the kind already matches, otherwise a new definition of that kind.</returns>
     /// <exception cref="ArgumentException">The kind is unknown.</exception>
     /// <exception cref="InvalidOperationException">This definition has no finite bounds to fit.</exception>
-    public static IShape2D WithKind(this IShape2D definition, GeometryKind kind)
+    public static Shape2D WithKind(this Shape2D definition, GeometryKind kind)
     {
         if (kind == definition.Kind)
         {
@@ -35,9 +35,9 @@ public static class ShapeEditing2D
         var reach = MathF.Abs(size.X - size.Y) / 2f;
         return kind switch
         {
-            GeometryKind.Rectangle => Rectangle2D.Builder.FromSize(size, center),
-            GeometryKind.AxisAlignedRectangle => AxisAlignedRectangle2D.Builder.FromSize(size, center),
-            GeometryKind.RoundedRectangle => RoundedRectangle2D.Builder.FromSize(size, MathF.Min(size.X, size.Y) * .1f, center),
+            GeometryKind.Rectangle => Rectangle2D.FromSize(size, center),
+            GeometryKind.AxisAlignedRectangle => AxisAlignedRectangle2D.FromSize(size, center),
+            GeometryKind.RoundedRectangle => RoundedRectangle2D.FromSize(size, MathF.Min(size.X, size.Y) * .1f, center),
             GeometryKind.Circle => new Circle2D { Center = center, Radius = MathF.Min(size.X, size.Y) / 2f }.Validated(),
             GeometryKind.Ellipse => new Ellipse2D { Center = center, Radii = size / 2f }.Validated(),
             GeometryKind.Capsule => size.X >= size.Y

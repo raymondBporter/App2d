@@ -36,7 +36,7 @@ public static class ZonesFile
                     throw new InvalidDataException("A zone entry cannot be null.");
                 }
 
-                var zone = new Zone(entry.Id, entry.Name, Rect2f.Builder.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority)
+                var zone = new Zone(entry.Id, entry.Name, Rect2f.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority)
                 {
                     Objective = entry.Objective ?? "",
                     Hint = entry.Hint ?? "",

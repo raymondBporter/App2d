@@ -22,8 +22,8 @@ public sealed class ViewportTerrainSource2DTests
         Assert.Equal(6, all.Count);
         Assert.Contains(all, c => c.Chunk == new TileChunk2D(2, 1));
         // The final chunk extends to X=90, but terrain ends at X=70 plus one tile of artwork padding.
-        Assert.True(source.QueryTerrain(Rect2f.Builder.Create(new(81, 0), new(89, 10))).IsEmpty);
-        Assert.Contains(ReadTerrain(source, Rect2f.Builder.Create(new(69, 0), new(70, 10))), c => c.Chunk.X == 2);
+        Assert.True(source.QueryTerrain(Rect2f.Create(new(81, 0), new(89, 10))).IsEmpty);
+        Assert.Contains(ReadTerrain(source, Rect2f.Create(new(69, 0), new(70, 10))), c => c.Chunk.X == 2);
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class ViewportTerrainSource2DTests
             for (var x = 0; x < map.ChunkColumns; x++)
             {
                 var min = map.Origin + new Vector2f(x, y) * map.ChunkSize * map.TileSize;
-                var bounds = Rect2f.Builder.Create(min, min + new Vector2f(map.ChunkSize * map.TileSize));
+                var bounds = Rect2f.Create(min, min + new Vector2f(map.ChunkSize * map.TileSize));
                 if (bounds.Intersects(camera.VisibleWorldBounds))
                 {
                     Assert.Contains(terrain, c => c.Chunk == new TileChunk2D(x, y));
@@ -102,14 +102,14 @@ public sealed class ViewportTerrainSource2DTests
         var map = CreateMap();
         using var source = new TerrainSource(map);
         var original = ReadTerrain(source, map.WorldBounds);
-        Assert.True(source.QueryTerrain(Rect2f.Builder.Create(new Vector2f(-10000f), new Vector2f(-9000f))).IsEmpty);
+        Assert.True(source.QueryTerrain(Rect2f.Create(new Vector2f(-10000f), new Vector2f(-9000f))).IsEmpty);
         Assert.Equal(original, ReadTerrain(source, map.WorldBounds));
     }
 
     [Fact]
     public void LocalTerrainVisualsSurvivePanningAndSimulationStreamingUntilEdited()
     {
-        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["dark-cave"]);
+        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
         map.SetTileKind(4, 4, TileKind2D.Solid);
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
@@ -125,7 +125,7 @@ public sealed class ViewportTerrainSource2DTests
         // Simulation streaming far from the camera does not disturb what was built for the view.
         level.UpdateStreaming(map.WorldBounds.Max - new Vector2f(1));
         view.Sync();
-        var outside = Rect2f.Builder.Create(map.WorldBounds.Max + new Vector2f(128), map.WorldBounds.Max + new Vector2f(256));
+        var outside = Rect2f.Create(map.WorldBounds.Max + new Vector2f(128), map.WorldBounds.Max + new Vector2f(256));
         Assert.True(terrain.QueryTerrain(outside).IsEmpty);
         Assert.Same(snapshot, terrain.GetChunk(chunk));
         Assert.Same(visuals, view.GetTerrainVisuals(snapshot));
@@ -140,14 +140,14 @@ public sealed class ViewportTerrainSource2DTests
     [Fact]
     public void TreeCanopyQueriesItsOffscreenRootAndAnEditInAnotherChunkRechecksClearance()
     {
-        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["dark-cave"]);
+        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
         for (var x = 3; x <= 5; x++)
             map.SetTileKind(x, 5, TileKind2D.Solid);
 
         using var terrain = new TerrainSource(map);
         using var vegetation = new VegetationView(terrain);
         var root = new TileChunk2D(0, 0);
-        var visible = Rect2f.Builder.Create(new(128, 320), new(160, 352));
+        var visible = Rect2f.Create(new(128, 320), new(160, 352));
         Assert.False(terrain.QueryTerrain(visible).Contains(new(root.X, root.Y)));
         Assert.True(vegetation.QueryTreeChunks(visible).Contains(new(root.X, root.Y)));
 
@@ -168,7 +168,7 @@ public sealed class ViewportTerrainSource2DTests
     [Fact]
     public void WorldDrawRendersOffscreenCanopyAndQueriesTerrainOutsideTheScene()
     {
-        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["dark-cave"]);
+        var map = new EditableTileMap2D(24, 32, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
         for (var x = 3; x <= 5; x++)
             map.SetTileKind(x, 5, TileKind2D.Solid);
 

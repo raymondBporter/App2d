@@ -32,10 +32,10 @@ public sealed class CharacterVisual2D : IRenderable2D
     } = 1f;
     public bool IsVisible { get; set; } = true;
     /// <summary>The space round the feet the character is taken to fill, in its own units; it is not drawn while none of that is in view.</summary>
-    public Rect2f Extent { get; set; } = Rect2f.Builder.Create(new(-6, -4), new(6, 8));
+    public Rect2f Extent { get; set; } = Rect2f.Create(new(-6, -4), new(6, 8));
 
     /// <summary>The part of the world <see cref="Extent"/> covers.</summary>
-    public Rect2f WorldBounds => Rect2f.Builder.Create(Position + Extent.Min * Scale, Position + Extent.Max * Scale);
+    public Rect2f WorldBounds => Rect2f.Create(Position + Extent.Min * Scale, Position + Extent.Max * Scale);
 
     public void Draw(Renderer2D renderer) => Ensure.RequireNotNull(renderer).Draw(this);
 }

@@ -61,7 +61,7 @@ public sealed class SuspensionJoint2DTests
         var joint = new WheelJoint2D(frame, wheel, Vector2f.Zero, Vector2f.Zero, Vector2f.UnitY)
         {
             IsSpringEnabled = false,
-            TranslationLimits = Interval<float>.Builder.Create(0f, 28f)
+            TranslationLimits = Interval<float>.Create(0f, 28f)
         };
         world.Constraints.Add(joint);
         wheel.WorldObject.Position = Vector2f.UnitY * position;
@@ -189,7 +189,7 @@ public sealed class SuspensionJoint2DTests
         var shock = new SpringDamperJoint2D(frame, arm, Vector2f.Zero, Vector2f.Zero, 5f)
         {
             IsEnabled = false,
-            LengthLimits = Interval<float>.Builder.Create(4f, 6f)
+            LengthLimits = Interval<float>.Create(4f, 6f)
         };
         world.Constraints.Add(shock);
         world.Step(Dt);
@@ -206,7 +206,7 @@ public sealed class SuspensionJoint2DTests
 
     private static RigidBody2D AddBody(PhysicsWorld2D world, BodyMotionType2D type)
     {
-        var body = world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1f)), type);
+        var body = world.AddBody(new SpatialObject2D(Circle2D.Create(1f)), type);
         body.IsCollider = false;
         body.FreezeRotation = false;
         return body;

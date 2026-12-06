@@ -17,14 +17,14 @@ public sealed class GeometryTransformTests
 
     public static TheoryData<ICurve2D> Curves { get; } =
     [
-        LineSegmentCurve2D.Builder.Create(new(1, 2), new(4, 3)),
-        QuadraticBezier2D.Builder.Create(new(1, 2), new(5, 1), new(2, 6)),
-        CubicBezier2D.Builder.Create(new(1, 2), new(5, 1), new(2, 6), new(3, -2)),
-        PolylineCurve2D.Builder.Create([new(0, 1), new(3, 3), new(-1, 5)]),
-        RoundedPolylineCurve2D.Builder.Create([new(0, 1), new(3, 3), new(-1, 5)], .35f),
-        BSpline2D.Builder.Create([new(1, 0), new(2, 4), new(5, 1), new(6, 3)], 2),
-        Arc2D.Builder.Create(new(3, 2), 2, .6f, -4.5f),
-        new NormalOffsetCurve2D(Arc2D.Builder.Create(new(3, 2), 2, .6f, -4.5f), ProgressMapf.Forward)
+        LineSegmentCurve2D.Create(new(1, 2), new(4, 3)),
+        QuadraticBezier2D.Create(new(1, 2), new(5, 1), new(2, 6)),
+        CubicBezier2D.Create(new(1, 2), new(5, 1), new(2, 6), new(3, -2)),
+        PolylineCurve2D.Create([new(0, 1), new(3, 3), new(-1, 5)]),
+        RoundedPolylineCurve2D.Create([new(0, 1), new(3, 3), new(-1, 5)], .35f),
+        BSpline2D.Create([new(1, 0), new(2, 4), new(5, 1), new(6, 3)], 2),
+        Arc2D.Create(new(3, 2), 2, .6f, -4.5f),
+        NormalOffsetCurve2D.Create(Arc2D.Create(new(3, 2), 2, .6f, -4.5f), ProgressMapf.Forward)
     ];
 
     [Theory]
@@ -45,12 +45,12 @@ public sealed class GeometryTransformTests
     [Fact]
     public void ConcreteScalingReturnsConcreteValuesAndKeepsThePivotFixed()
     {
-        var original = Circle2D.Builder.Create(2, Pivot);
+        var original = Circle2D.Create(2, Pivot);
         Circle2D circle = original.Scale(-3, Pivot);
         Assert.Equal(Pivot, circle.Center);
         Assert.Equal(6, circle.Radius);
 
-        var box = AxisAlignedRectangle2D.Builder.Create(new(1, -1), new(3, 2));
+        var box = AxisAlignedRectangle2D.Create(new(1, -1), new(3, 2));
         AxisAlignedRectangle2D moved = box.Scale(-2, Pivot).Translate(new(1, 4));
         Assert.Equal(new Vector2f(4, -6), moved.Min);
         Assert.Equal(new Vector2f(8, 0), moved.Max);
@@ -64,24 +64,31 @@ public sealed class GeometryTransformTests
     }
 
     [Fact]
-    public void ConcreteScaleAndTranslateAllocateNoBoxes()
+    public void ConcreteValueCurveTransformsAndQueriesAllocateNoBoxes()
     {
-        var original = Circle2D.Builder.Create(2, Pivot);
+        var original = Arc2D.Create(Pivot, 2, 0, MathF.PI);
+        var cubic = CubicBezier2D.Create(Vector2f.Zero, new(.1f, 2), new(.8f, -1), Vector2f.One);
         var offset = new Vector2f(1, 2);
-        var circle = original.Translate(offset).Scale(2, Pivot);
+        var arc = original.Translate(offset).Scale(2, Pivot);
+        _ = Curve2D.Tangent(cubic, 0.5f);
+        _ = Core.Geometry.Distance.CurveDistance2D.Distance(Pivot, cubic, 0.2f, 0.8f);
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++)
-            circle = original.Translate(offset).Scale(2, Pivot);
+        {
+            arc = original.Translate(offset).Scale(2, Pivot);
+            _ = Curve2D.Tangent(cubic, 0.5f);
+            _ = Core.Geometry.Distance.CurveDistance2D.Distance(Pivot, cubic, 0.2f, 0.8f);
+        }
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(0, allocated);
-        Assert.Equal(Pivot + 2 * offset, circle.Center);
+        Assert.Equal(Pivot + 2 * offset, arc.Center);
     }
 
     [Fact]
-    public void ConvexCustomPartsUseTheirOwnTransformInsideAComposite()
+    public void ConvexPartsUseTheirOwnTransformInsideAComposite()
     {
-        var shape = CompositeShape2D.Builder.Create(
-            [new ShapeArea2DTests.PointShape(Pivot), AxisAlignedRectangle2D.UnitRect], includeOverlap: false, areaOutlineSegments: 17);
+        var shape = CompositeShape2D.Create(
+            [Circle2D.Create(0.5f, Pivot), AxisAlignedRectangle2D.UnitRect], includeOverlap: false, areaOutlineSegments: 17);
         var result = shape.Transform(Mirror);
         Assert.False(result.IncludeOverlap);
         Assert.Equal(17, result.AreaOutlineSegments);
@@ -92,9 +99,9 @@ public sealed class GeometryTransformTests
     [Fact]
     public void ConcavePolygonAndHalfSpacePreserveContainment()
     {
-        var polygon = SimplePolygon2D.Builder.Create([new(0, 0), new(3, 0), new(1, 1), new(1, 3), new(0, 3)]);
-        var halfSpace = HalfSpace2D.Builder.Create(new(0, 1), 1.5f);
-        foreach (IShape2D source in new IShape2D[] { polygon, halfSpace })
+        var polygon = SimplePolygon2D.Create([new(0, 0), new(3, 0), new(1, 1), new(1, 3), new(0, 3)]);
+        var halfSpace = HalfSpace2D.Create(new(0, 1), 1.5f);
+        foreach (Shape2D source in new Shape2D[] { polygon, halfSpace })
         {
             var result = source.Transform(Mirror);
             foreach (var point in new Vector2f[] { new(.3f, .3f), new(2, 2), new(0, -2) })
@@ -105,7 +112,7 @@ public sealed class GeometryTransformTests
     [Fact]
     public void OneSidedBoundsKeepTheirFiniteEdgeWhenScaledOrTurned()
     {
-        var strip = Rect2f.Builder.CreateUnbounded(new(float.NegativeInfinity, 1), new(3, 2));
+        var strip = Rect2f.CreateUnbounded(new(float.NegativeInfinity, 1), new(3, 2));
         var result = strip.Scale(-2, Pivot).Translate(new(1, 4));
         Assert.Equal(new Vector2f(4, -6), result.Min);
         Assert.Equal(new Vector2f(float.PositiveInfinity, -4), result.Max);
@@ -119,7 +126,7 @@ public sealed class GeometryTransformTests
     [Fact]
     public void TransformingTerrainPreservesItsStripTriangulation()
     {
-        var terrain = SimplePolygon2D.Builder.BelowPolyline([new(0, 4), new(5, 0), new(10, 4), new(15, 0)], -10);
+        var terrain = SimplePolygon2D.BelowPolyline([new(0, 4), new(5, 0), new(10, 4), new(15, 0)], -10);
         var result = terrain.Transform(Mirror);
         Assert.True(terrain.Mesh.Indices.SequenceEqual(result.Mesh.Indices));
         Assert.Equal(terrain.Area * 4, result.Area, 3);
@@ -139,12 +146,12 @@ public sealed class GeometryTransformTests
     [Fact]
     public void LinesRaysAndMeshesKeepTheirDirectionAndConnectivity()
     {
-        var ray = new Ray2D(Pivot, new(1, 2));
+        var ray = Ray2D.Create(Pivot, new(1, 2));
         Ray2D posed = ray.Transform(Mirror);
         Assert.Equal(Mirror.TransformPoint(ray.PointAt(3)), posed.PointAt(6), Near);
-        IGeometry2D line = new Line2D(Pivot, new(1, 2));
+        IGeometry2D line = Line2D.Create(Pivot, new(1, 2));
         Assert.True(line.Translate(new(2, 3)).ContainsPoint(Pivot + new Vector2f(2, 3)));
-        var mesh = new TriangleMesh2D([new(0, 0), new(1, 0), new(0, 2)], [0, 1, 2]);
+        var mesh = TriangleMesh2D.Create([new(0, 0), new(1, 0), new(0, 2)], [0, 1, 2]);
         var result = mesh.Transform(Mirror);
         Assert.True(mesh.Indices.SequenceEqual(result.Indices));
         Assert.Equal(4 * mesh.Area, result.Area, 4);

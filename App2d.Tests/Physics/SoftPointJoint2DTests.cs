@@ -67,7 +67,7 @@ public sealed class SoftPointJoint2DTests
     public void LocalAnchorsUseRotationScaleAndCenterOfMass()
     {
         var world = new PhysicsWorld2D();
-        var frame = world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1f, new Vector2f(2f, 0f))), BodyMotionType2D.Dynamic);
+        var frame = world.AddBody(new SpatialObject2D(Circle2D.Create(1f, new Vector2f(2f, 0f))), BodyMotionType2D.Dynamic);
         frame.FreezeRotation = false;
         frame.IsCollider = false;
         frame.WorldObject.Position = new(3f, 4f);
@@ -123,7 +123,7 @@ public sealed class SoftPointJoint2DTests
 
     private static RigidBody2D AddBody(PhysicsWorld2D world, BodyMotionType2D type)
     {
-        var body = world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1f)), type);
+        var body = world.AddBody(new SpatialObject2D(Circle2D.Create(1f)), type);
         body.IsCollider = false;
         body.FreezeRotation = false;
         return body;

@@ -1,6 +1,5 @@
 using App2d.Core.Geometry;
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Serialization;
@@ -23,11 +22,11 @@ public sealed class ShapeAuthoring2DTests
     [InlineData(GeometryKind.Composite)]
     public void ReauthoringFitsTheNewKindInsideTheOriginalBoundsAroundTheSameCentre(GeometryKind kind)
     {
-        var source = Rectangle2D.Builder.FromSize(4, 2, new(1, 1));
+        var source = Rectangle2D.FromSize(4, 2, new(1, 1));
         var converted = source.WithKind(kind);
         Assert.Equal(kind, converted.Kind);
         var bounds = ShapeBounds2D.Calculate(converted.Validated());
-        Assert.True(Rect2f.Builder.Create(new(-1, 0), new(3, 2)).InflatedBy(1e-5f, 1e-5f).Contains(bounds), $"{kind} spilled to {bounds}.");
+        Assert.True(Rect2f.Create(new(-1, 0), new(3, 2)).InflatedBy(1e-5f, 1e-5f).Contains(bounds), $"{kind} spilled to {bounds}.");
         Assert.True(Vector2f.Distance(new(1, 1), bounds.Center) < 1e-5f);
         Assert.Equal(source, source.WithKind(source.Kind));
     }
@@ -35,22 +34,22 @@ public sealed class ShapeAuthoring2DTests
     [Fact]
     public void TallBoxesBecomeVerticalCapsulesAndUnknownOrUnboundedSourcesAreRejected()
     {
-        var tall = Rectangle2D.Builder.FromSize(1, 3);
+        var tall = Rectangle2D.FromSize(1, 3);
         var capsule = Assert.IsType<Capsule2>(tall.WithKind(GeometryKind.Capsule));
         Assert.Equal(new Vector2f(0, -1), capsule.Start);
         Assert.Equal(new Vector2f(0, 1), capsule.End);
         Assert.Equal(.5f, capsule.Radius);
         Assert.Equal(1f, Assert.IsType<Circle2D>(tall.WithKind(GeometryKind.Circle)).Radius * 2);
-        Assert.Throws<ArgumentException>(() => tall.WithKind(GeometryKind.Custom));
+        Assert.Throws<ArgumentException>(() => tall.WithKind(GeometryKind.Arc));
         Assert.Throws<InvalidOperationException>(() => new HalfSpace2D { Normal = new(0, 1), Offset = 0 }.Validated().WithKind(GeometryKind.Circle));
     }
 
     [Fact]
     public void RectangleKindsDistinguishTheirTypesWithoutASecondFlag()
     {
-        Rectangle2D plain = Rectangle2D.Builder.FromSize(1, 1).Validated();
-        AxisAlignedRectangle2D aligned = AxisAlignedRectangle2D.Builder.Create(1, 1).Validated();
-        foreach (var rectangle in new IConvexShape2D[] { plain, aligned })
+        Rectangle2D plain = Rectangle2D.FromSize(1, 1).Validated();
+        AxisAlignedRectangle2D aligned = AxisAlignedRectangle2D.Create(1, 1).Validated();
+        foreach (var rectangle in new ConvexShape2D[] { plain, aligned })
         {
             var builder = rectangle;
             var json = builder.ToJson();
@@ -59,7 +58,7 @@ public sealed class ShapeAuthoring2DTests
             Assert.Equal(rectangle.Kind, document.RootElement.GetProperty("kind").Deserialize<GeometryKind>());
             Assert.False(document.RootElement.TryGetProperty("axisAligned", out _));
             Assert.Equal(rectangle.GetType(), GeometryJson2D.ShapeFromJson(json).Validated().GetType());
-            Assert.Equal(rectangle.GetType(), Assert.IsType<IShape2D>(GeometryJson2D.FromJson(json), exactMatch: false).Validated().GetType());
+            Assert.Equal(rectangle.GetType(), Assert.IsType<Shape2D>(GeometryJson2D.FromJson(json), exactMatch: false).Validated().GetType());
         }
     }
 

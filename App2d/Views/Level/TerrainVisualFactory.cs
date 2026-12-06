@@ -71,7 +71,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
 
     private void AddFillVisual(List<WorldObject2D> visuals, FillRun run, int startY, int endY)
     {
-        var runBounds = Rect2f.Builder.Create(new Vector2f(TileToWorldX(run.StartX), TileToWorldY(startY)), new Vector2f(TileToWorldX(run.EndX), TileToWorldY(endY)));
+        var runBounds = Rect2f.Create(new Vector2f(TileToWorldX(run.StartX), TileToWorldY(startY)), new Vector2f(TileToWorldX(run.EndX), TileToWorldY(endY)));
         visuals.Add(run.Tileset.CreateSolidFill(runBounds));
     }
 

@@ -1,6 +1,6 @@
 using App2d.Core.Animation;
-using App2d.Core.Characters.Skeletons;
-using static App2d.Core.Characters.Skeletons.PersonSkeleton;
+using App2d.Cast.Skeletons;
+using static App2d.Cast.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast.Clips;
 

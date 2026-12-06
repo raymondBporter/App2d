@@ -129,7 +129,7 @@ public sealed class LayeredMeshShapeTests
     public void AFilledConcavePolygonStaysInsideItselfWhereverItIsPlaced()
     {
         // An L whose first corner cannot see all of it: a fan from that corner would cover the notch.
-        var shape = SimplePolygon2D.Builder.Create([new(32, -24), new(32, 0), new(16, 0), new(16, 24), new(-32, 24), new(-32, -24)]);
+        var shape = SimplePolygon2D.Create([new(32, -24), new(32, 0), new(16, 0), new(16, 24), new(-32, 24), new(-32, -24)]);
         var mesh = new LayeredMesh(64);
         mesh.Fill(shape, Placed, Color4b.White);
 
@@ -142,7 +142,7 @@ public sealed class LayeredMeshShapeTests
     public void AnOutlineIsRoundAtEachCornerAndSitsJustInFrontOfTheLayer()
     {
         var mesh = new LayeredMesh(64) { Layer = 2 };
-        mesh.Outline(Rectangle2D.Builder.Create(new(-2, -1), new(2, 1)), Placed, Color4b.Black, .5f);
+        mesh.Outline(Rectangle2D.Create(new(-2, -1), new(2, 1)), Placed, Color4b.Black, .5f);
 
         // Four sides of two triangles, and a quarter turn at each corner filled with three.
         Assert.Equal((4 * 2 + 4 * 3) * 3, mesh.Count);
@@ -156,7 +156,7 @@ public sealed class LayeredMeshShapeTests
     public void ARoundPieceIsCutIntoFewerSidesTheSmallerItWillBeSeen()
     {
         var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, default)) { Mounts = [Mount2D.On("item", 0)] };
-        var toe = new MountedShape("toe", 0, Circle2D.Builder.Create(.03f), new() { Fill = "#ffffff", Outline = new() { Color = "#000000", Width = .012f } });
+        var toe = new MountedShape("toe", 0, Circle2D.Create(.03f), new() { Fill = "#ffffff", Outline = new() { Color = "#000000", Width = .012f } });
         LayeredMesh Painted(float pixelsPerUnit)
         {
             var mesh = new LayeredMesh(64) { PixelsPerUnit = pixelsPerUnit };
@@ -184,7 +184,7 @@ public sealed class LayeredMeshShapeTests
     {
         var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, default)) { Mounts = [Mount2D.On("item", 0)] };
         var red = ColorExtensions.FromHexRgb("#ff0000");
-        var piece = new MountedShape("hide", 0, Rectangle2D.Builder.Create(new(-2, -1), new(2, 1)), new() { Fill = "#ffffff" })
+        var piece = new MountedShape("hide", 0, Rectangle2D.Create(new(-2, -1), new(2, 1)), new() { Fill = "#ffffff" })
         {
             Patches = [new("#ff0000", [new(1, -3), new(5, -3), new(5, 3), new(1, 3)])],
         };
@@ -202,7 +202,7 @@ public sealed class LayeredMeshShapeTests
         // Painting again uses the same cut.
         Assert.True(Painted(piece).Vertices.SequenceEqual(Painted(piece).Vertices));
         // A copy with a wider shape is another piece and gets a cut of its own.
-        var wider = piece with { Shape = Rectangle2D.Builder.Create(new(-4, -1), new(4, 1)) };
+        var wider = piece with { Shape = Rectangle2D.Create(new(-4, -1), new(4, 1)) };
         Assert.Equal(6f, Measure(Painted(wider), red, _ => true).Area, 4);
         Assert.Equal(2f, Measure(Painted(piece), red, _ => true).Area, 4);
     }

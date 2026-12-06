@@ -22,7 +22,7 @@ public static partial class ShapeCollision2D
         => TryGetContact(first.Shape, first.CollisionPose, second.Shape, second.CollisionPose, out contact);
 
     /// <summary>Finds the deepest penetrating contact directly from shapes and their placements, without registering objects.</summary>
-    public static bool TryGetContact(IShape2D first, Similarity2D firstPose, IShape2D second, Similarity2D secondPose, out CollisionContact2D contact)
+    public static bool TryGetContact(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose, out CollisionContact2D contact)
     {
         Ensure.ThrowIfNull(first);
         Ensure.ThrowIfNull(second);
@@ -32,7 +32,7 @@ public static partial class ShapeCollision2D
     }
 
     /// <summary>Tests filled shapes in a common space. Touching counts as overlap; no contact details or object wrappers are needed.</summary>
-    public static bool Overlaps(IShape2D first, Similarity2D firstPose, IShape2D second, Similarity2D secondPose) =>
+    public static bool Overlaps(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose) =>
         ShapeDistance2D.Distance(first, firstPose, second, secondPose) == 0f;
 
     private readonly record struct CollisionResult(bool HasContact, CollisionContact2D Contact)
@@ -45,7 +45,7 @@ public static partial class ShapeCollision2D
         public CollisionResult Flipped() => HasContact ? From(Contact.Flipped()) : None;
     }
 
-    private static CollisionResult Dispatch(IShape2D first, Similarity2D firstPose, IShape2D second, Similarity2D secondPose)
+    private static CollisionResult Dispatch(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose)
     {
         // Query the actual perimeter for circles, rather than the internal decomposition seams.
         if (first is Circle2D circle && second is SimplePolygon2D circlePolygon)
@@ -73,17 +73,17 @@ public static partial class ShapeCollision2D
             return CompositeAgainst(otherComposite, secondPose, first, firstPose).Flipped();
         }
 
-        if (first is HalfSpace2D firstPlane && second is IConvexShape2D secondConvex)
+        if (first is HalfSpace2D firstPlane && second is ConvexShape2D secondConvex)
         {
             return CollisionResult.From(ShapeHalfSpaceQuery2D.Query(secondConvex, secondPose, firstPlane, firstPose)).Flipped();
         }
 
-        if (second is HalfSpace2D secondPlane && first is IConvexShape2D firstConvex)
+        if (second is HalfSpace2D secondPlane && first is ConvexShape2D firstConvex)
         {
             return CollisionResult.From(ShapeHalfSpaceQuery2D.Query(firstConvex, firstPose, secondPlane, secondPose));
         }
 
-        if (first is not IConvexShape2D convexFirst || second is not IConvexShape2D convexSecond)
+        if (first is not ConvexShape2D convexFirst || second is not ConvexShape2D convexSecond)
         {
             return CollisionResult.None;
         }

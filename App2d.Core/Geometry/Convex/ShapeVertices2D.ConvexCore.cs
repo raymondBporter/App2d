@@ -10,7 +10,7 @@ public static partial class ShapeVertices2D
     /// rectangles, and perimeter vertices for triangles, rectangles and convex polygons.
     /// Ellipses, concave polygons, composites, half-spaces and custom shapes return zero.
     /// </summary>
-    public static int GetVertCount(this IShape2D shape)
+    public static int GetVertCount(this Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
         return shape switch
@@ -21,10 +21,10 @@ public static partial class ShapeVertices2D
             RoundedRectangle2D rounded when rounded.InnerHalfSize.X == 0f || rounded.InnerHalfSize.Y == 0f => 2,
             RoundedRectangle2D => 4,
             Rectangle2D => 4,
-            IRect2f => 4,
+            AxisAlignedRectangle2D => 4,
             Triangle2D => 3,
             ConvexPolygon2D polygon => polygon.Vertices.Length,
-            _ => 0
+            Ellipse2D or SimplePolygon2D or CompositeShape2D or HalfSpace2D => 0,
         };
     }
 
@@ -37,7 +37,7 @@ public static partial class ShapeVertices2D
     /// <param name="radius">The local round radius, or zero for an unrounded polygon.</param>
     /// <returns>A read-only view into the caller's buffer, valid for the lifetime of that buffer.</returns>
     /// <exception cref="NotSupportedException">The shape has no exact finite polygonal convex core.</exception>
-    public static ReadOnlySpan<Vector2f> GetVerts(this IShape2D shape, Span<Vector2f> vertices, out float radius)
+    public static ReadOnlySpan<Vector2f> GetVerts(this Shape2D shape, Span<Vector2f> vertices, out float radius)
     {
         var count = shape.GetVertCount();
         if (count == 0) throw new NotSupportedException($"A {shape.Kind} has no exact finite polygonal convex core.");
@@ -62,7 +62,7 @@ public static partial class ShapeVertices2D
             case Rectangle2D rectangle:
                 rectangle.WriteCorners(vertices);
                 break;
-            case IRect2f rectangle:
+            case AxisAlignedRectangle2D rectangle:
                 VertexGenerator2D.WriteRectangle(vertices, rectangle.Min, rectangle.Max);
                 break;
             case Triangle2D triangle:

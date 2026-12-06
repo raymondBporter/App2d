@@ -38,9 +38,11 @@ public sealed class IndexedMesh3DTests
     public void InvalidMeshesAreRejectedByName()
     {
         Vector3f[] points = [Vector3f.Zero, Vector3f.UnitX, Vector3f.UnitY];
+#pragma warning disable APP2D001 // Exercising raw constructor + explicit Validate().
         Assert.Contains("indexed triangles", Assert.Throws<InvalidDataException>(() => new IndexedMesh3D(points, [0, 1]).Validate()).Message);
         Assert.Contains("outside vertices", Assert.Throws<InvalidDataException>(() => new IndexedMesh3D(points, [0, 1, 3]).Validate()).Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => new IndexedMesh3D(points, [0, 1, 1]).Validate());
+#pragma warning restore APP2D001
     }
 
     [Fact]

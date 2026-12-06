@@ -80,5 +80,5 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
 internal static class ArrowVisual
 {
     public static WorldObject2D Create(TextureCache2D textures, Vector2f size) =>
-        new(AxisAlignedRectangle2D.Builder.CreateFromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png")));
+        new(AxisAlignedRectangle2D.FromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png")));
 }

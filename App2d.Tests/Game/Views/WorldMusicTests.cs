@@ -14,8 +14,8 @@ public sealed class WorldMusicTests
     public void RepeatedShortBoundaryVisitsNeverAccumulateIntoAMusicChange(string change)
     {
         Zone[] content = [
-            new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10))),
-            new("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)))];
+            new("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10))),
+            new("b", "B", Rect2f.Create(new(10, 0), new(20, 10)))];
         var initial = new MusicSelection("orchestra", "explore");
         var target = change == "mood" ? new MusicSelection("orchestra", "combat") : new("rock", "drive");
         var soundtrack = new Soundtrack(
@@ -57,8 +57,8 @@ public sealed class WorldMusicTests
     public void CrossingZonesWithTheSameMusicNeverReselectsTheTrack()
     {
         Zone[] content = [
-            new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10))),
-            new("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)))];
+            new("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10))),
+            new("b", "B", Rect2f.Create(new(10, 0), new(20, 10)))];
         var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue() },
             new("orchestra", "explore"), new Dictionary<string, MusicSelection>());
         var requests = 0;
@@ -74,8 +74,8 @@ public sealed class WorldMusicTests
     [Fact]
     public void ZoneDwellAvoidsBoundaryChatterAndFallbackAndOverridesWork()
     {
-        var a = new Zone("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10, 10)));
-        var b = new Zone("b", "B", Rect2f.Builder.Create(new(10, 0), new(20, 10)));
+        var a = new Zone("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10)));
+        var b = new Zone("b", "B", Rect2f.Create(new(10, 0), new(20, 10)));
         Zone[] content = [a, b];
         var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
             new("orchestra", "explore"), new Dictionary<string, MusicSelection> { ["b"] = new("rock", "drive") });

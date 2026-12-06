@@ -17,7 +17,7 @@ public static class ShapeArea2D
     /// </summary>
     /// <param name="parts">At least one finite convex part in a shared coordinate space.</param>
     /// <param name="outlineSegments">At least three samples for polygonized curves or custom support mappings.</param>
-    public static float Union(ReadOnlySpan<IConvexShape2D> parts, int outlineSegments = DefaultOutlineSegments)
+    public static float Union(ReadOnlySpan<ConvexShape2D> parts, int outlineSegments = DefaultOutlineSegments)
     {
         Ensure.ThrowIfTooShort(parts, 1);
         Ensure.ThrowIfContainsNull(parts);
@@ -48,7 +48,7 @@ public static class ShapeArea2D
     /// <param name="first">A finite convex shape.</param>
     /// <param name="second">A finite convex shape in the same coordinate space.</param>
     /// <param name="outlineSegments">At least three samples for polygonized curves or custom support mappings.</param>
-    public static float Intersection(IConvexShape2D first, IConvexShape2D second, int outlineSegments = DefaultOutlineSegments)
+    public static float Intersection(ConvexShape2D first, ConvexShape2D second, int outlineSegments = DefaultOutlineSegments)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
@@ -65,54 +65,39 @@ public static class ShapeArea2D
         return Area2D.Intersection(CollectionsMarshal.AsSpan(a), CollectionsMarshal.AsSpan(b));
     }
 
-    private static void AddParts(List<Area2D.BoundaryPart> parts, IConvexShape2D shape, int outlineSegments)
+    private static void AddParts(List<Area2D.BoundaryPart> parts, ConvexShape2D shape, int outlineSegments)
     {
-        if (shape is Circle2D circle)
+        switch (shape)
         {
-            parts.Add(new(circle.Center, circle.Radius));
-            return;
-        }
-        if (shape is Ellipse2D ellipse)
-        {
-            parts.Add(new(ellipse.Center, ellipse.Radii, ellipse.Axis));
-            return;
-        }
-        if (shape is Capsule2 capsule)
-        {
-            AddCapsule(parts, capsule);
-            return;
-        }
-        if (shape is ConvexPolygon2D polygon)
-        {
-            parts.Add(new(polygon.Vertices));
-            return;
-        }
-        Vector2f[] vertices;
-        if (shape is RoundedRectangle2D rounded)
-        {
-            var perCorner = checked(outlineSegments + 3) / 4;
-            vertices = new Vector2f[checked(4 * (perCorner + 1))];
-            VertexGenerator2D.WriteRoundedRectangle(vertices, -rounded.HalfSize, rounded.HalfSize, rounded.Radius, perCorner);
-            rounded.Frame.MapFromFrame(vertices);
-        }
-        else
-        {
-            var count = shape.GetOutlineVertCount(outlineSegments);
-            vertices = new Vector2f[count > 0 ? count : outlineSegments];
-            if (count > 0)
-            {
-                shape.GetOutlineVerts(vertices, outlineSegments);
-            }
-            else
-            {
-                for (var j = 0; j < vertices.Length; j++)
+            case Circle2D circle:
+                parts.Add(new(circle.Center, circle.Radius));
+                return;
+            case Ellipse2D ellipse:
+                parts.Add(new(ellipse.Center, ellipse.Radii, ellipse.Axis));
+                return;
+            case Capsule2 capsule:
+                AddCapsule(parts, capsule);
+                return;
+            case ConvexPolygon2D polygon:
+                parts.Add(new(polygon.Vertices));
+                return;
+            case RoundedRectangle2D rounded:
                 {
-                    vertices[j] = shape.GetSupportPoint(Vector2f.Direction(MathF.Tau * j / vertices.Length));
-                    Ensure.Finite(vertices[j], nameof(shape));
+                    var perCorner = checked(outlineSegments + 3) / 4;
+                    var vertices = new Vector2f[checked(4 * (perCorner + 1))];
+                    VertexGenerator2D.WriteRoundedRectangle(vertices, -rounded.HalfSize, rounded.HalfSize, rounded.Radius, perCorner);
+                    rounded.Frame.MapFromFrame(vertices);
+                    parts.Add(new(vertices));
+                    return;
                 }
-            }
+            case Rectangle2D or AxisAlignedRectangle2D or Triangle2D:
+                {
+                    var vertices = new Vector2f[shape.GetOutlineVertCount(outlineSegments)];
+                    shape.GetOutlineVerts(vertices, outlineSegments);
+                    parts.Add(new(vertices));
+                    return;
+                }
         }
-        parts.Add(new(vertices));
     }
 
     private static void AddCapsule(List<Area2D.BoundaryPart> boundaries, Capsule2 capsule)

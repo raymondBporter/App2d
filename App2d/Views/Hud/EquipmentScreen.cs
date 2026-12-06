@@ -1,7 +1,7 @@
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;

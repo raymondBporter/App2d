@@ -43,7 +43,7 @@ public static class ShapeTransforms2D
     /// <param name="pose">The local-to-world similarity.</param>
     /// <param name="vertices">A caller-owned buffer large enough for the local outline.</param>
     /// <param name="roundSegments">Samples around circles and ellipses; capsules use half per cap.</param>
-    public static int WriteWorldOutline(IShape2D shape, Similarity2D pose, Span<Vector2f> vertices, int roundSegments = Ellipse2D.DefaultOutlineSegments)
+    public static int WriteWorldOutline(Shape2D shape, Similarity2D pose, Span<Vector2f> vertices, int roundSegments = Ellipse2D.DefaultOutlineSegments)
     {
         if (shape.GetOutlineVertCount(roundSegments) == 0)
         {
@@ -63,7 +63,7 @@ public static class ShapeTransforms2D
     /// <param name="vertices">A buffer of at least <see cref="ShapeVertices2D.GetVertCount"/> entries.</param>
     /// <param name="radius">The world-space round radius of the core.</param>
     /// <returns>The number of vertices written, or 0 for shapes without a convex core.</returns>
-    public static int WriteWorldConvexCore(IShape2D shape, Similarity2D pose, Span<Vector2f> vertices, out float radius)
+    public static int WriteWorldConvexCore(Shape2D shape, Similarity2D pose, Span<Vector2f> vertices, out float radius)
     {
         var count = shape.GetVertCount();
         radius = 0f;
@@ -84,7 +84,7 @@ public static class ShapeTransforms2D
     }
 
     /// <summary>A copy of a convex shape uniformly scaled about the origin by a positive factor.</summary>
-    public static IConvexShape2D Scaled(IConvexShape2D shape, float scale)
+    public static ConvexShape2D Scaled(ConvexShape2D shape, float scale)
     {
         Ensure.ThrowIfNull(shape);
         Ensure.Positive(scale);
@@ -92,7 +92,7 @@ public static class ShapeTransforms2D
     }
 
     /// <summary>Transforms a shape into the target space of the pose.</summary>
-    public static IShape2D Posed(IShape2D shape, Similarity2D pose)
+    public static Shape2D Posed(Shape2D shape, Similarity2D pose)
     {
         Ensure.ThrowIfNull(shape);
         return shape.Transform(pose);

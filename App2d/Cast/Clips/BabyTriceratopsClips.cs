@@ -1,6 +1,6 @@
 using App2d.Core.Animation;
 using System.Collections.Immutable;
-using static App2d.Core.Characters.Skeletons.QuadrupedSkeleton;
+using static App2d.Cast.Skeletons.QuadrupedSkeleton;
 
 namespace App2d.Cast.Clips;
 

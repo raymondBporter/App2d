@@ -1,5 +1,5 @@
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Intersection.Raycast;
@@ -14,7 +14,7 @@ namespace App2d.Tests.Geometry;
 public sealed class Ellipse2DTests
 {
     // Radii (3, 1) at (2, 1), rotated 30 degrees.
-    private static readonly Ellipse2D Tilted = Ellipse2D.Builder.Create(new(3, 1), new(2, 1), MathF.PI / 6);
+    private static readonly Ellipse2D Tilted = Ellipse2D.Create(new(3, 1), new(2, 1), MathF.PI / 6);
 
     [Fact]
     public void ContainsSupportDistanceAndBoundsAgreeWithTheOutline()
@@ -54,24 +54,24 @@ public sealed class Ellipse2DTests
     [Fact]
     public void CircleQueryAgainstARotatedEllipseMatchesTheUnrotatedOne()
     {
-        var flat = Ellipse2D.Builder.Create(new(3, 1), new(2, 1));
+        var flat = Ellipse2D.Create(new(3, 1), new(2, 1));
         var pose = Similarity2D.FromAxis(Vector2f.Zero, OrientedFrame2D.AxisFromAngle(MathF.PI / 6));
-        var probe = Circle2D.Builder.Create(.5f, new(4.5f, 1.2f));
+        var probe = Circle2D.Create(.5f, new(4.5f, 1.2f));
         var viaFlatPosed = ShapeConvexQuery2D.Query(probe, Similarity2D.Identity, flat, pose);
-        var viaTilted = ShapeConvexQuery2D.Query(probe, Similarity2D.Identity, Ellipse2D.Builder.Create(new(3, 1), pose.TransformPoint(new(2, 1)), MathF.PI / 6), Similarity2D.Identity);
+        var viaTilted = ShapeConvexQuery2D.Query(probe, Similarity2D.Identity, Ellipse2D.Create(new(3, 1), pose.TransformPoint(new(2, 1)), MathF.PI / 6), Similarity2D.Identity);
         Assert.Equal(viaFlatPosed.SignedDistance, viaTilted.SignedDistance, 4);
     }
 
     [Fact]
     public void PairSolversFallBackForRotatedEllipsesAndStayExactForAligned()
     {
-        var a = Ellipse2D.Builder.Create(new(2, 1), new(-1, 0));
-        var b = Ellipse2D.Builder.Create(new(2, 1), new(2, 0));
-        var composite = CompositeShape2D.Builder.Create([a, b], includeOverlap: false, areaOutlineSegments: 256);
+        var a = Ellipse2D.Create(new(2, 1), new(-1, 0));
+        var b = Ellipse2D.Create(new(2, 1), new(2, 0));
+        var composite = CompositeShape2D.Create([a, b], includeOverlap: false, areaOutlineSegments: 256);
         var turned = Similarity2D.FromAxis(Vector2f.Zero, OrientedFrame2D.AxisFromAngle(.7f));
-        var ar = Ellipse2D.Builder.Create(new(2, 1), turned.TransformPoint(new(-1, 0)), .7f);
-        var br = Ellipse2D.Builder.Create(new(2, 1), turned.TransformPoint(new(2, 0)), .7f);
-        var rotated = CompositeShape2D.Builder.Create([ar, br], includeOverlap: false, areaOutlineSegments: 256);
+        var ar = Ellipse2D.Create(new(2, 1), turned.TransformPoint(new(-1, 0)), .7f);
+        var br = Ellipse2D.Create(new(2, 1), turned.TransformPoint(new(2, 0)), .7f);
+        var rotated = CompositeShape2D.Create([ar, br], includeOverlap: false, areaOutlineSegments: 256);
         Assert.Equal(composite.Area, rotated.Area, 2);
         Assert.Equal(composite.Diameter, rotated.Diameter, 2);
     }
@@ -79,7 +79,7 @@ public sealed class Ellipse2DTests
     [Fact]
     public void EllipseJsonRoundTripsAndReadsWithoutAnAngle()
     {
-        Assert.Equal(MathF.PI / 6, Assert.IsType<Ellipse2D>(GeometryJson2D.ShapeFromJson(Tilted.ToJson<IShape2D>()).Validated()).AngleRadians, 5);
+        Assert.Equal(MathF.PI / 6, Assert.IsType<Ellipse2D>(GeometryJson2D.ShapeFromJson(Tilted.ToJson<Shape2D>()).Validated()).AngleRadians, 5);
         Assert.True(Assert.IsType<Ellipse2D>(GeometryJson2D.ShapeFromJson("{\"kind\":\"ellipse\",\"center\":{\"x\":0,\"y\":0},\"radii\":{\"x\":2,\"y\":1}}").Validated()).IsAxisAligned);
     }
 }

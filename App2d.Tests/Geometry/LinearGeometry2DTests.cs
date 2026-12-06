@@ -63,8 +63,8 @@ public sealed class LinearGeometry2DTests
     [InlineData(float.MaxValue)]
     public void DirectionsNormalizeWithoutOverflowOrUnderflow(float scale)
     {
-        var ray = new Ray2D(default, new(scale, scale));
-        var line = new Line2D(default, new(scale, scale));
+        var ray = Ray2D.Create(default, new(scale, scale));
+        var line = Line2D.Create(default, new(scale, scale));
         Assert.Equal(1 / MathF.Sqrt(2), ray.Direction.X, 6);
         Assert.Equal(ray.Direction.X, ray.Direction.Y);
         Assert.Equal(ray.Direction, line.Direction);
@@ -80,8 +80,8 @@ public sealed class LinearGeometry2DTests
         var origin = new Vector2f(1, 2);
         var direction = new Vector2f(4, 0);
         var point = new Vector2f(-2, 6);
-        var line = new Line2D(origin, direction);
-        var ray = new Ray2D(origin, direction);
+        var line = Line2D.Create(origin, direction);
+        var ray = Ray2D.Create(origin, direction);
         Assert.Equal(new Vector2f(-2, 2), line.ClosestPoint(point));
         Assert.Equal(origin, ray.ClosestPoint(point));
         Assert.Equal(line.ClosestPoint(point), ClosestPoint2D.OnLine(point, origin, direction));
@@ -96,11 +96,11 @@ public sealed class LinearGeometry2DTests
     [Fact]
     public void GeometryContractIncludesShapesLinesAndRaysWithExplicitPointTolerance()
     {
-        IGeometry2D[] geometries = [Circle2D.Builder.Create(2), new Line2D(default, Vector2f.UnitX), new Ray2D(default, Vector2f.UnitX)];
+        IGeometry2D[] geometries = [Circle2D.Create(2), Line2D.Create(default, Vector2f.UnitX), Ray2D.Create(default, Vector2f.UnitX)];
         Assert.All(geometries, geometry => Assert.True(geometry.ContainsPoint(Vector2f.UnitX)));
         Assert.All(geometries, geometry => Assert.False(geometry.ContainsPoint(new Vector2f(3, 1))));
-        var line = new Line2D(default, Vector2f.UnitX);
-        var ray = new Ray2D(default, Vector2f.UnitX);
+        var line = Line2D.Create(default, Vector2f.UnitX);
+        var ray = Ray2D.Create(default, Vector2f.UnitX);
         Assert.True(line.ContainsPoint(new(100, .000001f)));
         Assert.False(line.ContainsPoint(new(100, .000001f), tolerance: 0));
         Assert.True(ray.ContainsPoint(new(-.000001f, 0)));
@@ -114,15 +114,15 @@ public sealed class LinearGeometry2DTests
     [Fact]
     public void LineIntersectionsHandleCrossingParallelAndCoincidentLines()
     {
-        var horizontal = new Line2D(default, Vector2f.UnitX);
-        Assert.True(horizontal.Intersects(new Line2D(new(-5, 10), Vector2f.UnitY)));
-        Assert.False(horizontal.Intersects(new Line2D(Vector2f.UnitY, Vector2f.UnitX)));
-        Assert.True(horizontal.Intersects(new Line2D(new(5, 0), -Vector2f.UnitX)));
-        var away = new Ray2D(new(-5, 1), Vector2f.UnitY);
+        var horizontal = Line2D.Create(default, Vector2f.UnitX);
+        Assert.True(horizontal.Intersects(Line2D.Create(new(-5, 10), Vector2f.UnitY)));
+        Assert.False(horizontal.Intersects(Line2D.Create(Vector2f.UnitY, Vector2f.UnitX)));
+        Assert.True(horizontal.Intersects(Line2D.Create(new(5, 0), -Vector2f.UnitX)));
+        var away = Ray2D.Create(new(-5, 1), Vector2f.UnitY);
         Assert.False(horizontal.Intersects(away));
         Assert.False(away.Intersects(horizontal));
-        Assert.True(horizontal.Intersects(new Ray2D(new(-5, 1), -Vector2f.UnitY)));
-        Assert.True(horizontal.Intersects(new Ray2D(new(-5, 0), -Vector2f.UnitX)));
+        Assert.True(horizontal.Intersects(Ray2D.Create(new(-5, 1), -Vector2f.UnitY)));
+        Assert.True(horizontal.Intersects(Ray2D.Create(new(-5, 0), -Vector2f.UnitX)));
     }
 
     [Theory]
@@ -139,8 +139,8 @@ public sealed class LinearGeometry2DTests
     [InlineData(0, 1, 1, 0, false)]
     public void RayIntersectionsRespectBothForwardDirections(float x, float y, float dx, float dy, bool expected)
     {
-        var first = new Ray2D(default, Vector2f.UnitX);
-        var second = new Ray2D(new(x, y), new(dx, dy));
+        var first = Ray2D.Create(default, Vector2f.UnitX);
+        var second = Ray2D.Create(new(x, y), new(dx, dy));
         Assert.Equal(expected, first.Intersects(second));
         Assert.Equal(expected, second.Intersects(first));
     }
@@ -148,12 +148,12 @@ public sealed class LinearGeometry2DTests
     [Fact]
     public void NearlyParallelRaysStillFindDistantCrossings()
     {
-        var horizontal = new Ray2D(default, Vector2f.UnitX);
-        Assert.True(horizontal.Intersects(new Ray2D(Vector2f.UnitY, new(1, -1e-8f))));
-        Assert.False(horizontal.Intersects(new Ray2D(Vector2f.UnitY, new(1, 1e-8f))));
+        var horizontal = Ray2D.Create(default, Vector2f.UnitX);
+        Assert.True(horizontal.Intersects(Ray2D.Create(Vector2f.UnitY, new(1, -1e-8f))));
+        Assert.False(horizontal.Intersects(Ray2D.Create(Vector2f.UnitY, new(1, 1e-8f))));
         // Opposite extreme origins must not overflow their difference before intersection math.
-        Assert.True(new Ray2D(new(-float.MaxValue, 0), Vector2f.UnitX)
-            .Intersects(new Ray2D(new(float.MaxValue, -1), Vector2f.UnitY)));
+        Assert.True(Ray2D.Create(new(-float.MaxValue, 0), Vector2f.UnitX)
+            .Intersects(Ray2D.Create(new(float.MaxValue, -1), Vector2f.UnitY)));
     }
 
     [Fact]
@@ -161,19 +161,19 @@ public sealed class LinearGeometry2DTests
     {
         Assert.False(default(Line2D).IsValid);
         Assert.False(default(Ray2D).IsValid);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Line2D(default, default));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Line2D.Create(default, default));
         Assert.Throws<ArgumentOutOfRangeException>(() => { Ray2D.FromPoints(Vector2f.One, Vector2f.One); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { Line2D.FromPoints(Vector2f.One, Vector2f.One); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Ray2D(new(float.NaN, 0), Vector2f.UnitX));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Line2D(default, new(float.PositiveInfinity, 1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Ray2D.Create(new(float.NaN, 0), Vector2f.UnitX));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Line2D.Create(default, new(float.PositiveInfinity, 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Ray2D).PointAt(0); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Line2D).ClosestPoint(default); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { default(Ray2D).ContainsPoint(default); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => { default(Line2D).Intersects(new Line2D(default, Vector2f.UnitX)); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { default(Line2D).Intersects(Line2D.Create(default, Vector2f.UnitX)); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { SpatialRaycast2D.IntersectsBounds(default, Rect2f.Unbounded, 10); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { Array.Empty<SpatialObject2D>().Raycast(default, 10, out _); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => { new Line2D(default, Vector2f.UnitX).PointAt(float.NaN); });
-        Assert.Throws<ArgumentOutOfRangeException>(() => { new Ray2D(default, Vector2f.UnitX).DistanceTo(new(float.NaN, 0)); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { Line2D.Create(default, Vector2f.UnitX).PointAt(float.NaN); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { Ray2D.Create(default, Vector2f.UnitX).DistanceTo(new(float.NaN, 0)); });
     }
 
     [Fact]

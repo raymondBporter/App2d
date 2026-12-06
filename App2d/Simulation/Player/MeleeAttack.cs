@@ -11,7 +11,7 @@ namespace App2d.Simulation.Player;
 internal sealed class MeleeAttack(SpatialObject2D worldObject, MeleeAttackProfile profile)
 {
     // One placed hit box per shape, so a swing that comes round again uses the box it had before.
-    private readonly Dictionary<IShape2D, SpatialObject2D> _hitboxes = new(ReferenceEqualityComparer.Instance) { [worldObject.Shape] = worldObject };
+    private readonly Dictionary<Shape2D, SpatialObject2D> _hitboxes = new(ReferenceEqualityComparer.Instance) { [worldObject.Shape] = worldObject };
     private float _elapsedSeconds;
     private float _inputBufferSeconds;
 
@@ -151,5 +151,5 @@ internal readonly record struct MeleeAttackProfile
     public float ForwardOffset { get; }
     public float VerticalOffset { get; }
     /// <summary>The swing's own hit box, when it differs from the attack's.</summary>
-    public IShape2D? Shape { get; init; }
+    public Shape2D? Shape { get; init; }
 }

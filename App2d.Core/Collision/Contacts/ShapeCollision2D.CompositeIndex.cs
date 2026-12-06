@@ -11,7 +11,7 @@ public static partial class ShapeCollision2D
 {
     private static readonly ConditionalWeakTable<object, CompositeIndex> CompositeIndexes = [];
 
-    private static CollisionResult IndexedCompositeAgainst(CompositeShape2D composite, Similarity2D compositePose, IShape2D other, Similarity2D otherPose)
+    private static CollisionResult IndexedCompositeAgainst(CompositeShape2D composite, Similarity2D compositePose, Shape2D other, Similarity2D otherPose)
     {
         var index = CompositeIndexes.GetValue(composite.PartsIdentity, _ => new CompositeIndex(composite));
         var localBounds = ShapeBounds2D.CalculateInFrame(other, otherPose, compositePose);
@@ -44,7 +44,7 @@ public static partial class ShapeCollision2D
     // moving the body does not rebuild the tree. Ties retain the original part ordering.
     private sealed class CompositeIndex
     {
-        internal readonly IShape2D[] Parts;
+        internal readonly Shape2D[] Parts;
         internal readonly List<CompositeNode> Nodes = [];
 
         internal CompositeIndex(CompositeShape2D composite)

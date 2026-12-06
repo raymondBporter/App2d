@@ -1,4 +1,4 @@
-﻿using App2d.Core.Collision;
+using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
@@ -14,7 +14,7 @@ public sealed class PhysicsCollisionSystem2DTests
         var collision = new CollisionSystem2D();
         var physics = new PhysicsWorld2D(collision);
         var body = physics.AddBody(
-            new SpatialObject2D(Circle2D.Builder.Create(5f)),
+            new SpatialObject2D(Circle2D.Create(5f)),
             BodyMotionType2D.Dynamic);
 
         Assert.Same(body.Collider, Assert.Single(collision.Colliders));
@@ -30,16 +30,16 @@ public sealed class PhysicsCollisionSystem2DTests
         static List<Vector2f> Run(CollisionSystem2D collision)
         {
             var physics = new PhysicsWorld2D(collision) { Gravity = new(0f, -600f) };
-            physics.AddBody(new SpatialObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
+            physics.AddBody(new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
             for (var i = 0; i < 6; i++)
             {
-                physics.AddBody(new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(60f, 8f)) { Position = new(i * 50f, 20f + i * 6f) }, BodyMotionType2D.Static);
+                physics.AddBody(new SpatialObject2D(Rectangle2D.FromSize(60f, 8f)) { Position = new(i * 50f, 20f + i * 6f) }, BodyMotionType2D.Static);
             }
 
             var bodies = new List<RigidBody2D>();
             for (var i = 0; i < 24; i++)
             {
-                var shape = new SpatialObject2D(i % 2 == 0 ? Circle2D.Builder.Create(5f + i % 3) : Rectangle2D.Builder.CreateFromSize(10f, 8f + i % 4)) { Position = new(i * 11f, 80f + i % 5 * 14f) };
+                var shape = new SpatialObject2D(i % 2 == 0 ? Circle2D.Create(5f + i % 3) : Rectangle2D.FromSize(10f, 8f + i % 4)) { Position = new(i * 11f, 80f + i % 5 * 14f) };
                 bodies.Add(physics.AddBody(shape, BodyMotionType2D.Dynamic));
             }
 
@@ -72,9 +72,9 @@ public sealed class PhysicsCollisionSystem2DTests
             VelocityIterations = 1
         };
         physics.AddBody(
-            new SpatialObject2D(Circle2D.Builder.Create(10f)),
+            new SpatialObject2D(Circle2D.Create(10f)),
             BodyMotionType2D.Static);
-        var dynamicObject = new SpatialObject2D(Circle2D.Builder.Create(10f))
+        var dynamicObject = new SpatialObject2D(Circle2D.Create(10f))
         {
             Position = new Vector2f(15f, 0f)
         };

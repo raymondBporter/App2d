@@ -8,7 +8,7 @@ internal static class DuskBackdrop
     public static void AddTo(ParallaxBackground2D background)
     {
         var sky = new ParallaxLayer2D(18f);
-        sky.Scene.Add(new WorldObject2D(Rectangle2D.Builder.Create(new(-4500f, -510f), new(4500f, 500f)),
+        sky.Scene.Add(new WorldObject2D(Rectangle2D.Create(new(-4500f, -510f), new(4500f, 500f)),
             new LinearGradientShader(new(63, 113, 130), new(246, 216, 153))));
         AddSunDisk(84f, new(255, 216, 143, 44));
         AddSunDisk(60f, new(255, 226, 161, 80));
@@ -21,7 +21,7 @@ internal static class DuskBackdrop
 
         void AddSunDisk(float radius, Color4b color)
         {
-            sky.Scene.Add(new WorldObject2D(Circle2D.Builder.Create(radius), new SolidColorShader(color))
+            sky.Scene.Add(new WorldObject2D(Circle2D.Create(radius), new SolidColorShader(color))
             {
                 Position = new(380f, 197f),
             });
@@ -40,7 +40,7 @@ internal static class DuskBackdrop
                 ridge[i] = new(x, elevation + amplitude * contour);
             }
 
-            var shape = SimplePolygon2D.Builder.BelowPolyline(ridge, -650f);
+            var shape = SimplePolygon2D.BelowPolyline(ridge, -650f);
             layer.Scene.Add(new WorldObject2D(shape, new LinearGradientShader(crest, baseColor)));
             background.Add(layer);
         }

@@ -97,7 +97,7 @@ public sealed class Bullets(CollisionSystem2D collision, EntityId2D owner, Facti
 
     private Bullet Create(Vector2f size)
     {
-        var collider = collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(size)), ColliderMobility2D.Dynamic);
+        var collider = collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)), ColliderMobility2D.Dynamic);
         collider.IsSensor = true;
         collider.IsEnabled = false;
         collider.EntityId = owner;

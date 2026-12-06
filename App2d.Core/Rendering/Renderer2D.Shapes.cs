@@ -18,7 +18,7 @@ namespace App2d.Rendering;
 public sealed partial class Renderer2D
 {
     /// <summary>Draws a local shape with the same material and placement it would have in a scene.</summary>
-    public void Draw(IShape2D shape, Matrix3x2 localToWorld, IShader2D material)
+    public void Draw(Shape2D shape, Matrix3x2 localToWorld, IShader2D material)
     {
         RequireFrame();
         Ensure.ThrowIfNull(shape);
@@ -27,7 +27,7 @@ public sealed partial class Renderer2D
         DrawMaterial(shape, View.LocalToDevice(localToWorld), ShapeBounds2D.Calculate(shape), material);
     }
 
-    private void DrawMaterial(IShape2D shape, Matrix3x2 matrix, Rect2f localBounds, IShader2D material)
+    private void DrawMaterial(Shape2D shape, Matrix3x2 matrix, Rect2f localBounds, IShader2D material)
     {
         switch (material)
         {
@@ -45,12 +45,12 @@ public sealed partial class Renderer2D
     }
 
     /// <summary>Draws a shape in world coordinates, with a fill, an outline, or both.</summary>
-    public void DrawShape(IShape2D shape, Color4b? fillColor = null, Color4b? outlineColor = null,
+    public void DrawShape(Shape2D shape, Color4b? fillColor = null, Color4b? outlineColor = null,
         float screenStrokeWidth = 2f) =>
         DrawShape(shape, Matrix3x2.Identity, fillColor, outlineColor, screenStrokeWidth);
 
     /// <summary>Draws a local shape through a local-to-world transform.</summary>
-    public void DrawShape(IShape2D shape, Matrix3x2 localToWorld, Color4b? fillColor = null, Color4b? outlineColor = null, float screenStrokeWidth = 2f)
+    public void DrawShape(Shape2D shape, Matrix3x2 localToWorld, Color4b? fillColor = null, Color4b? outlineColor = null, float screenStrokeWidth = 2f)
     {
         RequireFrame();
         Ensure.ThrowIfNull(shape);
@@ -77,7 +77,7 @@ public sealed partial class Renderer2D
         DrawShapeCore(item.Shape, matrix, item.LocalBounds, fillColor, outlineColor, screenStrokeWidth);
     }
 
-    private void DrawShapeCore(IShape2D shape, Matrix3x2 matrix, Rect2f bounds,
+    private void DrawShapeCore(Shape2D shape, Matrix3x2 matrix, Rect2f bounds,
         Color4b? fillColor, Color4b? outlineColor, float width)
     {
         SelectBatch(null, null);
@@ -108,7 +108,7 @@ public sealed partial class Renderer2D
         }
     }
 
-    private void FillShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
+    private void FillShape(Shape2D shape, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
     {
         if (shape is CompositeShape2D composite)
         {
@@ -149,7 +149,7 @@ public sealed partial class Renderer2D
         DrawShape(item, fillColor, outlineColor, screenStrokeWidth);
 
     /// <summary>Strokes a shape's outline at a width in device pixels. <paramref name="join"/> caps the start of every segment, which on a closed outline is every corner once.</summary>
-    private void OutlineShape(IShape2D shape, Matrix3x2 matrix, Rect2f bounds, Color4b color, float width, LineCap2D join = LineCap2D.Butt)
+    private void OutlineShape(Shape2D shape, Matrix3x2 matrix, Rect2f bounds, Color4b color, float width, LineCap2D join = LineCap2D.Butt)
     {
         if (shape is CompositeShape2D composite)
         {
@@ -244,7 +244,7 @@ public sealed partial class Renderer2D
         }
 
         Ensure.Positive(screenStrokeWidth);
-        var deviceLine = new Line2D(View.WorldToDevice(line.Origin),
+        var deviceLine = Line2D.Create(View.WorldToDevice(line.Origin),
             View.WorldToDeviceTransform.TransformDirection(line.Direction));
         if (!deviceLine.TryClipToRectangle(PaddedDeviceBounds(screenStrokeWidth), out var start, out var end))
         {
@@ -269,7 +269,7 @@ public sealed partial class Renderer2D
         ValidateLineCap(originCap);
         var deviceOrigin = View.WorldToDevice(ray.Origin);
         var bounds = PaddedDeviceBounds(screenStrokeWidth);
-        var deviceRay = new Ray2D(deviceOrigin,
+        var deviceRay = Ray2D.Create(deviceOrigin,
             View.WorldToDeviceTransform.TransformDirection(ray.Direction));
         if (!deviceRay.TryClipToRectangle(bounds, out var start, out var end))
         {
@@ -283,7 +283,7 @@ public sealed partial class Renderer2D
     private Rect2f PaddedDeviceBounds(float width)
     {
         var padding = width * 0.5f + 1f;
-        return Rect2f.Builder.Create(View.TargetBounds.Min - new Vector2f(padding).ToVector2f(), View.TargetBounds.Max + new Vector2f(padding).ToVector2f());
+        return Rect2f.Create(View.TargetBounds.Min - new Vector2f(padding).ToVector2f(), View.TargetBounds.Max + new Vector2f(padding).ToVector2f());
     }
 
     private static void ValidateShapeStyle(Color4b? fillColor, Color4b? outlineColor, float width)

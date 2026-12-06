@@ -1,4 +1,6 @@
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Collision;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Spatial;
 using App2d.Simulation.Level;
 
 namespace App2d.Tests.Game.Simulation;
@@ -8,12 +10,16 @@ public sealed class SavePoint2DTests
     [Fact]
     public void EnteringFiresOnceUntilPlayerLeavesAndReturns()
     {
-        var savePoint = new SavePoint(
+        var collision = new CollisionSystem2D();
+        using var savePoint = new SavePoint(
             new LevelThing(7, ThingKind.SavePoint, "Test", true, Vector2f.Zero),
-            respawnGroundOffset: 32f);
-        var outside = BoundsAt(new Vector2f(200f, 40f));
-        var inside = BoundsAt(new Vector2f(0f, 40f));
+            respawnGroundOffset: 32f,
+            collision);
+        var outside = PlayerAt(new Vector2f(200f, 40f));
+        var inside = PlayerAt(new Vector2f(0f, 40f));
 
+        Assert.Contains(savePoint.Collider, collision.Colliders);
+        Assert.True(savePoint.Collider.IsSensor);
         Assert.False(savePoint.Update(0f, outside));
         Assert.True(savePoint.Update(0f, inside));
         Assert.False(savePoint.Update(0.1f, inside));
@@ -24,9 +30,11 @@ public sealed class SavePoint2DTests
     [Fact]
     public void ActiveStateCanMoveBetweenBeacons()
     {
-        var savePoint = new SavePoint(
+        var collision = new CollisionSystem2D();
+        using var savePoint = new SavePoint(
             new LevelThing(7, ThingKind.SavePoint, "Test", true, Vector2f.Zero),
-            respawnGroundOffset: 32f);
+            respawnGroundOffset: 32f,
+            collision);
 
         savePoint.SetActive(true);
         Assert.True(savePoint.IsActive);
@@ -35,6 +43,6 @@ public sealed class SavePoint2DTests
         Assert.False(savePoint.IsActive);
     }
 
-    private static Rect2f BoundsAt(Vector2f center) =>
-        Rect2f.Builder.Create(center - new Vector2f(10f), center + new Vector2f(10f));
+    private static SpatialObject2D PlayerAt(Vector2f center) =>
+        new(AxisAlignedRectangle2D.FromSize(20f, 20f)) { Position = center };
 }

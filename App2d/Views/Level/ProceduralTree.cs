@@ -27,7 +27,7 @@ public sealed class ProceduralTree
 
     /// <summary>A conservative draw bound for a tree of the given height.</summary>
     public static Rect2f EstimateBounds(Vector2f root, float height) =>
-        Rect2f.Builder.Create(root - new Vector2f(height, 0f), root + new Vector2f(height, height * 1.5f));
+        Rect2f.Create(root - new Vector2f(height, 0f), root + new Vector2f(height, height * 1.5f));
 
     public static float MaximumSway(VegetationWind wind) => wind.MaximumOffset(LeafWindResponse);
 

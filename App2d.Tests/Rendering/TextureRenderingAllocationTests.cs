@@ -17,7 +17,7 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         using var characters = new Core.Rendering.Characters.PointCharacterRenderer(graphics.Device);
-        var mesh = new Core.Geometry.Meshes.TriangleMesh2D(
+        var mesh = Core.Geometry.Meshes.TriangleMesh2D.Create(
             [new(-8, -8), new(8, -8), new(0, 8)], [0, 1, 2]);
         var character = new LayeredMesh(3);
         character.Triangle(new(-8, -8, 0), new(8, -8, 0), new(0, 8, 0), Color4b.White);
@@ -53,7 +53,7 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
     public void WarmTextureDrawDoesNotAllocateManagedMemory()
     {
         using var texture = Texture2D.Load(TestAssets.GetPath("Runtime", "effects", "gun", "bolt.png"));
-        var worldObject = new WorldObject2D(Rectangle2D.Builder.CreateFromSize(64f, 64f),
+        var worldObject = new WorldObject2D(Rectangle2D.FromSize(64f, 64f),
             new SpriteShader2D(texture, TextureFilter.Point));
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);

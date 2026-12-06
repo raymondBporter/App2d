@@ -13,7 +13,7 @@ namespace App2d.Tests.Rendering;
 [Collection("Graphics")]
 public sealed class RetainedMeshRenderingTests
 {
-    private static TriangleMesh2D Quad(float radius = 16) => new(
+    private static TriangleMesh2D Quad(float radius = 16) => TriangleMesh2D.Create(
         [new(-radius, -radius), new(radius, -radius), new(radius, radius), new(-radius, radius)],
         [0, 1, 2, 0, 2, 3]);
 
@@ -71,7 +71,7 @@ public sealed class RetainedMeshRenderingTests
             "origin" => new TextureShader2D(texture, new(32), filterMode: TextureFilter.Point, imageOrigin: new(-16, 16)),
             _ => new SpriteShader2D(texture, TextureFilter.Point) { FlipX = kind.Contains('X'), FlipY = kind.Contains('Y') }
         };
-        var shape = Rectangle2D.Builder.Create(new(-16, -16), new(16, 16));
+        var shape = Rectangle2D.Create(new(-16, -16), new(16, 16));
         var mesh = Quad();
         Color4b[] Render(bool retained)
         {
@@ -141,10 +141,10 @@ public sealed class RetainedMeshRenderingTests
         var mesh = Quad(24);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawShape(Rectangle2D.Builder.CreateFromSize(96, 96), Color4b.Red);
+        renderer.DrawShape(Rectangle2D.FromSize(96, 96), Color4b.Red);
         renderer.DrawMesh(mesh, new SolidColorShader(new Color4b(0, 0, 255, 128)), Matrix3x2.CreateTranslation(8, 0));
         renderer.DrawMesh(Quad(8), new LinearGradientShader(Color4b.Lime, Color4b.Lime));
-        renderer.DrawShape(Rectangle2D.Builder.CreateFromSize(8, 8), Color4b.Yellow);
+        renderer.DrawShape(Rectangle2D.FromSize(8, 8), Color4b.Yellow);
         renderer.EndFrame();
         var pixels = graphics.ReadPixels();
         Assert.Equal(Color4b.Yellow, pixels[64 * 128 + 64]);
@@ -209,7 +209,7 @@ public sealed class RetainedMeshRenderingTests
     {
         var points = new Vector2f[96];
         VertexGenerator2D.WriteCircle(points, Vector2f.Zero, 24);
-        var shape = SimplePolygon2D.Builder.Create(points);
+        var shape = SimplePolygon2D.Create(points);
         var item = new WorldObject2D(shape, new SolidColorShader(Color4b.Lime));
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
@@ -233,7 +233,7 @@ public sealed class RetainedMeshRenderingTests
         vertices[0] = new(-16, -16);
         vertices[1] = new(16, -16);
         vertices[^1] = new(0, 16);
-        var mesh = new TriangleMesh2D(vertices, [0, 1, vertexCount - 1]);
+        var mesh = TriangleMesh2D.Create(vertices, [0, 1, vertexCount - 1]);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
@@ -257,7 +257,7 @@ public sealed class RetainedMeshRenderingTests
         indices[^3] = 3;
         indices[^2] = 4;
         indices[^1] = 5;
-        var mesh = new TriangleMesh2D(
+        var mesh = TriangleMesh2D.Create(
             [new(-40, -12), new(-16, -12), new(-28, 12), new(16, -12), new(40, -12), new(28, 12)], indices);
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);

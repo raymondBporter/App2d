@@ -1,9 +1,12 @@
 using App2d.Core;
 using App2d.Core.Collision;
+using App2d.Core.Collision.Contacts;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
+using App2d.Core.Spatial;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
@@ -30,9 +33,11 @@ public sealed partial class Level : IDisposable
     private readonly List<LevelObject> _objects = [];
     private readonly List<SavePoint> _savePoints = [];
     private readonly List<Enemy> _guardians = [];
-    private readonly Rect2f? _goalBounds;
+    private readonly List<Collider2D> _triggerCandidates = [];
+    private readonly Collider2D? _goalCollider;
     private readonly DirtyChunkTracker2D _dirtyChunks = new();
     private Combatants? _combatants;
+    private long _triggerQueryId;
     private long _revision;
     private bool _disposed;
 
@@ -78,7 +83,15 @@ public sealed partial class Level : IDisposable
         GoalThing = _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.Goal);
         if (GoalThing is { } goal)
         {
-            _goalBounds = Rect2f.Builder.Create(goal.Position + new Vector2f(-_tileSize, -_tileSize), goal.Position + new Vector2f(_tileSize, _tileSize * 4f));
+            var goalObject = new SpatialObject2D(AxisAlignedRectangle2D.Create(
+                new Vector2f(-_tileSize, -_tileSize), new Vector2f(_tileSize, _tileSize * 4f)))
+            {
+                Position = goal.Position
+            };
+            _goalCollider = _physics.CollisionSystem.AddCollider(goalObject, ColliderMobility2D.Static);
+            _goalCollider.IsSensor = true;
+            _goalCollider.CollisionLayer = Layers.Trigger;
+            _goalCollider.CollisionMask = Layers.Player;
         }
 
         _streamer = new ChunkStreamer(physics, TileMap, Layers.World, CollisionMask.All);
@@ -89,7 +102,7 @@ public sealed partial class Level : IDisposable
         {
             if (thing.Enabled && thing.Kind == ThingKind.SavePoint)
             {
-                _savePoints.Add(new SavePoint(thing, traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance));
+                _savePoints.Add(new SavePoint(thing, traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance, _physics.CollisionSystem));
             }
         }
     }
@@ -129,7 +142,11 @@ public sealed partial class Level : IDisposable
     public int LoadedColliderCount => _streamer.LoadedColliderCount;
     public static int MaximumActiveChunkCount => ChunkStreamer.MaximumActiveChunkCount;
 
-    public bool CanReachGoal(Rect2f playerBounds) => IsGoalUnlocked && _goalBounds is { } goal && goal.Intersects(playerBounds);
+    public bool CanReachGoal(SpatialObject2D playerObject)
+    {
+        QueryTriggers(0f, playerObject, out _, out var touchingGoal);
+        return touchingGoal;
+    }
 
     public LevelThing? FindSavePoint(long thingId) =>
         _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint && thing.ThingId == thingId);
@@ -151,7 +168,7 @@ public sealed partial class Level : IDisposable
             }
 
             var tileMin = TileMap.GridGeometry.GetCellBounds(cell).Min;
-            var spikeBounds = Rect2f.Builder.Create(tileMin + new Vector2f(horizontalInset, 0f), tileMin + new Vector2f(_tileSize - horizontalInset, _tileSize * 0.9f));
+            var spikeBounds = Rect2f.Create(tileMin + new Vector2f(horizontalInset, 0f), tileMin + new Vector2f(_tileSize - horizontalInset, _tileSize * 0.9f));
             if (actorBounds.Intersects(spikeBounds))
             {
                 sourceX = tileMin.X + _tileSize / 2f;
@@ -194,19 +211,47 @@ public sealed partial class Level : IDisposable
         _revision++;
     }
 
-    /// <summary>The save point the player just walked into, if any.</summary>
-    public LevelThing? UpdateSavePoints(float deltaSeconds, Rect2f playerBounds)
+    /// <summary>Queries all trigger sensors around the player in a single broadphase lookup.</summary>
+    public void QueryTriggers(float deltaSeconds, SpatialObject2D playerObject, out LevelThing? activatedCheckpoint, out bool touchingGoal)
     {
         Ensure.NonNegative(deltaSeconds);
-        foreach (var savePoint in _savePoints)
+        Ensure.ThrowIfNull(playerObject);
+        activatedCheckpoint = null;
+        touchingGoal = false;
+
+        var queryId = ++_triggerQueryId;
+        _physics.CollisionSystem.QueryBounds(playerObject.WorldBounds, _triggerCandidates, Layers.Trigger, includeSensors: true);
+        foreach (var candidate in _triggerCandidates)
         {
-            if (savePoint.Update(deltaSeconds, playerBounds))
+            if (!ShapeCollision2D.Overlaps(playerObject.Shape, playerObject.CollisionPose, candidate.WorldObject.Shape, candidate.WorldObject.CollisionPose))
             {
-                return savePoint.Spec;
+                continue;
+            }
+
+            if (ReferenceEquals(candidate, _goalCollider))
+            {
+                touchingGoal = IsGoalUnlocked;
+            }
+            else if (candidate.UserData is SavePoint touched)
+            {
+                touched.LastTouchedQuery = queryId;
             }
         }
 
-        return null;
+        foreach (var savePoint in _savePoints)
+        {
+            if (savePoint.SetTouching(savePoint.LastTouchedQuery == queryId) && activatedCheckpoint is null)
+            {
+                activatedCheckpoint = savePoint.Spec;
+            }
+        }
+    }
+
+    /// <summary>The save point the player just walked into, if any.</summary>
+    public LevelThing? UpdateSavePoints(float deltaSeconds, SpatialObject2D playerObject)
+    {
+        QueryTriggers(deltaSeconds, playerObject, out var checkpoint, out _);
+        return checkpoint;
     }
 
     public void SetActiveSavePoint(long? thingId)
@@ -315,6 +360,15 @@ public sealed partial class Level : IDisposable
             editable.ChunkChanged -= OnMapChanged;
         }
 
+        foreach (var savePoint in _savePoints)
+        {
+            savePoint.Dispose();
+        }
+        _savePoints.Clear();
+        if (_goalCollider is not null)
+        {
+            _physics.CollisionSystem.RemoveCollider(_goalCollider);
+        }
         RemoveGiantTreeBranches();
         foreach (var item in _objects)
         {

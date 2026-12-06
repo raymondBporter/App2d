@@ -30,7 +30,7 @@ public static partial class ShapeBounds2D
         var hull = PolygonGeometry2D.ConvexHullOfFinitePoints(points.ToArray());
         if (hull.Length == 1)
         {
-            return Capsule2.Builder.Create(hull[0], hull[0], minimumRadius);
+            return Capsule2.Create(hull[0], hull[0], minimumRadius);
         }
 
         var bounds = Rect2f.FromPoints(points);
@@ -39,7 +39,7 @@ public static partial class ShapeBounds2D
         var center = (min + max) / 2d;
 
         // A horizontal spine at Y = 0 always has a representable radius for finite float points.
-        var best = Capsule2.Builder.Create(new(bounds.Min.X, 0f), new(bounds.Max.X, 0f),
+        var best = Capsule2.Create(new(bounds.Min.X, 0f), new(bounds.Max.X, 0f),
             Math.Max(minimumRadius, Math.Max(Math.Abs(bounds.Min.Y), Math.Abs(bounds.Max.Y))));
         best = KeepSmallerCapsule(points, new(min.X, center.Y), new(max.X, center.Y), minimumRadius, best);
         best = KeepSmallerCapsule(points, new(center.X, min.Y), new(center.X, max.Y), minimumRadius, best);
@@ -305,7 +305,7 @@ public static partial class ShapeBounds2D
 
         var area = CapsuleArea(Vector2d.Distance(wideStart, wideEnd), radius);
         var bestArea = CapsuleArea(Vector2d.Distance(best.Start.ToVector2d(), best.End.ToVector2d()), best.Radius);
-        return area < bestArea ? Capsule2.Builder.Create(storedStart, storedEnd, radius) : best;
+        return area < bestArea ? Capsule2.Create(storedStart, storedEnd, radius) : best;
     }
 
     private static double CapsuleArea(double length, double radius) => radius * (2d * length + Math.PI * radius);

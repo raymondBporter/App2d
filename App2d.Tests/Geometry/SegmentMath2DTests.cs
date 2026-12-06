@@ -30,16 +30,16 @@ public sealed class SegmentMath2DTests
         Assert.Equal(new Vector2f(2.5f, 4), reversed.PointAt(.5f));
         Assert.Equal(segment.Midpoint, reversed.Midpoint);
 
-        var line = LineSegmentCurve2D.Builder.Create(segment.Start, segment.End);
+        var line = LineSegmentCurve2D.Create(segment.Start, segment.End);
         LineSegmentCurve2D reversedLine = line.Reversed();
-        Assert.Equal(LineSegmentCurve2D.Builder.Create(line.End, line.Start), reversedLine);
+        Assert.Equal(LineSegmentCurve2D.Create(line.End, line.Start), reversedLine);
     }
 
     [Fact]
     public void CollapsedSegmentsHaveZeroLengthAndSampleTheirEndpoint()
     {
         var point = new Vector2f(2, 3);
-        var segment = LineSegmentCurve2D.Builder.Create(point, point);
+        var segment = LineSegmentCurve2D.Create(point, point);
 
         Assert.Equal(0f, segment.Length());
         Assert.Equal(point, segment.PointAt(.5f));

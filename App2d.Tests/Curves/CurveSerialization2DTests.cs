@@ -1,5 +1,4 @@
 using App2d.Core.Geometry;
-using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Json;
@@ -13,13 +12,13 @@ public sealed class CurveSerialization2DTests
 
     private static ICurve2D CreateCurve(GeometryKind kind) => kind switch
     {
-        GeometryKind.LineSegment => LineSegmentCurve2D.Builder.Create(new(-2, 1), new(3, 4)),
-        GeometryKind.Polyline => PolylineCurve2D.Builder.Create([new(-2, 1), new(1, 3), new(3, 4)]),
-        GeometryKind.RoundedPolyline => RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 2)], .7f),
-        GeometryKind.Arc => Arc2D.Builder.Create(new(1, -2), 3, .25f, -2.5f),
-        GeometryKind.QuadraticBezier => QuadraticBezier2D.Builder.Create(new(0, 0), new(2, 3), new(4, 0)),
-        GeometryKind.CubicBezier => CubicBezier2D.Builder.Create(new(0, 0), new(1, 3), new(3, -2), new(5, 1)),
-        GeometryKind.BSpline => BSpline2D.Builder.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 2), new(4, 0)]),
+        GeometryKind.LineSegment => LineSegmentCurve2D.Create(new(-2, 1), new(3, 4)),
+        GeometryKind.Polyline => PolylineCurve2D.Create([new(-2, 1), new(1, 3), new(3, 4)]),
+        GeometryKind.RoundedPolyline => RoundedPolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 2)], .7f),
+        GeometryKind.Arc => Arc2D.Create(new(1, -2), 3, .25f, -2.5f),
+        GeometryKind.QuadraticBezier => QuadraticBezier2D.Create(new(0, 0), new(2, 3), new(4, 0)),
+        GeometryKind.CubicBezier => CubicBezier2D.Create(new(0, 0), new(1, 3), new(3, -2), new(5, 1)),
+        GeometryKind.BSpline => BSpline2D.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 2), new(4, 0)]),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 
@@ -43,7 +42,7 @@ public sealed class CurveSerialization2DTests
     [Fact]
     public void ShapeAndDegreeDataSurviveTheRoundTrip()
     {
-        var original = BSpline2D.Builder.Create([new(0, 0), new(1, 2), new(3, 0)], degree: 2);
+        var original = BSpline2D.Create([new(0, 0), new(1, 2), new(3, 0)], degree: 2);
         var definition = Assert.IsType<BSpline2D>(GeometryJson2D.CurveFromJson(original.ToJson<ICurve2D>()));
         Assert.Equal(2, definition.Degree);
         Assert.Equal(original.ControlPoints.ToArray(), definition.ControlPoints.ToArray());
@@ -137,12 +136,12 @@ public sealed class CurveSerialization2DTests
         }
 
         Vector2f[] points = [Vector2f.Zero, Vector2f.One];
-        PolylineCurve2D polyline = PolylineCurve2D.Builder.Create(points);
-        BSpline2D spline = BSpline2D.Builder.Create(points, 1);
+        PolylineCurve2D polyline = PolylineCurve2D.Create(points);
+        BSpline2D spline = BSpline2D.Create(points, 1);
         points[1] = new(100, 100);
         Assert.Equal(Vector2f.One, polyline.Evaluate(1));
         Assert.Equal(Vector2f.One, spline.Evaluate(1));
-        var quadratic = BSpline2D.Builder.Create([Vector2f.Zero, new(1, 2), new(2, 0)], 2);
+        var quadratic = BSpline2D.Create([Vector2f.Zero, new(1, 2), new(2, 0)], 2);
         Assert.Equal(new Vector2f(1, 1), quadratic.Evaluate(.5f));
         Assert.Equal(new Vector2f(1, 2), (quadratic with { Degree = 1 }).Evaluate(.5f));
         Assert.Equal(new Vector2f(1, 1), quadratic.Evaluate(.5f));
@@ -154,7 +153,7 @@ public sealed class CurveSerialization2DTests
     [Fact]
     public void CurvesWithExecutableProfilesHaveNoJsonSchema()
     {
-        var curve = new NormalOffsetCurve2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, Vector2f.One), ProgressMapf.Constant(1f));
+        var curve = NormalOffsetCurve2D.Create(LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.One), ProgressMapf.Constant(1f));
         Assert.Equal("\"normal-offset-curve\"", JsonSerializer.Serialize(curve.Kind));
         Assert.Throws<NotSupportedException>(() => curve.ToJson());
     }

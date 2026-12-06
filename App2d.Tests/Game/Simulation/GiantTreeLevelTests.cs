@@ -51,7 +51,7 @@ public sealed class GiantTreeLevel2DTests
         var tree = new GiantTree(Vector2f.Zero, new(), 3107);
         using var level = TestLevels.Create(Map(), out var physics, giantTrees: [tree]);
         var branch = tree.Branches[0].Bounds;
-        var actor = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(20, 40))
+        var actor = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(20, 40))
         {
             Position = new(branch.Center.X, branch.Bottom - 30)
         };

@@ -18,7 +18,7 @@ public static class DayBackdrop
         for (var i = 0; i < 8; i++)
         {
             var width = 150f + i % 3 * 45f;
-            var cloud = new WorldObject2D(Capsule2.Builder.Create(
+            var cloud = new WorldObject2D(Capsule2.Create(
                 new Vector2f(-width / 2f, 0f), new Vector2f(width / 2f, 0f), 38f), cloudShader)
             {
                 Position = new Vector2f(-850f + i * 470f, 210f + i % 3 * 95f)
@@ -30,7 +30,7 @@ public static class DayBackdrop
         {
             var width = 520f + i % 3 * 90f;
             var height = 360f + i % 4 * 55f;
-            var mountain = new WorldObject2D(ConvexPolygon2D.Builder.Create(
+            var mountain = new WorldObject2D(ConvexPolygon2D.Create(
             [
                 new Vector2f(-width / 2f, 0f),
                 new Vector2f(0f, height),
@@ -45,7 +45,7 @@ public static class DayBackdrop
         for (var i = 0; i < 13; i++)
         {
             var radius = 185f + i % 3 * 24f;
-            var hill = new WorldObject2D(Ellipse2D.Builder.Create(new Vector2f(radius * 1.9f, radius)), hillShader)
+            var hill = new WorldObject2D(Ellipse2D.Create(new Vector2f(radius * 1.9f, radius)), hillShader)
             {
                 Position = new Vector2f(-1_000f + i * 510f, -525f)
             };

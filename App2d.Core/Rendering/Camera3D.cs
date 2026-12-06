@@ -74,7 +74,7 @@ public sealed class Camera3D
         var y = 1f - 2f * screen.Y / viewportSize.Y;
         var near = Unproject(new(x, y, 0, 1));
         var far = Unproject(new(x, y, 1, 1));
-        return new(near, far - near);
+        return Ray3D.Create(near, far - near);
     }
 
     private Vector3f Unproject(Vector4 clip)

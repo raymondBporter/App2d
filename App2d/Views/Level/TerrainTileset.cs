@@ -189,7 +189,7 @@ internal sealed class TerrainTileset
 
     private static WorldObject2D CreateVisual(Vector2f size, Vector2f position, IShader2D shader)
     {
-        var visual = new WorldObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(size), shader)
+        var visual = new WorldObject2D(AxisAlignedRectangle2D.FromSize(size), shader)
         {
             Position = position
         };

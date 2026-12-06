@@ -1,17 +1,16 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Mathematics.Vectors;
 using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Meshes;
 
 /// <summary>Three finite 3D points with winding-defined area and normal.</summary>
-public readonly record struct Triangle3D : ITriangle<Triangle3D, Vector3f>
+public readonly record struct Triangle3D : ITriangle<Triangle3D, Vector3f>, IValidatable
 {
+    [JsonConstructor]
     public Triangle3D(Vector3f a, Vector3f b, Vector3f c)
     {
-        Ensure.Finite(a);
-        Ensure.Finite(b);
-        Ensure.Finite(c);
         A = a;
         B = b;
         C = c;
@@ -21,7 +20,14 @@ public readonly record struct Triangle3D : ITriangle<Triangle3D, Vector3f>
     public Vector3f B { get; }
     public Vector3f C { get; }
 
-    public static Triangle3D Create(Vector3f a, Vector3f b, Vector3f c) => new(a, b, c);
+    public void Validate()
+    {
+        Ensure.Finite(A);
+        Ensure.Finite(B);
+        Ensure.Finite(C);
+    }
+
+    public static Triangle3D Create(Vector3f a, Vector3f b, Vector3f c) => new Triangle3D(a, b, c).Validated();
 
     public void Deconstruct(out Vector3f a, out Vector3f b, out Vector3f c) => (a, b, c) = (A, B, C);
 

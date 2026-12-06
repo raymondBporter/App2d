@@ -8,9 +8,9 @@ public sealed class CubicDistanceTests
 {
     private static readonly CubicBezier2D[] Cubics =
     [
-        CubicBezier2D.Builder.Create(new(0, 0), new(10, 10), new(-5, 10), new(5, 0)),
-        CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)),
-        CubicBezier2D.Builder.Create(new(-4, 0), new(-4, 9), new(4, -9), new(4, 0))
+        CubicBezier2D.Create(new(0, 0), new(10, 10), new(-5, 10), new(5, 0)),
+        CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)),
+        CubicBezier2D.Create(new(-4, 0), new(-4, 9), new(4, -9), new(4, 0))
     ];
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class CubicDistanceTests
     [Fact]
     public void AStraightCubicIsASegment()
     {
-        var straight = CubicBezier2D.Builder.Create(new(0, 0), new(1, 0), new(3, 0), new(4, 0));
+        var straight = CubicBezier2D.Create(new(0, 0), new(1, 0), new(3, 0), new(4, 0));
 
         Assert.Equal(3f, straight.Distance(new(2, 3)), 5);
         Assert.Equal(5f, straight.Distance(new(8, 3)), 5);
@@ -71,7 +71,7 @@ public sealed class CubicDistanceTests
     [Fact]
     public void ACubicThatIsOnePointMeasuresToThatPoint()
     {
-        var point = CubicBezier2D.Builder.Create(new(2, 2), new(2, 2), new(2, 2), new(2, 2));
+        var point = CubicBezier2D.Create(new(2, 2), new(2, 2), new(2, 2), new(2, 2));
 
         Assert.Equal(5f, point.Distance(new(5, 6)), 5);
     }
@@ -79,7 +79,7 @@ public sealed class CubicDistanceTests
     [Fact]
     public void HugeCoordinatesStayFinite()
     {
-        var huge = CubicBezier2D.Builder.Create(new(1e20f, 0), Vector2f.Zero, Vector2f.Zero, Vector2f.Zero);
+        var huge = CubicBezier2D.Create(new(1e20f, 0), Vector2f.Zero, Vector2f.Zero, Vector2f.Zero);
 
         Assert.Equal(3f, huge.Distance(new(0, 3)), 3);
         Assert.True(float.IsFinite(huge.Distance(new(1e19f, 5))));
@@ -88,7 +88,7 @@ public sealed class CubicDistanceTests
     [Fact]
     public void ACubicBSplineMatchesTheReference()
     {
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(1, 6), new(4, -5), new(7, 6), new(9, 0), new(12, 3)]);
+        var spline = BSpline2D.Create([new(0, 0), new(1, 6), new(4, -5), new(7, 6), new(9, 0), new(12, 3)]);
         var random = new Random(7);
         for (var i = 0; i < 100; i++)
         {

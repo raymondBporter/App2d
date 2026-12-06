@@ -39,7 +39,7 @@ public sealed partial class Level
         {
             foreach (var branch in tree.Branches)
             {
-                var platform = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(branch.Bounds.Size))
+                var platform = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(branch.Bounds.Size))
                 {
                     Position = branch.Bounds.Center
                 };

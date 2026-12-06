@@ -13,12 +13,12 @@ public sealed class CompositeCollisionIndexTests
     [InlineData(true, 1e9f, -1e9f)]
     public void LargeCompositeMatchesSmallCompositeIncludingPartOrderTiesAndTransforms(bool mirrored, float x, float y)
     {
-        IConvexShape2D[] near = [Circle2D.Builder.Create(1f, new(1f, 0f)), Circle2D.Builder.Create(1f, new(-1f, 0f))];
-        var small = CompositeShape2D.Builder.Create(near);
-        var parts = near.Concat(Enumerable.Range(0, 64).Select(index => (IConvexShape2D)Circle2D.Builder.Create(1f, new(100f + index * 10f, 40f))));
-        var large = CompositeShape2D.Builder.Create(parts);
+        ConvexShape2D[] near = [Circle2D.Create(1f, new(1f, 0f)), Circle2D.Create(1f, new(-1f, 0f))];
+        var small = CompositeShape2D.Create(near);
+        var parts = near.Concat(Enumerable.Range(0, 64).Select(index => (ConvexShape2D)Circle2D.Create(1f, new(100f + index * 10f, 40f))));
+        var large = CompositeShape2D.Create(parts);
         var pose = Similarity2D.FromAxis(new(x, y), new(0.8f, 0.6f), mirror: mirrored, scale: 2f);
-        var wheel = Circle2D.Builder.Create(0.75f);
+        var wheel = Circle2D.Create(0.75f);
         var wheelPose = Similarity2D.FromTranslation(pose.TransformPoint(Vector2f.Zero));
         Assert.True(ShapeCollision2D.TryGetContact(wheel, wheelPose, small, pose, out var expected));
         Assert.True(ShapeCollision2D.TryGetContact(wheel, wheelPose, large, pose, out var actual));

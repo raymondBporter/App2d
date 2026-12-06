@@ -10,7 +10,7 @@ namespace App2d.Core.Spatial;
 /// <summary>
 /// A render-agnostic immutable shape placed in world space. Owns local and world bounds caches.
 /// </summary>
-public class SpatialObject2D(IShape2D shape)
+public class SpatialObject2D(Shape2D shape)
 {
     private Rect2f _worldBounds;
     private int _worldBoundsVersion = -1;
@@ -18,7 +18,7 @@ public class SpatialObject2D(IShape2D shape)
     private int _collisionPoseVersion = -1;
 
     public Affine2D Transform { get; } = new();
-    public IShape2D Shape { get; } = Ensure.RequireNotNull(shape);
+    public Shape2D Shape { get; } = Ensure.RequireNotNull(shape);
 
     public Vector2f Position
     {

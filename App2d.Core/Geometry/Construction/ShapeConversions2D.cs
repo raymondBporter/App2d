@@ -8,11 +8,11 @@ public static class ShapeConversions2D
 {
     /// <summary>Turns the filled triangles into a non-convex collision shape without filling concavities.</summary>
     /// <remarks>Collision resolves per triangle, so dynamic bodies may encounter internal edges.</remarks>
-    public static CompositeShape2D ToCompositeShape(this TriangleMesh2D mesh) => CompositeShape2D.Builder.Create(
+    public static CompositeShape2D ToCompositeShape(this TriangleMesh2D mesh) => CompositeShape2D.Create(
         Enumerable.Range(0, mesh.TriangleCount).Select(index =>
         {
             var (a, b, c) = mesh.TriangleAt(index);
-            return (IConvexShape2D)Triangle2D.Builder.Create(a, b, c);
+            return (ConvexShape2D)Triangle2D.Create(a, b, c);
         }));
 
 }

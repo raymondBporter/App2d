@@ -19,7 +19,7 @@ public sealed class CombatTests
             Id = arena.Ids.Allocate();
             Faction = faction;
             Health = new(health);
-            WorldObject = new(AxisAlignedRectangle2D.Builder.CreateFromSize(10, 20)) { Position = position };
+            WorldObject = new(AxisAlignedRectangle2D.FromSize(10, 20)) { Position = position };
             Body = arena.Physics.AddBody(WorldObject, BodyMotionType2D.Dynamic);
             Body.EntityId = Id;
             Body.CollisionLayer = faction == Faction.Player ? Layers.Player : Layers.Enemy;
@@ -67,7 +67,7 @@ public sealed class CombatTests
 
         public Collider2D Sensor(Vector2f position, Vector2f size, CollisionMask layer, CollisionMask mask, EntityId2D owner = default, object? data = null)
         {
-            var collider = Collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(size)) { Position = position }, ColliderMobility2D.Dynamic);
+            var collider = Collision.AddCollider(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)) { Position = position }, ColliderMobility2D.Dynamic);
             collider.IsSensor = true;
             collider.CollisionLayer = layer;
             collider.CollisionMask = mask;
@@ -94,7 +94,7 @@ public sealed class CombatTests
 
         public Collider2D Wall(Vector2f position, Vector2f size)
         {
-            var body = Physics.AddBody(new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(size)) { Position = position }, BodyMotionType2D.Static);
+            var body = Physics.AddBody(new SpatialObject2D(AxisAlignedRectangle2D.FromSize(size)) { Position = position }, BodyMotionType2D.Static);
             body.CollisionLayer = Layers.World;
             return body.Collider;
         }

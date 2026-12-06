@@ -6,7 +6,6 @@ using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Json;
 using System.Text.Json;
-using App2d.Core.Geometry.Builders;
 
 namespace App2d.Tests.Geometry;
 
@@ -14,30 +13,30 @@ public sealed class ShapeSerialization2DTests
 {
     public static TheoryData<GeometryKind> BuiltInShapes => [.. GeometryJson2D.ShapeKinds];
 
-    private static IShape2D CreateShape(GeometryKind kind) => kind switch
+    private static Shape2D CreateShape(GeometryKind kind) => kind switch
     {
-        GeometryKind.Circle => Circle2D.Builder.Create(1.5f, new(1, -2)),
-        GeometryKind.Ellipse => Ellipse2D.Builder.Create(new(2, 1), new(-1, .5f)),
-        GeometryKind.Capsule => Capsule2.Builder.Create(new(-1, 0), new(1, .5f), .3f),
-        GeometryKind.Rectangle => Rectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        GeometryKind.RoundedRectangle => RoundedRectangle2D.Builder.Create(new(-2, -1), new(2, 1), .4f),
-        GeometryKind.AxisAlignedRectangle => AxisAlignedRectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        GeometryKind.Triangle => Triangle2D.Builder.Create(new(0, 0), new(2, 0), new(1, 3)),
-        GeometryKind.ConvexPolygon => ConvexPolygon2D.Builder.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
-        GeometryKind.SimplePolygon => SimplePolygon2D.Builder.Create([new(0, 0), new(3, 0), new(1, 1), new(0, 3)]),
-        GeometryKind.HalfSpace => HalfSpace2D.Builder.Create(new(1, 1), 2),
-        GeometryKind.Composite => CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1, new(-3, 0)), Rectangle2D.Builder.Create(new(1, -1), new(4, 1))]),
+        GeometryKind.Circle => Circle2D.Create(1.5f, new(1, -2)),
+        GeometryKind.Ellipse => Ellipse2D.Create(new(2, 1), new(-1, .5f)),
+        GeometryKind.Capsule => Capsule2.Create(new(-1, 0), new(1, .5f), .3f),
+        GeometryKind.Rectangle => Rectangle2D.Create(new(-1, -2), new(3, 1)),
+        GeometryKind.RoundedRectangle => RoundedRectangle2D.Create(new(-2, -1), new(2, 1), .4f),
+        GeometryKind.AxisAlignedRectangle => AxisAlignedRectangle2D.Create(new(-1, -2), new(3, 1)),
+        GeometryKind.Triangle => Triangle2D.Create(new(0, 0), new(2, 0), new(1, 3)),
+        GeometryKind.ConvexPolygon => ConvexPolygon2D.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
+        GeometryKind.SimplePolygon => SimplePolygon2D.Create([new(0, 0), new(3, 0), new(1, 1), new(0, 3)]),
+        GeometryKind.HalfSpace => HalfSpace2D.Create(new(1, 1), 2),
+        GeometryKind.Composite => CompositeShape2D.Create([Circle2D.Create(1, new(-3, 0)), Rectangle2D.Create(new(1, -1), new(4, 1))]),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 
     [Theory]
     [MemberData(nameof(BuiltInShapes))]
-    public void RuntimeShapesAreReadonlyValuesAndBuildersKeepTheirRuntimeType(GeometryKind kind)
+    public void RuntimeShapesAreClosedSealedRecordsAndBuildersKeepTheirRuntimeType(GeometryKind kind)
     {
         var shape = CreateShape(kind);
         var type = shape.GetType();
-        Assert.True(type.IsValueType);
-        Assert.True(type.IsDefined(typeof(System.Runtime.CompilerServices.IsReadOnlyAttribute), inherit: false));
+        Assert.IsAssignableFrom<Shape2D>(shape);
+        Assert.True(type.IsSealed);
         Assert.Equal(kind, shape.Kind);
         Assert.Equal(type, shape.Validated().GetType());
     }
@@ -47,12 +46,12 @@ public sealed class ShapeSerialization2DTests
     {
         var builder = new Circle2D { Center = new(1, 2), Radius = 3 }.Validated();
         Circle2D circle = builder.Validated();
-        IShape2D shapeBuilder = builder;
-        IConvexShape2D convexBuilder = builder;
-        Assert.Equal(circle, Circle2D.Builder.Create(3, new(1, 2)));
+        Shape2D shapeBuilder = builder;
+        ConvexShape2D convexBuilder = builder;
+        Assert.Equal(circle, Circle2D.Create(3, new(1, 2)));
         Assert.True(circle == Assert.IsType<Circle2D>(shapeBuilder.Validated()));
         Assert.True(circle == Assert.IsType<Circle2D>(convexBuilder.Validated()));
-        Assert.NotEqual(circle, Circle2D.Builder.Create(4, new(1, 2)));
+        Assert.NotEqual(circle, Circle2D.Create(4, new(1, 2)));
     }
 
     [Theory]
@@ -78,19 +77,19 @@ public sealed class ShapeSerialization2DTests
     [Fact]
     public void AxisAlignmentAndCompositePartsSurviveTheRoundTrip()
     {
-        var rectangle = Assert.IsType<AxisAlignedRectangle2D>(GeometryJson2D.ShapeFromJson(AxisAlignedRectangle2D.Builder.Create(new(0, 0), new(1, 1)).ToJson<IShape2D>()));
+        var rectangle = Assert.IsType<AxisAlignedRectangle2D>(GeometryJson2D.ShapeFromJson(AxisAlignedRectangle2D.Create(new(0, 0), new(1, 1)).ToJson<Shape2D>()));
         Assert.Equal(GeometryKind.AxisAlignedRectangle, rectangle.Kind);
         Assert.IsType<AxisAlignedRectangle2D>(rectangle.Validated());
-        Assert.IsType<Rectangle2D>(GeometryJson2D.ShapeFromJson(Rectangle2D.Builder.Create(new(0, 0), new(1, 1)).ToJson<IShape2D>()).Validated());
+        Assert.IsType<Rectangle2D>(GeometryJson2D.ShapeFromJson(Rectangle2D.Create(new(0, 0), new(1, 1)).ToJson<Shape2D>()).Validated());
 
-        var composite = Assert.IsType<CompositeShape2D>(GeometryJson2D.ShapeFromJson(CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1), Triangle2D.Builder.Create(new(0, 0), new(1, 0), new(0, 1)), AxisAlignedRectangle2D.Builder.Create(Vector2f.Zero, Vector2f.One)]).ToJson<IShape2D>()));
+        var composite = Assert.IsType<CompositeShape2D>(GeometryJson2D.ShapeFromJson(CompositeShape2D.Create([Circle2D.Create(1), Triangle2D.Create(new(0, 0), new(1, 0), new(0, 1)), AxisAlignedRectangle2D.Create(Vector2f.Zero, Vector2f.One)]).ToJson<Shape2D>()));
         Assert.Collection(composite.Parts.ToArray(), part => Assert.IsType<Circle2D>(part), part => Assert.IsType<Triangle2D>(part), part => Assert.IsType<AxisAlignedRectangle2D>(part));
         Assert.IsType<AxisAlignedRectangle2D>(composite.Validated().Parts[2]);
     }
 
     private sealed class ShapeEnvelope
     {
-        public required IShape2D Hit { get; init; }
+        public required Shape2D Hit { get; init; }
     }
 
     [Fact]
@@ -134,17 +133,8 @@ public sealed class ShapeSerialization2DTests
     }
 
     [Fact]
-    public void CustomShapesNeedAnExplicitDefinition()
+    public void ToJsonRejectsNullGeometry()
     {
-        Assert.Throws<NotSupportedException>(() => new CustomShape().ToJson());
         Assert.Throws<ArgumentNullException>(() => GeometryJson2D.ToJson<IGeometryValue2D>(null!));
-    }
-
-    private sealed class CustomShape : IShape2D
-    {
-        public IShape2D Transform(Similarity2D pose) => AxisAlignedRectangle2D.UnitRect.Transform(pose);
-        public GeometryKind Kind => GeometryKind.Custom;
-        public float Area => 1;
-        public bool ContainsPoint(Vector2f point) => AxisAlignedRectangle2D.UnitRect.ContainsPoint(point);
     }
 }

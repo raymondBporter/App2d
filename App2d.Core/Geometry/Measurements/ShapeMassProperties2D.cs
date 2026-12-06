@@ -7,12 +7,9 @@ namespace App2d.Core.Geometry.Measurements;
 public static class ShapeMassProperties2D
 {
     /// <summary>
-    /// Calculate Mass, Area, Center of mass, and Moment of intertia
+    /// Calculate Mass, Area, Center of mass, and Moment of inertia for a finite shape.
     /// </summary>
-    /// <param name="shape">A validated finite shape in its own coordinates, before the object's transform.</param>
-    /// <param name="density">Positive mass per square unit; a constant thickness is absorbed into this density.</param>
-    /// <exception cref="NotSupportedException">The shape is unbounded, unknown, or requests overlap-counted-once union mass.</exception>
-    public static MassProperties2D Calculate(IShape2D shape, double density = 1d)
+    public static MassProperties2D Calculate(FiniteShape2D shape, double density = 1d)
     {
         Ensure.ThrowIfNull(shape);
         Ensure.Positive(density);
@@ -29,8 +26,24 @@ public static class ShapeMassProperties2D
             Capsule2 capsule => Capsule(capsule, density),
             RoundedRectangle2D rounded => RoundedRectangle(rounded, density),
             CompositeShape2D composite => Composite(composite, density),
+        };
+    }
+
+    /// <summary>
+    /// Calculate Mass, Area, Center of mass, and Moment of inertia.
+    /// </summary>
+    /// <param name="shape">A validated finite shape in its own coordinates, before the object's transform.</param>
+    /// <param name="density">Positive mass per square unit; a constant thickness is absorbed into this density.</param>
+    /// <exception cref="NotSupportedException">The shape is unbounded or requests overlap-counted-once union mass.</exception>
+    public static MassProperties2D Calculate(Shape2D shape, double density = 1d)
+    {
+        Ensure.ThrowIfNull(shape);
+        Ensure.Positive(density);
+        shape.Validate();
+        return shape switch
+        {
+            FiniteShape2D finite => Calculate(finite, density),
             HalfSpace2D => throw new NotSupportedException("An infinite half-space has no finite mass or centroid at positive density."),
-            _ => throw new NotSupportedException($"Mass properties are not implemented for {shape.GetType().Name}.")
         };
     }
 

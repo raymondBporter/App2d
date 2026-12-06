@@ -12,7 +12,7 @@ public static class ShapeRaycast2D
     /// <param name="shape">The shape in the same coordinate space.</param>
     /// <param name="maxDistance">The largest ray parameter accepted; parameters are distances only for unit directions.</param>
     /// <param name="hit">The local hit, normal and ray parameter.</param>
-    public static bool TryIntersect(Vector2f origin, Vector2f direction, IShape2D shape, float maxDistance, out RayHit2D hit)
+    public static bool TryIntersect(Vector2f origin, Vector2f direction, Shape2D shape, float maxDistance, out RayHit2D hit)
     {
         Ensure.ThrowIfNull(shape);
         Ensure.NonNegative(maxDistance, allowInfinity: true);
@@ -50,16 +50,13 @@ public static class ShapeRaycast2D
                     }
                 }
                 return found;
-            default:
+            case Rectangle2D or AxisAlignedRectangle2D or Triangle2D or ConvexPolygon2D:
                 var count = shape.GetOutlineVertCount();
-                if (count == 0)
-                {
-                    hit = default;
-                    return false;
-                }
                 Span<Vector2f> vertices = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
                 shape.GetOutlineVerts(vertices);
                 return Raycast2D.TryConvexPolygon(origin, direction, vertices, maxDistance, out hit);
+            default:
+                throw new InvalidOperationException("Unreachable closed shape case.");
         }
     }
 

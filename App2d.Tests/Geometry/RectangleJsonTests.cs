@@ -1,4 +1,4 @@
-using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using System.Text.Json;
@@ -11,13 +11,13 @@ public sealed class RectangleJsonTests
     [Fact]
     public void WritesCenterSizeAndAngle()
     {
-        var json = Rectangle2D.Builder.FromSize(4, 2, new(1, 1), .5f).ToJson();
+        var json = Rectangle2D.FromSize(4, 2, new(1, 1), .5f).ToJson();
         Assert.Contains("\"center\"", json);
         Assert.Contains("\"size\"", json);
         Assert.Equal(.5f, JsonElement.Parse(json).GetProperty("angleRadians").GetSingle(), 5);
         Assert.DoesNotContain("\"min\"", json);
         Assert.False(JsonElement.Parse(json).TryGetProperty("kind", out _));
-        var back = JsonSerializer.Deserialize<Rectangle2D>(json, GeometryJson2D.JsonOptions).Validated();
+        var back = JsonSerializer.Deserialize<Rectangle2D>(json, GeometryJson2D.JsonOptions)!.Validated();
         Assert.Equal(.5f, back.AngleRadians, 5);
         Assert.Equal(new Vector2f(4, 2), back.Size, Near);
     }

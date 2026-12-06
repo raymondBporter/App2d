@@ -64,7 +64,7 @@ public sealed class RigidBodyMassProperties2DTests
     public void ContactLeverArmsAreMeasuredFromTheComputedCentroid(float contactOffset, float expectedSpin, float expectedVerticalSpeed)
     {
         var world = new PhysicsWorld2D();
-        var spatial = new SpatialObject2D(Circle2D.Builder.Create(2f, new(4f, 0f)))
+        var spatial = new SpatialObject2D(Circle2D.Create(2f, new(4f, 0f)))
         {
             Position = new(0f, 2f)
         };
@@ -73,7 +73,7 @@ public sealed class RigidBodyMassProperties2DTests
         body.FreezeRotation = false;
         body.Restitution = 0f;
         body.LinearVelocity = new(0f, -5f);
-        var ground = world.AddBody(new SpatialObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
+        var ground = world.AddBody(new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
         var contact = new PhysicsContact2D(body, ground,
             new CollisionContact2D(new(4f + contactOffset, 0f), Vector2f.UnitY, 0f));
 
@@ -113,14 +113,14 @@ public sealed class RigidBodyMassProperties2DTests
     public void UnsupportedOrUnrepresentablePropertiesCannotPartiallyChangeTheBody()
     {
         var world = new PhysicsWorld2D();
-        var infinite = world.AddBody(new SpatialObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
+        var infinite = world.AddBody(new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0f)), BodyMotionType2D.Static);
         infinite.Mass = 3f;
         infinite.MomentOfInertia = 7f;
         Assert.Throws<NotSupportedException>(() => infinite.SetMassFromDensity());
         Assert.Equal(3f, infinite.Mass);
         Assert.Equal(7f, infinite.MomentOfInertia);
 
-        var huge = world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1e10f)), BodyMotionType2D.Dynamic);
+        var huge = world.AddBody(new SpatialObject2D(Circle2D.Create(1e10f)), BodyMotionType2D.Dynamic);
         Assert.Throws<ArgumentOutOfRangeException>(() => huge.SetMassFromDensity());
         Assert.Equal(1f, huge.Mass);
         Assert.Equal(1f, huge.MomentOfInertia);
@@ -138,7 +138,7 @@ public sealed class RigidBodyMassProperties2DTests
     public void ExistingExplicitBodySettingsStayOptedOutOfDerivedMassProperties()
     {
         var world = new PhysicsWorld2D();
-        var spatial = new SpatialObject2D(Circle2D.Builder.Create(2f, new(4f, 0f)));
+        var spatial = new SpatialObject2D(Circle2D.Create(2f, new(4f, 0f)));
         var body = new PhysicsBodySettings2D { Mass = 3f, MomentOfInertia = 7f }.CreateBody(world, spatial);
         Assert.Equal(3f, body.Mass);
         Assert.Equal(7f, body.MomentOfInertia);
@@ -147,7 +147,7 @@ public sealed class RigidBodyMassProperties2DTests
     }
 
     private static RigidBody2D Disk(Vector2f center) => new PhysicsWorld2D().AddBody(
-        new SpatialObject2D(Circle2D.Builder.Create(2f, center)), BodyMotionType2D.Dynamic);
+        new SpatialObject2D(Circle2D.Create(2f, center)), BodyMotionType2D.Dynamic);
 
     private static void Near(Vector2f expected, Vector2f actual) =>
         Assert.InRange(Vector2f.Distance(expected, actual), 0f, 0.00001f);

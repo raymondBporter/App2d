@@ -1,4 +1,4 @@
-using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
@@ -56,7 +56,7 @@ public static class GeometryJson2D
     public static IGeometryValue2D CreateDefault(GeometryKind kind) => kind switch
     {
         GeometryKind.Capsule => new Capsule2 { Start = new(0, -.25f), End = new(0, .25f), Radius = .25f }.Validated(),
-        GeometryKind.RoundedRectangle => RoundedRectangle2D.Builder.FromSize(.4f, .4f, .05f),
+        GeometryKind.RoundedRectangle => RoundedRectangle2D.FromSize(.4f, .4f, .05f),
         GeometryKind.LineSegment => new LineSegmentCurve2D { Start = Vector2f.Zero, End = Vector2f.UnitY }.Validated(),
         GeometryKind.Polyline => new PolylineCurve2D { Points = [Vector2f.Zero, new(.25f, .5f), Vector2f.UnitY] }.Validated(),
         GeometryKind.RoundedPolyline => new RoundedPolylineCurve2D { Points = [Vector2f.Zero, new(.25f, .5f), Vector2f.UnitY] }.Validated(),
@@ -76,6 +76,6 @@ public static class GeometryJson2D
         return JsonSerializer.Serialize(geometry, JsonOptions);
     }
     public static IGeometryValue2D FromJson(string json) => JsonSerializer.Deserialize<IGeometryValue2D>(json, JsonOptions) ?? throw new JsonException("Empty geometry.");
-    public static IShape2D ShapeFromJson(string json) => JsonSerializer.Deserialize<IShape2D>(json, JsonOptions) ?? throw new JsonException("Empty shape.");
+    public static Shape2D ShapeFromJson(string json) => JsonSerializer.Deserialize<Shape2D>(json, JsonOptions) ?? throw new JsonException("Empty shape.");
     public static ICurve2D CurveFromJson(string json) => JsonSerializer.Deserialize<ICurve2D>(json, JsonOptions) ?? throw new JsonException("Empty curve.");
 }

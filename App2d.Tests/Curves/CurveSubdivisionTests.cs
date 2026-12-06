@@ -7,11 +7,11 @@ public sealed class CurveSubdivisionTests
 {
     private static ICurve2D[] Curves =>
     [
-        LineSegmentCurve2D.Builder.Create(new(1, 2), new(7, -3)),
-        QuadraticBezier2D.Builder.Create(new(1, 2), new(-2, 8), new(7, -3)),
-        CubicBezier2D.Builder.Create(new(1, 2), new(-2, 8), new(5, -6), new(7, -3)),
-        Arc2D.Builder.Create(new(1, 2), 3, .2f, -4f),
-        PolylineCurve2D.Builder.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)])
+        LineSegmentCurve2D.Create(new(1, 2), new(7, -3)),
+        QuadraticBezier2D.Create(new(1, 2), new(-2, 8), new(7, -3)),
+        CubicBezier2D.Create(new(1, 2), new(-2, 8), new(5, -6), new(7, -3)),
+        Arc2D.Create(new(1, 2), 3, .2f, -4f),
+        PolylineCurve2D.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)])
     ];
 
     [Theory]
@@ -55,7 +55,7 @@ public sealed class CurveSubdivisionTests
     [Fact]
     public void NestedSlicesComposeAndDistanceUsesOnlyTheRestrictedGeometry()
     {
-        var line = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10, 0));
+        var line = LineSegmentCurve2D.Create(Vector2f.Zero, new(10, 0));
         Assert.Equal(4f, CurveDistance2D.Distance(Vector2f.Zero, line, .4f, .6f), 5);
         Assert.Equal(2f, CurveDistance2D.Distance(new(5, 2), line, .5f, .5f), 5);
         var nested = line.Ops.Slice(.4f, .6f).Slice(.25f, .75f);

@@ -7,7 +7,6 @@ using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Shapes;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using App2d.Core.Geometry.Builders;
 
 namespace App2d.Tests.Geometry;
 
@@ -24,7 +23,7 @@ public sealed class ShapeArea2DTests
     [InlineData(2f, 1f, 3f)]
     public void CirclePairsMatchTheLensFormula(float firstRadius, float secondRadius, float distance)
     {
-        IConvexShape2D[] parts = [Circle2D.Builder.Create(firstRadius), Circle2D.Builder.Create(secondRadius, new(distance, 0))];
+        ConvexShape2D[] parts = [Circle2D.Create(firstRadius), Circle2D.Create(secondRadius, new(distance, 0))];
         var expected = Math.PI * (firstRadius * firstRadius + secondRadius * secondRadius) - CircleLens(firstRadius, secondRadius, distance);
         Assert.Equal((float)expected, ShapeArea2D.Union(parts), 5);
         Assert.Equal(ShapeArea2D.Union(parts), ShapeArea2D.Union([parts[1], parts[0]]));
@@ -33,7 +32,7 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void ThreeOverlappingCirclesCountTheTripleIntersectionOnce()
     {
-        IConvexShape2D[] parts = [Circle2D.Builder.Create(1), Circle2D.Builder.Create(1, new(1, 0)), Circle2D.Builder.Create(1, new(.5f, MathF.Sqrt(3) / 2))];
+        ConvexShape2D[] parts = [Circle2D.Create(1), Circle2D.Create(1, new(1, 0)), Circle2D.Create(1, new(.5f, MathF.Sqrt(3) / 2))];
         Assert.Equal((float)(1.5 * Math.PI + Math.Sqrt(3)), ShapeArea2D.Union(parts), 5);
         Assert.Equal(ShapeArea2D.Union(parts), ShapeArea2D.Union([parts[2], parts[0], parts[1]]), 5);
     }
@@ -42,49 +41,49 @@ public sealed class ShapeArea2DTests
     public void ThreeCirclesCanLeaveAHole()
     {
         const float side = 1.9f;
-        IConvexShape2D[] parts = [Circle2D.Builder.Create(1), Circle2D.Builder.Create(1, new(side, 0)), Circle2D.Builder.Create(1, new(side / 2, side * MathF.Sqrt(3) / 2))];
+        ConvexShape2D[] parts = [Circle2D.Create(1), Circle2D.Create(1, new(side, 0)), Circle2D.Create(1, new(side / 2, side * MathF.Sqrt(3) / 2))];
         Assert.Equal((float)(3 * Math.PI - 3 * CircleLens(1, 1, side)), ShapeArea2D.Union(parts), 5);
     }
 
     [Fact]
     public void DuplicateAndContainedCirclesDoNotContributeExtraArea()
     {
-        IConvexShape2D[] parts = [Circle2D.Builder.Create(3), Circle2D.Builder.Create(3), Circle2D.Builder.Create(1), Circle2D.Builder.Create(1, new(1, 0))];
+        ConvexShape2D[] parts = [Circle2D.Create(3), Circle2D.Create(3), Circle2D.Create(1), Circle2D.Create(1, new(1, 0))];
         Assert.Equal(9 * MathF.PI, ShapeArea2D.Union(parts), 5);
     }
 
     [Fact]
     public void CircleAndPolygonUnionsIntegrateTheExposedCircularArcs()
     {
-        var circle = Circle2D.Builder.Create(1);
-        Assert.Equal(4 + MathF.PI / 2, ShapeArea2D.Union([circle, Rectangle2D.Builder.Create(new(0, -1), new(2, 1))]), 5);
-        Assert.Equal(2 + 3 * MathF.PI / 4, ShapeArea2D.Union([circle, Triangle2D.Builder.Create(new(0, 0), new(2, 0), new(0, 2))]), 5);
-        Assert.Equal(8 + MathF.PI / 2, ShapeArea2D.Union([circle, Triangle2D.Builder.Create(new(-2, -2), new(2, 2), new(-2, 2))]), 5);
-        Assert.Equal(MathF.PI, ShapeArea2D.Union([circle, Rectangle2D.Builder.Create(new(-.5f, -.5f), new(.5f, .5f))]), 5);
-        Assert.Equal(16, ShapeArea2D.Union([circle, Rectangle2D.Builder.Create(new(-2, -2), new(2, 2))]), 5);
-        Assert.Equal(4 + MathF.PI, ShapeArea2D.Union([circle, Rectangle2D.Builder.Create(new(1, -1), new(3, 1))]), 5);
+        var circle = Circle2D.Create(1);
+        Assert.Equal(4 + MathF.PI / 2, ShapeArea2D.Union([circle, Rectangle2D.Create(new(0, -1), new(2, 1))]), 5);
+        Assert.Equal(2 + 3 * MathF.PI / 4, ShapeArea2D.Union([circle, Triangle2D.Create(new(0, 0), new(2, 0), new(0, 2))]), 5);
+        Assert.Equal(8 + MathF.PI / 2, ShapeArea2D.Union([circle, Triangle2D.Create(new(-2, -2), new(2, 2), new(-2, 2))]), 5);
+        Assert.Equal(MathF.PI, ShapeArea2D.Union([circle, Rectangle2D.Create(new(-.5f, -.5f), new(.5f, .5f))]), 5);
+        Assert.Equal(16, ShapeArea2D.Union([circle, Rectangle2D.Create(new(-2, -2), new(2, 2))]), 5);
+        Assert.Equal(4 + MathF.PI, ShapeArea2D.Union([circle, Rectangle2D.Create(new(1, -1), new(3, 1))]), 5);
     }
 
     [Fact]
     public void RectanglesAndCoincidentPolygonEdgesCountOnceInEitherWinding()
     {
-        var rectangle = Rectangle2D.Builder.Create(new(0, 0), new(2, 2));
-        var reversed = ConvexPolygon2D.Builder.Create([new(0, 0), new(0, 2), new(2, 2), new(2, 0)]);
-        var partial = ConvexPolygon2D.Builder.Create([new(1, 0), new(3, 0), new(3, 2), new(1, 2)]);
+        var rectangle = Rectangle2D.Create(new(0, 0), new(2, 2));
+        var reversed = ConvexPolygon2D.Create([new(0, 0), new(0, 2), new(2, 2), new(2, 0)]);
+        var partial = ConvexPolygon2D.Create([new(1, 0), new(3, 0), new(3, 2), new(1, 2)]);
         Assert.Equal(6, ShapeArea2D.Union([rectangle, reversed, partial]));
         Assert.Equal(6, ShapeArea2D.Union([partial, reversed, rectangle]));
         Assert.Equal(6, Area2D.RectangleUnion(new(0, 0), new(2, 2), new(1, 0), new(3, 2)));
         Assert.Equal(4, Area2D.RectangleUnion(new(0, 0), new(2, 2), new(0, 0), new(2, 2)));
-        Assert.Equal(8, ShapeArea2D.Union([rectangle, Rectangle2D.Builder.Create(new(2, 0), new(4, 2))]));
+        Assert.Equal(8, ShapeArea2D.Union([rectangle, Rectangle2D.Create(new(2, 0), new(4, 2))]));
     }
 
     [Fact]
     public void OverlappingRectangleFrameLeavesItsHoleEmpty()
     {
-        IConvexShape2D[] parts =
+        ConvexShape2D[] parts =
         [
-            Rectangle2D.Builder.Create(new(0, 0), new(3, 1)), Rectangle2D.Builder.Create(new(0, 2), new(3, 3)),
-            Rectangle2D.Builder.Create(new(0, 0), new(1, 3)), Rectangle2D.Builder.Create(new(2, 0), new(3, 3))
+            Rectangle2D.Create(new(0, 0), new(3, 1)), Rectangle2D.Create(new(0, 2), new(3, 3)),
+            Rectangle2D.Create(new(0, 0), new(1, 3)), Rectangle2D.Create(new(2, 0), new(3, 3))
         ];
         Assert.Equal(8, ShapeArea2D.Union(parts));
     }
@@ -109,12 +108,12 @@ public sealed class ShapeArea2DTests
         var random = new Random(62048);
         for (var sample = 0; sample < 16; sample++)
         {
-            IConvexShape2D[] parts = new IConvexShape2D[6];
+            ConvexShape2D[] parts = new ConvexShape2D[6];
             for (var i = 0; i < parts.Length; i++)
             {
                 var center = new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2);
-                parts[i] = i % 2 == 0 ? Circle2D.Builder.Create(.3f + (float)random.NextDouble(), center)
-                    : Rectangle2D.Builder.CreateFromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center);
+                parts[i] = i % 2 == 0 ? Circle2D.Create(.3f + (float)random.NextDouble(), center)
+                    : Rectangle2D.FromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center);
             }
             var expected = CrossSectionArea(parts);
             Assert.InRange(Math.Abs(ShapeArea2D.Union(parts) - expected), 0d, .002d);
@@ -125,10 +124,10 @@ public sealed class ShapeArea2DTests
     public void ACommonLargeTranslationDoesNotChangeArea()
     {
         var offset = new Vector2f(1 << 20, -(1 << 20));
-        var original = ShapeArea2D.Union([Circle2D.Builder.Create(1), Rectangle2D.Builder.Create(new(0, -1), new(2, 1)), Circle2D.Builder.Create(1, new(1, 0))]);
-        var moved = ShapeArea2D.Union([Circle2D.Builder.Create(1, offset), Rectangle2D.Builder.Create(offset + new Vector2f(0, -1), offset + new Vector2f(2, 1)), Circle2D.Builder.Create(1, offset + Vector2f.UnitX)]);
+        var original = ShapeArea2D.Union([Circle2D.Create(1), Rectangle2D.Create(new(0, -1), new(2, 1)), Circle2D.Create(1, new(1, 0))]);
+        var moved = ShapeArea2D.Union([Circle2D.Create(1, offset), Rectangle2D.Create(offset + new Vector2f(0, -1), offset + new Vector2f(2, 1)), Circle2D.Create(1, offset + Vector2f.UnitX)]);
         Assert.Equal(original, moved);
-        Assert.Equal(2 * MathF.PI, ShapeArea2D.Union([Circle2D.Builder.Create(1), Circle2D.Builder.Create(1, new(1e30f, 0))]), 5);
+        Assert.Equal(2 * MathF.PI, ShapeArea2D.Union([Circle2D.Create(1), Circle2D.Create(1, new(1e30f, 0))]), 5);
     }
 
     [Theory]
@@ -142,7 +141,7 @@ public sealed class ShapeArea2DTests
     public void EllipsePairsAgreeWithAnAffineTransformationOfTheCircleLens(float firstRadius, float secondRadius, float distance)
     {
         var scale = new Vector2f(3, .5f);
-        IConvexShape2D[] parts = [Ellipse2D.Builder.Create(firstRadius * scale), Ellipse2D.Builder.Create(secondRadius * scale, new(distance * scale.X, 0))];
+        ConvexShape2D[] parts = [Ellipse2D.Create(firstRadius * scale), Ellipse2D.Create(secondRadius * scale, new(distance * scale.X, 0))];
         var expected = scale.X * scale.Y * (Math.PI * (firstRadius * firstRadius + secondRadius * secondRadius) - CircleLens(firstRadius, secondRadius, distance));
         Assert.Equal((float)expected, ShapeArea2D.Union(parts, 3), 5);
         Assert.Equal(ShapeArea2D.Union(parts), ShapeArea2D.Union([parts[1], parts[0]]), 5);
@@ -155,8 +154,8 @@ public sealed class ShapeArea2DTests
     [InlineData(1.00001f, 1f)]
     public void CrossingEllipsesWithFourIntersectionsKeepEveryExposedArc(float a, float b)
     {
-        var first = Ellipse2D.Builder.Create(new(a, b));
-        var second = Ellipse2D.Builder.Create(new(b, a));
+        var first = Ellipse2D.Create(new(a, b));
+        var second = Ellipse2D.Create(new(b, a));
         var expected = (float)(4d * a * b * Math.Atan2(a, b));
         Assert.Equal(expected, ShapeArea2D.Union([first, second]), 5);
         Assert.Equal(expected, ShapeArea2D.Union([second, first]), 5);
@@ -165,14 +164,14 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void EllipseAndPolygonUnionsUseExactSegmentIntersections()
     {
-        var ellipse = Ellipse2D.Builder.Create(new(2, 1));
-        Assert.Equal(8 + MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Builder.Create(new(0, -1), new(4, 1))]), 5);
-        Assert.Equal(4 + 1.5f * MathF.PI, ShapeArea2D.Union([ellipse, Triangle2D.Builder.Create(new(0, 0), new(4, 0), new(0, 2))]), 5);
-        Assert.Equal(2 * MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Builder.Create(new(-.5f, -.5f), new(.5f, .5f))]), 5);
-        Assert.Equal(32, ShapeArea2D.Union([ellipse, Rectangle2D.Builder.Create(new(-4, -2), new(4, 2))]));
-        Assert.Equal(8 + 2 * MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Builder.Create(new(2, -1), new(6, 1))]), 5);
+        var ellipse = Ellipse2D.Create(new(2, 1));
+        Assert.Equal(8 + MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Create(new(0, -1), new(4, 1))]), 5);
+        Assert.Equal(4 + 1.5f * MathF.PI, ShapeArea2D.Union([ellipse, Triangle2D.Create(new(0, 0), new(4, 0), new(0, 2))]), 5);
+        Assert.Equal(2 * MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Create(new(-.5f, -.5f), new(.5f, .5f))]), 5);
+        Assert.Equal(32, ShapeArea2D.Union([ellipse, Rectangle2D.Create(new(-4, -2), new(4, 2))]));
+        Assert.Equal(8 + 2 * MathF.PI, ShapeArea2D.Union([ellipse, Rectangle2D.Create(new(2, -1), new(6, 1))]), 5);
         // These polygon edges' infinite lines reach the ellipse; their finite segments do not.
-        var separate = Rectangle2D.Builder.Create(new(1.8f, .8f), new(3, 2));
+        var separate = Rectangle2D.Create(new(1.8f, .8f), new(3, 2));
         Assert.Equal(ellipse.Area + separate.Area, ShapeArea2D.Union([ellipse, separate]), 5);
     }
 
@@ -182,10 +181,10 @@ public sealed class ShapeArea2DTests
     public void EllipseTriplesPreserveTripleCoverageAndHoles(float side)
     {
         var radii = new Vector2f(2, .5f);
-        IConvexShape2D[] parts =
+        ConvexShape2D[] parts =
         [
-            Ellipse2D.Builder.Create(radii), Ellipse2D.Builder.Create(radii, new(2 * side, 0)),
-            Ellipse2D.Builder.Create(radii, new(side, side * MathF.Sqrt(3) / 4))
+            Ellipse2D.Create(radii), Ellipse2D.Create(radii, new(2 * side, 0)),
+            Ellipse2D.Create(radii, new(side, side * MathF.Sqrt(3) / 4))
         ];
         var expected = side == 1 ? 1.5 * Math.PI + Math.Sqrt(3) : 3 * Math.PI - 3 * CircleLens(1, 1, side);
         Assert.Equal((float)expected, ShapeArea2D.Union(parts), 5);
@@ -195,16 +194,16 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void EllipseContainmentTangencyAndCoincidentBoundariesCountOnce()
     {
-        var ellipse = Ellipse2D.Builder.Create(new(2, 1));
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1)), Ellipse2D.Builder.Create(new(1, .5f)), Circle2D.Builder.Create(.25f)]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(1, .5f), new(1, 0))]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Circle2D.Builder.Create(1)]), 5);
-        Assert.Equal(MathF.PI, ShapeArea2D.Union([Circle2D.Builder.Create(1), Ellipse2D.Builder.Create(Vector2f.One)]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1), new(1e-25f, 0))]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1), new(0, 1e-25f))]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1), new(1e-25f, 1e-25f))]), 5);
-        Assert.Equal(2 * ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1), new(0, 2))]), 5);
-        var translated = Ellipse2D.Builder.Create(new(2, 1), new(1e20f, -1e20f));
+        var ellipse = Ellipse2D.Create(new(2, 1));
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1)), Ellipse2D.Create(new(1, .5f)), Circle2D.Create(.25f)]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(1, .5f), new(1, 0))]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Circle2D.Create(1)]), 5);
+        Assert.Equal(MathF.PI, ShapeArea2D.Union([Circle2D.Create(1), Ellipse2D.Create(Vector2f.One)]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1), new(1e-25f, 0))]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1), new(0, 1e-25f))]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1), new(1e-25f, 1e-25f))]), 5);
+        Assert.Equal(2 * ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1), new(0, 2))]), 5);
+        var translated = Ellipse2D.Create(new(2, 1), new(1e20f, -1e20f));
         Assert.Equal(ellipse.Area, ShapeArea2D.Union([translated, translated]), 5);
     }
 
@@ -212,11 +211,11 @@ public sealed class ShapeArea2DTests
     public void EllipseUnionIsInvariantUnderTranslationAndUniformScaling()
     {
         var offset = new Vector2f(1 << 20, -(1 << 20));
-        var expected = ShapeArea2D.Union([Ellipse2D.Builder.Create(new(2, 1)), Circle2D.Builder.Create(1, new(1, 0)), Rectangle2D.Builder.Create(new(0, -1), new(2, 1))]);
-        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Builder.Create(new(2, 1), offset), Circle2D.Builder.Create(1, offset + Vector2f.UnitX), Rectangle2D.Builder.Create(offset + new Vector2f(0, -1), offset + new Vector2f(2, 1))]));
+        var expected = ShapeArea2D.Union([Ellipse2D.Create(new(2, 1)), Circle2D.Create(1, new(1, 0)), Rectangle2D.Create(new(0, -1), new(2, 1))]);
+        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Create(new(2, 1), offset), Circle2D.Create(1, offset + Vector2f.UnitX), Rectangle2D.Create(offset + new Vector2f(0, -1), offset + new Vector2f(2, 1))]));
         foreach (var scale in new[] { 1e-8f, 1e8f })
         {
-            var actual = ShapeArea2D.Union([Ellipse2D.Builder.Create(scale * new Vector2f(2, 1)), Circle2D.Builder.Create(scale, new(scale, 0)), Rectangle2D.Builder.Create(scale * new Vector2f(0, -1), scale * new Vector2f(2, 1))]);
+            var actual = ShapeArea2D.Union([Ellipse2D.Create(scale * new Vector2f(2, 1)), Circle2D.Create(scale, new(scale, 0)), Rectangle2D.Create(scale * new Vector2f(0, -1), scale * new Vector2f(2, 1))]);
             Assert.InRange(MathF.Abs(actual / scale / scale - expected), 0, 2e-6f);
         }
     }
@@ -226,25 +225,25 @@ public sealed class ShapeArea2DTests
     {
         var random = new Random(77613);
         // Includes four circle/ellipse intersections, very thin ellipses, and multiple overlaps.
-        Check([Ellipse2D.Builder.Create(new(2, .5f)), Circle2D.Builder.Create(1)]);
-        Check([Ellipse2D.Builder.Create(new(10, .02f)), Circle2D.Builder.Create(.25f, new(3, 0))]);
+        Check([Ellipse2D.Create(new(2, .5f)), Circle2D.Create(1)]);
+        Check([Ellipse2D.Create(new(10, .02f)), Circle2D.Create(.25f, new(3, 0))]);
         for (var sample = 0; sample < 32; sample++)
         {
-            IConvexShape2D[] parts = new IConvexShape2D[6];
+            ConvexShape2D[] parts = new ConvexShape2D[6];
             for (var i = 0; i < parts.Length; i++)
             {
                 var center = new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2);
                 parts[i] = (i % 3) switch
                 {
-                    0 => Ellipse2D.Builder.Create(new(.1f + (float)random.NextDouble() * 2, .1f + (float)random.NextDouble() * 2), center),
-                    1 => Circle2D.Builder.Create(.3f + (float)random.NextDouble(), center),
-                    _ => Rectangle2D.Builder.CreateFromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center)
+                    0 => Ellipse2D.Create(new(.1f + (float)random.NextDouble() * 2, .1f + (float)random.NextDouble() * 2), center),
+                    1 => Circle2D.Create(.3f + (float)random.NextDouble(), center),
+                    _ => Rectangle2D.FromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center)
                 };
             }
             Check(parts);
         }
 
-        static void Check(IConvexShape2D[] parts)
+        static void Check(ConvexShape2D[] parts)
         {
             var expected = CrossSectionArea(parts);
             var actual = ShapeArea2D.Union(parts, 3);
@@ -265,8 +264,8 @@ public sealed class ShapeArea2DTests
     [InlineData(1e-18f, 0f, 1f)]
     public void CapsuleBoundariesStayAnalyticInEverySpineDirection(float x, float y, float radius)
     {
-        var capsule = Capsule2.Builder.Create(Vector2f.Zero, new(x, y), radius);
-        var reversed = Capsule2.Builder.Create(capsule.End, capsule.Start, radius);
+        var capsule = Capsule2.Create(Vector2f.Zero, new(x, y), radius);
+        var reversed = Capsule2.Create(capsule.End, capsule.Start, radius);
         var expected = 2d * radius * Math.Sqrt((double)x * x + (double)y * y) + Math.PI * radius * radius;
         var actual = ShapeArea2D.Union([capsule, reversed], 3);
         Assert.InRange(Math.Abs(actual - expected), 0, expected * 2e-6);
@@ -277,69 +276,69 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void CollinearCapsulesMergeTheirStraightEdgesAndEndCaps()
     {
-        var first = Capsule2.Builder.Create(new(-2, 0), Vector2f.Zero, 1);
-        var second = Capsule2.Builder.Create(new(-1, 0), new(2, 0), 1);
-        var adjacent = Capsule2.Builder.Create(Vector2f.Zero, new(2, 0), 1);
-        var contained = Capsule2.Builder.Create(new(-1, 0), new(1, 0), .5f);
+        var first = Capsule2.Create(new(-2, 0), Vector2f.Zero, 1);
+        var second = Capsule2.Create(new(-1, 0), new(2, 0), 1);
+        var adjacent = Capsule2.Create(Vector2f.Zero, new(2, 0), 1);
+        var contained = Capsule2.Create(new(-1, 0), new(1, 0), .5f);
         Assert.Equal(8 + MathF.PI, ShapeArea2D.Union([first, second, contained]), 5);
         Assert.Equal(8 + MathF.PI, ShapeArea2D.Union([first, adjacent]), 5);
-        var left = Capsule2.Builder.Create(new(-4, 0), new(-2, 0), 3);
-        var right = Capsule2.Builder.Create(new(2, 0), new(4, 0), 3);
+        var left = Capsule2.Create(new(-4, 0), new(-2, 0), 3);
+        var right = Capsule2.Create(new(2, 0), new(4, 0), 3);
         Assert.Equal((float)(24 + 18 * Math.PI - CircleLens(3, 3, 4)), ShapeArea2D.Union([left, right]), 5);
     }
 
     [Fact]
     public void CrossingAndTouchingCapsulesCountCoveredRegionsOnce()
     {
-        var horizontal = Capsule2.Builder.Create(new(-2, 0), new(2, 0), 1);
-        var vertical = Capsule2.Builder.Create(new(0, -2), new(0, 2), 1);
-        Assert.Equal(12 + 2 * MathF.PI, ShapeArea2D.Union([horizontal, vertical, Circle2D.Builder.Create(.5f)]), 5);
+        var horizontal = Capsule2.Create(new(-2, 0), new(2, 0), 1);
+        var vertical = Capsule2.Create(new(0, -2), new(0, 2), 1);
+        Assert.Equal(12 + 2 * MathF.PI, ShapeArea2D.Union([horizontal, vertical, Circle2D.Create(.5f)]), 5);
         Assert.Equal(ShapeArea2D.Union([horizontal, vertical]), ShapeArea2D.Union([vertical, horizontal]));
-        var touching = Capsule2.Builder.Create(new(-2, 2), new(2, 2), 1);
+        var touching = Capsule2.Create(new(-2, 2), new(2, 2), 1);
         Assert.Equal(16 + 2 * MathF.PI, ShapeArea2D.Union([horizontal, touching]), 5);
     }
 
     [Fact]
     public void CapsuleUnionsWithCirclesEllipsesAndPolygonsKeepExposedArcsAndEdges()
     {
-        var capsule = Capsule2.Builder.Create(new(-1, 0), new(1, 0), 1);
-        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Circle2D.Builder.Create(1, new(1, 0))]), 5);
-        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Ellipse2D.Builder.Create(new(1, .5f))]), 5);
-        Assert.Equal(6 * MathF.PI, ShapeArea2D.Union([capsule, Ellipse2D.Builder.Create(new(3, 2))]), 5);
-        Assert.Equal(24, ShapeArea2D.Union([capsule, Rectangle2D.Builder.Create(new(-3, -2), new(3, 2))]));
-        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Rectangle2D.Builder.Create(new(-1, -1), new(1, 1))]), 5);
-        Assert.Equal(8 + MathF.PI / 2, ShapeArea2D.Union([capsule, Rectangle2D.Builder.Create(new(0, -1), new(3, 1))]), 5);
-        Assert.Equal(10 + MathF.PI / 2, ShapeArea2D.Union([capsule, Triangle2D.Builder.Create(new(0, -2), new(4, 0), new(0, 2))]), 5);
-        var pointCapsule = Capsule2.Builder.Create(Vector2f.Zero, Vector2f.Zero, 1);
-        Assert.Equal((float)(2 * Math.PI - CircleLens(1, 1, 1)), ShapeArea2D.Union([pointCapsule, Circle2D.Builder.Create(1, Vector2f.UnitX)]), 5);
+        var capsule = Capsule2.Create(new(-1, 0), new(1, 0), 1);
+        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Circle2D.Create(1, new(1, 0))]), 5);
+        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Ellipse2D.Create(new(1, .5f))]), 5);
+        Assert.Equal(6 * MathF.PI, ShapeArea2D.Union([capsule, Ellipse2D.Create(new(3, 2))]), 5);
+        Assert.Equal(24, ShapeArea2D.Union([capsule, Rectangle2D.Create(new(-3, -2), new(3, 2))]));
+        Assert.Equal(capsule.Area, ShapeArea2D.Union([capsule, Rectangle2D.Create(new(-1, -1), new(1, 1))]), 5);
+        Assert.Equal(8 + MathF.PI / 2, ShapeArea2D.Union([capsule, Rectangle2D.Create(new(0, -1), new(3, 1))]), 5);
+        Assert.Equal(10 + MathF.PI / 2, ShapeArea2D.Union([capsule, Triangle2D.Create(new(0, -2), new(4, 0), new(0, 2))]), 5);
+        var pointCapsule = Capsule2.Create(Vector2f.Zero, Vector2f.Zero, 1);
+        Assert.Equal((float)(2 * Math.PI - CircleLens(1, 1, 1)), ShapeArea2D.Union([pointCapsule, Circle2D.Create(1, Vector2f.UnitX)]), 5);
     }
 
     [Fact]
     public void SmallCapsuleRadiiSurviveLargeTranslationsAndUniformScaling()
     {
         var offset = new Vector2f(1 << 20, -(1 << 20));
-        var capsule = Capsule2.Builder.Create(Vector2f.Zero, new(3, 4), .001f);
-        var moved = Capsule2.Builder.Create(offset, offset + new Vector2f(3, 4), capsule.Radius);
+        var capsule = Capsule2.Create(Vector2f.Zero, new(3, 4), .001f);
+        var moved = Capsule2.Create(offset, offset + new Vector2f(3, 4), capsule.Radius);
         var expected = ShapeArea2D.Union([capsule, capsule]);
         Assert.Equal(expected, ShapeArea2D.Union([moved, moved]));
         Assert.InRange(Math.Abs(expected - (10d * capsule.Radius + Math.PI * capsule.Radius * capsule.Radius)), 0, 2e-8);
         foreach (var scale in new[] { 1e-8f, 1e8f })
         {
-            var scaled = Capsule2.Builder.Create(Vector2f.Zero, scale * new Vector2f(3, 4), scale * capsule.Radius);
+            var scaled = Capsule2.Create(Vector2f.Zero, scale * new Vector2f(3, 4), scale * capsule.Radius);
             var actual = ShapeArea2D.Union([scaled, scaled]) / scale / scale;
             Assert.InRange(MathF.Abs(actual - expected), 0, expected * 2e-6f);
         }
-        var farCircle = Capsule2.Builder.Create(new(1e20f, -1e20f), new(1e20f, -1e20f), 1);
+        var farCircle = Capsule2.Create(new(1e20f, -1e20f), new(1e20f, -1e20f), 1);
         Assert.Equal(MathF.PI, ShapeArea2D.Union([farCircle, farCircle]), 5);
     }
 
     [Fact]
     public void DisjointRotatedCapsulesRetainTheirOwnAreasInDifferentCoordinateFrames()
     {
-        var first = Capsule2.Builder.Create(new(-1.7308766f, -1.4338739f), new(-2.312859f, -1.8960081f), .5353085f);
-        var second = Capsule2.Builder.Create(new(1.833708f, .050317526f), new(2.3724792f, .65145564f), .44707787f);
+        var first = Capsule2.Create(new(-1.7308766f, -1.4338739f), new(-2.312859f, -1.8960081f), .5353085f);
+        var second = Capsule2.Create(new(1.833708f, .050317526f), new(2.3724792f, .65145564f), .44707787f);
         var offset = new Vector2f(1 << 20, -(1 << 20));
-        var moved = Capsule2.Builder.Create(second.Start + offset, second.End + offset, second.Radius);
+        var moved = Capsule2.Create(second.Start + offset, second.End + offset, second.Radius);
         foreach (var other in new[] { second, moved })
         {
             var expected = first.Area + other.Area;
@@ -354,16 +353,16 @@ public sealed class ShapeArea2DTests
         var random = new Random(71653);
         for (var sample = 0; sample < 20; sample++)
         {
-            IConvexShape2D[] parts = new IConvexShape2D[6];
+            ConvexShape2D[] parts = new ConvexShape2D[6];
             for (var i = 0; i < parts.Length; i++)
             {
                 var center = new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2);
                 parts[i] = i switch
                 {
-                    0 or 1 => Capsule2.Builder.Create(center, center + new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2), .15f + (float)random.NextDouble() * .75f),
-                    2 => Circle2D.Builder.Create(.3f + (float)random.NextDouble(), center),
-                    3 => Ellipse2D.Builder.Create(new(.2f + (float)random.NextDouble() * 2, .2f + (float)random.NextDouble() * 2), center),
-                    _ => Rectangle2D.Builder.CreateFromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center)
+                    0 or 1 => Capsule2.Create(center, center + new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2), .15f + (float)random.NextDouble() * .75f),
+                    2 => Circle2D.Create(.3f + (float)random.NextDouble(), center),
+                    3 => Ellipse2D.Create(new(.2f + (float)random.NextDouble() * 2, .2f + (float)random.NextDouble() * 2), center),
+                    _ => Rectangle2D.FromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center)
                 };
             }
             var expected = CrossSectionArea(parts);
@@ -376,11 +375,11 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void CapsuleCompositeCachesAreaAndKeepsItsPartsInJson()
     {
-        IConvexShape2D[] parts = [Capsule2.Builder.Create(new(-2, 0), new(2, 0), 1), Capsule2.Builder.Create(new(0, -2), new(0, 2), 1)];
-        var composite = CompositeShape2D.Builder.Create(parts, includeOverlap: false, areaOutlineSegments: 3);
+        ConvexShape2D[] parts = [Capsule2.Create(new(-2, 0), new(2, 0), 1), Capsule2.Create(new(0, -2), new(0, 2), 1)];
+        var composite = CompositeShape2D.Create(parts, includeOverlap: false, areaOutlineSegments: 3);
         Assert.Equal(12 + 2 * MathF.PI, composite.Area, 5);
-        Assert.Equal(16 + 2 * MathF.PI, CompositeShape2D.Builder.Create(parts).Area, 5);
-        var restored = Assert.IsType<CompositeShape2D>(GeometryJson2D.ShapeFromJson(composite.ToJson<IShape2D>()).Validated());
+        Assert.Equal(16 + 2 * MathF.PI, CompositeShape2D.Create(parts).Area, 5);
+        var restored = Assert.IsType<CompositeShape2D>(GeometryJson2D.ShapeFromJson(composite.ToJson<Shape2D>()).Validated());
         Assert.Equal(2, restored.Parts.Length);
         foreach (var part in restored.Parts)
         {
@@ -395,7 +394,7 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void PolygonizedRoundedRectanglesConvergeAsTheSampleCountIncreases()
     {
-        var shape = RoundedRectangle2D.Builder.Create(new(-2, -1), new(2, 1), .5f);
+        var shape = RoundedRectangle2D.Create(new(-2, -1), new(2, 1), .5f);
         var coarse = ShapeArea2D.Union([shape, shape], 8);
         var fine = ShapeArea2D.Union([shape, shape], 128);
         Assert.True(coarse < fine);
@@ -406,11 +405,11 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void CompositeCachesTheChosenAreaAndPreservesItsModeInJson()
     {
-        IConvexShape2D[] parts = [Circle2D.Builder.Create(1), Rectangle2D.Builder.Create(new(0, -1), new(2, 1))];
-        Assert.Equal(MathF.PI + 4, CompositeShape2D.Builder.Create(parts).Area);
-        var composite = CompositeShape2D.Builder.Create(parts, includeOverlap: false, areaOutlineSegments: 96);
+        ConvexShape2D[] parts = [Circle2D.Create(1), Rectangle2D.Create(new(0, -1), new(2, 1))];
+        Assert.Equal(MathF.PI + 4, CompositeShape2D.Create(parts).Area);
+        var composite = CompositeShape2D.Create(parts, includeOverlap: false, areaOutlineSegments: 96);
         Assert.Equal(MathF.PI / 2 + 4, composite.Area, 5);
-        var json = composite.ToJson<IShape2D>();
+        var json = composite.ToJson<Shape2D>();
         var restored = Assert.IsType<CompositeShape2D>(GeometryJson2D.ShapeFromJson(json).Validated());
         Assert.False(restored.IncludeOverlap);
         Assert.Equal(96, restored.AreaOutlineSegments);
@@ -424,20 +423,12 @@ public sealed class ShapeArea2DTests
     }
 
     [Fact]
-    public void CustomSupportMappingsAreSampledOnceAndDegeneratePartsHaveZeroArea()
+    public void CompositeBuilderValidatesSegmentCountAndNonNullParts()
     {
-        var shape = new CountingCircle();
-        var composite = CompositeShape2D.Builder.Create([shape, Circle2D.Builder.Create(.1f)], includeOverlap: false);
-        Assert.Equal(0, shape.SupportReads);
-        for (var i = 0; i < 100; i++)
-        {
-            Assert.True(composite.Area > 3);
-        }
-
-        Assert.Equal(64, shape.SupportReads);
-        Assert.Equal(MathF.PI, ShapeArea2D.Union([new PointShape(), Circle2D.Builder.Create(1)]), 5);
-        Assert.Throws<ArgumentOutOfRangeException>(() => CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1)], areaOutlineSegments: 2));
-        Assert.Throws<ArgumentException>(() => CompositeShape2D.Builder.Create([null!]));
+        var composite = CompositeShape2D.Create([Circle2D.Create(1), Circle2D.Create(.1f)], includeOverlap: false);
+        Assert.Equal(MathF.PI, composite.Area, 5);
+        Assert.Throws<ArgumentOutOfRangeException>(() => CompositeShape2D.Create([Circle2D.Create(1)], areaOutlineSegments: 2));
+        Assert.Throws<ArgumentException>(() => CompositeShape2D.Create([null!]));
     }
 
     internal static double CircleLens(double a, double b, double distance)
@@ -460,16 +451,16 @@ public sealed class ShapeArea2DTests
     [Fact]
     public void RotatedEllipseAndPolygonUnionsAreExact()
     {
-        var ellipse = Ellipse2D.Builder.Create(new(2, 1), new(.5f, -.25f), .6f);
-        var rectangle = Rectangle2D.Builder.FromSize(2.5f, 1.2f, new(1, .5f), -.4f);
-        var polygon = ConvexPolygon2D.Builder.Create([new(-1, -2), new(2.5f, -1), new(1, 1.5f), new(-2, .5f)]);
-        IConvexShape2D[] parts = [ellipse, rectangle, polygon];
+        var ellipse = Ellipse2D.Create(new(2, 1), new(.5f, -.25f), .6f);
+        var rectangle = Rectangle2D.FromSize(2.5f, 1.2f, new(1, .5f), -.4f);
+        var polygon = ConvexPolygon2D.Create([new(-1, -2), new(2.5f, -1), new(1, 1.5f), new(-2, .5f)]);
+        ConvexShape2D[] parts = [ellipse, rectangle, polygon];
         Assert.Equal(ShapeArea2D.Union(parts, 3), ShapeArea2D.Union(parts, 128));
         Assert.InRange(Math.Abs(ShapeArea2D.Union(parts, 3) - CrossSectionArea(parts)), 0d, .0002d);
         // A rectangle corner exactly on the ellipse vertex, where the covered quarter arc ends; then the same turned by a quarter.
-        Assert.Equal(1.5f * MathF.PI + 4, ShapeArea2D.Union([Ellipse2D.Builder.Create(new(2, 1)), Rectangle2D.Builder.Create(new(0, 0), new(2, 2))]), 5);
-        var upright = Ellipse2D.Builder.Create(new(2, 1), default, Vector2f.UnitY);
-        var straddling = Rectangle2D.Builder.Create(new(-1, 1), new(1, 1), Vector2f.UnitY);
+        Assert.Equal(1.5f * MathF.PI + 4, ShapeArea2D.Union([Ellipse2D.Create(new(2, 1)), Rectangle2D.Create(new(0, 0), new(2, 2))]), 5);
+        var upright = Ellipse2D.Create(new(2, 1), default, Vector2f.UnitY);
+        var straddling = Rectangle2D.Create(new(-1, 1), new(1, 1), Vector2f.UnitY);
         Assert.Equal(1.5f * MathF.PI + 4, ShapeArea2D.Union([upright, straddling]), 5);
     }
 
@@ -481,8 +472,8 @@ public sealed class ShapeArea2DTests
         foreach (var (first, second, distance) in new[] { (1f, 1f, 1f), (2f, 1f, .5f), (2f, 1f, 2f) })
         {
             var expected = scale.X * scale.Y * (Math.PI * (first * first + second * second) - CircleLens(first, second, distance));
-            var a = Ellipse2D.Builder.Create(first * scale, default, angle);
-            var b = Ellipse2D.Builder.Create(second * scale, Vector2f.Transform(new(distance * scale.X, 0), Matrix3x2.CreateRotation(angle)), angle);
+            var a = Ellipse2D.Create(first * scale, default, angle);
+            var b = Ellipse2D.Create(second * scale, Vector2f.Transform(new(distance * scale.X, 0), Matrix3x2.CreateRotation(angle)), angle);
             Assert.Equal((float)expected, ShapeArea2D.Union([a, b], 3), 5);
             Assert.Equal(ShapeArea2D.Union([a, b]), ShapeArea2D.Union([b, a]), 5);
         }
@@ -494,20 +485,20 @@ public sealed class ShapeArea2DTests
     public void RotatedEllipsesWithFourCrossingsKeepEveryExposedArc(float a, float b)
     {
         var expected = (float)(4d * a * b * Math.Atan2(a, b));
-        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Builder.Create(new(a, b)), Ellipse2D.Builder.Create(new(a, b), default, Vector2f.UnitY)]), 5);
-        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Builder.Create(new(a, b), default, MathF.PI / 4), Ellipse2D.Builder.Create(new(a, b), default, 3 * MathF.PI / 4)]), 5);
+        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Create(new(a, b)), Ellipse2D.Create(new(a, b), default, Vector2f.UnitY)]), 5);
+        Assert.Equal(expected, ShapeArea2D.Union([Ellipse2D.Create(new(a, b), default, MathF.PI / 4), Ellipse2D.Create(new(a, b), default, 3 * MathF.PI / 4)]), 5);
     }
 
     [Fact]
     public void RotatedEllipsesCoincideThroughCanonicalForm()
     {
         var axis = Vector2f.Direction(.3f);
-        var ellipse = Ellipse2D.Builder.Create(new(2, 1), new(1, 1), axis);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(2, 1), new(1, 1), -axis)]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Builder.Create(new(1, 2), new(1, 1), axis.PerpCcw)]), 5);
-        Assert.Equal(ellipse.Area, ShapeArea2D.Union([Ellipse2D.Builder.Create(new(2, 1), new(1, 1), Vector2f.UnitY), Ellipse2D.Builder.Create(new(2, 1), new(1, 1), -Vector2f.UnitY)]), 5);
-        Assert.Equal(MathF.PI, ShapeArea2D.Union([Circle2D.Builder.Create(1), Ellipse2D.Builder.Create(Vector2f.One, default, axis)]), 5);
-        var roundTrip = (Ellipse2D)GeometryJson2D.ShapeFromJson(ellipse.ToJson<IShape2D>());
+        var ellipse = Ellipse2D.Create(new(2, 1), new(1, 1), axis);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(2, 1), new(1, 1), -axis)]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([ellipse, Ellipse2D.Create(new(1, 2), new(1, 1), axis.PerpCcw)]), 5);
+        Assert.Equal(ellipse.Area, ShapeArea2D.Union([Ellipse2D.Create(new(2, 1), new(1, 1), Vector2f.UnitY), Ellipse2D.Create(new(2, 1), new(1, 1), -Vector2f.UnitY)]), 5);
+        Assert.Equal(MathF.PI, ShapeArea2D.Union([Circle2D.Create(1), Ellipse2D.Create(Vector2f.One, default, axis)]), 5);
+        var roundTrip = (Ellipse2D)GeometryJson2D.ShapeFromJson(ellipse.ToJson<Shape2D>());
         Assert.InRange(MathF.Abs(ShapeArea2D.Union([ellipse, roundTrip]) - ellipse.Area), 0f, 1e-5f);
     }
 
@@ -515,35 +506,35 @@ public sealed class ShapeArea2DTests
     public void RotatedMixedUnionsAgreeWithTheOracleAndAreRotationInvariant()
     {
         var random = new Random(31907);
-        Check([Ellipse2D.Builder.Create(new(10, .02f), default, .35f), Circle2D.Builder.Create(.25f, 3 * Vector2f.Direction(.35f))]);
+        Check([Ellipse2D.Create(new(10, .02f), default, .35f), Circle2D.Create(.25f, 3 * Vector2f.Direction(.35f))]);
         for (var sample = 0; sample < 32; sample++)
         {
             var angle = (float)random.NextDouble() * MathF.Tau;
-            var parts = new IConvexShape2D[6];
+            var parts = new ConvexShape2D[6];
             for (var i = 0; i < parts.Length; i++)
             {
                 var center = new Vector2f((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 4 - 2);
                 var turn = (float)random.NextDouble() * MathF.Tau;
                 parts[i] = (i % 3) switch
                 {
-                    0 => Ellipse2D.Builder.Create(new(.1f + (float)random.NextDouble() * 2, .1f + (float)random.NextDouble() * 2), center, turn),
-                    1 => Circle2D.Builder.Create(.3f + (float)random.NextDouble(), center),
-                    _ => Rectangle2D.Builder.FromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center, turn)
+                    0 => Ellipse2D.Create(new(.1f + (float)random.NextDouble() * 2, .1f + (float)random.NextDouble() * 2), center, turn),
+                    1 => Circle2D.Create(.3f + (float)random.NextDouble(), center),
+                    _ => Rectangle2D.FromSize(.5f + (float)random.NextDouble(), .5f + (float)random.NextDouble(), center, turn)
                 };
             }
             Check(parts);
             var rotation = Matrix3x2.CreateRotation(angle);
             var rotated = parts.Select(part => part switch
             {
-                Ellipse2D e => (IConvexShape2D)Ellipse2D.Builder.Create(e.Radii, Vector2f.Transform(e.Center, rotation), e.AngleRadians + angle),
-                Circle2D c => Circle2D.Builder.Create(c.Radius, Vector2f.Transform(c.Center, rotation)),
-                Rectangle2D r => Rectangle2D.Builder.FromSize(r.Size, Vector2f.Transform(r.Center, rotation), r.AngleRadians + angle),
+                Ellipse2D e => (ConvexShape2D)Ellipse2D.Create(e.Radii, Vector2f.Transform(e.Center, rotation), e.AngleRadians + angle),
+                Circle2D c => Circle2D.Create(c.Radius, Vector2f.Transform(c.Center, rotation)),
+                Rectangle2D r => Rectangle2D.FromSize(r.Size, Vector2f.Transform(r.Center, rotation), r.AngleRadians + angle),
                 _ => throw new InvalidOperationException()
             }).ToArray();
             Assert.Equal(ShapeArea2D.Union(parts), ShapeArea2D.Union(rotated), 4);
         }
 
-        static void Check(IConvexShape2D[] parts)
+        static void Check(ConvexShape2D[] parts)
         {
             var expected = CrossSectionArea(parts);
             Assert.InRange(Math.Abs(ShapeArea2D.Union(parts, 3) - expected), 0d, .0002d);
@@ -557,9 +548,9 @@ public sealed class ShapeArea2DTests
 #pragma warning disable APP2D001 // Raw construction is the point: a validated axis may be 0.001 off unit length.
         var ellipse = new Ellipse2D { Radii = new(2, 1), Axis = new(1.0005f, 0) };
 #pragma warning restore APP2D001
-        Assert.Equal(Area2D.Ellipse(new(2, 1)) + MathF.PI, ShapeArea2D.Union([ellipse, Circle2D.Builder.Create(1, new(10, 0))]), 5);
+        Assert.Equal(Area2D.Ellipse(new(2, 1)) + MathF.PI, ShapeArea2D.Union([ellipse, Circle2D.Create(1, new(10, 0))]), 5);
         // The unit circle touches the minor vertices from inside; a 1.0005 projection would push its arcs outside.
-        Assert.Equal(Area2D.Ellipse(new(2, 1)), ShapeArea2D.Union([ellipse, Circle2D.Builder.Create(1)]), 5);
+        Assert.Equal(Area2D.Ellipse(new(2, 1)), ShapeArea2D.Union([ellipse, Circle2D.Create(1)]), 5);
     }
 
     private static ConvexPolygon2D RandomPolygon(Random random)
@@ -577,10 +568,10 @@ public sealed class ShapeArea2DTests
             Array.Reverse(points);
         }
 
-        return ConvexPolygon2D.Builder.Create(points);
+        return ConvexPolygon2D.Create(points);
     }
 
-    internal static double CrossSectionArea(IConvexShape2D[] parts)
+    internal static double CrossSectionArea(ConvexShape2D[] parts)
     {
         var bounds = parts.Select(ShapeBounds2D.Calculate).ToArray();
         var minimum = bounds.Min(b => b.Min.X);
@@ -724,28 +715,5 @@ public sealed class ShapeArea2DTests
         var ox = x - capsule.Start.X - parameter * dx;
         var oy = y - capsule.Start.Y - parameter * dy;
         return ox * ox + oy * oy <= (double)capsule.Radius * capsule.Radius;
-    }
-
-    private sealed class CountingCircle : IConvexShape2D
-    {
-        public IConvexShape2D Transform(Similarity2D pose) => Circle2D.Builder.Create(1).Transform(pose);
-        public GeometryKind Kind => GeometryKind.Custom;
-        public float Area => MathF.PI;
-        public int SupportReads { get; private set; }
-        public bool ContainsPoint(Vector2f point) => point.LengthSquared() <= 1;
-        public Vector2f GetSupportPoint(Vector2f direction)
-        {
-            SupportReads++;
-            return Vector2f.Normalize(direction);
-        }
-    }
-
-    internal sealed class PointShape(Vector2f position = default) : IConvexShape2D
-    {
-        public IConvexShape2D Transform(Similarity2D pose) => new PointShape(pose.TransformPoint(position));
-        public GeometryKind Kind => GeometryKind.Custom;
-        public float Area => 0;
-        public bool ContainsPoint(Vector2f point) => point == position;
-        public Vector2f GetSupportPoint(Vector2f direction) => position;
     }
 }

@@ -21,15 +21,15 @@ public sealed class ShapeUtilityTests
         nameof(ConvexPolygon2D),
     ];
 
-    private static IConvexShape2D CreateShape(string shapeName) => shapeName switch
+    private static ConvexShape2D CreateShape(string shapeName) => shapeName switch
     {
-        nameof(Circle2D) => Circle2D.Builder.Create(1.5f, new(1, 2)),
-        nameof(Ellipse2D) => Ellipse2D.Builder.Create(new(2, 1), new(-1, .5f)),
-        nameof(Capsule2) => Capsule2.Builder.Create(new(-1, 0), new(1, .5f), .3f),
-        nameof(Rectangle2D) => Rectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Builder.Create(new(-1, -2), new(3, 1)),
-        nameof(Triangle2D) => Triangle2D.Builder.Create(new(0, 0), new(2, 0), new(1, 3)),
-        nameof(ConvexPolygon2D) => ConvexPolygon2D.Builder.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
+        nameof(Circle2D) => Circle2D.Create(1.5f, new(1, 2)),
+        nameof(Ellipse2D) => Ellipse2D.Create(new(2, 1), new(-1, .5f)),
+        nameof(Capsule2) => Capsule2.Create(new(-1, 0), new(1, .5f), .3f),
+        nameof(Rectangle2D) => Rectangle2D.Create(new(-1, -2), new(3, 1)),
+        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Create(new(-1, -2), new(3, 1)),
+        nameof(Triangle2D) => Triangle2D.Create(new(0, 0), new(2, 0), new(1, 3)),
+        nameof(ConvexPolygon2D) => ConvexPolygon2D.Create([new(0, 0), new(2, 0), new(3, 1), new(1, 2)]),
         _ => throw new ArgumentOutOfRangeException(nameof(shapeName), shapeName, null)
     };
 
@@ -72,20 +72,20 @@ public sealed class ShapeUtilityTests
     [Fact]
     public void BoundingCirclesAreExactForRoundShapesAndBoxDiagonals()
     {
-        Assert.Equal((new Vector2f(1, 2), 1.5f), ShapeBounds2D.CalculateBoundingCircle(Circle2D.Builder.Create(1.5f, new(1, 2))));
-        Assert.Equal((new Vector2f(0, 0), MathF.Sqrt(2)), ShapeBounds2D.CalculateBoundingCircle(Rectangle2D.Builder.CreateFromSize(2, 2)));
-        Assert.Equal((new Vector2f(0, 0), 1.5f), ShapeBounds2D.CalculateBoundingCircle(Capsule2.Builder.Create(new(-1, 0), new(1, 0), .5f)));
-        Assert.Equal((new Vector2f(0, 0), 2f), ShapeBounds2D.CalculateBoundingCircle(Ellipse2D.Builder.Create(new(2, 1))));
-        var (Center, Radius) = ShapeBounds2D.CalculateBoundingCircle(CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1, new(-3, 0)), Circle2D.Builder.Create(1, new(3, 0))]));
+        Assert.Equal((new Vector2f(1, 2), 1.5f), ShapeBounds2D.CalculateBoundingCircle(Circle2D.Create(1.5f, new(1, 2))));
+        Assert.Equal((new Vector2f(0, 0), MathF.Sqrt(2)), ShapeBounds2D.CalculateBoundingCircle(Rectangle2D.FromSize(2, 2)));
+        Assert.Equal((new Vector2f(0, 0), 1.5f), ShapeBounds2D.CalculateBoundingCircle(Capsule2.Create(new(-1, 0), new(1, 0), .5f)));
+        Assert.Equal((new Vector2f(0, 0), 2f), ShapeBounds2D.CalculateBoundingCircle(Ellipse2D.Create(new(2, 1))));
+        var (Center, Radius) = ShapeBounds2D.CalculateBoundingCircle(CompositeShape2D.Create([Circle2D.Create(1, new(-3, 0)), Circle2D.Create(1, new(3, 0))]));
         Assert.Equal(Vector2f.Zero, Center);
         Assert.Equal(4f, Radius, 5);
-        Assert.Equal(float.PositiveInfinity, ShapeBounds2D.CalculateBoundingCircle(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0)).Radius);
+        Assert.Equal(float.PositiveInfinity, ShapeBounds2D.CalculateBoundingCircle(HalfSpace2D.Create(Vector2f.UnitY, 0)).Radius);
     }
 
     [Fact]
     public void BoundingCircleStaysValidWhenTheObjectRotates()
     {
-        var box = new SpatialObject2D(Rectangle2D.Builder.Create(new(-3, -1), new(3, 1)));
+        var box = new SpatialObject2D(Rectangle2D.Create(new(-3, -1), new(3, 1)));
         var (center, radius) = ShapeBounds2D.CalculateBoundingCircle(box.Shape);
         Span<Vector2f> corners = stackalloc Vector2f[4];
         for (var i = 0; i < 12; i++)
@@ -100,7 +100,7 @@ public sealed class ShapeUtilityTests
         }
     }
 
-    private static Vector2f[] Outline(IShape2D shape)
+    private static Vector2f[] Outline(Shape2D shape)
     {
         var vertices = new Vector2f[shape.GetOutlineVertCount(24)];
         shape.GetOutlineVerts(vertices, 24);

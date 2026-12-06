@@ -1,22 +1,38 @@
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Validation;
 using System.Numerics;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Primitives;
 
 /// <summary>A spatial ray with a unit direction. Hit distances are measured from its origin in world units.</summary>
-public readonly record struct Ray3D
+public readonly record struct Ray3D : IValidatable
 {
+    [JsonConstructor]
     public Ray3D(Vector3f origin, Vector3f direction)
     {
-        Origin = Ensure.Finite(origin);
-        Ensure.NonZero(direction);
-        var wide = direction.ToVector3d();
-        Direction = (wide / wide.Length()).ToVector3f();
+        Origin = origin;
+        Direction = direction;
     }
 
     public Vector3f Origin { get; }
     public Vector3f Direction { get; }
+
+    public void Validate()
+    {
+        Ensure.Finite(Origin);
+        Ensure.NonZero(Direction);
+        Ensure.LessThanOrEqual(Math.Abs(Direction.ToVector3d().Length() - 1d), 1e-5, nameof(Direction));
+    }
+
+    public static Ray3D Create(Vector3f origin, Vector3f direction)
+    {
+        Ensure.Finite(origin);
+        Ensure.NonZero(direction);
+        var wide = direction.ToVector3d();
+        return new Ray3D(origin, (wide / wide.Length()).ToVector3f()).Validated();
+    }
+
     public Vector3f At(float distance) => Origin + Direction * Ensure.NonNegative(distance);
 
     /// <summary>Intersects a plane Normal dot point + D = 0. Parallel rays and hits behind the origin return false.</summary>

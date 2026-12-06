@@ -3,8 +3,11 @@ using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Shapes;
 
@@ -12,19 +15,14 @@ namespace App2d.Core.Geometry.Shapes;
 /// A rectangle with circular corners and its own orientation in local space: the inset rectangle at
 /// <see cref="InnerHalfSize"/> expanded by <see cref="Radius"/>, in the frame of <see cref="Center"/> and <see cref="Axis"/>.
 /// </summary>
-public readonly partial record struct RoundedRectangle2D : IConvexShape2D, ISimilarityTransformable2D<RoundedRectangle2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public sealed record RoundedRectangle2D : ConvexShape2D, ISimilarityTransformable2D<RoundedRectangle2D>
 {
-    public GeometryKind Kind => GeometryKind.RoundedRectangle;
-
-    public RoundedRectangle2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        return Builder.Create(pose.TransformPoint(Center), HalfSize * pose.Scale, Radius * pose.Scale, pose.TransformDirection(Axis));
-    }
-
-    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
-
     private readonly Vector2f _axis;
+
+    public override GeometryKind Kind => GeometryKind.RoundedRectangle;
+
+    public RoundedRectangle2D() { }
 
     /// <summary>Creates a rounded rectangle from its center, outer half extents, corner radius and axis.</summary>
     /// <param name="center">The finite local center.</param>
@@ -55,8 +53,38 @@ public readonly partial record struct RoundedRectangle2D : IConvexShape2D, ISimi
         init => _axis = value;
     }
 
+    public override void Validate()
+    {
+        Ensure.Finite(Center);
+        Ensure.Finite(HalfSize);
+        Ensure.LessThan(-HalfSize, HalfSize);
+        Ensure.InRange((double)Radius, 0, Math.Min((double)HalfSize.X, (double)HalfSize.Y), "radius");
+        OrientedFrame2D.ValidateAxis(Axis, "axis");
+    }
+
+    /// <summary>An axis-aligned rounded rectangle from ordered outer corners.</summary>
+    public static RoundedRectangle2D Create(Vector2f min, Vector2f max, float radius) => new RoundedRectangle2D((min + max) / 2f, (max - min) / 2f, radius, Vector2f.UnitX).Validated();
+
+    /// <summary>A rounded rectangle whose local +X follows any finite nonzero direction; its length is ignored.</summary>
+    public static RoundedRectangle2D Create(Vector2f center, Vector2f halfSize, float radius, Vector2f axis) => new RoundedRectangle2D(center, halfSize, radius, new Direction2D(axis).Vector).Validated();
+
+    public static RoundedRectangle2D Create(float width, float height, float radius, Vector2f center = default, float angleRadians = 0f) => FromSize(width, height, radius, center, angleRadians);
+
+    public static RoundedRectangle2D FromSize(float width, float height, float radius, Vector2f center = default, float angleRadians = 0f) => FromSize(new Vector2f(width, height), radius, center, angleRadians);
+
+    public static RoundedRectangle2D FromSize(Vector2f size, float radius, Vector2f center = default, float angleRadians = 0f) => new RoundedRectangle2D(center, size / 2f, radius, OrientedFrame2D.AxisFromAngle(angleRadians)).Validated();
+
+    /// <summary>The same center, axis and corner radius at a new outer size, with the radius clamped to fit.</summary>
+    public RoundedRectangle2D WithSize(Vector2f size) => Create(Center, size / 2f, MathF.Min(Radius, MathF.Min(size.X, size.Y) / 2), Axis);
+
+    public override RoundedRectangle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Create(pose.TransformPoint(Center), HalfSize * pose.Scale, Radius * pose.Scale, pose.TransformDirection(Axis));
+    }
+
     /// <summary>Value equality on the effective axis, so an unset axis equals an explicit +X.</summary>
-    public bool Equals(RoundedRectangle2D other) => Center.Equals(other.Center) && HalfSize.Equals(other.HalfSize) && Radius.Equals(other.Radius) && Axis.Equals(other.Axis);
+    public bool Equals(RoundedRectangle2D? other) => other is not null && Center.Equals(other.Center) && HalfSize.Equals(other.HalfSize) && Radius.Equals(other.Radius) && Axis.Equals(other.Axis);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Center, HalfSize, Radius, Axis);
@@ -77,16 +105,16 @@ public readonly partial record struct RoundedRectangle2D : IConvexShape2D, ISimi
     public OrientedFrame2D Frame => new(Center, Axis);
 
     /// <inheritdoc/>
-    public float Area => Area2D.RoundedRectangle(-HalfSize, HalfSize, Radius);
+    public override float Area => Area2D.RoundedRectangle(-HalfSize, HalfSize, Radius);
 
     /// <inheritdoc/>
-    public float Diameter => Diameter2D.RoundedRectangle(-InnerHalfSize, InnerHalfSize, Radius);
+    public override float Diameter => Diameter2D.RoundedRectangle(-InnerHalfSize, InnerHalfSize, Radius);
 
     /// <inheritdoc/>
-    public bool ContainsPoint(Vector2f point) => Distance2D.SignedDistanceToRectangle(Frame.ToFrame(point), -InnerHalfSize, InnerHalfSize) <= Radius;
+    public override bool ContainsPoint(Vector2f point) => Distance2D.SignedDistanceToRectangle(Frame.ToFrame(point), -InnerHalfSize, InnerHalfSize) <= Radius;
 
     /// <inheritdoc/>
-    public Vector2f GetSupportPoint(Vector2f direction)
+    public override Vector2f GetSupportPoint(Vector2f direction)
     {
         var frame = Frame;
         var frameDirection = frame.ToFrameDirection(direction);

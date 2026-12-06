@@ -1,10 +1,11 @@
 using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Core.Geometry.Shapes;
+using App2d.Cast.Skeletons;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
-using CentaurRig = App2d.Core.Characters.Skeletons.Centaur;
+using CentaurRig = App2d.Cast.Skeletons.Centaur;
 
 namespace App2d.Cast;
 
@@ -80,16 +81,16 @@ public static partial class Roster
                         new("rush", RushStart, "charge-rush"), new("brake", BrakeStart, "charge-stop")],
                 },
             ],
-            Movement = Box(1.65f, 2.35f, new(-.22f, 1.175f)),
+            Movement = Rectangle2D.FromSize(1.65f, 2.35f, new(-.22f, 1.175f)),
             Colliders =
             [
                 .. archer ? [] : new[]
                 {
-                    CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.58f, .34f), mount, item.Tip * CentaurRig.RiderScale),
-                    CharacterCollider.OnBody("hooves", ColliderUse.Attack, Box(.98f, 1f), new(.76f, .53f))
+                    CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Rectangle2D.FromSize(.58f, .34f), mount, item.Tip * CentaurRig.RiderScale),
+                    CharacterCollider.OnBody("hooves", ColliderUse.Attack, Rectangle2D.FromSize(.98f, 1f), new(.76f, .53f))
                 },
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(1.82f, .85f), graft.HostJoints[QuadrupedSkeleton.Body]),
-                CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Box(.62f, 1.2f), graft.GuestJoints[PersonSkeleton.Hips], new(0, .56f)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(1.82f, .85f), graft.HostJoints[QuadrupedSkeleton.Body]),
+                CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Rectangle2D.FromSize(.62f, 1.2f), graft.GuestJoints[PersonSkeleton.Hips], new(0, .56f)),
             ],
         };
         return new(archer ? "Centaur archer" : "Centaur", character, archer ? new()

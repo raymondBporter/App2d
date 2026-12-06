@@ -101,7 +101,7 @@ public sealed class GeometryJsonConverterFactory : JsonConverterFactory
                 GeometryKind.ConvexPolygon => new ConvexPolygon2D(R<Vector2f[]>("Vertices")),
                 GeometryKind.SimplePolygon => new SimplePolygon2D(R<Vector2f[]>("Vertices")),
                 GeometryKind.HalfSpace => new HalfSpace2D(R<Vector2f>("Normal"), R<float>("Offset")),
-                GeometryKind.Composite => new CompositeShape2D(R<IShape2D[]>("Parts"), Optional("IncludeOverlap", true), Optional("AreaOutlineSegments", ShapeArea2D.DefaultOutlineSegments)),
+                GeometryKind.Composite => new CompositeShape2D(R<Shape2D[]>("Parts"), Optional("IncludeOverlap", true), Optional("AreaOutlineSegments", ShapeArea2D.DefaultOutlineSegments)),
                 GeometryKind.LineSegment => new LineSegmentCurve2D(R<Vector2f>("Start"), R<Vector2f>("End")),
                 GeometryKind.Polyline => new PolylineCurve2D(R<Vector2f[]>("Points")),
                 GeometryKind.RoundedPolyline => new RoundedPolylineCurve2D(R<Vector2f[]>("Points"), Optional("Softness", 1f)),
@@ -127,7 +127,7 @@ public sealed class GeometryJsonConverterFactory : JsonConverterFactory
         {
             if (value is null) { writer.WriteNullValue(); return; }
             writer.WriteStartObject();
-            if (typeof(T).IsInterface)
+            if (ConcreteKind is null)
             {
                 writer.WritePropertyName("kind");
                 JsonSerializer.Serialize(writer, value.Kind);

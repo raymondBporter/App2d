@@ -6,17 +6,17 @@
 | --- | --- |
 | [Filled shapes](Shapes/) | `Circle2D`, `Ellipse2D`, `Capsule2`, `AxisAlignedRectangle2D`, `Rectangle2D`, `RoundedRectangle2D`, `Triangle2D`, `ConvexPolygon2D`, `SimplePolygon2D`, `HalfSpace2D`, `CompositeShape2D` |
 | [Curves](Curves/) | `LineSegmentCurve2D`, `PolylineCurve2D`, `RoundedPolylineCurve2D`, `Arc2D`, `QuadraticBezier2D`, `CubicBezier2D`, `BSpline2D`, `NormalOffsetCurve2D` |
-| [Primitives](Primitives/) | Lines and rays for queries, generic segments and triangles for endpoints and vertices, `Rect2f` and `Rect2<,>` for bounds, plus sizes and frames |
-| [Meshes](Meshes/) | `TriangleMesh2D` for indexed triangles and boundary edges, `IndexedMesh3D` for solids |
+| [Primitives](Primitives/) | Lines and rays for queries, generic segments and triangles for endpoints and vertices, `Rect2f` and `Rect2<,>` for bounds, plus `Size2D` and frames |
+| [Meshes](Meshes/) | `TriangleMesh2D` for indexed triangles and boundary edges, `IndexedMesh3D` and `Triangle3D` for solids |
 
-A filled rectangle is an `IShape2D` with area and containment. Its bounding box is a `Rect2f`. A segment you want to evaluate or animate along a path is a `LineSegmentCurve2D`. A segment returned as a mesh edge just carries its endpoints. A `SpatialObject2D` places a shape in the world and caches its bounds and collision pose. [SpatialObject2D](../Spatial/SpatialObject2D.cs)
+A filled rectangle is a `Shape2D` (`FiniteShape2D` / `ConvexShape2D`) with area and containment. Its bounding box is a `Rect2f`. A segment you want to evaluate or animate along a path is a `LineSegmentCurve2D`. A segment returned as a mesh edge just carries its endpoints. A `SpatialObject2D` places a shape in the world and caches its bounds and collision pose. [SpatialObject2D](../Spatial/SpatialObject2D.cs)
 
 ## Pick an operation
 
 | Task | Entry point |
 | --- | --- |
-| Construct or edit a value | Use `Circle2D.Builder.Create(...)` or another type's `Builder`. Use `Validated()` to check an edited value. [Builders](Builders/) · [Construction and conversions](Construction/) |
-| Interpolate values | `Ellipse2D`, `SimplePolygon2D`, `LineSegmentCurve2D` and `QuadraticBezier2D` implement `Lerp`. The ellipse and the two curves also expose individual `Channels`. [Geometry interpolation](Interpolation/) |
+| Construct or edit a value | Use `Circle2D.Create(...)` (or `CreateUnbounded(...)` on `Rect2f`, `Rect2<,>`, `Interval<T>`). Raw constructors are unchecked for deserialization; call `.Validated()` to check an edited or deserialized value. [GeometryValidation2D](GeometryValidation2D.cs) · [Construction and conversions](Construction/) |
+| Interpolate values | `Ellipse2D`, `SimplePolygon2D`, `LineSegmentCurve2D` and `QuadraticBezier2D` implement `Lerp`. The ellipse and the two curves also expose individual `Channels`. |
 | Sample a path | `curve.Evaluate(t)` gives a point. `Curve2D.Tangent`, `Normal` and `ToPolyline` supply a local frame or a sampled path. [Curve2D](Curves/Curve2D.cs) |
 | Measure a shape | `shape.Area`, `shape.Diameter`, `ShapeMassProperties2D` and `ShapeBounds2D`. [Measurements](Measurements/) · [Bounds](Bounds/) |
 | Test points or shapes | `shape.ContainsPoint(point)`, `ShapeDistance2D`, `curve.Distance(point)` and `Intersection2D`. [Containment](Containment/) · [Distance](Distance/) · [Intersection](Intersection/) |
@@ -26,7 +26,7 @@ A filled rectangle is an `IShape2D` with area and containment. Its bounding box 
 
 Scaling fixes the supplied center, or the origin when omitted. A negative amount also turns the geometry 180°. Zero is rejected because it collapses geometry to a point. Scaling and translating an `AxisAlignedRectangle2D` return that concrete type. A similarity that tilts its axes returns a `Rectangle2D` with the actual transformed corners. A `Rect2f` or generic `Rect2` holds bounds, so its transform returns the enclosing axis-aligned box. 2D float segments and vertex triples also support the three operations.
 
-Custom shapes and curves implement `Transform(Similarity2D)` once. The shared scale and translate operations use that implementation.
+Shapes form a closed hierarchy (`Shape2D` → `FiniteShape2D` → `ConvexShape2D`) so capability switches are verified exhaustively by the compiler, while `GeometryKind` provides the JSON discriminator tag.
 
 ### Choose a raycast
 

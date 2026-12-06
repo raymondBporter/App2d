@@ -15,7 +15,7 @@ public sealed class KinematicEntity2D : IDisposable
     private readonly PhysicsWorld2D _physics;
     private bool _disposed;
 
-    public KinematicEntity2D(EntityId2D id, PhysicsWorld2D physics, IShape2D shape,
+    public KinematicEntity2D(EntityId2D id, PhysicsWorld2D physics, Shape2D shape,
         IKinematicMotion2D motion, CollisionMask collisionLayer, CollisionMask collisionMask)
     {
         Ensure.ThrowIf(!id.IsValid, "A kinematic entity requires a valid entity ID.", nameof(id));

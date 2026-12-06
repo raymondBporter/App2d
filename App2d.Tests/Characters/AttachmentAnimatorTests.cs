@@ -1,7 +1,7 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
 
@@ -64,7 +64,7 @@ public sealed class AttachmentAnimatorTests
     }
 
     private static MountedShape Piece(string name, float radius) =>
-        new(name, PersonSkeleton.HeadArt, Ellipse2D.Builder.Create(new(radius, radius)), new() { Fill = "#000000" });
+        new(name, PersonSkeleton.HeadArt, Ellipse2D.Create(new(radius, radius)), new() { Fill = "#000000" });
 
     private static Character CharacterWith(ImmutableArray<Attachment> pieces, ImmutableDictionary<string, AttachmentAnimation> clips) => new()
     {

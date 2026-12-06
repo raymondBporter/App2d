@@ -32,6 +32,8 @@ public static class Layers
     public static readonly CollisionMask PlayerAttack = CollisionMask.Layer(5);
     /// <summary>What an enemy hits with: its swings and what it shoots or throws.</summary>
     public static readonly CollisionMask EnemyAttack = CollisionMask.Layer(6);
+    /// <summary>World triggers and sensors: checkpoints, the goal, and placed pickups or zones.</summary>
+    public static readonly CollisionMask Trigger = CollisionMask.Layer(7);
 
     /// <summary>The player's body meets the world and what enemies hit with.</summary>
     public static readonly CollisionMask PlayerMask = World.With(EnemyAttack);
@@ -127,7 +129,7 @@ public sealed class World : IDisposable
         Player.Health.Reset(Respawn.HitPoints);
         Level.SetActiveSavePoint(Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
-        _ = Level.UpdateSavePoints(0f, Player.WorldObject.WorldBounds);
+        _ = Level.UpdateSavePoints(0f, Player.WorldObject);
 
         Combat.DamageResolved += damage => _events.Add(new DamageDealt(damage));
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
@@ -247,8 +249,8 @@ public sealed class World : IDisposable
 
     private void UpdateProgress(float dt)
     {
-        var bounds = Player.WorldObject.WorldBounds;
-        if (Level.UpdateSavePoints(dt, bounds) is { } checkpoint)
+        Level.QueryTriggers(dt, Player.WorldObject, out var checkpoint, out var touchingGoal);
+        if (checkpoint is not null)
         {
             Player.Health.Reset();
             Respawn = new(checkpoint.Position, Player.Health.Current, checkpoint.ThingId);
@@ -260,7 +262,7 @@ public sealed class World : IDisposable
         {
             RespawnPlayer();
         }
-        else if (_goalEligible && !ReachedGoal && Level.CanReachGoal(bounds))
+        else if (_goalEligible && !ReachedGoal && touchingGoal)
         {
             ReachedGoal = true;
             _events.Add(new GoalReached());
@@ -272,7 +274,7 @@ public sealed class World : IDisposable
         RestartSeconds = 0f;
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Level.UpdateStreaming(Respawn.Position);
-        _ = Level.UpdateSavePoints(0f, Player.WorldObject.WorldBounds);
+        _ = Level.UpdateSavePoints(0f, Player.WorldObject);
         ReachedGoal = false;
         _events.Add(new PlayerRespawned(Respawn.Position));
     }

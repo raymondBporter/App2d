@@ -7,30 +7,39 @@ using App2d.Core.Validation;
 namespace App2d.Core.Geometry.Meshes;
 
 /// <summary>An indexed set of filled triangles in XY, independent of rendering and authoring.</summary>
-public sealed class TriangleMesh2D : ISimilarityTransformable2D<TriangleMesh2D>
+public sealed class TriangleMesh2D : IValidatable, ISimilarityTransformable2D<TriangleMesh2D>
 {
     private readonly Vector2f[] _vertices;
     private readonly int[] _indices;
     private (int Start, int End)[]? _boundaryEdges;
+    private float? _area;
+    private Rect2f? _bounds;
 
     public TriangleMesh2D(IEnumerable<Vector2f> vertices, IEnumerable<int> indices)
-        : this([.. Ensure.RequireNotNull(vertices)], [.. Ensure.RequireNotNull(indices)]) { }
+        : this(vertices?.ToArray() ?? [], indices?.ToArray() ?? []) { }
 
     private TriangleMesh2D(Vector2f[] vertices, int[] indices)
     {
         _vertices = vertices;
         _indices = indices;
-        Ensure.ThrowIf(_vertices.Length < 3, "A triangle mesh needs at least three vertices.", nameof(vertices));
+    }
+
+    public ReadOnlySpan<Vector2f> Vertices => _vertices;
+    public ReadOnlySpan<int> Indices => _indices;
+
+    public void Validate()
+    {
+        Ensure.ThrowIf(_vertices.Length < 3, "A triangle mesh needs at least three vertices.", "vertices");
         Ensure.ThrowIf(_indices.Length == 0 || _indices.Length % 3 != 0,
-            "Triangle indices must form complete triples.", nameof(indices));
+            "Triangle indices must form complete triples.", "indices");
         foreach (var vertex in _vertices)
         {
-            Ensure.Finite(vertex, nameof(vertices));
+            Ensure.Finite(vertex, "vertices");
         }
 
         foreach (var index in _indices)
         {
-            Ensure.Index(index, _vertices.Length, nameof(indices));
+            Ensure.Index(index, _vertices.Length, "indices");
         }
 
         var area = 0d;
@@ -41,18 +50,18 @@ public sealed class TriangleMesh2D : ISimilarityTransformable2D<TriangleMesh2D>
             area += Math.Abs(twice) / 2;
         }
         Ensure.LessThanOrEqual(area, float.MaxValue);
-        Area = (float)area;
-        Bounds = Rect2f.FromPoints(_vertices);
+        _area = (float)area;
+        _bounds = Rect2f.FromPoints(_vertices);
     }
 
-    public ReadOnlySpan<Vector2f> Vertices => _vertices;
-    public ReadOnlySpan<int> Indices => _indices;
+    public static TriangleMesh2D Create(IEnumerable<Vector2f> vertices, IEnumerable<int> indices) =>
+        new TriangleMesh2D([.. Ensure.RequireNotNull(vertices)], [.. Ensure.RequireNotNull(indices)]).Validated();
 
     /// <summary>Transforms each vertex and retains the triangle indices and boundary connectivity.</summary>
     public TriangleMesh2D Transform(Similarity2D pose)
     {
         pose.Validate();
-        return new(VertexTransforms2D.Transform(Vertices, pose), _indices);
+        return new TriangleMesh2D(VertexTransforms2D.Transform(Vertices, pose), _indices).Validated();
     }
 
     /// <summary>A borrowed, allocation-free view of the mesh's vertex triples in index-buffer order.</summary>
@@ -61,9 +70,33 @@ public sealed class TriangleMesh2D : ISimilarityTransformable2D<TriangleMesh2D>
     public ReadOnlySpan<(int Start, int End)> BoundaryEdges => _boundaryEdges ??= MeshTopology.BoundaryEdges(_indices);
     public SegmentVertexEnumerable<Segment<Vector2f, float>, Vector2f> BoundarySegments => MeshTopology.IndexedSegments(_vertices, BoundaryEdges);
     public int TriangleCount => _indices.Length / 3;
+
     /// <summary>The sum of triangle areas; overlaps are counted once per triangle.</summary>
-    public float Area { get; }
-    public Rect2f Bounds { get; }
+    public float Area
+    {
+        get
+        {
+            if (_area is not { } area)
+            {
+                Validate();
+                area = _area!.Value;
+            }
+            return area;
+        }
+    }
+
+    public Rect2f Bounds
+    {
+        get
+        {
+            if (_bounds is not { } bounds)
+            {
+                Validate();
+                bounds = _bounds!.Value;
+            }
+            return bounds;
+        }
+    }
 
     public Triangle<Vector2f> TriangleAt(int index)
     {
@@ -92,5 +125,4 @@ public sealed class TriangleMesh2D : ISimilarityTransformable2D<TriangleMesh2D>
         }
         return false;
     }
-
 }

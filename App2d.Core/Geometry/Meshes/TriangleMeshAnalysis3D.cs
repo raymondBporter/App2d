@@ -82,7 +82,7 @@ public sealed class IndexedMeshTopology3D
         Ensure.ThrowIf(handedness is not (1 or -1), "Handedness must be +1 or -1.", nameof(handedness));
         for (var face = 0; face < FaceCount; face++)
         {
-            valid[face] = new Triangle3D(vertices[_triangles[face * 3]], vertices[_triangles[face * 3 + 1]], vertices[_triangles[face * 3 + 2]]).TryGetUnitNormal(out var normal);
+            valid[face] = Triangle3D.Create(vertices[_triangles[face * 3]], vertices[_triangles[face * 3 + 1]], vertices[_triangles[face * 3 + 2]]).TryGetUnitNormal(out var normal);
             normals[face] = valid[face] ? normal * handedness : default;
         }
     }

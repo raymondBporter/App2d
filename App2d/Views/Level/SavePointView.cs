@@ -23,7 +23,7 @@ internal sealed class SavePointView : IDisposable
         _basePosition = basePosition;
 
         var baseStone = new WorldObject2D(
-            AxisAlignedRectangle2D.Builder.CreateFromSize(58f, 14f),
+            AxisAlignedRectangle2D.FromSize(58f, 14f),
             new LinearGradientShader(new Color4b(68, 77, 96), new Color4b(31, 38, 54)))
         {
             Position = _basePosition + new Vector2f(0f, 7f)
@@ -31,7 +31,7 @@ internal sealed class SavePointView : IDisposable
         Add(baseStone);
 
         var pedestal = new WorldObject2D(
-            ConvexPolygon2D.Builder.Create(
+            ConvexPolygon2D.Create(
             [
                 new Vector2f(-20f, 0f),
                 new Vector2f(20f, 0f),
@@ -44,7 +44,7 @@ internal sealed class SavePointView : IDisposable
         };
         Add(pedestal);
 
-        _glow = new WorldObject2D(Circle2D.Builder.Create(31f),
+        _glow = new WorldObject2D(Circle2D.Create(31f),
             new SolidColorShader(new Color4b(93, 224, 255, 38)))
         {
             IsVisible = false,
@@ -53,7 +53,7 @@ internal sealed class SavePointView : IDisposable
         Add(_glow);
 
         _orb = new WorldObject2D(
-            ConvexPolygon2D.Builder.Create(
+            ConvexPolygon2D.Create(
             [
                 new Vector2f(0f, 24f),
                 new Vector2f(18f, 0f),

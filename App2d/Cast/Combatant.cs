@@ -28,14 +28,14 @@ public enum ColliderUse
 /// upright on a joint, or on a mount, turning with it. <see cref="Offset"/> is in the axes of whichever it is on. A mount
 /// turned out of the plane carries its collider flattened into the plane: play stays 2D.
 /// </summary>
-public sealed record CharacterCollider(string Name, ColliderUse Use, IConvexShape2D Shape, int Joint = Skeleton2D.NoParent, int Mount = Skeleton2D.NoParent, Vector2f Offset = default)
+public sealed record CharacterCollider(string Name, ColliderUse Use, ConvexShape2D Shape, int Joint = Skeleton2D.NoParent, int Mount = Skeleton2D.NoParent, Vector2f Offset = default)
 {
     /// <summary>Fixed to the character: feet at the origin, +X the way it faces.</summary>
-    public static CharacterCollider OnBody(string name, ColliderUse use, IConvexShape2D shape, Vector2f offset = default) => new(name, use, shape, Offset: offset);
+    public static CharacterCollider OnBody(string name, ColliderUse use, ConvexShape2D shape, Vector2f offset = default) => new(name, use, shape, Offset: offset);
     /// <summary>Follows a joint without turning.</summary>
-    public static CharacterCollider OnJoint(string name, ColliderUse use, IConvexShape2D shape, int joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
+    public static CharacterCollider OnJoint(string name, ColliderUse use, ConvexShape2D shape, int joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
     /// <summary>Follows a mount and turns with it; <paramref name="point"/> is a point on what the mount holds, such as a club's head.</summary>
-    public static CharacterCollider OnMount(string name, ColliderUse use, IConvexShape2D shape, int mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
+    public static CharacterCollider OnMount(string name, ColliderUse use, ConvexShape2D shape, int mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
 
     /// <summary>Where the shape is in the world for a pose, with every length multiplied by <paramref name="scale"/>.</summary>
     public Similarity2D Place(CharacterPose pose, float scale = 1)
@@ -121,7 +121,7 @@ public sealed class Combatant : Character
 {
     public ImmutableArray<CharacterAction> Actions { get; init; } = [];
     /// <summary>The shape it moves through the world as: feet at the origin.</summary>
-    public required IConvexShape2D Movement { get; init; }
+    public required ConvexShape2D Movement { get; init; }
     public ImmutableArray<CharacterCollider> Colliders { get; init; } = [];
 
     public CharacterAction? Action(string name)

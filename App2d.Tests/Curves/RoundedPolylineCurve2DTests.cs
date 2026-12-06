@@ -1,4 +1,4 @@
-using App2d.Core.Geometry.Builders;
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Serialization;
 
@@ -12,7 +12,7 @@ public sealed class RoundedPolylineCurve2DTests
     [InlineData(1f)]
     public void FilletHasNoReverseTurnAndKeepsEndpointTangents(float softness)
     {
-        var curve = RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)], softness);
+        var curve = RoundedPolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)], softness);
         Assert.Equal(Vector2f.Zero, curve.Evaluate(0));
         Assert.Equal(Vector2f.One, curve.Evaluate(1));
         Assert.Equal(Vector2f.UnitX, Curve2D.Tangent(curve, 0));
@@ -37,7 +37,7 @@ public sealed class RoundedPolylineCurve2DTests
     [Fact]
     public void BoundariesAreAlwaysSampledAndDepthUsesTheSameWeights()
     {
-        var curve = RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)]);
+        var curve = RoundedPolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]);
         var samples = curve.SampleParameters(3);
         Assert.Contains(.26f, samples);
         Assert.Contains(.5f, samples);
@@ -54,7 +54,7 @@ public sealed class RoundedPolylineCurve2DTests
     [Fact]
     public void FilletBlendsLargeScalarAttributesWithoutOverflow()
     {
-        var curve = RoundedPolylineCurve2D.Builder.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One]);
+        var curve = RoundedPolylineCurve2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One]);
         var depth = curve.Interpolate([-float.MaxValue, float.MaxValue, float.MaxValue], .5f);
         Assert.Equal(.76f, depth / float.MaxValue, 6);
     }
@@ -63,7 +63,7 @@ public sealed class RoundedPolylineCurve2DTests
     public void LongerTailCanIntentionallyTurnBothWaysAndRoundTripThroughGeometryJson()
     {
         Vector2f[] points = [new(0, 0), new(1, 0), new(1, 1), new(2, 1), new(2, 2)];
-        var original = RoundedPolylineCurve2D.Builder.Create(points, .8f);
+        var original = RoundedPolylineCurve2D.Create(points, .8f);
         var restored = Assert.IsType<RoundedPolylineCurve2D>(GeometryJson2D.CurveFromJson(original.ToJson<ICurve2D>()));
         var curve = restored.Validated();
         Assert.Equal(points[0], curve.Evaluate(0));
@@ -90,7 +90,7 @@ public sealed class RoundedPolylineCurve2DTests
         {
             foreach (var softness in new[] { 0f, 1f })
             {
-                var curve = RoundedPolylineCurve2D.Builder.Create(points, softness);
+                var curve = RoundedPolylineCurve2D.Create(points, softness);
                 foreach (var t in curve.SampleParameters(20))
                 {
                     var p = curve.Evaluate(t);
@@ -113,7 +113,7 @@ public sealed class RoundedPolylineCurve2DTests
         Span<float> buffer = stackalloc float[64];
         foreach (var softness in new[] { 0f, .4f, 1f })
         {
-            var curve = RoundedPolylineCurve2D.Builder.Create(points, softness);
+            var curve = RoundedPolylineCurve2D.Create(points, softness);
             var borrowed = RoundedPolylineCurve2D.Borrow(points, softness, distance, trim);
 
             var amounts = curve.SampleParameters(12);

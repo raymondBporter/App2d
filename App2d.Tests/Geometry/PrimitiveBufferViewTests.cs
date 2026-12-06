@@ -24,7 +24,7 @@ public sealed class PrimitiveBufferViewTests
 
         var shapes = triangles.As<Triangle2D>().GetEnumerator();
         Assert.True(shapes.MoveNext());
-        Assert.Equal(Triangle2D.Builder.Create(points[0], points[1], points[2]), shapes.Current);
+        Assert.Equal(Triangle2D.Create(points[0], points[1], points[2]), shapes.Current);
 
         var raw = triangles.GetEnumerator();
         Assert.True(raw.MoveNext());
@@ -80,7 +80,7 @@ public sealed class PrimitiveBufferViewTests
     [Fact]
     public void MeshBoundaryOmitsSharedEdgesAndPreservesDirectedWinding()
     {
-        var mesh = new TriangleMesh2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
+        var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
         Assert.Equal([(0, 1), (1, 2), (2, 3), (3, 0)], mesh.BoundaryEdges.ToArray());
         var edges = new List<Segment<Vector2f, float>>();
         foreach (var edge in mesh.BoundarySegments) edges.Add(edge);
@@ -92,7 +92,7 @@ public sealed class PrimitiveBufferViewTests
     [Fact]
     public void BoundaryIncludesHoleEdgesWithoutInferringAPerimeterFromVertexStorageOrder()
     {
-        var mesh = new TriangleMesh2D(
+        var mesh = TriangleMesh2D.Create(
             [new(-2, -2), new(2, -2), new(2, 2), new(-2, 2), new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)],
             [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
         Assert.Equal(8, mesh.BoundaryEdges.Length);
@@ -122,7 +122,7 @@ public sealed class PrimitiveBufferViewTests
     [Fact]
     public void RepeatedValueAndCachedBoundaryEnumerationDoesNotAllocate()
     {
-        var mesh = new TriangleMesh2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
+        var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
         _ = Sum(mesh);
         var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0d;

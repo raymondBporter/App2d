@@ -46,7 +46,7 @@ public static class GeometryRaycast2D
         Raycast2D.ValidateParameters(origin, direction, maxDistance);
         return geometry switch
         {
-            IShape2D shape => ShapeRaycast2D.TryIntersect(origin, direction, shape, maxDistance, out hit),
+            Shape2D shape => ShapeRaycast2D.TryIntersect(origin, direction, shape, maxDistance, out hit),
             ICurve2D curve => CurveRaycast2D.TryIntersectInterval(origin, direction, curve, 0, 1, maxDistance, out hit),
             _ => throw new NotSupportedException($"No ray query exists for {geometry.GetType().Name}.")
         };

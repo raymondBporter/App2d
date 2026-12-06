@@ -51,9 +51,9 @@ public sealed class EllipseDistanceTests
         Assert.Equal(-.5f, Distance2D.SignedDistanceToEllipse(new(0, .5f), default, radii), 5);
         Assert.Equal(0f, Distance2D.SignedDistanceToEllipse(new(2, 0), default, radii), 5);
         Assert.Equal(0f, Distance2D.DistanceToEllipse(new(1, .3f), default, radii));
-        Assert.Equal(1f, ShapeDistance2D.SignedDistance(new Vector2f(3, 0), Ellipse2D.Builder.Create(radii)), 5);
-        Assert.Equal(-1f, ShapeDistance2D.SignedDistance(Vector2f.Zero, Ellipse2D.Builder.Create(radii)), 5);
-        var placed = new SpatialObject2D(Ellipse2D.Builder.Create(radii))
+        Assert.Equal(1f, ShapeDistance2D.SignedDistance(new Vector2f(3, 0), Ellipse2D.Create(radii)), 5);
+        Assert.Equal(-1f, ShapeDistance2D.SignedDistance(Vector2f.Zero, Ellipse2D.Create(radii)), 5);
+        var placed = new SpatialObject2D(Ellipse2D.Create(radii))
         {
             Rotation = MathF.PI / 2,
             Scale = 2,
@@ -66,13 +66,13 @@ public sealed class EllipseDistanceTests
     [Fact]
     public void CircleAgainstEllipseIsExactInBothDirectionsAndMatchesSignedDistance()
     {
-        var ellipse = new SpatialObject2D(Ellipse2D.Builder.Create(new(2, 1)))
+        var ellipse = new SpatialObject2D(Ellipse2D.Create(new(2, 1)))
         {
             Rotation = .4f
         };
         ellipse.Transform.Scale = new(-1.5f, 1.5f);
         ellipse.Position = new(5, -3);
-        var circle = new SpatialObject2D(Circle2D.Builder.Create(.75f));
+        var circle = new SpatialObject2D(Circle2D.Create(.75f));
         var random = new Random(11);
         var contacts = 0;
         for (var i = 0; i < 200; i++)
@@ -103,8 +103,8 @@ public sealed class EllipseDistanceTests
     [Fact]
     public void CircleInsideEllipseEscapesTowardTheNearestBoundary()
     {
-        var ellipse = new SpatialObject2D(Ellipse2D.Builder.Create(new(4, 1)));
-        var circle = new SpatialObject2D(Circle2D.Builder.Create(.25f))
+        var ellipse = new SpatialObject2D(Ellipse2D.Create(new(4, 1)));
+        var circle = new SpatialObject2D(Circle2D.Create(.25f))
         {
             Position = new(1, .2f)
         };

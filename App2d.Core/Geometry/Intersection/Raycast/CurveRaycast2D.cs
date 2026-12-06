@@ -1,36 +1,30 @@
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Curves.Spans;
+using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.RootFinding;
 using App2d.Core.Validation;
+using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Geometry.Intersection.Raycast;
 
 /// <summary>
 /// Nearest isolated ray/curve intersections on the actual curve, without polyline sampling.
 /// Normals point counterclockwise from increasing curve progress. Collinear overlap and point curves miss.
-/// Custom/procedural curves without a supported representation throw NotSupportedException.
+/// Procedural curves without a supported representation throw NotSupportedException.
 /// </summary>
 public static class CurveRaycast2D
 {
     /// <summary>Queries a curve using a unit world/local ray; the hit distance uses the ray's coordinate space.</summary>
-    public static bool TryIntersect(Ray2D ray, ICurve2D curve, float maxDistance, out RayHit2D hit)
+    public static bool TryIntersect<TCurve>(Ray2D ray, TCurve curve, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
         ray.Validate();
         return TryIntersect(ray.Origin, ray.Direction, curve, maxDistance, out hit);
     }
 
-    /// <summary>Queries a polynomial curve by value, preserving the original ray parameter in Distance.</summary>
-    public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float maxDistance, out RayHit2D hit)
-        where TCurve : struct, ICurve2D, IPolynomialCurve2D
-    {
-        Raycast2D.ValidateParameters(origin, direction, maxDistance);
-        return Spans(origin, direction, curve.GetPolynomialSpans(), 0, 1, maxDistance, out hit);
-    }
-
     /// <summary>Queries a curve with any finite nonzero direction; Distance is the original ray parameter.</summary>
-    public static bool TryIntersect(Vector2f origin, Vector2f direction, ICurve2D curve, float maxDistance, out RayHit2D hit)
+    public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
         Ensure.ThrowIfNull(curve);
         Raycast2D.ValidateParameters(origin, direction, maxDistance);
@@ -38,7 +32,7 @@ public static class CurveRaycast2D
     }
 
     /// <summary>Queries only the part of a curve between two ordered parameters in [0, 1]. Equal parameters never hit.</summary>
-    public static bool TryIntersect(Vector2f origin, Vector2f direction, ICurve2D curve, float from, float to, float maxDistance, out RayHit2D hit)
+    public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float from, float to, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
         Ensure.ThrowIfNull(curve);
         Ensure.InRange(from, 0f, 1f);
@@ -47,16 +41,29 @@ public static class CurveRaycast2D
         return TryIntersectInterval(origin, direction, curve, from, to, maxDistance, out hit);
     }
 
-    internal static bool TryIntersectInterval(Vector2f origin, Vector2f direction, ICurve2D curve, double from, double to, float maxDistance, out RayHit2D hit)
+    internal static bool TryIntersectInterval<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, double from, double to, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
         hit = default;
         if (from == to) return false;
-        return curve switch
+        if (typeof(TCurve) == typeof(Arc2D))
         {
-            Arc2D arc => Raycast2D.TryArc(origin, direction, arc.Center, arc.Radius, arc.StartAngleRadians + arc.SweepAngleRadians * from, arc.SweepAngleRadians * (to - from), maxDistance, out hit),
-            IPolynomialCurve2D polynomial => Spans(origin, direction, polynomial.GetPolynomialSpans(), from, to, maxDistance, out hit),
-            _ => throw new NotSupportedException($"Direct ray intersections are not available for {curve.GetType().Name}. No sampled fallback is applied."),
-        };
+            var arc = Unsafe.As<TCurve, Arc2D>(ref curve);
+            return Raycast2D.TryArc(origin, direction, arc.Center, arc.Radius, arc.StartAngleRadians + arc.SweepAngleRadians * from, arc.SweepAngleRadians * (to - from), maxDistance, out hit);
+        }
+        if (CurveDistance2D.TryGetPolynomialSpans(ref curve, out var spans))
+            return Spans(origin, direction, spans, from, to, maxDistance, out hit);
+
+        if (!typeof(TCurve).IsValueType)
+        {
+            return curve switch
+            {
+                Arc2D arc => Raycast2D.TryArc(origin, direction, arc.Center, arc.Radius, arc.StartAngleRadians + arc.SweepAngleRadians * from, arc.SweepAngleRadians * (to - from), maxDistance, out hit),
+                IPolynomialCurve2D polynomial => Spans(origin, direction, polynomial.GetPolynomialSpans(), from, to, maxDistance, out hit),
+                _ => throw new NotSupportedException($"Direct ray intersections are not available for {curve.GetType().Name}. No sampled fallback is applied."),
+            };
+        }
+
+        throw new NotSupportedException($"Direct ray intersections are not available for {typeof(TCurve).Name}. No sampled fallback is applied.");
     }
 
     // Every polynomial curve is its pieces: the nearest hit over the pieces inside [from, to].

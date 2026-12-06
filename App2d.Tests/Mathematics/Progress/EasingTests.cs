@@ -48,7 +48,7 @@ public sealed class EasingTests
             var secondTime = random.NextSingle();
             var firstValue = random.NextSingle() * 12f - 4f;
             var secondValue = random.NextSingle() * 12f - 4f;
-            var geometry = CubicBezier2D.Builder.Create(new(0f, 3f), new(firstTime, firstValue), new(secondTime, secondValue), new(1f, 7f));
+            var geometry = CubicBezier2D.Create(new(0f, 3f), new(firstTime, firstValue), new(secondTime, secondValue), new(1f, 7f));
             var single = Easingf.TimedBezier(3f, firstTime, firstValue, secondTime, secondValue, 7f);
             var wide = Easingd.TimedBezier(3d, firstTime, firstValue, secondTime, secondValue, 7d);
             foreach (var phase in new[] { .013f, .137f, .319f, .583f, .773f, .947f })

@@ -32,10 +32,10 @@ public sealed class BroadPhase2DTests
         return random.Next(40) switch
         {
             0 => Rect2f.Unbounded,
-            1 => Rect2f.Builder.CreateUnbounded(new Vector2f(float.NegativeInfinity, float.NegativeInfinity), new Vector2f(float.PositiveInfinity, min.Y)),
-            2 => Rect2f.Builder.CreateUnbounded(new Vector2f(min.X, float.NegativeInfinity), new Vector2f(float.PositiveInfinity, float.PositiveInfinity)),
-            3 => Rect2f.Builder.Create(min - new Vector2f(50_000f), min + new Vector2f(50_000f)),
-            _ => Rect2f.Builder.Create(min, min + new Vector2f(random.Next(0, 6) * 4, random.Next(0, 6) * 4))
+            1 => Rect2f.CreateUnbounded(new Vector2f(float.NegativeInfinity, float.NegativeInfinity), new Vector2f(float.PositiveInfinity, min.Y)),
+            2 => Rect2f.CreateUnbounded(new Vector2f(min.X, float.NegativeInfinity), new Vector2f(float.PositiveInfinity, float.PositiveInfinity)),
+            3 => Rect2f.Create(min - new Vector2f(50_000f), min + new Vector2f(50_000f)),
+            _ => Rect2f.Create(min, min + new Vector2f(random.Next(0, 6) * 4, random.Next(0, 6) * 4))
         };
     }
 
@@ -65,7 +65,7 @@ public sealed class BroadPhase2DTests
                     var item = items[random.Next(items.Count)];
                     // Mostly a small step, as things that move do; sometimes anywhere at all.
                     var step = new Vector2f(random.Next(-2, 3), random.Next(-2, 3));
-                    item.Bounds = random.Next(4) == 0 || !item.Bounds.IsFinite ? RandomBounds(random) : Rect2f.Builder.Create(item.Bounds.Min + step, item.Bounds.Max + step);
+                    item.Bounds = random.Next(4) == 0 || !item.Bounds.IsFinite ? RandomBounds(random) : Rect2f.Create(item.Bounds.Min + step, item.Bounds.Max + step);
                     broadPhase.Move(item.Proxy, item.Bounds);
                 }
                 else
@@ -99,12 +99,12 @@ public sealed class BroadPhase2DTests
         var broadPhase = Create(kind);
         var first = new Item(0);
         var second = new Item(1);
-        broadPhase.Add(first, Rect2f.Builder.Create(new(0, 0), new(4, 4)));
-        broadPhase.Add(second, Rect2f.Builder.Create(new(4, 4), new(8, 8)));
+        broadPhase.Add(first, Rect2f.Create(new(0, 0), new(4, 4)));
+        broadPhase.Add(second, Rect2f.Create(new(4, 4), new(8, 8)));
         var found = new List<Item> { second };
         var pairs = new List<BroadPhasePair2D<Item>> { new(second, second) };
 
-        broadPhase.Query(Rect2f.Builder.Create(new(-1, -1), new(1, 1)), found);
+        broadPhase.Query(Rect2f.Create(new(-1, -1), new(1, 1)), found);
         broadPhase.CollectPairs(pairs);
 
         Assert.Equal([second, first], found);
@@ -119,7 +119,7 @@ public sealed class BroadPhase2DTests
         var broadPhase = Create(kind);
         for (var i = 0; i < 40; i++)
         {
-            broadPhase.Add(new Item(i), i == 7 ? Rect2f.Unbounded : Rect2f.Builder.Create(new(i * 3, 0), new(i * 3 + 5, 5)));
+            broadPhase.Add(new Item(i), i == 7 ? Rect2f.Unbounded : Rect2f.Create(new(i * 3, 0), new(i * 3 + 5, 5)));
         }
 
         broadPhase.Clear();
@@ -139,7 +139,7 @@ public sealed class BroadPhase2DTests
     public void ARemovedProxyIsRefused(string kind)
     {
         var broadPhase = Create(kind);
-        var proxy = broadPhase.Add(new Item(0), Rect2f.Builder.Create(new(0, 0), new(1, 1)));
+        var proxy = broadPhase.Add(new Item(0), Rect2f.Create(new(0, 0), new(1, 1)));
         broadPhase.Remove(proxy);
 
         Assert.ThrowsAny<ArgumentException>(() => broadPhase.Remove(proxy));
@@ -151,16 +151,16 @@ public sealed class BroadPhase2DTests
     {
         var grid = new GridBroadPhase2D<Item>(8f);
         var item = new Item(0);
-        var proxy = grid.Add(item, Rect2f.Builder.Create(new(0, 0), new(2, 2)));
+        var proxy = grid.Add(item, Rect2f.Create(new(0, 0), new(2, 2)));
         var found = new List<Item>();
         for (var step = 1; step < 5_000; step++)
         {
-            grid.Move(proxy, Rect2f.Builder.Create(new(step * 8, 0), new(step * 8 + 2, 2)));
+            grid.Move(proxy, Rect2f.Create(new(step * 8, 0), new(step * 8 + 2, 2)));
         }
 
-        grid.Query(Rect2f.Builder.Create(new(0, 0), new(39_000, 4)), found);
+        grid.Query(Rect2f.Create(new(0, 0), new(39_000, 4)), found);
         Assert.Empty(found);
-        grid.Query(Rect2f.Builder.Create(new(39_990, 0), new(40_000, 4)), found);
+        grid.Query(Rect2f.Create(new(39_990, 0), new(40_000, 4)), found);
         Assert.Same(item, Assert.Single(found));
     }
 
@@ -173,7 +173,7 @@ public sealed class BroadPhase2DTests
             var proxies = new int[64];
             for (var i = 0; i < proxies.Length; i++)
             {
-                proxies[i] = broadPhase.Add(new Item(i), Rect2f.Builder.Create(new(i * 3, 0), new(i * 3 + 5, 5)));
+                proxies[i] = broadPhase.Add(new Item(i), Rect2f.Create(new(i * 3, 0), new(i * 3 + 5, 5)));
             }
 
             var found = new List<Item>(256);
@@ -183,12 +183,12 @@ public sealed class BroadPhase2DTests
                 for (var i = 0; i < proxies.Length; i++)
                 {
                     var x = i * 3 + step % 7;
-                    broadPhase.Move(proxies[i], Rect2f.Builder.Create(new(x, 0), new(x + 5, 5)));
+                    broadPhase.Move(proxies[i], Rect2f.Create(new(x, 0), new(x + 5, 5)));
                 }
 
                 found.Clear();
                 pairs.Clear();
-                broadPhase.Query(Rect2f.Builder.Create(new(10, 0), new(60, 5)), found);
+                broadPhase.Query(Rect2f.Create(new(10, 0), new(60, 5)), found);
                 broadPhase.CollectPairs(pairs);
             }
 

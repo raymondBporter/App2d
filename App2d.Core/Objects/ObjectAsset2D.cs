@@ -14,7 +14,7 @@ namespace App2d.Core.Objects;
 /// <summary>One filled shape of an object, in the object's own axes. A shape that collides is part of the object's body.</summary>
 public sealed record ObjectShape2D
 {
-    public required IShape2D Shape { get; init; }
+    public required Shape2D Shape { get; init; }
     /// <summary>The fill colour, as "#rrggbb".</summary>
     public string Fill { get; init; } = "#b8bdc5";
     /// <summary>A line drawn round the shape, or null for none.</summary>
@@ -63,17 +63,17 @@ public sealed record ObjectAsset2D
     }
 
     /// <summary>The shape the object's body collides as: its one colliding shape, or all of them together.</summary>
-    public IShape2D CollisionShape()
+    public Shape2D CollisionShape()
     {
         var shapes = Shapes.Where(s => s.Collides).Select(s => s.Shape).ToList();
         return shapes.Count switch
         {
             0 => throw new InvalidDataException($"Object '{Id}' has a body but no shape that collides."),
             1 => shapes[0],
-            _ => CompositeShape2D.Builder.Create(shapes.SelectMany(shape => shape switch
+            _ => CompositeShape2D.Create(shapes.SelectMany(shape => shape switch
             {
-                IConvexShape2D convex => [convex],
-                CompositeShape2D composite => composite.Parts.ToArray().Cast<IConvexShape2D>(),
+                ConvexShape2D convex => [convex],
+                CompositeShape2D composite => composite.Parts.ToArray().Cast<ConvexShape2D>(),
                 _ => throw new InvalidDataException($"Object '{Id}' has several colliding shapes; each must be convex."),
             })),
         };
@@ -89,11 +89,11 @@ public sealed record ObjectAsset2D
             bounds = ShapeBounds2D.Calculate(item.Shape);
             (min, max) = (Vector2f.Min(min, bounds.Min), Vector2f.Max(max, bounds.Max));
         }
-        return Rectangle2D.Builder.Create(min, max);
+        return Rectangle2D.Create(min, max);
     }
 
     /// <summary>The shape to pick and outline the object by: its body when it has one, otherwise its bounds.</summary>
-    public IShape2D Outline() => Physics is not null ? CollisionShape() : Bounds();
+    public Shape2D Outline() => Physics is not null ? CollisionShape() : Bounds();
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonProfiles.Objects);
 
@@ -114,7 +114,7 @@ public sealed record ObjectAsset2D
 }
 
 /// <summary>One shape of an object as it is drawn: its colours and bounds, read once. The outline's width is in the object's units.</summary>
-public readonly record struct ObjectPaint2D(IShape2D Shape, Rect2f Bounds, SolidColorShader Fill, Color4b? Outline, float OutlineWidth);
+public readonly record struct ObjectPaint2D(Shape2D Shape, Rect2f Bounds, SolidColorShader Fill, Color4b? Outline, float OutlineWidth);
 
 /// <summary>Draws an object: its shapes in order, each filled and then outlined, in the visual's own axes.</summary>
 public sealed class ObjectShader2D(ObjectAsset2D asset) : IShader2D

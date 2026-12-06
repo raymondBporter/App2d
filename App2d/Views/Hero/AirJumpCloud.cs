@@ -29,7 +29,7 @@ public sealed class AirJumpCloud : IDisposable
         _puffs = new (WorldObject2D, WorldObject2D)[Offsets.Length];
         for (var i = 0; i < _puffs.Length; i++)
         {
-            _puffs[i] = (new(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false }, new(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false });
+            _puffs[i] = (new(Circle2D.Create(1), new CloudInk()) { IsVisible = false }, new(Circle2D.Create(1), new CloudInk()) { IsVisible = false });
         }
         // All shadows go down before all fills, so overlapping lobes form one cloud.
         foreach (var (shade, _) in _puffs) _visuals.Add(shade);
@@ -37,7 +37,7 @@ public sealed class AirJumpCloud : IDisposable
         // Fixed pool: three clouds, each made of three soft lobes. No per-jump allocations.
         for (var i = 0; i < _wisps.Length; i++)
         {
-            _wisps[i] = new WorldObject2D(Circle2D.Builder.Create(1), new CloudInk()) { IsVisible = false };
+            _wisps[i] = new WorldObject2D(Circle2D.Create(1), new CloudInk()) { IsVisible = false };
             _visuals.Add(_wisps[i]);
         }
         scene.Add(_visuals, DrawLayers.Effects);

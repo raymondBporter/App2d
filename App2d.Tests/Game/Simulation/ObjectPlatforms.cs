@@ -18,12 +18,12 @@ internal static class ObjectPlatforms
         {
             Id = id,
             Name = id,
-            Shapes = [new() { Shape = Rectangle2D.Builder.Create(new(-width / 2f, -height / 2f), new(width / 2f, height / 2f)), Fill = "#25d2be" }],
+            Shapes = [new() { Shape = Rectangle2D.Create(new(-width / 2f, -height / 2f), new(width / 2f, height / 2f)), Fill = "#25d2be" }],
             Physics = new PhysicsBodySettings2D { MotionType = BodyMotionType2D.Kinematic, Restitution = 0f, TransfersContactMotion = true },
             Surface = new ObjectSurface2D { OneWayNormal = Vector2f.UnitY },
             Motion = new CurveMotionDefinition2D
             {
-                Curve = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, travel),
+                Curve = LineSegmentCurve2D.Create(Vector2f.Zero, travel),
                 PeriodSeconds = 2 * travel.Length() / speed,
                 Travel = ProgressTravel.PingPong,
                 Ease = EasingCurve.Smooth

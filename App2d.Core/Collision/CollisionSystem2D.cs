@@ -230,7 +230,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             var (min, max) = (Vector2f.Min(ray.Origin, end) - slack, Vector2f.Max(ray.Origin, end) + slack);
             if (NumericValidation.IsFinite(min) && NumericValidation.IsFinite(max))
             {
-                bounds = Rect2f.Builder.Create(min, max);
+                bounds = Rect2f.Create(min, max);
             }
         }
 

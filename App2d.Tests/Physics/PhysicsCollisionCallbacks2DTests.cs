@@ -127,7 +127,7 @@ public sealed class PhysicsCollisionCallbacks2DTests
     {
         var world = new PhysicsWorld2D();
         var actor = AddActor(world, new(0f, 0.8f));
-        var floor = new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(100f, 2f))
+        var floor = new SpatialObject2D(Rectangle2D.FromSize(100f, 2f))
         {
             Position = new(0f, -1f)
         };
@@ -138,7 +138,7 @@ public sealed class PhysicsCollisionCallbacks2DTests
 
     private static RigidBody2D AddActor(PhysicsWorld2D world, Vector2f position)
     {
-        var spatial = new SpatialObject2D(Circle2D.Builder.Create(1f))
+        var spatial = new SpatialObject2D(Circle2D.Create(1f))
         {
             Position = position
         };

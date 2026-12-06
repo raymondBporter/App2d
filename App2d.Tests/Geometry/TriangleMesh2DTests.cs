@@ -38,9 +38,9 @@ public sealed class TriangleMesh2DTests
     [Fact]
     public void MeshRejectsBadIndicesAndDegenerateTriangles()
     {
-        Assert.ThrowsAny<ArgumentException>(() => new TriangleMesh2D(Notched, [0, 1]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TriangleMesh2D(Notched, [0, 1, 9]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TriangleMesh2D(Notched, [0, 0, 1]));
+        Assert.ThrowsAny<ArgumentException>(() => TriangleMesh2D.Create(Notched, [0, 1]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TriangleMesh2D.Create(Notched, [0, 1, 9]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TriangleMesh2D.Create(Notched, [0, 0, 1]));
         Assert.ThrowsAny<ArgumentException>(() => PolygonTriangulation2D.Triangulate(
             [new Vector2f(0, 0), new Vector2f(1, 1), new Vector2f(0, 1), new Vector2f(1, 0)]));
     }
@@ -102,8 +102,8 @@ public sealed class TriangleMesh2DTests
         var mesh = PolygonTriangulation2D.Triangulate(Notched);
         var shape = mesh.ToCompositeShape();
         var world = new SpatialObject2D(shape);
-        var solidPoint = new SpatialObject2D(Circle2D.Builder.Create(.1f, new(.5f, 1.5f)));
-        var notch = new SpatialObject2D(Circle2D.Builder.Create(.1f, new(1.5f, 1.5f)));
+        var solidPoint = new SpatialObject2D(Circle2D.Create(.1f, new(.5f, 1.5f)));
+        var notch = new SpatialObject2D(Circle2D.Create(.1f, new(1.5f, 1.5f)));
 
         Assert.Equal(mesh.Area, shape.Area, 5);
         Assert.True(ShapeCollision2D.TryGetContact(world, solidPoint, out _));

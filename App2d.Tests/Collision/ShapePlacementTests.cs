@@ -14,7 +14,7 @@ public sealed class ShapePlacementTests
     [InlineData(2.01f, false, false)]
     public void OverlapIncludesTouchingWhileContactRequiresPenetration(float separation, bool overlaps, bool penetrates)
     {
-        var shape = Circle2D.Builder.Create(1);
+        var shape = Circle2D.Create(1);
         var first = Similarity2D.FromTranslation(new(7, -3));
         var second = Similarity2D.FromTranslation(new(7 + separation, -3));
         Assert.Equal(overlaps, ShapeCollision2D.Overlaps(shape, first, shape, second));
@@ -25,11 +25,11 @@ public sealed class ShapePlacementTests
     [Fact]
     public void DirectQueriesAgreeWithPlacedObjectsIncludingMirroringScalingAndCompositeParts()
     {
-        var shape = Capsule2.Builder.Create(new(-1, -2), new(-1, 2), 1);
+        var shape = Capsule2.Create(new(-1, -2), new(-1, 2), 1);
         var pose = Similarity2D.FromAxis(new(4, 3), Vector2f.UnitY, mirror: true, scale: 2);
         var first = new SpatialObject2D(shape);
         first.Transform.CopyFrom(pose.ToAffine());
-        var second = new SpatialObject2D(CompositeShape2D.Builder.Create([Circle2D.Builder.Create(2, new(4, 4)), Circle2D.Builder.Create(1, new(50, 50))]));
+        var second = new SpatialObject2D(CompositeShape2D.Create([Circle2D.Create(2, new(4, 4)), Circle2D.Create(1, new(50, 50))]));
         Assert.True(ShapeCollision2D.Overlaps(shape, pose, second.Shape, second.CollisionPose));
         Assert.True(ShapeCollision2D.TryGetContact(first, second, out var expected));
         Assert.True(ShapeCollision2D.TryGetContact(shape, pose, second.Shape, second.CollisionPose, out var actual));

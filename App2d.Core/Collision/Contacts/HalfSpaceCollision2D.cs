@@ -10,7 +10,7 @@ public static class HalfSpaceCollision2D
     {
         Ensure.ThrowIfNull(convexObject);
         Ensure.ThrowIfNull(halfSpaceObject);
-        Ensure.RequireType<IConvexShape2D>(convexObject.Shape, "The constrained object must have a finite convex shape.", nameof(convexObject));
+        Ensure.RequireType<ConvexShape2D>(convexObject.Shape, "The constrained object must have a finite convex shape.", nameof(convexObject));
         Ensure.RequireType<HalfSpace2D>(halfSpaceObject.Shape, "The constraint object must contain a HalfSpace2D.", nameof(halfSpaceObject));
 
         return ShapeCollision2D.TryGetContact(convexObject, halfSpaceObject, out contact);

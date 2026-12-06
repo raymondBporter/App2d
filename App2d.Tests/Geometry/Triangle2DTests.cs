@@ -11,8 +11,8 @@ namespace App2d.Tests.Geometry;
 public sealed class Triangle2DTests
 {
     private static Triangle2D RightTriangle(bool reversed = false) => reversed
-        ? Triangle2D.Builder.Create(new(0, 0), new(0, 3), new(4, 0))
-        : Triangle2D.Builder.Create(new(0, 0), new(4, 0), new(0, 3));
+        ? Triangle2D.Create(new(0, 0), new(0, 3), new(4, 0))
+        : Triangle2D.Create(new(0, 0), new(4, 0), new(0, 3));
 
     [Theory]
     [InlineData(false)]
@@ -28,8 +28,8 @@ public sealed class Triangle2DTests
         Assert.False(triangle.ContainsPoint(new(-.1f, 1)));
         Assert.Equal(new Vector2f(4, 0), triangle.GetSupportPoint(Vector2f.UnitX));
         Assert.Equal(new Vector2f(0, 3), triangle.GetSupportPoint(Vector2f.UnitY));
-        Assert.Equal(Rect2f.Builder.Create(default, new(4, 3)), ShapeBounds2D.Calculate(triangle));
-        Assert.Equal(Rect2f.Builder.Create(default, new(4, 3)), new SpatialObject2D(triangle).LocalBounds);
+        Assert.Equal(Rect2f.Create(default, new(4, 3)), ShapeBounds2D.Calculate(triangle));
+        Assert.Equal(Rect2f.Create(default, new(4, 3)), new SpatialObject2D(triangle).LocalBounds);
         Assert.Equal(-1f, ShapeDistance2D.SignedDistance(new Vector2f(1, 1), triangle), 5);
         Assert.Equal(1f, ShapeDistance2D.Distance(new Vector2f(5, 0), triangle), 5);
     }
@@ -51,11 +51,11 @@ public sealed class Triangle2DTests
     [Fact]
     public void InvalidOrDegenerateTrianglesAreRejected()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Builder.Create(default, Vector2f.One, new(2, 2)));
-        Assert.ThrowsAny<ArgumentException>(() => Triangle2D.Builder.Create(default, default, Vector2f.UnitX));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Builder.Create(new(float.NaN, 0), Vector2f.UnitX, Vector2f.UnitY));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Builder.Create(default, new(float.PositiveInfinity, 0), Vector2f.UnitY));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Builder.Create(default, new(float.MaxValue, 0), new(0, float.MaxValue)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Create(default, Vector2f.One, new(2, 2)));
+        Assert.ThrowsAny<ArgumentException>(() => Triangle2D.Create(default, default, Vector2f.UnitX));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Create(new(float.NaN, 0), Vector2f.UnitX, Vector2f.UnitY));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Create(default, new(float.PositiveInfinity, 0), Vector2f.UnitY));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Triangle2D.Create(default, new(float.MaxValue, 0), new(0, float.MaxValue)));
         Assert.Throws<ArgumentOutOfRangeException>(() => RightTriangle().ContainsPoint(new(float.NaN, 0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => { RightTriangle().GetSupportPoint(new(float.NaN, 0)); });
     }
@@ -66,34 +66,34 @@ public sealed class Triangle2DTests
     public void RaycastsHitTransformedTrianglesAndRespectTheNearestSurface(bool reversed)
     {
         var local = reversed
-            ? Triangle2D.Builder.Create(new(0, -1), new(0, 1), new(2, -1))
-            : Triangle2D.Builder.Create(new(0, -1), new(2, -1), new(0, 1));
+            ? Triangle2D.Create(new(0, -1), new(0, 1), new(2, -1))
+            : Triangle2D.Create(new(0, -1), new(2, -1), new(0, 1));
         var item = new SpatialObject2D(local)
         {
             Position = new(10, 0)
         };
-        Assert.True(SpatialRaycast2D.TryIntersect(new Ray2D(default, Vector2f.UnitX), item, 20, out var hit));
+        Assert.True(SpatialRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), item, 20, out var hit));
         Assert.Equal(10f, hit.Distance, 5);
         Assert.Equal(new Vector2f(10, 0), hit.Point);
         Assert.Equal(-Vector2f.UnitX, hit.Normal);
-        Assert.False(SpatialRaycast2D.TryIntersect(new Ray2D(default, Vector2f.UnitX), item, 9, out _));
+        Assert.False(SpatialRaycast2D.TryIntersect(Ray2D.Create(default, Vector2f.UnitX), item, 9, out _));
         item.Rotation = MathF.PI / 2;
-        Assert.True(SpatialRaycast2D.TryIntersect(new Ray2D(new(10, -5), Vector2f.UnitY), item, 20, out _));
+        Assert.True(SpatialRaycast2D.TryIntersect(Ray2D.Create(new(10, -5), Vector2f.UnitY), item, 20, out _));
     }
 
     [Fact]
     public void CollisionContactsWorkInBothOrdersWithEachSupportedShapeFamily()
     {
         var triangle = new SpatialObject2D(RightTriangle());
-        IShape2D[] others =
+        Shape2D[] others =
         [
-            Circle2D.Builder.Create(.4f, new(1, 1)),
-            Capsule2.Builder.Create(new(.5f, .5f), new(2, .5f), .3f),
-            Rectangle2D.Builder.Create(new(.5f, .5f), new(2, 1.5f)),
-            Triangle2D.Builder.Create(new(.5f, .5f), new(2, .5f), new(.5f, 2)),
-            ConvexPolygon2D.Builder.Create([new(.5f, .5f), new(2, .5f), new(2, 1.5f), new(.5f, 1.5f)]),
-            HalfSpace2D.Builder.Create(Vector2f.UnitY, 1),
-            CompositeShape2D.Builder.Create([Circle2D.Builder.Create(.4f, new(1, 1)), Circle2D.Builder.Create(.4f, new(10, 10))]),
+            Circle2D.Create(.4f, new(1, 1)),
+            Capsule2.Create(new(.5f, .5f), new(2, .5f), .3f),
+            Rectangle2D.Create(new(.5f, .5f), new(2, 1.5f)),
+            Triangle2D.Create(new(.5f, .5f), new(2, .5f), new(.5f, 2)),
+            ConvexPolygon2D.Create([new(.5f, .5f), new(2, .5f), new(2, 1.5f), new(.5f, 1.5f)]),
+            HalfSpace2D.Create(Vector2f.UnitY, 1),
+            CompositeShape2D.Create([Circle2D.Create(.4f, new(1, 1)), Circle2D.Create(.4f, new(10, 10))]),
         ];
         foreach (var shape in others)
         {

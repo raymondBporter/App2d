@@ -12,13 +12,13 @@ public sealed class HalfSpaceConstraint2DTests
     [Fact]
     public void ResolutionUsesWorldUnitsAndStopsAtContactWithATransformedPlane()
     {
-        var wall = new SpatialObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitX, 1))
+        var wall = new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitX, 1))
         {
             Scale = 2,
             Rotation = MathF.PI / 2,
             Position = new(3, 5)
         };
-        var box = new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(2, 2));
+        var box = new SpatialObject2D(Rectangle2D.FromSize(2, 2));
         box.Transform.Scale = new(-2, 2);
         box.Position = new(3, 8);
 

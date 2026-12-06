@@ -61,5 +61,9 @@ public readonly record struct Direction2D
         return new((delta / length).ToVector2f());
     }
 
+    internal static Direction2D FromUnitUnchecked(Vector2f unit) => new(unit, validated: true);
+
+    private Direction2D(Vector2f unit, bool validated) => Vector = unit;
+
     internal void Validate() => Ensure.NonZero(Vector);
 }

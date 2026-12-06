@@ -42,7 +42,7 @@ public static class PolygonTriangulationCache2D
         var entry = Entries.GetValue(perimeter, static _ => new());
         lock (entry)
         {
-            if (!ReferenceEquals(entry.PiecesMesh, mesh))
+            if (entry.Pieces is null || !ReferenceEquals(entry.PiecesMesh, mesh))
             {
                 entry.Pieces = mesh.ToCompositeShape();
                 entry.PiecesMesh = mesh;
@@ -76,7 +76,7 @@ public static class PolygonTriangulationCache2D
     {
         public TriangleMesh2D? Mesh;
         public TriangleMesh2D? PiecesMesh;
-        public CompositeShape2D Pieces;
+        public CompositeShape2D? Pieces;
         public double Tolerance;
     }
 }

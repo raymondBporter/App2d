@@ -13,39 +13,80 @@ public static class PhysicsRaycastQueries2D
         public bool Raycast(Ray2D ray, float maxDistance, out RaycastHit2D<RigidBody2D> hit, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
             Ensure.ThrowIfNull(world);
+            ray.Validate();
+            Ensure.NonNegative(maxDistance, allowInfinity: true);
             var acceptedLayers = layerMask ?? CollisionMask.All;
-            return RaycastQueries2D.Raycast(Reachable(world, ray, maxDistance, acceptedLayers, includeSensors), ray, maxDistance, out hit, (acceptedLayers, includeSensors, filter), SelectBody);
+            world.CollisionSystem.QueryRay(ray, maxDistance, world.RayColliders, acceptedLayers, includeSensors);
+
+            var found = false;
+            var nearestDistance = maxDistance;
+            hit = default;
+            foreach (var collider in world.RayColliders)
+            {
+                if (collider.UserData is not RigidBody2D body || !IsEligible(body, acceptedLayers, includeSensors, filter) ||
+                    !SpatialRaycast2D.TryIntersect(ray, body.WorldObject, nearestDistance, out var geometry))
+                {
+                    continue;
+                }
+
+                found = true;
+                nearestDistance = geometry.Distance;
+                hit = new(body, geometry);
+            }
+
+            return found;
         }
 
         public int RaycastAll(Ray2D ray, float maxDistance, Span<RaycastHit2D<RigidBody2D>> hits, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
             Ensure.ThrowIfNull(world);
-            var acceptedLayers = layerMask ?? CollisionMask.All;
-            return RaycastQueries2D.RaycastAll(Reachable(world, ray, maxDistance, acceptedLayers, includeSensors), ray, maxDistance, hits, (acceptedLayers, includeSensors, filter), SelectBody);
-        }
-    }
-
-    /// <summary>The bodies whose bounds the ray passes, from the collision system's broad phases, so a ray is not cast against every body in the world.</summary>
-    private static List<RigidBody2D> Reachable(PhysicsWorld2D world, Ray2D ray, float maxDistance, CollisionMask layerMask, bool includeSensors)
-    {
-        world.CollisionSystem.QueryRay(ray, maxDistance, world.RayColliders, layerMask, includeSensors);
-        world.RayBodies.Clear();
-        foreach (var collider in world.RayColliders)
-        {
-            if (collider.UserData is RigidBody2D body)
+            ray.Validate();
+            Ensure.NonNegative(maxDistance, allowInfinity: true);
+            if (hits.IsEmpty)
             {
-                world.RayBodies.Add(body);
+                return 0;
             }
-        }
 
-        return world.RayBodies;
+            var acceptedLayers = layerMask ?? CollisionMask.All;
+            world.CollisionSystem.QueryRay(ray, maxDistance, world.RayColliders, acceptedLayers, includeSensors);
+
+            var hitCount = 0;
+            foreach (var collider in world.RayColliders)
+            {
+                if (collider.UserData is not RigidBody2D body || !IsEligible(body, acceptedLayers, includeSensors, filter) ||
+                    !SpatialRaycast2D.TryIntersect(ray, body.WorldObject, maxDistance, out var geometry))
+                {
+                    continue;
+                }
+
+                InsertSorted(hits, ref hitCount, new(body, geometry));
+            }
+
+            return hitCount;
+        }
     }
 
-    private static SpatialObject2D? SelectBody(RigidBody2D body, (CollisionMask LayerMask, bool IncludeSensors, RayQueryFilter2D<RigidBody2D>? Filter) options)
-    {
-        if (!body.IsCollider || !options.LayerMask.Overlaps(body.CollisionLayer) || (!options.IncludeSensors && body.IsSensor))
-            return null;
+    private static bool IsEligible(RigidBody2D body, CollisionMask acceptedLayers, bool includeSensors, RayQueryFilter2D<RigidBody2D>? filter) =>
+        body.IsCollider && acceptedLayers.Overlaps(body.CollisionLayer) && (includeSensors || !body.IsSensor) && (filter is null || filter(body));
 
-        return options.Filter is null || options.Filter(body) ? body.WorldObject : null;
+    private static void InsertSorted(Span<RaycastHit2D<RigidBody2D>> hits, ref int hitCount, RaycastHit2D<RigidBody2D> candidate)
+    {
+        if (hitCount == hits.Length && candidate.Distance >= hits[^1].Distance)
+        {
+            return;
+        }
+
+        if (hitCount < hits.Length)
+        {
+            hitCount++;
+        }
+
+        var insertionIndex = hitCount - 1;
+        while (insertionIndex > 0 && candidate.Distance < hits[insertionIndex - 1].Distance)
+        {
+            hits[insertionIndex] = hits[insertionIndex - 1];
+            insertionIndex--;
+        }
+        hits[insertionIndex] = candidate;
     }
 }

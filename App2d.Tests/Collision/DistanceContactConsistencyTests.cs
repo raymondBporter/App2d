@@ -9,14 +9,14 @@ public sealed class DistanceContactConsistencyTests
     [Fact]
     public void SignedDistancesAgreeWithExistingContactDepthsAcrossSupportedPairsAndPoses()
     {
-        IShape2D circle = Circle2D.Builder.Create(1.3f, new(.2f, -.1f));
-        IShape2D capsule = Capsule2.Builder.Create(new(-1.5f, -.2f), new(1, .4f), .6f);
-        IShape2D rectangle = Rectangle2D.Builder.CreateFromSize(2, 3);
-        IShape2D polygon = ConvexPolygon2D.Builder.Create([new(-1, -1), new(2, -1), new(.5f, 2)]);
-        IShape2D triangle = Triangle2D.Builder.Create(new(-1, -1), new(2, -1), new(.5f, 2));
-        IShape2D halfSpace = HalfSpace2D.Builder.Create(Vector2f.UnitY, .3f);
-        IShape2D ellipse = Ellipse2D.Builder.Create(new(1.6f, .7f), new(.1f, -.2f));
-        (IShape2D First, IShape2D Second)[] pairs =
+        Shape2D circle = Circle2D.Create(1.3f, new(.2f, -.1f));
+        Shape2D capsule = Capsule2.Create(new(-1.5f, -.2f), new(1, .4f), .6f);
+        Shape2D rectangle = Rectangle2D.FromSize(2, 3);
+        Shape2D polygon = ConvexPolygon2D.Create([new(-1, -1), new(2, -1), new(.5f, 2)]);
+        Shape2D triangle = Triangle2D.Create(new(-1, -1), new(2, -1), new(.5f, 2));
+        Shape2D halfSpace = HalfSpace2D.Create(Vector2f.UnitY, .3f);
+        Shape2D ellipse = Ellipse2D.Create(new(1.6f, .7f), new(.1f, -.2f));
+        (Shape2D First, Shape2D Second)[] pairs =
         [
             (circle, circle), (circle, capsule), (circle, rectangle), (circle, polygon),
             (circle, triangle), (triangle, triangle), (triangle, rectangle),
@@ -48,7 +48,7 @@ public sealed class DistanceContactConsistencyTests
             }
         }
 
-        SpatialObject2D Place(IShape2D shape)
+        SpatialObject2D Place(Shape2D shape)
         {
             var placed = new SpatialObject2D(shape)
             {

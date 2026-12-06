@@ -15,7 +15,7 @@ public sealed class RegularHexagonTests
         const float radius = 2;
         const float angle = .37f;
         var center = new Vector2f(3, -4);
-        var hexagon = ConvexPolygon2D.Builder.CreateRegularHexagon(radius, center, angle);
+        var hexagon = ConvexPolygon2D.CreateRegularHexagon(radius, center, angle);
 
         Assert.Equal(6, hexagon.Vertices.Length);
         Assert.InRange(Vector2f.Distance(center + Vector2f.Direction(angle) * radius, hexagon.Vertices[0]), 0, 1e-6f);
@@ -30,15 +30,15 @@ public sealed class RegularHexagonTests
     [Fact]
     public void HexagonUsesPolygonQueriesAndSerialization()
     {
-        var hexagon = ConvexPolygon2D.Builder.CreateRegularHexagon(2);
+        var hexagon = ConvexPolygon2D.CreateRegularHexagon(2);
         Assert.True(hexagon.ContainsPoint(Vector2f.Zero));
         Assert.False(hexagon.ContainsPoint(new(3, 0)));
         Assert.Equal(1f, ShapeDistance2D.SignedDistance(new Vector2f(3, 0), hexagon), 5);
         Assert.Equal(6, hexagon.GetOutlineVertCount());
-        var circle = Circle2D.Builder.Create(.5f, new(0, 2));
+        var circle = Circle2D.Create(.5f, new(0, 2));
         Assert.True(ShapeCollision2D.TryGetContact(hexagon, Similarity2D.Identity, circle, Similarity2D.Identity, out _));
 
-        var restored = Assert.IsType<ConvexPolygon2D>(GeometryJson2D.ShapeFromJson(hexagon.ToJson<IShape2D>()));
+        var restored = Assert.IsType<ConvexPolygon2D>(GeometryJson2D.ShapeFromJson(hexagon.ToJson<Shape2D>()));
         Assert.Equal(hexagon.Vertices.ToArray(), restored.Vertices.ToArray());
     }
 
@@ -53,6 +53,6 @@ public sealed class RegularHexagonTests
         Assert.Equal(new Vector2f(1, MathF.Sqrt(3)), buffer[1]);
         Assert.Equal(new Vector2f(-1, MathF.Sqrt(3)), buffer[2]);
         Assert.Equal(new Vector2f(42), buffer[6]);
-        Assert.Throws<ArgumentOutOfRangeException>(() => ConvexPolygon2D.Builder.CreateRegularHexagon(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ConvexPolygon2D.CreateRegularHexagon(0));
     }
 }

@@ -68,7 +68,7 @@ public sealed class SpikeTerrain2DTests : IDisposable
         {
             var spikeTileMin = level.TileMap.Origin +
                 new Vector2f(spike.X, spike.Y) * level.TileMap.TileSize;
-            var insideSpike = Rect2f.Builder.Create(
+            var insideSpike = Rect2f.Create(
                 spikeTileMin + new Vector2f(8f, 0f),
                 spikeTileMin + new Vector2f(24f, 20f));
             Assert.True(level.TryGetSpikeSource(insideSpike, out var spikeSourceX));
@@ -77,7 +77,7 @@ public sealed class SpikeTerrain2DTests : IDisposable
 
         var (X, Y) = FindClearTile(level);
         var clearTileMin = level.TileMap.Origin + new Vector2f(X, Y) * level.TileMap.TileSize;
-        var insideClearTile = Rect2f.Builder.Create(
+        var insideClearTile = Rect2f.Create(
             clearTileMin + new Vector2f(8f),
             clearTileMin + new Vector2f(24f));
         Assert.False(level.TryGetSpikeSource(insideClearTile, out _));

@@ -15,8 +15,8 @@ public sealed class CirclePolygonBoundaryTests
     {
         Vector2f[] vertices = [new(-10, 0), new(-2, 0), new(0, 0), new(2, 0), new(10, 0), new(10, -10), new(-10, -10)];
         if (reverse) Array.Reverse(vertices);
-        var polygon = SimplePolygon2D.Builder.Create(vertices);
-        var wheel = Circle2D.Builder.Create(1f);
+        var polygon = SimplePolygon2D.Create(vertices);
+        var wheel = Circle2D.Create(1f);
         foreach (var x in new[] { -2.01f, -2f, -1.99f, 0f, 1.99f, 2f, 2.01f })
         {
             var pose = Similarity2D.FromTranslation(new(x, 0.75f));
@@ -30,8 +30,8 @@ public sealed class CirclePolygonBoundaryTests
     [Fact]
     public void ConcaveValleyStaysEmptyInsteadOfCollidingWithItsConvexHull()
     {
-        var polygon = SimplePolygon2D.Builder.Create([new(-10, 4), new(0, 0), new(10, 4), new(10, -10), new(-10, -10)]);
-        var wheel = Circle2D.Builder.Create(0.5f);
+        var polygon = SimplePolygon2D.Create([new(-10, 4), new(0, 0), new(10, 4), new(10, -10), new(-10, -10)]);
+        var wheel = Circle2D.Create(0.5f);
         Assert.False(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 3)), polygon, Similarity2D.Identity, out _));
         Assert.True(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 0.25f)), polygon, Similarity2D.Identity, out var contact));
         Assert.True(contact.Normal.Y > 0.9f);
@@ -40,8 +40,8 @@ public sealed class CirclePolygonBoundaryTests
     [Fact]
     public void InsideCenterExitsThroughTheBoundaryAndTouchingDoesNotPenetrate()
     {
-        var polygon = SimplePolygon2D.Builder.Create([new(-10, 0), new(10, 0), new(10, -10), new(-10, -10)]);
-        var wheel = Circle2D.Builder.Create(1f);
+        var polygon = SimplePolygon2D.Create([new(-10, 0), new(10, 0), new(10, -10), new(-10, -10)]);
+        var wheel = Circle2D.Create(1f);
         Assert.False(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 1)), polygon, Similarity2D.Identity, out _));
         Assert.True(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, -0.5f)), polygon, Similarity2D.Identity, out var contact));
         Assert.Equal(Vector2f.UnitY, contact.Normal);
@@ -56,9 +56,9 @@ public sealed class CirclePolygonBoundaryTests
     [InlineData(true)]
     public void BoundaryContactRespectsRotationScaleMirrorAndArgumentOrder(bool mirrored)
     {
-        var polygon = SimplePolygon2D.Builder.Create([new(-10, 0), new(10, 0), new(10, -10), new(-10, -10)]);
+        var polygon = SimplePolygon2D.Create([new(-10, 0), new(10, 0), new(10, -10), new(-10, -10)]);
         var polygonPose = Similarity2D.FromAxis(new(20, -13), new(0.8f, 0.6f), mirror: mirrored, scale: 2f);
-        var wheel = Circle2D.Builder.Create(0.5f, new(2, 3));
+        var wheel = Circle2D.Create(0.5f, new(2, 3));
         var worldCenter = polygonPose.TransformPoint(new(1f, 0.375f));
         var wheelPose = Similarity2D.FromTranslation(worldCenter - wheel.Center);
         Assert.False(ShapeCollision2D.TryGetContact(wheel, wheelPose, polygon, polygonPose, out _));
@@ -75,11 +75,11 @@ public sealed class CirclePolygonBoundaryTests
     public void RollingWheelCrossesSurfaceVerticesWithoutLosingHorizontalSpeed()
     {
         var world = new PhysicsWorld2D { Gravity = new(0f, -10f) };
-        var polygon = SimplePolygon2D.Builder.Create([new(-20, 0), new(-2, 0), new(0, 0), new(2, 0), new(20, 0), new(20, -10), new(-20, -10)]);
+        var polygon = SimplePolygon2D.Create([new(-20, 0), new(-2, 0), new(0, 0), new(2, 0), new(20, 0), new(20, -10), new(-20, -10)]);
         var ground = world.AddBody(new SpatialObject2D(polygon), BodyMotionType2D.Static);
         ground.Friction = 1f;
         ground.Restitution = 0f;
-        var wheel = world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1f)), BodyMotionType2D.Dynamic);
+        var wheel = world.AddBody(new SpatialObject2D(Circle2D.Create(1f)), BodyMotionType2D.Dynamic);
         wheel.SetMassFromShape(1f);
         wheel.WorldObject.Position = new(-5f, 1f);
         wheel.LinearVelocity = new(4f, 0f);

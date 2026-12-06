@@ -7,17 +7,17 @@ namespace App2d.Tests.Geometry;
 
 public sealed class Clipping2DTests
 {
-    private static readonly Rect2f Rectangle = Rect2f.Builder.Create(new(-2, -1), new(2, 1));
+    private static readonly Rect2f Rectangle = Rect2f.Create(new(-2, -1), new(2, 1));
 
     [Fact]
     public void LineClipsToRectangleIncludingAnEdge()
     {
-        Assert.True(new Line2D(new(-5, 0), Vector2f.UnitX)
+        Assert.True(Line2D.Create(new(-5, 0), Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out var start, out var end));
         Assert.Equal(new Vector2f(-2, 0), start);
         Assert.Equal(new Vector2f(2, 0), end);
 
-        Assert.True(new Line2D(new(0, 1), Vector2f.UnitX)
+        Assert.True(Line2D.Create(new(0, 1), Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out start, out end));
         Assert.Equal(new Vector2f(-2, 1), start);
         Assert.Equal(new Vector2f(2, 1), end);
@@ -26,9 +26,9 @@ public sealed class Clipping2DTests
     [Fact]
     public void LineCanMissOrTouchOnlyOneCorner()
     {
-        Assert.False(new Line2D(new(0, 2), Vector2f.UnitX)
+        Assert.False(Line2D.Create(new(0, 2), Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out _, out _));
-        Assert.True(new Line2D(new(-2, -1), new(1, -1))
+        Assert.True(Line2D.Create(new(-2, -1), new(1, -1))
             .TryClipToRectangle(Rectangle, out var start, out var end));
         Assert.Equal(new Vector2f(-2, -1), start);
         Assert.Equal(start, end);
@@ -37,16 +37,16 @@ public sealed class Clipping2DTests
     [Fact]
     public void RayClipRespectsItsOriginAndDirection()
     {
-        Assert.True(new Ray2D(Vector2f.Zero, Vector2f.UnitX)
+        Assert.True(Ray2D.Create(Vector2f.Zero, Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out var start, out var end));
         Assert.Equal(Vector2f.Zero, start);
         Assert.Equal(new Vector2f(2, 0), end);
 
-        Assert.True(new Ray2D(new(-3, 0), Vector2f.UnitX)
+        Assert.True(Ray2D.Create(new(-3, 0), Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out start, out end));
         Assert.Equal(new Vector2f(-2, 0), start);
         Assert.Equal(new Vector2f(2, 0), end);
-        Assert.False(new Ray2D(new(-3, 0), -Vector2f.UnitX)
+        Assert.False(Ray2D.Create(new(-3, 0), -Vector2f.UnitX)
             .TryClipToRectangle(Rectangle, out _, out _));
     }
 
@@ -69,7 +69,7 @@ public sealed class Clipping2DTests
     public void DiagonalClipCanProduceFiveVerticesWithoutAllocating()
     {
         Span<Vector2f> output = stackalloc Vector2f[5];
-        var halfSpace = HalfSpace2D.Builder.Create(new(1, 1), 2);
+        var halfSpace = HalfSpace2D.Create(new(1, 1), 2);
         var count = PolygonClipping2D.ClipRectangleToHalfSpace(Rectangle, halfSpace.Normal, halfSpace.Offset, output);
         Assert.Equal(5, count);
         foreach (var point in output[..count])
@@ -93,8 +93,8 @@ public sealed class Clipping2DTests
     [Fact]
     public void ClippingRejectsUnboundedRectanglesAndShortOutput()
     {
-        var unbounded = Rect2f.Builder.CreateUnbounded(new(float.NegativeInfinity, -1), new(float.PositiveInfinity, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Line2D(Vector2f.Zero, Vector2f.UnitX)
+        var unbounded = Rect2f.CreateUnbounded(new(float.NegativeInfinity, -1), new(float.PositiveInfinity, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Line2D.Create(Vector2f.Zero, Vector2f.UnitX)
             .TryClipToRectangle(unbounded, out _, out _));
         Assert.ThrowsAny<ArgumentException>(() => PolygonClipping2D.ClipRectangleToHalfSpace(unbounded, Vector2f.UnitX, 0, new Vector2f[5]));
         Assert.ThrowsAny<ArgumentException>(() => PolygonClipping2D.ClipRectangleToHalfSpace(Rectangle, Vector2f.UnitX, 0, new Vector2f[4]));

@@ -11,7 +11,7 @@ public sealed class MassProperties2DTests
     [Fact]
     public void DiskUsesItsOwnCenterAndTheSolidDiskFormula()
     {
-        var result = ShapeMassProperties2D.Calculate(Circle2D.Builder.Create(3f, new(4f, -2f)), 2d);
+        var result = ShapeMassProperties2D.Calculate(Circle2D.Create(3f, new(4f, -2f)), 2d);
         Close(9d * Math.PI, result.Area);
         Close(18d * Math.PI, result.Mass);
         Assert.Equal(new Vector2d(4d, -2d), result.CenterOfMass);
@@ -22,14 +22,14 @@ public sealed class MassProperties2DTests
     [Fact]
     public void EllipseAndBothRectangleTypesHaveAnalyticMassProperties()
     {
-        var ellipse = ShapeMassProperties2D.Calculate(Ellipse2D.Builder.Create(new(3f, 2f), new(10f, -20f)), 2d);
+        var ellipse = ShapeMassProperties2D.Calculate(Ellipse2D.Create(new(3f, 2f), new(10f, -20f)), 2d);
         Close(6d * Math.PI, ellipse.Area);
         Close(12d * Math.PI, ellipse.Mass);
         Close(39d * Math.PI, ellipse.MomentOfInertia);
         Assert.Equal(new Vector2d(10d, -20d), ellipse.CenterOfMass);
 
-        var rectangle = ShapeMassProperties2D.Calculate(Rectangle2D.Builder.Create(new(7f, -22f), new(13f, -18f)), 3d);
-        var axisAligned = ShapeMassProperties2D.Calculate(AxisAlignedRectangle2D.Builder.Create(new(7f, -22f), new(13f, -18f)), 3d);
+        var rectangle = ShapeMassProperties2D.Calculate(Rectangle2D.Create(new(7f, -22f), new(13f, -18f)), 3d);
+        var axisAligned = ShapeMassProperties2D.Calculate(AxisAlignedRectangle2D.Create(new(7f, -22f), new(13f, -18f)), 3d);
         Assert.Equal(rectangle, axisAligned);
         Close(24d, rectangle.Area);
         Close(72d, rectangle.Mass);
@@ -45,7 +45,7 @@ public sealed class MassProperties2DTests
         var a = new Vector2f(0f, 0f);
         var b = new Vector2f(6f, 0f);
         var c = new Vector2f(0f, 3f);
-        var triangle = Triangle2D.Builder.Create(a, reverse ? c : b, reverse ? b : c);
+        var triangle = Triangle2D.Create(a, reverse ? c : b, reverse ? b : c);
         var result = ShapeMassProperties2D.Calculate(triangle, 2d);
         Close(9d, result.Area);
         Close(18d, result.Mass);
@@ -56,12 +56,12 @@ public sealed class MassProperties2DTests
     [Fact]
     public void ConcaveOutlineMatchesItsDisjointRectangleDecomposition()
     {
-        var outline = SimplePolygon2D.Builder.Create([
+        var outline = SimplePolygon2D.Create([
             new(0f, 0f), new(4f, 0f), new(4f, 1f), new(1f, 1f), new(1f, 4f), new(0f, 4f)
         ]);
-        var composite = CompositeShape2D.Builder.Create([
-            Rectangle2D.Builder.Create(new(0f, 0f), new(4f, 1f)),
-            Rectangle2D.Builder.Create(new(0f, 1f), new(1f, 4f))
+        var composite = CompositeShape2D.Create([
+            Rectangle2D.Create(new(0f, 0f), new(4f, 1f)),
+            Rectangle2D.Create(new(0f, 1f), new(1f, 4f))
         ]);
         var result = ShapeMassProperties2D.Calculate(outline);
         var pieces = ShapeMassProperties2D.Calculate(composite);
@@ -83,7 +83,7 @@ public sealed class MassProperties2DTests
         Vector2f[] vertices = [new(100_000_000f, -100_000_000f), new(100_000_032f, -100_000_000f),
             new(100_000_032f, -99_999_984f), new(100_000_000f, -99_999_984f)];
         if (reverse) Array.Reverse(vertices);
-        var polygon = ConvexPolygon2D.Builder.Create(vertices);
+        var polygon = ConvexPolygon2D.Create(vertices);
         var result = ShapeMassProperties2D.Calculate(polygon);
         Close(512d, result.Mass);
         Assert.Equal(new Vector2d(100_000_016d, -99_999_992d), result.CenterOfMass);
@@ -93,8 +93,8 @@ public sealed class MassProperties2DTests
     [Fact]
     public void CapsuleUsesRectangleAndSemicircleMassAndCollapsesExactlyToADisk()
     {
-        var horizontal = ShapeMassProperties2D.Calculate(Capsule2.Builder.Create(new(0f, 0f), new(6f, 0f), 2f));
-        var vertical = ShapeMassProperties2D.Calculate(Capsule2.Builder.Create(new(0f, 6f), new(0f, 0f), 2f));
+        var horizontal = ShapeMassProperties2D.Calculate(Capsule2.Create(new(0f, 0f), new(6f, 0f), 2f));
+        var vertical = ShapeMassProperties2D.Calculate(Capsule2.Create(new(0f, 6f), new(0f, 0f), 2f));
         Close(24d + 4d * Math.PI, horizontal.Mass);
         Close(168d + 44d * Math.PI, horizontal.MomentOfInertia);
         Close(horizontal.MomentOfInertia, vertical.MomentOfInertia);
@@ -102,19 +102,19 @@ public sealed class MassProperties2DTests
         Assert.Equal(new Vector2d(0d, 3d), vertical.CenterOfMass);
 
         var point = new Vector2f(5f, -2f);
-        Assert.Equal(ShapeMassProperties2D.Calculate(Circle2D.Builder.Create(2f, point)),
-            ShapeMassProperties2D.Calculate(Capsule2.Builder.Create(point, point, 2f)));
+        Assert.Equal(ShapeMassProperties2D.Calculate(Circle2D.Create(2f, point)),
+            ShapeMassProperties2D.Calculate(Capsule2.Create(point, point, 2f)));
     }
 
     [Fact]
     public void RoundedRectangleLimitsMatchRectangleCircleAndCapsule()
     {
-        var rectangle = ShapeMassProperties2D.Calculate(Rectangle2D.Builder.CreateFromSize(10f, 6f));
-        Assert.Equal(rectangle, ShapeMassProperties2D.Calculate(RoundedRectangle2D.Builder.FromSize(10f, 6f, 0f)));
-        var circle = ShapeMassProperties2D.Calculate(Circle2D.Builder.Create(2f));
-        Assert.Equal(circle, ShapeMassProperties2D.Calculate(RoundedRectangle2D.Builder.FromSize(4f, 4f, 2f)));
-        var capsule = ShapeMassProperties2D.Calculate(Capsule2.Builder.Create(new(-3f, 0f), new(3f, 0f), 2f));
-        Assert.Equal(capsule, ShapeMassProperties2D.Calculate(RoundedRectangle2D.Builder.FromSize(10f, 4f, 2f)));
+        var rectangle = ShapeMassProperties2D.Calculate(Rectangle2D.FromSize(10f, 6f));
+        Assert.Equal(rectangle, ShapeMassProperties2D.Calculate(RoundedRectangle2D.FromSize(10f, 6f, 0f)));
+        var circle = ShapeMassProperties2D.Calculate(Circle2D.Create(2f));
+        Assert.Equal(circle, ShapeMassProperties2D.Calculate(RoundedRectangle2D.FromSize(4f, 4f, 2f)));
+        var capsule = ShapeMassProperties2D.Calculate(Capsule2.Create(new(-3f, 0f), new(3f, 0f), 2f));
+        Assert.Equal(capsule, ShapeMassProperties2D.Calculate(RoundedRectangle2D.FromSize(10f, 4f, 2f)));
     }
 
     [Theory]
@@ -122,9 +122,9 @@ public sealed class MassProperties2DTests
     [InlineData(true)]
     public void CurvedFormulasAgreeWithIndependentAreaSampling(bool capsule)
     {
-        IShape2D shape = capsule
-            ? Capsule2.Builder.Create(new(-2f, -1f), new(4f, 3f), 1.3f)
-            : RoundedRectangle2D.Builder.FromSize(7f, 4f, 1.3f, new(2f, -1f));
+        Shape2D shape = capsule
+            ? Capsule2.Create(new(-2f, -1f), new(4f, 3f), 1.3f)
+            : RoundedRectangle2D.FromSize(7f, 4f, 1.3f, new(2f, -1f));
         var result = ShapeMassProperties2D.Calculate(shape);
         var bounds = ShapeBounds2D.Calculate(shape);
         const int samples = 600;
@@ -154,7 +154,7 @@ public sealed class MassProperties2DTests
     [Fact]
     public void ChangingDensityOrTotalMassDoesNotMoveTheCentroid()
     {
-        var shape = Circle2D.Builder.Create(3f, new(2f, 5f));
+        var shape = Circle2D.Create(3f, new(2f, 5f));
         var unit = ShapeMassProperties2D.Calculate(shape);
         var dense = ShapeMassProperties2D.Calculate(shape, 3d);
         Close(unit.Mass * 3d, dense.Mass);
@@ -169,14 +169,14 @@ public sealed class MassProperties2DTests
     [Fact]
     public void AdditiveOverlapIsExplicitAndUnionOrInfiniteMassIsRejected()
     {
-        var disk = Circle2D.Builder.Create(2f);
+        var disk = Circle2D.Create(2f);
         var single = ShapeMassProperties2D.Calculate(disk);
-        var added = ShapeMassProperties2D.Calculate(CompositeShape2D.Builder.Create([disk, disk]));
+        var added = ShapeMassProperties2D.Calculate(CompositeShape2D.Create([disk, disk]));
         Close(single.Mass * 2d, added.Mass);
         Close(single.MomentOfInertia * 2d, added.MomentOfInertia);
         Assert.Throws<NotSupportedException>(() => ShapeMassProperties2D.Calculate(
-            CompositeShape2D.Builder.Create([disk, disk], includeOverlap: false)));
-        Assert.Throws<NotSupportedException>(() => ShapeMassProperties2D.Calculate(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0f)));
+            CompositeShape2D.Create([disk, disk], includeOverlap: false)));
+        Assert.Throws<NotSupportedException>(() => ShapeMassProperties2D.Calculate(HalfSpace2D.Create(Vector2f.UnitY, 0f)));
     }
 
     [Theory]
@@ -186,7 +186,7 @@ public sealed class MassProperties2DTests
     [InlineData(double.PositiveInfinity)]
     public void DensityAndChosenMassMustBeFiniteAndPositive(double value)
     {
-        var shape = Circle2D.Builder.Create(2f);
+        var shape = Circle2D.Create(2f);
         Assert.Throws<ArgumentOutOfRangeException>(() => ShapeMassProperties2D.Calculate(shape, value));
         Assert.Throws<ArgumentOutOfRangeException>(() => ShapeMassProperties2D.Calculate(shape).WithMass(value));
     }

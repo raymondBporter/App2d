@@ -97,7 +97,7 @@ public sealed class ParallaxRenderingTests
         var camera = new Camera2D { Position = new(200f, 100f) };
         using var renderer = new Renderer2D(camera, graphics.Device);
         var layer = new ParallaxLayer2D(4f) { RepeatWidth = 64f };
-        layer.Scene.Add(new WorldObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0f),
+        layer.Scene.Add(new WorldObject2D(HalfSpace2D.Create(Vector2f.UnitY, 0f),
             new SolidColorShader(Color4b.Red)));
         var world = Rectangle(12f, 12f, Color4b.Lime);
         world.Position = camera.Position;
@@ -137,14 +137,14 @@ public sealed class ParallaxRenderingTests
     }
 
     private static WorldObject2D Rectangle(float width, float height, Color4b color) =>
-        new(Rectangle2D.Builder.CreateFromSize(width, height), new SolidColorShader(color));
+        new(Rectangle2D.FromSize(width, height), new SolidColorShader(color));
 
     private static Color4b At(Color4b[] pixels, int x, int y) => pixels[y * 128 + x];
 
     private sealed class TreeGame : Game2D
     {
         private readonly GiantTreeVisual _tree = new(new GiantTree(Vector2f.Zero,
-            new GiantTreeSettings { Height = 1000f, TrunkWidth = 60f, BranchGap = Interval<float>.Builder.Create(200f, 200f) }, 42));
+            new GiantTreeSettings { Height = 1000f, TrunkWidth = 60f, BranchGap = Interval<float>.Create(200f, 200f) }, 42));
 
         public TreeGame() => Camera.Position = new(0f, 100f);
 

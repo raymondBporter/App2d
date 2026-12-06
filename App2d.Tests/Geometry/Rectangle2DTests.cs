@@ -13,18 +13,20 @@ namespace App2d.Tests.Geometry;
 public sealed class Rectangle2DTests
 {
     // A 6 by 2 box at (2, 1), rotated 30 degrees.
-    private static readonly Rectangle2D Tilted = Rectangle2D.Builder.FromSize(6, 2, new(2, 1), MathF.PI / 6);
+    private static readonly Rectangle2D Tilted = Rectangle2D.FromSize(6, 2, new(2, 1), MathF.PI / 6);
 
     [Fact]
     public void BuildersWithoutAnAngleStayAxisAligned()
     {
-        var box = Rectangle2D.Builder.Create(new(-1, -2), new(3, 1));
+        var box = Rectangle2D.Create(new(-1, -2), new(3, 1));
         Assert.Equal(new Vector2f(1, -.5f), box.Center);
         Assert.Equal(new Vector2f(4, 3), box.Size);
         Assert.Equal(Vector2f.UnitX, box.Axis);
         Assert.True(box.IsAxisAligned);
-        Assert.Equal(box, Rectangle2D.Builder.FromSize(4, 3, new(1, -.5f)));
-        Assert.Equal(Vector2f.UnitX, default(Rectangle2D).Axis);
+        Assert.Equal(box, Rectangle2D.FromSize(4, 3, new(1, -.5f)));
+#pragma warning disable APP2D001
+        Assert.Equal(Vector2f.UnitX, new Rectangle2D().Axis);
+#pragma warning restore APP2D001
     }
 
     [Fact]
@@ -33,7 +35,7 @@ public sealed class Rectangle2DTests
         // Three units out along the rotated long axis; the unrotated box is only one unit tall there.
         var onAxis = new Vector2f(2 + 3 * MathF.Cos(MathF.PI / 6) * .99f, 1 + 3 * MathF.Sin(MathF.PI / 6) * .99f);
         Assert.True(Tilted.ContainsPoint(onAxis));
-        Assert.False(Rectangle2D.Builder.FromSize(6, 2, new(2, 1)).ContainsPoint(onAxis));
+        Assert.False(Rectangle2D.FromSize(6, 2, new(2, 1)).ContainsPoint(onAxis));
         Assert.False(Tilted.ContainsPoint(new(5, 1)));
     }
 
@@ -54,7 +56,7 @@ public sealed class Rectangle2DTests
     [Fact]
     public void NinetyDegreesMatchesTheSwappedBox()
     {
-        var turned = Rectangle2D.Builder.FromSize(6, 2, Vector2f.Zero, MathF.PI / 2);
+        var turned = Rectangle2D.FromSize(6, 2, Vector2f.Zero, MathF.PI / 2);
         var bounds = ShapeBounds2D.Calculate(turned);
         Assert.Equal(new Vector2f(-1, -3), bounds.Min, Near);
         Assert.Equal(new Vector2f(1, 3), bounds.Max, Near);
@@ -63,7 +65,7 @@ public sealed class Rectangle2DTests
     [Fact]
     public void SignedDistanceAndMassIgnoreRotation()
     {
-        var flat = Rectangle2D.Builder.FromSize(6, 2, new(2, 1));
+        var flat = Rectangle2D.FromSize(6, 2, new(2, 1));
         Assert.Equal(ShapeDistance2D.SignedDistance(new Vector2f(2, 1), flat), ShapeDistance2D.SignedDistance(new Vector2f(2, 1), Tilted), 5);
         var a = ShapeMassProperties2D.Calculate(flat);
         var b = ShapeMassProperties2D.Calculate(Tilted);
@@ -85,8 +87,8 @@ public sealed class Rectangle2DTests
     public void NonUnitAxisFailsValidation()
     {
         Assert.ThrowsAny<ArgumentException>(() => (Tilted with { Axis = new(2, 0) }).Validate());
-        Assert.ThrowsAny<ArgumentException>(() => Rectangle2D.Builder.FromSize(0, 2));
-        Assert.Equal(Vector2f.UnitY, Rectangle2D.Builder.Create(Vector2f.Zero, Vector2f.One, new(0, 5)).Axis);
+        Assert.ThrowsAny<ArgumentException>(() => Rectangle2D.FromSize(0, 2));
+        Assert.Equal(Vector2f.UnitY, Rectangle2D.Create(Vector2f.Zero, Vector2f.One, new(0, 5)).Axis);
     }
 
     [Fact]
@@ -94,9 +96,9 @@ public sealed class Rectangle2DTests
     {
         Span<Vector2f> corners = stackalloc Vector2f[4];
         Tilted.WriteCorners(corners);
-        var polygon = ConvexPolygon2D.Builder.Create(corners.ToArray());
+        var polygon = ConvexPolygon2D.Create(corners.ToArray());
         // Centered 0.2 outside the long edge in the box's own frame, so a 0.5 radius overlaps by 0.3.
-        var probe = Circle2D.Builder.Create(.5f, Tilted.Frame.FromFrame(new(2.5f, 1.2f)));
+        var probe = Circle2D.Create(.5f, Tilted.Frame.FromFrame(new(2.5f, 1.2f)));
         var hitBox = ShapeCollision2D.TryGetContact(new SpatialObject2D(Tilted), new SpatialObject2D(probe), out var boxContact);
         var hitPolygon = ShapeCollision2D.TryGetContact(new SpatialObject2D(polygon), new SpatialObject2D(probe), out var polygonContact);
         Assert.True(hitPolygon);

@@ -72,7 +72,7 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
 
     private sealed class DownwardSwing(CollisionSystem2D collision, RigidBody2D body, Faction faction, Action<float> started, Action<WeaponEvent> emit, Func<Rect2f, bool> spikeOverlap)
         : MeleeWeapon(collision, body,
-            AxisAlignedRectangle2D.Builder.CreateFromSize(64f, 48f),
+            AxisAlignedRectangle2D.FromSize(64f, 48f),
             new MeleeAttackProfile(
                 durationSeconds: 0.25f,
                 // Strike immediately; the slash flash spans the first two poses at 24 fps.

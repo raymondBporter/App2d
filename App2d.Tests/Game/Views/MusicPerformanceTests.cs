@@ -16,7 +16,7 @@ public sealed class MusicPerformanceTests(ITestOutputHelper output)
         var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["test"] = cue },
             new("test", "explore"), new Dictionary<string, MusicSelection> { ["b"] = new("test", "combat") });
         Zone[] content = [
-            new("a", "A", Rect2f.Builder.Create(Vector2f.Zero, new(10,10))), new("b", "B", Rect2f.Builder.Create(new(10,0),new(20,10)))];
+            new("a", "A", Rect2f.Create(Vector2f.Zero, new(10,10))), new("b", "B", Rect2f.Create(new(10,0),new(20,10)))];
         var director = new MusicDirector(soundtrack, static (_, _) => { });
         for (var i = 0; i < 1000; i++)
         {

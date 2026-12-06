@@ -56,6 +56,6 @@ public static class PolygonTriangulation2D
         }
         Ensure.GreaterThan(winding * new Vector2d(points[remaining[0]]).Orientation(new(points[remaining[1]]), new(points[remaining[2]])), tolerance);
         indices.AddRange(remaining);
-        return new TriangleMesh2D(points, indices);
+        return TriangleMesh2D.Create(points, indices);
     }
 }

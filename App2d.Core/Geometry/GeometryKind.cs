@@ -6,9 +6,6 @@ namespace App2d.Core.Geometry;
 [JsonConverter(typeof(GeometryKindJsonConverter))]
 public enum GeometryKind
 {
-    [JsonStringEnumMemberName("custom")]
-    Custom,
-
     [JsonStringEnumMemberName("circle")]
     Circle,
 

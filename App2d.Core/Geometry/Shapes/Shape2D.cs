@@ -1,0 +1,35 @@
+using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Intersection.Raycast;
+using App2d.Core.Geometry.Measurements;
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Spatial;
+
+namespace App2d.Core.Geometry.Shapes;
+
+/// <summary>
+/// A closed hierarchy of filled 2D shapes in their own coordinate space. Shapes remain immutable while attached to a <see cref="SpatialObject2D"/>.
+/// Use <see cref="ShapeBounds2D"/> for bounds, <see cref="ShapeDistance2D"/> for distances and <see cref="GeometryRaycast2D"/> for ray hits.
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(Serialization.GeometryJsonConverterFactory))]
+public closed record Shape2D : IGeometry2D, IGeometryValue2D, ISimilarityTransformable2D<Shape2D>
+{
+    public abstract GeometryKind Kind { get; }
+
+    public virtual void Validate() { }
+
+    public abstract Shape2D Transform(Similarity2D pose);
+    IGeometryValue2D ISimilarityTransformable2D<IGeometryValue2D>.Transform(Similarity2D pose) => Transform(pose);
+    IGeometry2D ISimilarityTransformable2D<IGeometry2D>.Transform(Similarity2D pose) => Transform(pose);
+
+    /// <summary>The local-space area; infinite shapes report positive infinity.</summary>
+    public abstract float Area { get; }
+
+    /// <summary>The local-space supremum of |a - b| for points in this shape. Unbounded shapes report positive infinity.</summary>
+    public virtual float Diameter => ShapeDiameter2D.Calculate(this);
+
+    /// <inheritdoc/>
+    public abstract bool ContainsPoint(Vector2f localPoint);
+}

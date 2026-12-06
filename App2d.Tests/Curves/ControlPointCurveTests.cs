@@ -8,12 +8,12 @@ public sealed class ControlPointCurveTests
 {
     public static TheoryData<ICurve2D, int> PointDefinedCurves => new()
     {
-        { QuadraticBezier2D.Builder.Create(new(-1, 1), new(0, -1), new(1, 1)), 3 },
-        { CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 4 },
+        { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 3 },
+        { CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 4 },
         { LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 2 },
-        { PolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)]), 3 },
-        { BSpline2D.Builder.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0), new(7, 1)], 3), 5 },
-        { RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(10, 0), new(10, 10)]), 3 }
+        { PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]), 3 },
+        { BSpline2D.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0), new(7, 1)], 3), 5 },
+        { RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3 }
     };
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class ControlPointCurveTests
     [Fact]
     public void ABSplineKeepsItsDegree()
     {
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0)], 2);
+        var spline = BSpline2D.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0)], 2);
 
         var result = (BSpline2D)spline.WithControlPoints([new(0, 1), new(1, 4), new(4, 4), new(5, 1)]);
 
@@ -71,7 +71,7 @@ public sealed class ControlPointCurveTests
     [Fact]
     public void ACurveNotDefinedByPointsHasNoControlPoints()
     {
-        ICurve2D arc = Arc2D.Builder.Create(Vector2f.Zero, 1, 0, 1);
+        ICurve2D arc = Arc2D.Create(Vector2f.Zero, 1, 0, 1);
 
         Assert.False(arc is IControlPointCurve<Vector2f, ICurve2D>);
     }

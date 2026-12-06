@@ -7,7 +7,7 @@ public sealed class TerrainPolygonTests
     [Fact]
     public void FilledPolylineHasExpectedAreaAndDoesNotFillValleys()
     {
-        var ground = SimplePolygon2D.Builder.BelowPolyline([new(0, 4), new(5, 0), new(10, 4)], -10f);
+        var ground = SimplePolygon2D.BelowPolyline([new(0, 4), new(5, 0), new(10, 4)], -10f);
         Assert.Equal(120f, ground.Area, 4);
         Assert.True(ground.ContainsPoint(new(5f, -1f)));
         Assert.False(ground.ContainsPoint(new(5f, 1f)));
@@ -18,8 +18,8 @@ public sealed class TerrainPolygonTests
     [Fact]
     public void FilledPolylineRejectsInvalidGroundRegions()
     {
-        Assert.Throws<ArgumentException>(() => SimplePolygon2D.Builder.BelowPolyline([new(0, 0), new(0, 1)], -10f));
-        Assert.Throws<ArgumentException>(() => SimplePolygon2D.Builder.BelowPolyline([new(0, 0), new(-1, 1)], -10f));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SimplePolygon2D.Builder.BelowPolyline([new(0, 0), new(1, -10)], -10f));
+        Assert.Throws<ArgumentException>(() => SimplePolygon2D.BelowPolyline([new(0, 0), new(0, 1)], -10f));
+        Assert.Throws<ArgumentException>(() => SimplePolygon2D.BelowPolyline([new(0, 0), new(-1, 1)], -10f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SimplePolygon2D.BelowPolyline([new(0, 0), new(1, -10)], -10f));
     }
 }

@@ -8,7 +8,7 @@ namespace App2d.Core.Geometry.Shapes;
 public static partial class ShapeVertices2D
 {
     /// <summary>Samples a placed outline into the caller's buffer without allocating or registering a spatial object.</summary>
-    public static ReadOnlySpan<Vector2f> GetOutlineVerts(this IShape2D shape, Similarity2D pose, Span<Vector2f> vertices, int roundSegments = 32, int cornerSegments = 8)
+    public static ReadOnlySpan<Vector2f> GetOutlineVerts(this Shape2D shape, Similarity2D pose, Span<Vector2f> vertices, int roundSegments = 32, int cornerSegments = 8)
     {
         var outline = shape.GetOutlineVerts(vertices, roundSegments, cornerSegments);
         for (var i = 0; i < outline.Length; i++)
@@ -19,7 +19,7 @@ public static partial class ShapeVertices2D
     }
 
     /// <summary>Allocates a drawable outline of a placed shape. Use the span overload when supplying reusable storage.</summary>
-    public static Vector2f[] Outline(this IShape2D shape, Similarity2D pose, int roundSegments = 32, int cornerSegments = 8)
+    public static Vector2f[] Outline(this Shape2D shape, Similarity2D pose, int roundSegments = 32, int cornerSegments = 8)
     {
         var vertices = new Vector2f[shape.GetOutlineVertCount(roundSegments, cornerSegments)];
         shape.GetOutlineVerts(pose, vertices, roundSegments, cornerSegments);
@@ -32,7 +32,7 @@ public static partial class ShapeVertices2D
     /// </summary>
     /// <param name="shape">The shape.</param>
     /// <param name="roundSegments">At least three samples around a circle or ellipse; capsules use half per cap.</param>
-    public static int GetOutlineVertCount(this IShape2D shape, int roundSegments = 32, int cornerSegments = 8)
+    public static int GetOutlineVertCount(this Shape2D shape, int roundSegments = 32, int cornerSegments = 8)
     {
         Ensure.ThrowIfNull(shape);
         Ensure.GreaterThanOrEqual(roundSegments, 3);
@@ -43,7 +43,10 @@ public static partial class ShapeVertices2D
             Capsule2 => 2 * (roundSegments / 2 + 1),
             RoundedRectangle2D => checked(4 * (cornerSegments + 1)),
             SimplePolygon2D polygon => polygon.Vertices.Length,
-            _ => shape.GetVertCount()
+            Rectangle2D or AxisAlignedRectangle2D => 4,
+            Triangle2D => 3,
+            ConvexPolygon2D polygon => polygon.Vertices.Length,
+            CompositeShape2D or HalfSpace2D => 0,
         };
     }
 
@@ -53,7 +56,7 @@ public static partial class ShapeVertices2D
     /// <param name="roundSegments">At least three samples around a circle or ellipse; capsules use half per cap.</param>
     /// <returns>A read-only view into the caller's buffer, valid for the lifetime of that buffer.</returns>
     /// <exception cref="NotSupportedException">The shape has no single finite outline.</exception>
-    public static ReadOnlySpan<Vector2f> GetOutlineVerts(this IShape2D shape, Span<Vector2f> vertices, int roundSegments = 32, int cornerSegments = 8)
+    public static ReadOnlySpan<Vector2f> GetOutlineVerts(this Shape2D shape, Span<Vector2f> vertices, int roundSegments = 32, int cornerSegments = 8)
     {
         var count = shape.GetOutlineVertCount(roundSegments, cornerSegments);
         if (count == 0) throw new NotSupportedException($"A {shape.Kind} has no single finite outline.");

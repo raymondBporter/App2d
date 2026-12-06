@@ -103,7 +103,7 @@ public sealed class PlatformCollisionRules2DTests
 
     private static RigidBody2D AddPlatform(PhysicsWorld2D world, BodyMotionType2D motion = BodyMotionType2D.Static)
     {
-        var spatial = new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(40f, 2f))
+        var spatial = new SpatialObject2D(Rectangle2D.FromSize(40f, 2f))
         {
             Position = new(0f, -1f)
         };
@@ -115,7 +115,7 @@ public sealed class PlatformCollisionRules2DTests
 
     private static RigidBody2D AddActor(PhysicsWorld2D world, float x)
     {
-        var spatial = new SpatialObject2D(Circle2D.Builder.Create(1f))
+        var spatial = new SpatialObject2D(Circle2D.Create(1f))
         {
             Position = new(x, 1f)
         };

@@ -16,7 +16,7 @@ public sealed class KinematicEntity2DTests
         var physics = new PhysicsWorld2D { Gravity = Vector2f.Zero };
         var motion = new OrbitMotion();
         using var entity = new KinematicEntity2D(EntityId2D.Create(), physics,
-            Circle2D.Builder.Create(2f), motion, collisionLayer: CollisionMask.DefaultLayer, collisionMask: CollisionMask.All);
+            Circle2D.Create(2f), motion, collisionLayer: CollisionMask.DefaultLayer, collisionMask: CollisionMask.All);
 
         Assert.Equal(BodyMotionType2D.Kinematic, entity.Body.MotionType);
         Assert.Equal(new Vector2f(10f, 0f), entity.WorldObject.Position);
@@ -38,7 +38,7 @@ public sealed class KinematicEntity2DTests
     [Fact]
     public void PingPongMotionReflectsAtEndpointsForArbitrarySampleTimes()
     {
-        var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new Vector2f(10f, 0f)), 5d, ProgressMapd.PingPong);
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(Vector2f.Zero, new Vector2f(10f, 0f)), 5d, ProgressMapd.PingPong);
         Assert.Equal(new Vector2f(8f, 0f), motion.Position(2d));
         Assert.Equal(new Vector2f(10f, 0f), motion.Position(2.5d));
         Assert.Equal(new Vector2f(-4f, 0f), motion.Velocity(2.5d));
@@ -60,7 +60,7 @@ public sealed class KinematicEntity2DTests
             _ => Easingd.Smooth
         };
         var motion = new CurveMotion2D(
-            LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new Vector2f(10f, 0f)),
+            LineSegmentCurve2D.Create(Vector2f.Zero, new Vector2f(10f, 0f)),
             2d,
             ProgressMapd.PingPong.Then(easing));
 
@@ -77,7 +77,7 @@ public sealed class KinematicEntity2DTests
     [Fact]
     public void ClosedArcCanLoopWithoutChangingTheMotionDriver()
     {
-        var motion = new CurveMotion2D(Arc2D.Builder.Create(Vector2f.Zero, 10f, 0f, 2f * MathF.PI),
+        var motion = new CurveMotion2D(Arc2D.Create(Vector2f.Zero, 10f, 0f, 2f * MathF.PI),
             4d, ProgressMapd.Forward);
 
         Assert.Equal(new Vector2f(10f, 0f), motion.Position(0d), new Vector2Tolerance(0.0001f));
@@ -90,7 +90,7 @@ public sealed class KinematicEntity2DTests
     [Fact]
     public void OpenCurveCannotWrapToItsStartWithoutPingPong()
     {
-        var line = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new Vector2f(10f, 0f));
+        var line = LineSegmentCurve2D.Create(Vector2f.Zero, new Vector2f(10f, 0f));
         Assert.Throws<ArgumentException>(() => new CurveMotion2D(line, 4d, ProgressMapd.Forward));
     }
 
@@ -102,8 +102,8 @@ public sealed class KinematicEntity2DTests
     {
         var physics = new PhysicsWorld2D();
         var progress = Easingd.FromCurve(curve);
-        var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10, 0)), 1, progress, repeat: false);
-        using var entity = new KinematicEntity2D(EntityId2D.Create(), physics, Circle2D.Builder.Create(1), motion, CollisionMask.DefaultLayer, CollisionMask.All);
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(Vector2f.Zero, new(10, 0)), 1, progress, repeat: false);
+        using var entity = new KinematicEntity2D(EntityId2D.Create(), physics, Circle2D.Create(1), motion, CollisionMask.DefaultLayer, CollisionMask.All);
 
         Assert.Equal(new Vector2f(10, 0), motion.Position(.9999999d));
         Assert.Equal(new Vector2f(10, 0), entity.Update(.9999999f));
@@ -123,7 +123,7 @@ public sealed class KinematicEntity2DTests
     public void LooseSanityGuardPreservesRoundoffAndIntentionalOvershoot(double sampledProgress)
     {
         var progress = new ProgressMapd(phase => phase is 0d or 1d ? phase : sampledProgress, _ => 1d);
-        var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10f, 0f)), 1d, progress, repeat: false);
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(Vector2f.Zero, new(10f, 0f)), 1d, progress, repeat: false);
         Assert.Equal(new Vector2f((float)sampledProgress * 10f, 0f), motion.Position(.25d), new Vector2Tolerance(.00001f));
         Assert.Equal(new Vector2f(10f, 0f), motion.Velocity(.25d));
     }
@@ -139,7 +139,7 @@ public sealed class KinematicEntity2DTests
     public void MajorOvershootAndNonfiniteProgressRemainInvalid(double sampledProgress)
     {
         var progress = new ProgressMapd(phase => phase is 0d or 1d ? phase : sampledProgress, _ => 1d);
-        var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10, 0)), 1, progress, repeat: false);
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(Vector2f.Zero, new(10, 0)), 1, progress, repeat: false);
         Assert.Throws<ArgumentOutOfRangeException>(() => { motion.Position(.25); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { motion.Velocity(.25); });
     }
@@ -148,7 +148,7 @@ public sealed class KinematicEntity2DTests
     public void OvershootCanReturnToTheEndpointWithoutFlatteningItsVelocity()
     {
         var progress = new ProgressMapd(x => x + .4d * Math.Sin(Math.PI * x), x => 1d + .4d * Math.PI * Math.Cos(Math.PI * x));
-        var motion = new CurveMotion2D(LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10f, 0f)), 1d, progress, repeat: false);
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(Vector2f.Zero, new(10f, 0f)), 1d, progress, repeat: false);
         Assert.True(motion.Position(.9d).X > 10f);
         Assert.True(motion.Velocity(.9d).X < 0f);
         Assert.Equal(new Vector2f(10f, 0f), motion.Position(1d));
@@ -158,7 +158,7 @@ public sealed class KinematicEntity2DTests
     [Fact]
     public void OvershootExtendsCurvesAlongEndpointTangentsWithMatchingVelocity()
     {
-        var curve = Arc2D.Builder.Create(Vector2f.Zero, 10f, 0f, MathF.PI / 2f);
+        var curve = Arc2D.Create(Vector2f.Zero, 10f, 0f, MathF.PI / 2f);
         var motion = new CurveMotion2D(curve, 1d, new ProgressMapd(x => 1.2d * x, _ => 1.2d), repeat: false);
         var expected = curve.Evaluate(1f) + curve.Derivative(1f) * .08f;
         Assert.Equal(expected, motion.Position(.9d), new Vector2Tolerance(.00001f));

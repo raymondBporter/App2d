@@ -48,7 +48,7 @@ public sealed class Player : ICombatant
         Ensure.ThrowIf(!id.IsValid, "A person requires a valid entity ID.", nameof(id));
         Id = id;
 
-        WorldObject = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(
+        WorldObject = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(
             traversal.PlayerColliderSize,
             new Vector2f(traversal.PlayerColliderCenterOffsetX, 0f)))
         {

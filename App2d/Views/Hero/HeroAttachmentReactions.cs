@@ -1,4 +1,4 @@
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 
 namespace App2d.Views.Hero;

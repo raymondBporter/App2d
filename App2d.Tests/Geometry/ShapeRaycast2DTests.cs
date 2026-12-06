@@ -11,7 +11,7 @@ public sealed class ShapeRaycast2DTests
     [InlineData(2f)]
     public void UnnormalizedDirectionsPreserveRayParametersAndDistanceLimits(float speed)
     {
-        var circle = Circle2D.Builder.Create(1, new(6, 0));
+        var circle = Circle2D.Create(1, new(6, 0));
         var parameter = 5 / speed;
         Assert.True(ShapeRaycast2D.TryIntersect(Vector2f.Zero, new(speed, 0), circle, parameter, out var hit));
         Assert.Equal(parameter, hit.Distance, 5);
@@ -32,7 +32,7 @@ public sealed class ShapeRaycast2DTests
         }
 
         Assert.True(Raycast2D.TrySimplePolygon(new(2, 2), -Vector2f.UnitX, perimeter, 10, out var raw));
-        Assert.True(ShapeRaycast2D.TryIntersect(new(2, 2), -Vector2f.UnitX, SimplePolygon2D.Builder.Create(perimeter), 10, out var shape));
+        Assert.True(ShapeRaycast2D.TryIntersect(new(2, 2), -Vector2f.UnitX, SimplePolygon2D.Create(perimeter), 10, out var shape));
         Assert.Equal(new Vector2f(1, 2), raw.Point);
         Assert.Equal(Vector2f.UnitX, raw.Normal);
         Assert.Equal(1, raw.Distance);

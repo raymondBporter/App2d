@@ -6,7 +6,7 @@ namespace App2d.Tests.Collision;
 
 public sealed class PolygonContactTests
 {
-    private static SpatialObject2D At(IShape2D shape, Vector2f position, float rotation = 0f)
+    private static SpatialObject2D At(Shape2D shape, Vector2f position, float rotation = 0f)
     {
         var placed = new SpatialObject2D(shape)
         {
@@ -16,7 +16,7 @@ public sealed class PolygonContactTests
         return placed;
     }
 
-    private static ConvexPolygon2D Diamond(float size) => ConvexPolygon2D.Builder.Create([new(0, -size), new(size, 0), new(0, size), new(-size, 0)]);
+    private static ConvexPolygon2D Diamond(float size) => ConvexPolygon2D.Create([new(0, -size), new(size, 0), new(0, size), new(-size, 0)]);
 
     public static TheoryData<string> Partners =>
     [
@@ -30,16 +30,16 @@ public sealed class PolygonContactTests
         nameof(HalfSpace2D),
     ];
 
-    private static IShape2D CreatePartner(string shapeName) => shapeName switch
+    private static Shape2D CreatePartner(string shapeName) => shapeName switch
     {
         nameof(ConvexPolygon2D) => Diamond(1),
-        nameof(Rectangle2D) => Rectangle2D.Builder.CreateFromSize(2, 2),
-        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Builder.Create(new(-1), new(1)),
-        nameof(Triangle2D) => Triangle2D.Builder.Create(new(-1, -1), new(1, -1), new(0, 1)),
-        nameof(Capsule2) => Capsule2.Builder.Create(new(-.5f, 0), new(.5f, 0), .5f),
-        nameof(Circle2D) => Circle2D.Builder.Create(1),
-        nameof(Ellipse2D) => Ellipse2D.Builder.Create(new(1.2f, .8f)),
-        nameof(HalfSpace2D) => HalfSpace2D.Builder.Create(-Vector2f.UnitX, 1),
+        nameof(Rectangle2D) => Rectangle2D.FromSize(2, 2),
+        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Create(new(-1), new(1)),
+        nameof(Triangle2D) => Triangle2D.Create(new(-1, -1), new(1, -1), new(0, 1)),
+        nameof(Capsule2) => Capsule2.Create(new(-.5f, 0), new(.5f, 0), .5f),
+        nameof(Circle2D) => Circle2D.Create(1),
+        nameof(Ellipse2D) => Ellipse2D.Create(new(1.2f, .8f)),
+        nameof(HalfSpace2D) => HalfSpace2D.Create(-Vector2f.UnitX, 1),
         _ => throw new ArgumentOutOfRangeException(nameof(shapeName), shapeName, null)
     };
 
@@ -63,11 +63,11 @@ public sealed class PolygonContactTests
     {
         var diamond = At(Diamond(1), Vector2f.Zero);
         Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Diamond(1), new(2.01f, 0)), out _));
-        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Rectangle2D.Builder.CreateFromSize(2, 2), new(2.01f, 0)), out _));
-        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Capsule2.Builder.Create(new(0, -1), new(0, 1), .5f), new(1.51f, 0)), out _));
+        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Rectangle2D.FromSize(2, 2), new(2.01f, 0)), out _));
+        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Capsule2.Create(new(0, -1), new(0, 1), .5f), new(1.51f, 0)), out _));
 
         // A box edge normal is the shortest escape when a diamond tip pokes into a box.
-        var box = At(Rectangle2D.Builder.CreateFromSize(2, 2), Vector2f.Zero);
+        var box = At(Rectangle2D.FromSize(2, 2), Vector2f.Zero);
         Assert.True(ShapeCollision2D.TryGetContact(box, At(Diamond(1), new(1.9f, 0)), out var contact));
         Assert.Equal(.1f, contact.PenetrationDepth, 4);
         Assert.Equal(-Vector2f.UnitX, contact.Normal);

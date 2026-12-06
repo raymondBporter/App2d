@@ -7,8 +7,8 @@ namespace App2d.Core.Geometry.Measurements;
 /// <summary>Diameters of filled shapes: sup |a - b| over every pair of points in the shape.</summary>
 public static class ShapeDiameter2D
 {
-    /// <summary>Built-in shapes use analytic formulas or exact vertex pairs; custom convex support mappings use bounded numerical refinement.</summary>
-    public static float Calculate(IShape2D shape)
+    /// <summary>Built-in shapes use analytic formulas or exact vertex pairs.</summary>
+    public static float Calculate(Shape2D shape)
     {
         Ensure.ThrowIfNull(shape);
         return shape switch
@@ -24,12 +24,10 @@ public static class ShapeDiameter2D
             SimplePolygon2D polygon => polygon.Diameter,
             HalfSpace2D => float.PositiveInfinity,
             CompositeShape2D composite => Composite(composite.Parts),
-            IConvexShape2D convex => FarthestDistance2D.BetweenConvex(convex, convex),
-            _ => throw new NotSupportedException($"No diameter calculation is registered for {shape.GetType().Name}."),
         };
     }
 
-    private static float Composite(ReadOnlySpan<IShape2D> parts)
+    private static float Composite(ReadOnlySpan<Shape2D> parts)
     {
         var diameter = 0f;
         for (var i = 0; i < parts.Length; i++)
@@ -37,13 +35,13 @@ public static class ShapeDiameter2D
             diameter = MathF.Max(diameter, parts[i].Diameter);
             for (var j = i + 1; j < parts.Length; j++)
             {
-                diameter = MathF.Max(diameter, Between((IConvexShape2D)parts[i], (IConvexShape2D)parts[j]));
+                diameter = MathF.Max(diameter, Between((ConvexShape2D)parts[i], (ConvexShape2D)parts[j]));
             }
         }
         return diameter;
     }
 
-    private static float Between(IConvexShape2D first, IConvexShape2D second)
+    private static float Between(ConvexShape2D first, ConvexShape2D second)
     {
         if (first is Ellipse2D a && second is Ellipse2D b)
         {
@@ -86,7 +84,7 @@ public static class ShapeDiameter2D
         return (float)(Math.Sqrt(squared) + firstRadius + secondRadius);
     }
 
-    private static float FromEllipse(Ellipse2D ellipse, IConvexShape2D other)
+    private static float FromEllipse(Ellipse2D ellipse, ConvexShape2D other)
     {
         var count = other.GetVertCount();
         if (count == 0)

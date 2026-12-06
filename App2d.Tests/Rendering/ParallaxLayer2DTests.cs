@@ -16,7 +16,7 @@ public sealed class ParallaxLayer2DTests
             ReferenceViewportHeight = 720f,
             Zoom = 1.35f,
             Rotation = 0.3f,
-            WorldBounds = Rect2f.Builder.Create(new(-2000f), new(2000f)),
+            WorldBounds = Rect2f.Create(new(-2000f), new(2000f)),
             Position = new(800f, -400f)
         };
         camera.SetViewport(1280, 720);

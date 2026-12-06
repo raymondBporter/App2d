@@ -1,7 +1,8 @@
 using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Characters.Skeletons;
+using App2d.Core.Geometry.Shapes;
+using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 
 namespace App2d.Cast;
@@ -77,18 +78,18 @@ public static partial class Roster
                 new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("fire", HeroClips.EnergyBlast, "fire", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
                 new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("fire", HeroClips.BowWallShot, "fire", "shot")], Projectile = arrow },
             ],
-            Movement = Box(.55f, 1.705f, new(0, .8525f)),
+            Movement = Rectangle2D.FromSize(.55f, 1.705f, new(0, .8525f)),
             Colliders =
             [
-                CharacterCollider.OnBody("attack-blade", ColliderUse.Attack, Box(1.274f, .667f), new(1.143f, .874f)),
-                CharacterCollider.OnBody("follow-up-blade", ColliderUse.Attack, Box(1.342f, .559f), new(.937f, .946f)),
-                CharacterCollider.OnBody("forehand-blade", ColliderUse.Attack, Box(1.524f, .667f), new(1.018f, .874f)),
-                CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Box(tip.X - grip.X, .26f), (grip + tip) * .5f),
+                CharacterCollider.OnBody("attack-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.274f, .667f), new(1.143f, .874f)),
+                CharacterCollider.OnBody("follow-up-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.342f, .559f), new(.937f, .946f)),
+                CharacterCollider.OnBody("forehand-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.524f, .667f), new(1.018f, .874f)),
+                CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Rectangle2D.FromSize(tip.X - grip.X, .26f), (grip + tip) * .5f),
                 Fist(HeroClips.LeftPunch, PersonSkeleton.LeftGrip),
                 Fist(HeroClips.RightPunch, PersonSkeleton.RightGrip),
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),
                 OverheadCollider(),
             ],
         };
@@ -101,13 +102,13 @@ public static partial class Roster
             var hand = pose.MountPoint(PersonSkeleton.SwordHand, default);
             var head = pose.MountPoint(PersonSkeleton.SwordHand, PersonWardrobe.HammerTip);
             var size = Vector2f.Abs(head - hand) + new Vector2f(.32f, .42f);
-            return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Box(size.X, size.Y), (head + hand) * .5f);
+            return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Rectangle2D.FromSize(size.X, size.Y), (head + hand) * .5f);
         }
 
         static CharacterCollider Fist(SkeletonClip2D clip, int hand)
         {
             var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, clip, clip.Marker("strike")!.Value);
-            return CharacterCollider.OnBody(clip.Name, ColliderUse.Attack, Box(.36f, .32f), pose.MountPoint(hand, default));
+            return CharacterCollider.OnBody(clip.Name, ColliderUse.Attack, Rectangle2D.FromSize(.36f, .32f), pose.MountPoint(hand, default));
         }
     }
 }

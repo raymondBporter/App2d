@@ -105,9 +105,9 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
         {
             var isOneWay = collision.Kind.IsOneWay();
             var bounds = isOneWay
-                ? Rect2f.Builder.Create(new Vector2f(collision.Bounds.Min.X, collision.Bounds.Max.Y - OneWaySurfaceThickness), collision.Bounds.Max)
+                ? Rect2f.Create(new Vector2f(collision.Bounds.Min.X, collision.Bounds.Max.Y - OneWaySurfaceThickness), collision.Bounds.Max)
                 : collision.Bounds;
-            var platform = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(bounds.Size))
+            var platform = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(bounds.Size))
             {
                 Position = bounds.Center
             };

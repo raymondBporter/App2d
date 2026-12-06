@@ -1,10 +1,13 @@
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Curves;
 
@@ -12,22 +15,15 @@ namespace App2d.Core.Geometry.Curves;
 /// A clamped uniform B-spline. Cubic is the default; lower degrees are useful
 /// for polylines and higher degrees are supported when enough control points exist.
 /// </summary>
-public readonly partial record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<BSpline2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<BSpline2D>
 {
-    public GeometryKind Kind => GeometryKind.BSpline;
-
-    public BSpline2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        return Builder.Create(VertexTransforms2D.Transform(ControlPoints, pose), Degree);
-    }
-
-    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
-
-    public Interval<float> Domain => Interval.UnitInterval<float>();
-
     private readonly Vector2f[]? _controlPoints;
     private static readonly ConditionalWeakTable<Vector2f[], Dictionary<int, Prepared>> PreparedCurves = [];
+
+    public GeometryKind Kind => GeometryKind.BSpline;
+
+    public BSpline2D() { }
 
     public BSpline2D(IEnumerable<Vector2f> controlPoints, int degree = 3)
     {
@@ -36,8 +32,27 @@ public readonly partial record struct BSpline2D : ICurve2D, ITwiceDifferentiable
     }
 
     public int Degree { get; init; } = 3;
-    public BSpline2D() { }
     public ReadOnlySpan<Vector2f> ControlPoints { get => _controlPoints; init => _controlPoints = value.ToArray(); }
+
+    public void Validate()
+    {
+        Ensure.Positive(Degree);
+        Ensure.ThrowIf(ControlPoints.Length <= Degree, $"A degree-{Degree} B-spline needs at least {(long)Degree + 1} control points.", "controlPoints");
+        foreach (var point in ControlPoints) Ensure.Finite(point, "controlPoints");
+    }
+
+    public static BSpline2D Create(IEnumerable<Vector2f> controlPoints, int degree = 3) =>
+        new BSpline2D(controlPoints, degree).Validated();
+
+    public BSpline2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Create(VertexTransforms2D.Transform(ControlPoints, pose), Degree);
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
+    public Interval<float> Domain => Interval.UnitInterval<float>();
 
     private Prepared Data
     {
@@ -100,6 +115,55 @@ public readonly partial record struct BSpline2D : ICurve2D, ITwiceDifferentiable
         // Position only, with the prepared knots held directly, so sampling does not look the data up per point.
         public Interval<float> Domain => Interval.UnitInterval<float>();
         public Vector2f Evaluate(float t) => EvaluateDeBoor(_points, _knots, _degree, t);
+    }
+
+    /// <summary>Knot insertion preserves the curve; this is not sampling. Cached with the existing prepared data.</summary>
+    internal PolynomialCurveSpan2D[] PreparePolynomialSpans()
+    {
+        var prepared = Data;
+        lock (prepared)
+        {
+            if (prepared.PolynomialSpans is { } cached) return cached;
+            var controls = ControlPoints;
+            var sourceKnots = prepared.Knots;
+            var points = new Vector2d[controls.Length];
+            var knots = new double[sourceKnots.Length];
+            for (var i = 0; i < controls.Length; i++) points[i] = controls[i].ToVector2d();
+            for (var i = 0; i < sourceKnots.Length; i++) knots[i] = sourceKnots[i];
+            var degree = Degree;
+            for (var i = degree + 1; i < controls.Length;)
+            {
+                var start = i;
+                var knot = sourceKnots[i++];
+                while (i < controls.Length && sourceKnots[i] == knot) i++;
+                if (knot <= 0 || knot >= 1) continue;
+                for (var multiplicity = i - start; multiplicity < degree; multiplicity++)
+                    InsertKnot(ref points, ref knots, degree, knot, multiplicity);
+            }
+            var spans = new List<PolynomialCurveSpan2D>();
+            for (var i = degree; i < points.Length; i++)
+                if (knots[i] < knots[i + 1]) spans.Add(new(knots[i], knots[i + 1], points[(i - degree)..(i + 1)]));
+            return prepared.PolynomialSpans = [.. spans];
+        }
+    }
+
+    private static void InsertKnot(ref Vector2d[] points, ref double[] knots, int degree, double knot, int multiplicity)
+    {
+        var span = FindKnotSpan(knots, degree, points.Length, knot);
+        var nextPoints = new Vector2d[points.Length + 1];
+        var nextKnots = new double[knots.Length + 1];
+        Array.Copy(knots, 0, nextKnots, 0, span + 1);
+        nextKnots[span + 1] = knot;
+        Array.Copy(knots, span + 1, nextKnots, span + 2, knots.Length - span - 1);
+        Array.Copy(points, 0, nextPoints, 0, span - degree + 1);
+        Array.Copy(points, span - multiplicity, nextPoints, span - multiplicity + 1, points.Length - span + multiplicity);
+        for (var i = span - degree + 1; i <= span - multiplicity; i++)
+        {
+            var blend = (knot - knots[i]) / (knots[i + degree] - knots[i]);
+            nextPoints[i] = BezierMath.Blend(points[i - 1], points[i], 1 - blend, blend);
+        }
+        points = nextPoints;
+        knots = nextKnots;
     }
 
     private static float[] CreateClampedUniformKnots(int controlPointCount, int degree)

@@ -15,7 +15,7 @@ public readonly record struct ScreenRectangle2D(float Left, float Top, float Rig
             size = default;
             return false;
         }
-        size = new Size2D(Width, Height);
+        size = Size2D.Create(Width, Height);
         return true;
     }
 

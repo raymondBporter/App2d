@@ -12,7 +12,7 @@ namespace App2d.Tests.Rendering;
 public sealed class SceneOrderRenderingTests
 {
     private static WorldObject2D Square(float size, Color4b color, Vector2f position = default) =>
-        new(Rectangle2D.Builder.CreateFromSize(size, size), new SolidColorShader(color)) { Position = position };
+        new(Rectangle2D.FromSize(size, size), new SolidColorShader(color)) { Position = position };
 
     private static Color4b At(Color4b[] pixels, int x, int y) => pixels[y * 128 + x];
 

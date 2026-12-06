@@ -26,7 +26,7 @@ public sealed class ProgressMapJsonTests
     {
         var definition = new CurveMotionDefinition2D
         {
-            Curve = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10f, 0f)),
+            Curve = LineSegmentCurve2D.Create(Vector2f.Zero, new(10f, 0f)),
             PeriodSeconds = 4d,
             Travel = ProgressTravel.PingPong,
             Ease = EasingCurve.Cubic,
@@ -58,7 +58,7 @@ public sealed class ProgressMapJsonTests
     {
         var definition = new CurveMotionDefinition2D
         {
-            Curve = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, new(10f, 0f)),
+            Curve = LineSegmentCurve2D.Create(Vector2f.Zero, new(10f, 0f)),
             PeriodSeconds = 2d,
             Repeat = false,
             Travel = travel,
@@ -75,7 +75,7 @@ public sealed class ProgressMapJsonTests
     [Fact]
     public void PhysicalMotionRejectsDiscontinuousCurvesAndInvalidSelections()
     {
-        var curve = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, Vector2f.UnitX);
+        var curve = LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.UnitX);
         var definition = new CurveMotionDefinition2D { Curve = curve, Repeat = false, Ease = EasingCurve.Step };
         Assert.Throws<ArgumentException>(definition.Validate);
         Assert.Throws<ArgumentException>(() => new CurveMotion2D(curve, 1d, Easingd.Step, repeat: false));

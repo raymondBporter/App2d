@@ -13,7 +13,7 @@ namespace App2d.Core.Geometry.Meshes.Tessellation;
 public static class ShapeTessellation2D
 {
     /// <summary>Reuses concave polygon triangulation; finite convex outlines use a fan. Half-spaces require finite clip bounds.</summary>
-    public static IndexedTriangleEnumerable<Vector2f> Triangles(this IShape2D shape, Span<Vector2f> scratch,
+    public static IndexedTriangleEnumerable<Vector2f> Triangles(this Shape2D shape, Span<Vector2f> scratch,
         int roundSegments = 32, int cornerSegments = 8, Rect2f? clipBounds = null)
     {
         Ensure.ThrowIfNull(shape);
@@ -27,14 +27,14 @@ public static class ShapeTessellation2D
     }
 
     /// <summary>Returns true perimeter segments. A half-space contributes only its boundary line, never the clip rectangle's edges.</summary>
-    public static SegmentVertexEnumerable<Segment<Vector2f, float>, Vector2f> OutlineSegments(this IShape2D shape, Span<Vector2f> scratch,
+    public static SegmentVertexEnumerable<Segment<Vector2f, float>, Vector2f> OutlineSegments(this Shape2D shape, Span<Vector2f> scratch,
         int roundSegments = 32, int cornerSegments = 8, Rect2f? clipBounds = null)
     {
         Ensure.ThrowIfNull(shape);
         if (shape is HalfSpace2D halfSpace)
         {
             Ensure.ThrowIfTooShort(scratch, 2);
-            var boundary = new Line2D(halfSpace.Normal * halfSpace.Offset, halfSpace.Normal.PerpCcw);
+            var boundary = Line2D.Create(halfSpace.Normal * halfSpace.Offset, halfSpace.Normal.PerpCcw);
             var count = 0;
             if (boundary.TryClipToRectangle(RequireClipBounds(clipBounds), out var start, out var end))
             {
@@ -47,7 +47,7 @@ public static class ShapeTessellation2D
         return MeshTopology.Segments(OutlineVertices(shape, scratch, roundSegments, cornerSegments));
     }
 
-    private static ReadOnlySpan<Vector2f> OutlineVertices(IShape2D shape, Span<Vector2f> scratch, int roundSegments, int cornerSegments) => shape switch
+    private static ReadOnlySpan<Vector2f> OutlineVertices(Shape2D shape, Span<Vector2f> scratch, int roundSegments, int cornerSegments) => shape switch
     {
         ConvexPolygon2D polygon => polygon.Vertices,
         SimplePolygon2D polygon => polygon.Vertices,
@@ -55,7 +55,7 @@ public static class ShapeTessellation2D
     };
 
     /// <summary>Sampling quality for a projected curve. Keeps view scale out of the stored geometry.</summary>
-    public static int RoundSegmentsFor(this IShape2D shape, Matrix3x2 localToView) => shape switch
+    public static int RoundSegmentsFor(this Shape2D shape, Matrix3x2 localToView) => shape switch
     {
         Circle2D circle => CurveSegments(circle.Radius, localToView),
         Ellipse2D ellipse => CurveSegments(MathF.Max(ellipse.Radii.X, ellipse.Radii.Y), localToView),

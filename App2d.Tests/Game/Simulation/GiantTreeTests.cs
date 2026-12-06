@@ -14,7 +14,7 @@ public sealed class GiantTree2DTests
         var copy = new GiantTree(first.Root, settings, first.Seed);
         var leafy = new GiantTree(first.Root, settings with
         {
-            FoliageRadius = Interval<float>.Builder.Create(100, 200)
+            FoliageRadius = Interval<float>.Create(100, 200)
         }, first.Seed);
         var different = new GiantTree(first.Root, settings, 8821);
         Assert.Equal([.. first.Branches], [.. copy.Branches]);
@@ -53,8 +53,8 @@ public sealed class GiantTree2DTests
     public void InvalidAndUnboundedGenerationInputsAreRejectedBeforeGrowing()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(new(float.NaN, 0), new(), 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(Vector2f.Zero, new() { BranchGap = Interval<float>.Builder.Create(0, 10) }, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(Vector2f.Zero, new() { BranchLength = Interval<float>.Builder.Create(100, 50) }, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(Vector2f.Zero, new() { BranchGap = Interval<float>.Create(0, 10) }, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(Vector2f.Zero, new() { BranchLength = Interval<float>.Create(100, 50) }, 1));
         Assert.ThrowsAny<ArgumentException>(() => new GiantTree(Vector2f.Zero, new() { Height = 1_000_000 }, 1));
     }
 }

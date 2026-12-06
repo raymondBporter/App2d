@@ -1,27 +1,21 @@
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Curves;
 
 /// <summary>An open polyline parameterized uniformly across its segments.</summary>
-public readonly partial record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<PolylineCurve2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public readonly record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<PolylineCurve2D>
 {
-    public GeometryKind Kind => GeometryKind.Polyline;
-
-    public PolylineCurve2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        return Builder.Create(VertexTransforms2D.Transform(Points, pose));
-    }
-
-    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
-
-    public Interval<float> Domain => Interval.UnitInterval<float>();
-
     private readonly Vector2f[]? _points;
+
+    public GeometryKind Kind => GeometryKind.Polyline;
 
     public PolylineCurve2D(IEnumerable<Vector2f> points)
     {
@@ -29,6 +23,35 @@ public readonly partial record struct PolylineCurve2D : ICurve2D, ITwiceDifferen
     }
 
     public ReadOnlySpan<Vector2f> Points { get => _points; init => _points = value.ToArray(); }
+
+    public void Validate()
+    {
+        var points = Points;
+        Ensure.ThrowIf(points.Length < 2, "A polyline needs at least two points.", "points");
+        foreach (var point in points)
+        {
+            Ensure.Finite(point, "points");
+        }
+    }
+
+    public static PolylineCurve2D Create(IEnumerable<Vector2f> points) => new PolylineCurve2D(points).Validated();
+
+    internal static PolylineCurve2D CreateFromSpan(ReadOnlySpan<Vector2f> points)
+    {
+        var polyline = new PolylineCurve2D { Points = points };
+        polyline.Validate();
+        return polyline;
+    }
+
+    public PolylineCurve2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Create(VertexTransforms2D.Transform(Points, pose));
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
+    public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public Vector2f Evaluate(float amount)
     {

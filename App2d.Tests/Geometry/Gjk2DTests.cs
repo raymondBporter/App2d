@@ -95,8 +95,8 @@ public sealed class Gjk2DTests
         var random = new Random(9872);
         for (var iteration = 0; iteration < 80; iteration++)
         {
-            var first = Ellipse2D.Builder.Create(new(.4f + 3f * (float)random.NextDouble(), .4f + 3f * (float)random.NextDouble()));
-            var second = Ellipse2D.Builder.Create(new(.4f + 3f * (float)random.NextDouble(), .4f + 3f * (float)random.NextDouble()));
+            var first = Ellipse2D.Create(new(.4f + 3f * (float)random.NextDouble(), .4f + 3f * (float)random.NextDouble()));
+            var second = Ellipse2D.Create(new(.4f + 3f * (float)random.NextDouble(), .4f + 3f * (float)random.NextDouble()));
             var firstPose = Similarity2D.FromAxis(Vector2f.Zero, Direction(random), mirror: iteration % 2 == 0, scale: .8f);
             var secondPose = Similarity2D.FromAxis(new((float)random.NextDouble() * 8f - 4f, (float)random.NextDouble() * 8f - 4f), Direction(random), scale: 1.2f);
             var query = ShapeConvexQuery2D.Query(first, firstPose, second, secondPose);
@@ -124,25 +124,23 @@ public sealed class Gjk2DTests
     [Fact]
     public void ThinContactBetweenOldEllipseSamplesIsDetected()
     {
-        var first = Ellipse2D.Builder.Create(new(3, 1));
+        var first = Ellipse2D.Create(new(3, 1));
         const float angle = MathF.PI / 64;
         var boundary = new Vector2f(3f * MathF.Cos(angle), MathF.Sin(angle));
         var normal = Vector2f.Normalize(boundary / new Vector2f(9, 1));
-        var second = Ellipse2D.Builder.Create(new(.0001f));
+        var second = Ellipse2D.Create(new(.0001f));
         var pose = Similarity2D.FromTranslation(boundary + normal * .00005f);
         var query = ShapeConvexQuery2D.Query(first, Similarity2D.Identity, second, pose);
         Assert.InRange(query.SignedDistance, -.000052f, -.000048f);
     }
 
     [Fact]
-    public void CustomConvexSupportNeedsNoPerimeterRegistration()
+    public void AnalyticConvexProxySupportMatchesCircleDistance()
     {
-        var custom = new CustomDisk();
-        var circle = Circle2D.Builder.Create(.5f);
-        var pose = Similarity2D.FromTranslation(new(1.2f, 0));
-        var query = ShapeConvexQuery2D.Query(custom, Similarity2D.Identity, circle, pose);
+        var proxy = new ConvexProxy2D(Ellipse2D.Create(new(1f, 1f)), Similarity2D.Identity);
+        var circle = new ConvexProxy2D([Vector2f.Zero], Similarity2D.FromTranslation(new(1.2f, 0)), .5f);
+        var query = Gjk2D.Query(proxy, circle);
         Assert.InRange(query.SignedDistance, -.30001f, -.29999f);
-        Assert.Equal(query.SignedDistance, ShapeDistance2D.SignedDistance(custom, Similarity2D.Identity, circle, pose));
     }
 
     [Fact]
@@ -169,15 +167,6 @@ public sealed class Gjk2DTests
         AssertNear(1f, (closest / radii).LengthSquared());
         var onAxis = ClosestPoint2D.OnEllipsePerimeter(rx >= ry ? new Vector2f(px, 0) : new Vector2f(0, py), Vector2f.Zero, radii);
         Assert.InRange(Vector2f.Distance(closest, onAxis), 0f, .001f);
-    }
-
-    private sealed class CustomDisk : IConvexShape2D
-    {
-        public IConvexShape2D Transform(Similarity2D pose) => Circle2D.Builder.Create(1).Transform(pose);
-        public GeometryKind Kind => GeometryKind.Custom;
-        public float Area => MathF.PI;
-        public bool ContainsPoint(Vector2f point) => point.LengthSquared() <= 1f;
-        public Vector2f GetSupportPoint(Vector2f direction) => Vector2f.Normalize(direction);
     }
 
     private static Vector2f Direction(Random random)

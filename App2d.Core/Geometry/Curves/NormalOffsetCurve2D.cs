@@ -22,8 +22,6 @@ public sealed class NormalOffsetCurve2D : ICurve2D, ISimilarityTransformable2D<N
 
     private NormalOffsetCurve2D(ICurve2D source, IDifferentiableCurve<float, float> offset, Similarity2D pose)
     {
-        Ensure.ThrowIfNull(source);
-        Ensure.ThrowIfNull(offset);
         _source = source;
         _offset = offset;
         _pose = pose;
@@ -31,10 +29,21 @@ public sealed class NormalOffsetCurve2D : ICurve2D, ISimilarityTransformable2D<N
 
     public GeometryKind Kind => GeometryKind.NormalOffsetCurve;
 
+    public void Validate()
+    {
+        Ensure.ThrowIfNull(_source, "source");
+        Ensure.ThrowIfNull(_offset, "offset");
+        _source.Validate();
+        _pose.Validate();
+    }
+
+    public static NormalOffsetCurve2D Create(ICurve2D source, IDifferentiableCurve<float, float> offset) =>
+        new NormalOffsetCurve2D(source, offset).Validated();
+
     public NormalOffsetCurve2D Transform(Similarity2D pose)
     {
         pose.Validate();
-        return new(_source, _offset, _pose.Then(pose));
+        return new NormalOffsetCurve2D(_source, _offset, _pose.Then(pose)).Validated();
     }
 
     ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);

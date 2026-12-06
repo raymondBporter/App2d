@@ -7,7 +7,7 @@ public sealed class CurvePolylineSamplingTests
     [Fact]
     public void CubicSplineSamplingPreservesEndpointsAndBoundsChordLengthAndDeviation()
     {
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(100, 0), new(150, 130), new(200, -100), new(300, 50), new(400, 0)]);
+        var spline = BSpline2D.Create([new(0, 0), new(100, 0), new(150, 130), new(200, -100), new(300, 50), new(400, 0)]);
         var polyline = Curve2D.ToPolyline(spline, 12f, 0.05f);
         Assert.Equal(spline.Evaluate(0), polyline.Points[0]);
         Assert.Equal(spline.Evaluate(1), polyline.Points[^1]);
@@ -21,7 +21,7 @@ public sealed class CurvePolylineSamplingTests
     public void PolylineSamplingPreservesCornersInsteadOfRoundingThem()
     {
         Vector2f[] corners = [new(0, 0), new(30, 0), new(30, 40), new(80, 20)];
-        var curve = PolylineCurve2D.Builder.Create(corners);
+        var curve = PolylineCurve2D.Create(corners);
         var sampled = Curve2D.ToPolyline(curve, 8f);
         foreach (var corner in corners) Assert.Contains(corner, sampled.Points.ToArray());
         for (var sample = 0; sample <= 100; sample++)
@@ -32,7 +32,7 @@ public sealed class CurvePolylineSamplingTests
     public void PolylineSamplingKeepsExactVerticesWhenNormalizedParametersRound()
     {
         var corners = Enumerable.Range(0, 14).Select(i => new Vector2f(i, i % 2)).ToArray();
-        var curve = PolylineCurve2D.Builder.Create(corners);
+        var curve = PolylineCurve2D.Create(corners);
 
         var sampled = Curve2D.ToPolyline(curve);
         Assert.Equal(corners, sampled.Points.ToArray());
@@ -42,7 +42,7 @@ public sealed class CurvePolylineSamplingTests
     [Fact]
     public void CubicSplinePositionAndSlopeAgreeAcrossInteriorKnots()
     {
-        var spline = BSpline2D.Builder.Create([new(0, 0), new(100, 0), new(150, 130), new(200, -100), new(300, 50), new(400, 0)]);
+        var spline = BSpline2D.Create([new(0, 0), new(100, 0), new(150, 130), new(200, -100), new(300, 50), new(400, 0)]);
         var spans = spline.ControlPoints.Length - spline.Degree;
         for (var knot = 1; knot < spans; knot++)
         {

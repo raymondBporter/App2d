@@ -14,12 +14,12 @@ public sealed class Distance2DTests
     [InlineData(5, 3)]
     public void PointQueriesDistinguishInteriorBoundaryAndExterior(float x, float expected)
     {
-        IShape2D[] shapes =
+        Shape2D[] shapes =
         [
-            Circle2D.Builder.Create(2), Capsule2.Builder.Create(new(0, -1), new(0, 1), 2),
-            Rectangle2D.Builder.CreateFromSize(4, 6),
-            ConvexPolygon2D.Builder.Create([new(-2, -3), new(2, -3), new(2, 3), new(-2, 3)]),
-            HalfSpace2D.Builder.Create(Vector2f.UnitX, 2)
+            Circle2D.Create(2), Capsule2.Create(new(0, -1), new(0, 1), 2),
+            Rectangle2D.FromSize(4, 6),
+            ConvexPolygon2D.Create([new(-2, -3), new(2, -3), new(2, 3), new(-2, 3)]),
+            HalfSpace2D.Create(Vector2f.UnitX, 2)
         ];
         var point = new Vector2f(x, 0);
         foreach (var shape in shapes)
@@ -33,22 +33,22 @@ public sealed class Distance2DTests
     [Fact]
     public void RectangleCornerDistanceIsEuclideanAndZeroAreaRectsWork()
     {
-        var rectangle = Rect2f.Builder.Create(new(-1), new(1));
+        var rectangle = Rect2f.Create(new(-1), new(1));
         Assert.Equal(5f, Distance2D.SignedDistance(new Vector2f(4, 5), rectangle));
-        Assert.Equal(5f, Distance2D.SignedDistance(rectangle, Rect2f.Builder.Create(new(4, 5), new(6, 7))));
+        Assert.Equal(5f, Distance2D.SignedDistance(rectangle, Rect2f.Create(new(4, 5), new(6, 7))));
         Assert.Equal(-1f, Distance2D.SignedDistance(Vector2f.Zero, rectangle));
         Assert.Equal(0f, Distance2D.Distance(Vector2f.Zero, rectangle));
         Assert.Equal(5f, Distance2D.Distance(new Vector2f(3, 4), default(Rect2f)));
         Assert.Equal(0f, Distance2D.SignedDistance(Vector2f.Zero, default));
         Assert.Equal(-1f, Distance2D.SignedDistance(default(Rect2f), rectangle));
-        Assert.Equal(5f, Distance2D.Distance(default(Rect2f), Rect2f.Builder.Create(new(3, 4), new(3, 4))));
+        Assert.Equal(5f, Distance2D.Distance(default(Rect2f), Rect2f.Create(new(3, 4), new(3, 4))));
     }
 
     [Fact]
     public void AnyRectangleContractGetsDistanceQueries()
     {
         var region = new Region(new(-1), new(1));
-        var other = Rect2f.Builder.Create(new(4, 5), new(5, 6));
+        var other = Rect2f.Create(new(4, 5), new(5, 6));
         Assert.Equal(-1f, region.SignedDistanceTo(Vector2f.Zero));
         Assert.Equal(0f, region.DistanceTo(Vector2f.Zero));
         Assert.Equal(5f, region.DistanceTo(other));
@@ -58,13 +58,13 @@ public sealed class Distance2DTests
     [Fact]
     public void IntervalContainmentNeedsEscapeDepthNotJustIntersectionLength()
     {
-        var inner = Interval<float>.Builder.Create(-1, 1);
-        var outer = Interval<float>.Builder.Create(-5, 5);
+        var inner = Interval<float>.Create(-1, 1);
+        var outer = Interval<float>.Create(-5, 5);
         Assert.Equal(-6f, Distance2D.SignedDistance(inner, outer, out var direction));
         Assert.Equal(-1f, direction);
         Assert.Equal(-6f, Distance2D.SignedDistance(outer, inner));
-        Assert.Equal(0f, Distance2D.SignedDistance(inner, Interval<float>.Builder.Create(1, 3)));
-        Assert.Equal(2f, Distance2D.Distance(inner, Interval<float>.Builder.Create(3, 5)));
+        Assert.Equal(0f, Distance2D.SignedDistance(inner, Interval<float>.Create(1, 3)));
+        Assert.Equal(2f, Distance2D.Distance(inner, Interval<float>.Create(3, 5)));
     }
 
     [Fact]
@@ -89,51 +89,51 @@ public sealed class Distance2DTests
     [InlineData(6, 3)]
     public void CirclePairsIncludeCoincidentCentersAndTouching(float x, float expected)
     {
-        AssertPair(Circle2D.Builder.Create(1), Circle2D.Builder.Create(2, new(x, 0)), expected);
+        AssertPair(Circle2D.Create(1), Circle2D.Create(2, new(x, 0)), expected);
         Assert.Equal(expected, Distance2D.SignedDistanceBetweenCircles(default, 1, new(x, 0), 2));
     }
 
     [Fact]
     public void PolygonPairsHandleCornerGapsContainmentAndContact()
     {
-        var box = Rectangle2D.Builder.CreateFromSize(2, 2);
-        var diagonal = ConvexPolygon2D.Builder.Create([new(4, 5), new(6, 5), new(6, 7), new(4, 7)]);
+        var box = Rectangle2D.FromSize(2, 2);
+        var diagonal = ConvexPolygon2D.Create([new(4, 5), new(6, 5), new(6, 7), new(4, 7)]);
         AssertPair(box, diagonal, 5);
-        AssertPair(box, Rectangle2D.Builder.CreateFromSize(10, 10), -6);
-        AssertPair(box, Rectangle2D.Builder.CreateFromSize(2, 2, new(2, 0)), 0);
-        var diamond = ConvexPolygon2D.Builder.Create([new(0, -3), new(3, 0), new(0, 3), new(-3, 0)]);
+        AssertPair(box, Rectangle2D.FromSize(10, 10), -6);
+        AssertPair(box, Rectangle2D.FromSize(2, 2, new(2, 0)), 0);
+        var diamond = ConvexPolygon2D.Create([new(0, -3), new(3, 0), new(0, 3), new(-3, 0)]);
         AssertPair(box, diamond, -5 / MathF.Sqrt(2));
     }
 
     [Fact]
     public void CirclePolygonPairsHandleInsideAndOutsideCenters()
     {
-        var box = Rectangle2D.Builder.CreateFromSize(2, 2);
-        AssertPair(Circle2D.Builder.Create(.5f), box, -1.5f);
-        AssertPair(Circle2D.Builder.Create(2, new(4, 5)), box, 3);
-        AssertPair(Circle2D.Builder.Create(1, new(2, 0)), box, 0);
-        AssertPair(Circle2D.Builder.Create(2, new(2, 0)), box, -1);
+        var box = Rectangle2D.FromSize(2, 2);
+        AssertPair(Circle2D.Create(.5f), box, -1.5f);
+        AssertPair(Circle2D.Create(2, new(4, 5)), box, 3);
+        AssertPair(Circle2D.Create(1, new(2, 0)), box, 0);
+        AssertPair(Circle2D.Create(2, new(2, 0)), box, -1);
     }
 
     [Fact]
     public void CrossingCapsulesNeedMoreThanTheirCombinedRadiiToEscape()
     {
-        var horizontal = Capsule2.Builder.Create(new(-2, 0), new(2, 0), 1);
-        var vertical = Capsule2.Builder.Create(new(0, -2), new(0, 2), 1);
+        var horizontal = Capsule2.Create(new(-2, 0), new(2, 0), 1);
+        var vertical = Capsule2.Create(new(0, -2), new(0, 2), 1);
         AssertPair(horizontal, vertical, -4);
         Assert.Equal(-4f, Distance2D.SignedDistanceBetweenCapsules(horizontal.Start, horizontal.End, 1, vertical.Start, vertical.End, 1));
-        AssertPair(horizontal, Capsule2.Builder.Create(new(-2, 1.5f), new(2, 1.5f), 1), -.5f);
-        AssertPair(horizontal, Capsule2.Builder.Create(new(5, 0), new(7, 0), 1), 1);
-        AssertPair(Capsule2.Builder.Create(default, default, 1), Capsule2.Builder.Create(new(5, 0), new(5, 0), 1), 3);
-        AssertPair(Circle2D.Builder.Create(1), horizontal, -2);
+        AssertPair(horizontal, Capsule2.Create(new(-2, 1.5f), new(2, 1.5f), 1), -.5f);
+        AssertPair(horizontal, Capsule2.Create(new(5, 0), new(7, 0), 1), 1);
+        AssertPair(Capsule2.Create(default, default, 1), Capsule2.Create(new(5, 0), new(5, 0), 1), 3);
+        AssertPair(Circle2D.Create(1), horizontal, -2);
     }
 
     [Fact]
     public void CapsulePolygonPairsUseBothEndCapsAndInteriorPenetration()
     {
-        var box = Rectangle2D.Builder.CreateFromSize(2, 2);
-        AssertPair(Capsule2.Builder.Create(new(-2, 0), new(2, 0), 1), box, -2);
-        AssertPair(Capsule2.Builder.Create(new(4, 5), new(4, 7), 1), box, 4);
+        var box = Rectangle2D.FromSize(2, 2);
+        AssertPair(Capsule2.Create(new(-2, 0), new(2, 0), 1), box, -2);
+        AssertPair(Capsule2.Create(new(4, 5), new(4, 7), 1), box, 4);
     }
 
     [Fact]
@@ -151,21 +151,21 @@ public sealed class Distance2DTests
     [Fact]
     public void HalfSpaceQueriesMeasureTheDeepestPoint()
     {
-        var floor = HalfSpace2D.Builder.Create(new(0, 2), 4); // boundary y = 2
-        AssertPair(Circle2D.Builder.Create(1, new(0, 5)), floor, 2);
-        AssertPair(Circle2D.Builder.Create(1), floor, -3);
-        AssertPair(Capsule2.Builder.Create(new(0, 3), new(0, 5), 1), floor, 0);
-        AssertPair(Rectangle2D.Builder.CreateFromSize(2, 4), floor, -4);
+        var floor = HalfSpace2D.Create(new(0, 2), 4); // boundary y = 2
+        AssertPair(Circle2D.Create(1, new(0, 5)), floor, 2);
+        AssertPair(Circle2D.Create(1), floor, -3);
+        AssertPair(Capsule2.Create(new(0, 3), new(0, 5), 1), floor, 0);
+        AssertPair(Rectangle2D.FromSize(2, 4), floor, -4);
     }
 
     [Fact]
     public void SpatialQueriesRespectRotationReflectionScaleAndWorldUnits()
     {
-        var box = new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(2, 4));
+        var box = new SpatialObject2D(Rectangle2D.FromSize(2, 4));
         box.Transform.Scale = new(-2, 2);
         box.Rotation = MathF.PI / 2;
         box.Position = new(10, 20); // world extents x=6..14, y=18..22
-        var circle = new SpatialObject2D(Circle2D.Builder.Create(1))
+        var circle = new SpatialObject2D(Circle2D.Create(1))
         {
             Scale = 2,
             Position = new(19, 22)
@@ -185,13 +185,13 @@ public sealed class Distance2DTests
     [Fact]
     public void TransformedHalfSpaceUsesItsWorldBoundary()
     {
-        var wall = new SpatialObject2D(HalfSpace2D.Builder.Create(Vector2f.UnitX, 1))
+        var wall = new SpatialObject2D(HalfSpace2D.Create(Vector2f.UnitX, 1))
         {
             Scale = 2,
             Rotation = MathF.PI / 2,
             Position = new(3, 5) // boundary y = 7
         };
-        var circle = new SpatialObject2D(Circle2D.Builder.Create(1))
+        var circle = new SpatialObject2D(Circle2D.Create(1))
         {
             Position = new(3, 10)
         };
@@ -202,15 +202,15 @@ public sealed class Distance2DTests
     [Fact]
     public void CompositeUnsignedDistancePreservesGapsButSignedQueriesFailExplicitly()
     {
-        var union = CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1, new(-3, 0)), Circle2D.Builder.Create(1, new(3, 0))]);
+        var union = CompositeShape2D.Create([Circle2D.Create(1, new(-3, 0)), Circle2D.Create(1, new(3, 0))]);
         Assert.Equal(2f, ShapeDistance2D.Distance(Vector2f.Zero, union));
         Assert.Equal(0f, ShapeDistance2D.Distance(new Vector2f(3, 0), union));
-        Assert.Equal(1f, ShapeDistance2D.Distance(union, Circle2D.Builder.Create(1)));
-        Assert.Equal(1f, ShapeDistance2D.Distance(Circle2D.Builder.Create(1), union));
+        Assert.Equal(1f, ShapeDistance2D.Distance(union, Circle2D.Create(1)));
+        Assert.Equal(1f, ShapeDistance2D.Distance(Circle2D.Create(1), union));
         Assert.Equal(0f, ShapeDistance2D.Distance(union, union));
         Assert.Throws<NotSupportedException>(() => ShapeDistance2D.SignedDistance(Vector2f.Zero, union));
-        Assert.Throws<NotSupportedException>(() => ShapeDistance2D.SignedDistance(union, Circle2D.Builder.Create(1)));
-        Assert.Throws<NotSupportedException>(() => ShapeDistance2D.SignedDistance(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0), HalfSpace2D.Builder.Create(-Vector2f.UnitY, 0)));
+        Assert.Throws<NotSupportedException>(() => ShapeDistance2D.SignedDistance(union, Circle2D.Create(1)));
+        Assert.Throws<NotSupportedException>(() => ShapeDistance2D.SignedDistance(HalfSpace2D.Create(Vector2f.UnitY, 0), HalfSpace2D.Create(-Vector2f.UnitY, 0)));
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class Distance2DTests
         Assert.True(Vector2f.Distance(Vector2f.Lerp(secondStart, secondEnd, closest.SecondParameter), closest.Second) < .0001f);
     }
 
-    private static void AssertPair(IShape2D first, IShape2D second, float expected)
+    private static void AssertPair(Shape2D first, Shape2D second, float expected)
     {
         Assert.Equal(expected, ShapeDistance2D.SignedDistance(first, second), 4);
         Assert.Equal(expected, ShapeDistance2D.SignedDistance(second, first), 4);

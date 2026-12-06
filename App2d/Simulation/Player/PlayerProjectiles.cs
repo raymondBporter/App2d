@@ -61,7 +61,7 @@ internal sealed class PlayerProjectiles
     {
         // Never spawn a projectile beyond a thin wall intersecting the barrel.
         var offset = origin - owner;
-        var barrel = new SpatialObject2D(AxisAlignedRectangle2D.Builder.CreateFromSize(Math.Abs(offset.X) + _shot.Size.X, 4))
+        var barrel = new SpatialObject2D(AxisAlignedRectangle2D.FromSize(Math.Abs(offset.X) + _shot.Size.X, 4))
         {
             Position = owner + new Vector2f(offset.X * .5f, offset.Y)
         };

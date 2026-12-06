@@ -26,20 +26,20 @@ public sealed class ShapeRenderingTests
         nameof(CompositeShape2D),
     ];
 
-    private static IShape2D CreateShape(string shapeName) => shapeName switch
+    private static Shape2D CreateShape(string shapeName) => shapeName switch
     {
-        nameof(Rectangle2D) => Rectangle2D.Builder.Create(new(-16, -12), new(16, 12)),
-        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Builder.Create(new(-16, -12), new(16, 12)),
-        nameof(RoundedRectangle2D) => RoundedRectangle2D.Builder.Create(new(-16, -12), new(16, 12), 4),
-        nameof(Circle2D) => Circle2D.Builder.Create(16),
-        nameof(Ellipse2D) => Ellipse2D.Builder.Create(new(20, 12)),
-        nameof(Capsule2) => Capsule2.Builder.Create(new(-10, 0), new(10, 0), 8),
-        nameof(Triangle2D) => Triangle2D.Builder.Create(new(-16, -14), new(16, -14), new(0, 18)),
-        nameof(ConvexPolygon2D) => ConvexPolygon2D.Builder.Create([new(-15, -12), new(15, -12), new(18, 10), new(-18, 10)]),
-        nameof(SimplePolygon2D) => SimplePolygon2D.Builder.Create([new(-16, -12), new(16, -12), new(16, 0), new(8, 0), new(8, 12), new(-16, 12)]),
-        nameof(CompositeShape2D) => CompositeShape2D.Builder.Create([
-            Rectangle2D.Builder.Create(new(-16, -12), new(5, 12)),
-            Rectangle2D.Builder.Create(new(-5, -12), new(16, 12)),
+        nameof(Rectangle2D) => Rectangle2D.Create(new(-16, -12), new(16, 12)),
+        nameof(AxisAlignedRectangle2D) => AxisAlignedRectangle2D.Create(new(-16, -12), new(16, 12)),
+        nameof(RoundedRectangle2D) => RoundedRectangle2D.Create(new(-16, -12), new(16, 12), 4),
+        nameof(Circle2D) => Circle2D.Create(16),
+        nameof(Ellipse2D) => Ellipse2D.Create(new(20, 12)),
+        nameof(Capsule2) => Capsule2.Create(new(-10, 0), new(10, 0), 8),
+        nameof(Triangle2D) => Triangle2D.Create(new(-16, -14), new(16, -14), new(0, 18)),
+        nameof(ConvexPolygon2D) => ConvexPolygon2D.Create([new(-15, -12), new(15, -12), new(18, 10), new(-18, 10)]),
+        nameof(SimplePolygon2D) => SimplePolygon2D.Create([new(-16, -12), new(16, -12), new(16, 0), new(8, 0), new(8, 12), new(-16, 12)]),
+        nameof(CompositeShape2D) => CompositeShape2D.Create([
+            Rectangle2D.Create(new(-16, -12), new(5, 12)),
+            Rectangle2D.Create(new(-5, -12), new(16, 12)),
         ]),
         _ => throw new ArgumentOutOfRangeException(nameof(shapeName), shapeName, null)
     };
@@ -91,7 +91,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawShape(Rectangle2D.Builder.Create(new(-10, -10), new(10, 10)),
+        renderer.DrawShape(Rectangle2D.Create(new(-10, -10), new(10, 10)),
             Matrix3x2.CreateTranslation(20, 0), outlineColor: Color4b.White, screenStrokeWidth: 4);
         renderer.EndFrame();
 
@@ -104,7 +104,7 @@ public sealed class ShapeRenderingTests
     [Fact]
     public void MeshOutlineSkipsTheSharedDiagonal()
     {
-        var mesh = new TriangleMesh2D(
+        var mesh = TriangleMesh2D.Create(
             [new(-20, -20), new(20, -20), new(20, 20), new(-20, 20)],
             [0, 1, 2, 0, 2, 3]);
         using var graphics = new GraphicsTestContext();
@@ -126,7 +126,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawShape(HalfSpace2D.Builder.Create(Vector2f.UnitY, 0), Color4b.Blue, Color4b.White);
+        renderer.DrawShape(HalfSpace2D.Create(Vector2f.UnitY, 0), Color4b.Blue, Color4b.White);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -144,7 +144,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawShape(HalfSpace2D.Builder.Create(Vector2f.UnitX, offset), Color4b.Blue, Color4b.White);
+        renderer.DrawShape(HalfSpace2D.Create(Vector2f.UnitX, offset), Color4b.Blue, Color4b.White);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -178,8 +178,8 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawWorldLine(new Line2D(Vector2f.Zero, Vector2f.UnitX), Color4b.Red, 2);
-        renderer.DrawWorldRay(new Ray2D(new(0, -20), Vector2f.UnitX), Color4b.Blue, 2);
+        renderer.DrawWorldLine(Line2D.Create(Vector2f.Zero, Vector2f.UnitX), Color4b.Red, 2);
+        renderer.DrawWorldRay(Ray2D.Create(new(0, -20), Vector2f.UnitX), Color4b.Blue, 2);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -307,7 +307,7 @@ public sealed class ShapeRenderingTests
         var asset = new ObjectAsset2D
         {
             Id = "l",
-            Shapes = [new() { Shape = SimplePolygon2D.Builder.Create([new(32, -24), new(32, 0), new(16, 0), new(16, 24), new(-32, 24), new(-32, -24)]), Fill = "#00ff00", Outline = new("#ff0000", 4) }],
+            Shapes = [new() { Shape = SimplePolygon2D.Create([new(32, -24), new(32, 0), new(16, 0), new(16, 24), new(-32, 24), new(-32, -24)]), Fill = "#00ff00", Outline = new("#ff0000", 4) }],
         };
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);

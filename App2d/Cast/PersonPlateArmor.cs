@@ -78,5 +78,5 @@ public static class PersonPlateArmor
     private static PaintPatch Shade(params ImmutableArray<Vector2f> corners) => new(DarkSteel, corners);
 
     private static ImmutableArray<Attachment> Plate(string name, int mount, float layer, Vector2f[] outline, params ImmutableArray<PaintPatch> patches) =>
-        [new MountedShape(name, mount, SimplePolygon2D.Builder.Create(outline), Steel, layer) { Patches = patches }];
+        [new MountedShape(name, mount, SimplePolygon2D.Create(outline), Steel, layer) { Patches = patches }];
 }

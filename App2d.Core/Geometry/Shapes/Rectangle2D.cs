@@ -3,8 +3,11 @@ using App2d.Core.Geometry.Convex;
 using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Shapes;
 
@@ -13,19 +16,14 @@ namespace App2d.Core.Geometry.Shapes;
 /// <see cref="Axis"/> for its local +X. Every query projects into that frame and runs the axis-aligned math there.
 /// A rectangle that must stay aligned with the world axes is an <see cref="AxisAlignedRectangle2D"/>.
 /// </summary>
-public readonly partial record struct Rectangle2D : IConvexShape2D, ISimilarityTransformable2D<Rectangle2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public sealed record Rectangle2D : ConvexShape2D, ISimilarityTransformable2D<Rectangle2D>
 {
-    public GeometryKind Kind => GeometryKind.Rectangle;
-
-    public Rectangle2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        return Builder.Create(pose.TransformPoint(Center), HalfSize * pose.Scale, pose.TransformDirection(Axis));
-    }
-
-    IConvexShape2D IConvexShape2D.Transform(Similarity2D pose) => Transform(pose);
-
     private readonly Vector2f _axis;
+
+    public override GeometryKind Kind => GeometryKind.Rectangle;
+
+    public Rectangle2D() { }
 
     /// <summary>Creates a rectangle from its center, half extents and axis.</summary>
     /// <param name="center">The finite local center.</param>
@@ -51,8 +49,39 @@ public readonly partial record struct Rectangle2D : IConvexShape2D, ISimilarityT
         init => _axis = value;
     }
 
+    public override void Validate()
+    {
+        Ensure.Finite(Center);
+        Ensure.Finite(HalfSize);
+        // Positive half extents are the ordered-corner rule of every rectangle, so the same guard and exception apply.
+        Ensure.LessThan(-HalfSize, HalfSize);
+        OrientedFrame2D.ValidateAxis(Axis, "axis");
+    }
+
+    /// <summary>An axis-aligned rectangle from ordered corners.</summary>
+    public static Rectangle2D Create(Vector2f min, Vector2f max) => new Rectangle2D((min + max) / 2f, (max - min) / 2f, Vector2f.UnitX).Validated();
+
+    /// <summary>A rectangle whose local +X follows any finite nonzero direction; its length is ignored.</summary>
+    public static Rectangle2D Create(Vector2f center, Vector2f halfSize, Vector2f axis) => new Rectangle2D(center, halfSize, new Direction2D(axis).Vector).Validated();
+
+    public static Rectangle2D Create(float width, float height, Vector2f center = default, float angleRadians = 0f) => FromSize(width, height, center, angleRadians);
+
+    public static Rectangle2D FromSize(float width, float height, Vector2f center = default, float angleRadians = 0f) => FromSize(new Vector2f(width, height), center, angleRadians);
+
+    public static Rectangle2D FromSize(Vector2f size, Vector2f center = default, float angleRadians = 0f) => new Rectangle2D(center, size / 2f, OrientedFrame2D.AxisFromAngle(angleRadians)).Validated();
+
+    public static Rectangle2D FromSize(Size2D size, Vector2f center = default, float angleRadians = 0f) => FromSize(size.ToVector2(), center, angleRadians);
+
+    public static Rectangle2D FromMinAndSize(Vector2f min, Size2D size) => Create(min, min + size.ToVector2());
+
+    public override Rectangle2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Create(pose.TransformPoint(Center), HalfSize * pose.Scale, pose.TransformDirection(Axis));
+    }
+
     /// <summary>Value equality on the effective axis, so an unset axis equals an explicit +X.</summary>
-    public bool Equals(Rectangle2D other) => Center.Equals(other.Center) && HalfSize.Equals(other.HalfSize) && Axis.Equals(other.Axis);
+    public bool Equals(Rectangle2D? other) => other is not null && Center.Equals(other.Center) && HalfSize.Equals(other.HalfSize) && Axis.Equals(other.Axis);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Center, HalfSize, Axis);
@@ -76,16 +105,16 @@ public readonly partial record struct Rectangle2D : IConvexShape2D, ISimilarityT
     public OrientedFrame2D Frame => new(Center, Axis);
 
     /// <inheritdoc/>
-    public float Area => Area2D.Rectangle(-HalfSize, HalfSize);
+    public override float Area => Area2D.Rectangle(-HalfSize, HalfSize);
 
     /// <inheritdoc/>
-    public float Diameter => Diameter2D.Rectangle(-HalfSize, HalfSize);
+    public override float Diameter => Diameter2D.Rectangle(-HalfSize, HalfSize);
 
     /// <inheritdoc/>
-    public bool ContainsPoint(Vector2f localPoint) => Containment2D.Rectangle(Frame.ToFrame(localPoint), -HalfSize, HalfSize);
+    public override bool ContainsPoint(Vector2f localPoint) => Containment2D.Rectangle(Frame.ToFrame(localPoint), -HalfSize, HalfSize);
 
     /// <inheritdoc/>
-    public Vector2f GetSupportPoint(Vector2f localDirection)
+    public override Vector2f GetSupportPoint(Vector2f localDirection)
     {
         var frame = Frame;
         return frame.FromFrame(SupportPoint2D.Rectangle(frame.ToFrameDirection(localDirection), -HalfSize, HalfSize));

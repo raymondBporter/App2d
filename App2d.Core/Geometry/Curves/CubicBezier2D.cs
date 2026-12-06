@@ -1,28 +1,20 @@
-using App2d.Core.Geometry.Builders;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
+using App2d.Core.Geometry.Serialization;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.RootFinding;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Curves;
 
 /// <summary>A cubic Bezier curve with normalized parameter range [0, 1].</summary>
-public readonly partial record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<CubicBezier2D>
+[JsonConverter(typeof(GeometryJsonConverterFactory))]
+public readonly record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurve<Vector2f, float>, IControlPointCurve<Vector2f, ICurve2D>, IPolynomialCurve2D, ISimilarityTransformable2D<CubicBezier2D>
 {
     public GeometryKind Kind => GeometryKind.CubicBezier;
-
-    public CubicBezier2D Transform(Similarity2D pose)
-    {
-        pose.Validate();
-        return Builder.Create(pose.TransformPoint(Start), pose.TransformPoint(Control1), pose.TransformPoint(Control2), pose.TransformPoint(End));
-    }
-
-    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
-
-    public Interval<float> Domain => Interval.UnitInterval<float>();
 
     public CubicBezier2D(Vector2f start, Vector2f control1, Vector2f control2, Vector2f end)
     {
@@ -37,9 +29,30 @@ public readonly partial record struct CubicBezier2D : ICurve2D, ITwiceDifferenti
     public readonly Vector2f Control2 { get; init; }
     public readonly Vector2f End { get; init; }
 
+    public void Validate()
+    {
+        Ensure.Finite(Start);
+        Ensure.Finite(Control1);
+        Ensure.Finite(Control2);
+        Ensure.Finite(End);
+    }
+
+    public static CubicBezier2D Create(Vector2f start, Vector2f control1, Vector2f control2, Vector2f end) =>
+        new CubicBezier2D(start, control1, control2, end).Validated();
+
     /// <summary>Creates a cubic from endpoints and tangents with respect to its normalized parameter.</summary>
     public static CubicBezier2D FromHermite(Vector2f start, Vector2f end, Vector2f startTangent, Vector2f endTangent) =>
         From(CubicBezier<Vector2f, float>.FromHermite(start, end, startTangent, endTangent)).Validated();
+
+    public CubicBezier2D Transform(Similarity2D pose)
+    {
+        pose.Validate();
+        return Create(pose.TransformPoint(Start), pose.TransformPoint(Control1), pose.TransformPoint(Control2), pose.TransformPoint(End));
+    }
+
+    ICurve2D ICurve2D.Transform(Similarity2D pose) => Transform(pose);
+
+    public Interval<float> Domain => Interval.UnitInterval<float>();
 
     // The subdivision math is written once, on the generic curve.
     private CubicBezier<Vector2f, float> Generic => new(Start, Control1, Control2, End);

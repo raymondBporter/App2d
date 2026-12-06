@@ -22,7 +22,7 @@ public sealed class DistanceConstraint2DTests
     public void BoundedDistanceCorrectsEitherLimitButLeavesInteriorAlone()
     {
         var (first, second) = CreateBodies(0f, 10f);
-        var constraint = new DistanceConstraint2D(first, second, Interval<float>.Builder.Create(4f, 6f));
+        var constraint = new DistanceConstraint2D(first, second, Interval<float>.Create(4f, 6f));
 
         Assert.True(constraint.SolvePosition(1f / 60f));
         Assert.Equal(6f, second.WorldObject.Position.X, 4);
@@ -69,11 +69,11 @@ public sealed class DistanceConstraint2DTests
     private static (RigidBody2D First, RigidBody2D Second) CreateBodies(float firstX, float secondX)
     {
         var world = new PhysicsWorld2D { Gravity = Vector2f.Zero };
-        var firstObject = new SpatialObject2D(Circle2D.Builder.Create(0.5f))
+        var firstObject = new SpatialObject2D(Circle2D.Create(0.5f))
         {
             Position = new Vector2f(firstX, 0f)
         };
-        var secondObject = new SpatialObject2D(Circle2D.Builder.Create(0.5f))
+        var secondObject = new SpatialObject2D(Circle2D.Create(0.5f))
         {
             Position = new Vector2f(secondX, 0f)
         };

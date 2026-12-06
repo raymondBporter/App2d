@@ -43,7 +43,7 @@ public sealed class ConcreteGeometryJsonTests
     [Fact]
     public void ToJsonUsesTheDeclaredType()
     {
-        var circle = Circle2D.Builder.Create(3, new(1, 2));
+        var circle = Circle2D.Create(3, new(1, 2));
         using var concrete = JsonDocument.Parse(circle.ToJson());
         using var polymorphic = JsonDocument.Parse(circle.ToJson<IGeometryValue2D>());
         Assert.False(concrete.RootElement.TryGetProperty("kind", out _));
@@ -64,15 +64,15 @@ public sealed class ConcreteGeometryJsonTests
         Assert.Throws<JsonException>(() => GeometryJson2D.FromJson(json));
     }
 
-    private sealed record Fields(Circle2D Concrete, IShape2D Shape, ICurve2D Curve, IGeometryValue2D Geometry);
+    private sealed record Fields(Circle2D Concrete, Shape2D Shape, ICurve2D Curve, IGeometryValue2D Geometry);
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ConcreteFieldsOmitTheTagAndInterfaceFieldsKeepIt(bool authored)
     {
-        var circle = Circle2D.Builder.Create(3, new(1, 2));
-        var line = LineSegmentCurve2D.Builder.Create(Vector2f.Zero, Vector2f.One);
+        var circle = Circle2D.Create(3, new(1, 2));
+        var line = LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.One);
         var fields = new Fields(circle, circle, line, circle);
         var options = authored ? JsonProfiles.Objects : GeometryJson2D.JsonOptions;
         var json = JsonSerializer.Serialize(fields, options);
@@ -92,14 +92,14 @@ public sealed class ConcreteGeometryJsonTests
     [Fact]
     public void ConcreteCompositesKeepTagsOnTheirPolymorphicChildren()
     {
-        var composite = CompositeShape2D.Builder.Create([Circle2D.Builder.Create(1), Rectangle2D.Builder.FromSize(2, 3)]);
+        var composite = CompositeShape2D.Create([Circle2D.Create(1), Rectangle2D.FromSize(2, 3)]);
         var json = composite.ToJson();
         using var document = JsonDocument.Parse(json);
         Assert.False(document.RootElement.TryGetProperty("kind", out _));
         var parts = document.RootElement.GetProperty("parts");
         Assert.Equal("circle", parts[0].GetProperty("kind").GetString());
         Assert.Equal("rectangle", parts[1].GetProperty("kind").GetString());
-        var restored = JsonSerializer.Deserialize<CompositeShape2D>(json, GeometryJson2D.JsonOptions);
+        var restored = JsonSerializer.Deserialize<CompositeShape2D>(json, GeometryJson2D.JsonOptions)!;
         Assert.IsType<Circle2D>(restored.Parts[0]);
         Assert.IsType<Rectangle2D>(restored.Parts[1]);
         Assert.Equal(composite.Area, restored.Area);

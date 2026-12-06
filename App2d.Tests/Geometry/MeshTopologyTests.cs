@@ -124,7 +124,7 @@ public sealed class MeshTopologyTests
     [Fact]
     public void MeshViewMatchesRandomAccessTriangles()
     {
-        var mesh = new TriangleMesh2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY, Vector2f.One], [3, 1, 0, 0, 2, 3]);
+        var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY, Vector2f.One], [3, 1, 0, 0, 2, 3]);
         var index = 0;
         foreach (var triangle in mesh.Triangles)
         {
@@ -137,7 +137,7 @@ public sealed class MeshTopologyTests
     [Fact]
     public void RepeatedTopologyAndVertexIterationDoesNotAllocate()
     {
-        var mesh = new TriangleMesh2D([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY, Vector2f.One], [0, 1, 2, 1, 3, 2]);
+        var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY, Vector2f.One], [0, 1, 2, 1, 3, 2]);
         _ = Sum(mesh);
         var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0f;

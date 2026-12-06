@@ -18,9 +18,9 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void TwoDimensionalBeziersMatchTheGenericOnes()
     {
-        var cubic = CubicBezier2D.Builder.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
+        var cubic = CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3));
         var generic = new CubicBezier<Vector2f, float>(cubic.Start, cubic.Control1, cubic.Control2, cubic.End);
-        var parabola = QuadraticBezier2D.Builder.Create(new(-1, 1), new(0, -1), new(1, 1));
+        var parabola = QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1));
 
         Assert.Equal(generic.SecondDerivative(.3f), cubic.SecondDerivative(.3f));
         Assert.Equal(new Vector2f(0, 8), parabola.SecondDerivative(.7f));
@@ -29,17 +29,17 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void StraightPiecesHaveNone()
     {
-        var polyline = PolylineCurve2D.Builder.Create([new(0, 0), new(1, 0), new(1, 1)]);
+        var polyline = PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]);
 
         Assert.Equal(Vector2f.Zero, Line.SecondDerivative(.4f));
         Assert.Equal(Vector2f.Zero, polyline.SecondDerivative(.4f));
-        Assert.Equal(Vector2f.Zero, BSpline2D.Builder.Create([new(0, 0), new(2, 4)], 1).SecondDerivative(.4f));
+        Assert.Equal(Vector2f.Zero, BSpline2D.Create([new(0, 0), new(2, 4)], 1).SecondDerivative(.4f));
     }
 
     [Fact]
     public void ArcAcceleratesTowardItsCentre()
     {
-        var arc = Arc2D.Builder.Create(new(5, 5), 2, 0, MathF.PI / 2);
+        var arc = Arc2D.Create(new(5, 5), 2, 0, MathF.PI / 2);
 
         var acceleration = arc.SecondDerivative(0);
 
@@ -50,7 +50,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void DegreeTwoBSplineOfThreePointsIsItsQuadraticBezier()
     {
-        var spline = BSpline2D.Builder.Create([new(-1, 1), new(0, -1), new(1, 1)], 2);
+        var spline = BSpline2D.Create([new(-1, 1), new(0, -1), new(1, 1)], 2);
 
         var acceleration = spline.SecondDerivative(.25f);
 
@@ -61,7 +61,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void RoundedPolylineBendsOnlyInItsCorners()
     {
-        var rounded = RoundedPolylineCurve2D.Builder.Create([new(0, 0), new(10, 0), new(10, 10)]);
+        var rounded = RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]);
 
         Assert.Equal(Vector2f.Zero, rounded.SecondDerivative(.05f));
         Assert.True(rounded.SecondDerivative(.5f).Length() > 1f);
@@ -70,7 +70,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void TangentAtAStationaryStartFollowsTheSecondDerivative()
     {
-        var curve = CubicBezier2D.Builder.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
+        var curve = CubicBezier2D.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
 
         var tangent = Curve2D.Tangent(curve, 0);
 
@@ -81,7 +81,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void TangentAtAStationaryEndStillPointsForward()
     {
-        var curve = CubicBezier2D.Builder.Create(new(0, 0), new(1, 1), new(2, 0), new(2, 0));
+        var curve = CubicBezier2D.Create(new(0, 0), new(1, 1), new(2, 0), new(2, 0));
 
         var tangent = Curve2D.Tangent(curve, 1);
 
@@ -92,7 +92,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void TangentJustBeforeAStationaryEndStillPointsForward()
     {
-        var curve = CubicBezier2D.Builder.Create(new(0, 0), new(1, 1), new(2, 0), new(2, 0));
+        var curve = CubicBezier2D.Create(new(0, 0), new(1, 1), new(2, 0), new(2, 0));
 
         var tangent = Curve2D.Tangent(curve, 0.99999994f);
 
@@ -103,8 +103,8 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetAtAStationaryStartStillTurnsWithTheSource()
     {
-        var curve = CubicBezier2D.Builder.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
-        var offset = new NormalOffsetCurve2D(curve, ProgressMapf.Constant(1f));
+        var curve = CubicBezier2D.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
+        var offset = NormalOffsetCurve2D.Create(curve, ProgressMapf.Constant(1f));
 
         var atRest = offset.Derivative(0);
         var beside = offset.Derivative(.001f);
@@ -118,7 +118,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetOfALineByALinearProfileIsExact()
     {
-        var offset = new NormalOffsetCurve2D(Line, ProgressMapf.Forward);
+        var offset = NormalOffsetCurve2D.Create(Line, ProgressMapf.Forward);
 
         Assert.Equal(new Vector2f(3, .3f), offset.Evaluate(.3f));
         Assert.Equal(new Vector2f(10, 1), offset.Derivative(.3f));
@@ -127,8 +127,8 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetOfAnArcByAConstantScalesItsTangent()
     {
-        var arc = Arc2D.Builder.Create(Vector2f.Zero, 2, 0, MathF.PI / 2);
-        var inner = new NormalOffsetCurve2D(arc, ProgressMapf.Constant(1f));
+        var arc = Arc2D.Create(Vector2f.Zero, 2, 0, MathF.PI / 2);
+        var inner = NormalOffsetCurve2D.Create(arc, ProgressMapf.Constant(1f));
 
         var expected = arc.Derivative(.3f) * .5f;
         var actual = inner.Derivative(.3f);
@@ -140,9 +140,9 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetOverAStationarySourceStaysFinite()
     {
-        var curve = CubicBezier2D.Builder.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
+        var curve = CubicBezier2D.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
 
-        var derivative = new NormalOffsetCurve2D(curve, ProgressMapf.Forward).Derivative(0);
+        var derivative = NormalOffsetCurve2D.Create(curve, ProgressMapf.Forward).Derivative(0);
 
         Assert.True(float.IsFinite(derivative.X) && float.IsFinite(derivative.Y));
     }
@@ -150,8 +150,8 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetOfACurveWithoutASecondDerivativeCannotBeDifferentiated()
     {
-        var once = new NormalOffsetCurve2D(Line, ProgressMapf.Constant(1f));
-        var twice = new NormalOffsetCurve2D(once, ProgressMapf.Constant(1f));
+        var once = NormalOffsetCurve2D.Create(Line, ProgressMapf.Constant(1f));
+        var twice = NormalOffsetCurve2D.Create(once, ProgressMapf.Constant(1f));
 
         Assert.Equal(new Vector2f(5, 2), twice.Evaluate(.5f));
         Assert.Throws<NotSupportedException>(() => { twice.Derivative(.5f); });

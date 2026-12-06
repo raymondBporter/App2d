@@ -14,8 +14,8 @@ public sealed class CollisionQueries2DTests
     [Fact]
     public void OverlappingCirclesReturnTheirPenetration()
     {
-        var first = new SpatialObject2D(Circle2D.Builder.Create(10f));
-        var second = new SpatialObject2D(Circle2D.Builder.Create(10f))
+        var first = new SpatialObject2D(Circle2D.Create(10f));
+        var second = new SpatialObject2D(Circle2D.Create(10f))
         {
             Position = new Vector2f(15f, 0f)
         };
@@ -30,18 +30,18 @@ public sealed class CollisionQueries2DTests
     [Fact]
     public void RaycastReturnsTheNearestSpatialObject()
     {
-        var farther = new SpatialObject2D(Circle2D.Builder.Create(2f))
+        var farther = new SpatialObject2D(Circle2D.Create(2f))
         {
             Position = new Vector2f(10f, 0f)
         };
-        var nearer = new SpatialObject2D(Circle2D.Builder.Create(2f))
+        var nearer = new SpatialObject2D(Circle2D.Create(2f))
         {
             Position = new Vector2f(5f, 0f)
         };
         SpatialObject2D[] objects = [farther, nearer];
 
         var found = objects.Raycast(
-            new Ray2D(Vector2f.Zero, Vector2f.UnitX),
+            Ray2D.Create(Vector2f.Zero, Vector2f.UnitX),
             20f,
             out var hit);
 
@@ -56,7 +56,7 @@ public sealed class CollisionQueries2DTests
     public void BodyRaycastsKeepTheNearestMatchingBodiesInDistanceOrder()
     {
         var world = new PhysicsWorld2D();
-        RigidBody2D Add(float x) => world.AddBody(new SpatialObject2D(Circle2D.Builder.Create(1)) { Position = new(x, 0) }, BodyMotionType2D.Static);
+        RigidBody2D Add(float x) => world.AddBody(new SpatialObject2D(Circle2D.Create(1)) { Position = new(x, 0) }, BodyMotionType2D.Static);
         Add(12);
         var middle = Add(8);
         var first = Add(5);
@@ -65,7 +65,7 @@ public sealed class CollisionQueries2DTests
         Add(2).CollisionLayer = CollisionMask.Layer(1);
         var excluded = Add(1);
 
-        var ray = new Ray2D(default, Vector2f.UnitX);
+        var ray = Ray2D.Create(default, Vector2f.UnitX);
         bool Include(RigidBody2D body) => body != excluded;
         Assert.True(world.Raycast(ray, 20, out var nearest, CollisionMask.DefaultLayer, false, Include));
         Assert.Same(first, nearest.Item);
@@ -79,14 +79,14 @@ public sealed class CollisionQueries2DTests
     [Fact]
     public void RaycastHitsARotatedRectangle()
     {
-        var box = new SpatialObject2D(Rectangle2D.Builder.CreateFromSize(4f, 4f))
+        var box = new SpatialObject2D(Rectangle2D.FromSize(4f, 4f))
         {
             Position = new Vector2f(10f, 0f),
             Rotation = MathF.PI / 4f
         };
 
         var found = new[] { box }.Raycast(
-            new Ray2D(Vector2f.Zero, Vector2f.UnitX), 20f, out var hit);
+            Ray2D.Create(Vector2f.Zero, Vector2f.UnitX), 20f, out var hit);
 
         Assert.True(found);
         // The rotated box's near corner sits at x = 10 - 2âˆš2; the ray meets one

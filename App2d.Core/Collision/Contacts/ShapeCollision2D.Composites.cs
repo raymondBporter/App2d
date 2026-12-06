@@ -11,7 +11,7 @@ public static partial class ShapeCollision2D
     // Each convex part resolves independently and the deepest contact wins; the iterative physics loop
     // re-collects contacts, so one contact per pair per iteration is enough. Never use a union support map
     // here: that would collide against the composite's convex hull and fill its notches.
-    private static CollisionResult CompositeAgainst(CompositeShape2D composite, Similarity2D compositePose, IShape2D other, Similarity2D otherPose)
+    private static CollisionResult CompositeAgainst(CompositeShape2D composite, Similarity2D compositePose, Shape2D other, Similarity2D otherPose)
     {
         if (composite.Parts.Length > 32)
             return IndexedCompositeAgainst(composite, compositePose, other, otherPose);

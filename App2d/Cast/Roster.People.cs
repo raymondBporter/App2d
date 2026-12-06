@@ -1,6 +1,6 @@
 using App2d.Cast.Clips;
 using App2d.Core.Animation;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Cast;
@@ -35,14 +35,14 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.Thrust) { Hits = [Hit("spear-tip", EnemyClips.Thrust, "strike", "recover", 0, new())], Cues = [Cue("swing", EnemyClips.Thrust, "strike", "swing")] },
             ],
-            Movement = Box(.5f, 1.866f, new(0, .933f)),
+            Movement = Rectangle2D.FromSize(.5f, 1.866f, new(0, .933f)),
             Colliders =
             [
-                CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Box(.42f, .26f), PersonSkeleton.RightGrip, new(1.24f, 0)),
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.424f, 1.008f), PersonSkeleton.Hips, new(-.01732f, .364f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3224f, 1.076f), PersonSkeleton.LeftHip, new(.0912f, -.468f)),
-                CharacterCollider.OnMount("reach", ColliderUse.Trigger, Circle2D.Builder.Create(.35f), PersonSkeleton.RightGrip, new(1.38f, 0)),
+                CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Rectangle2D.FromSize(.42f, .26f), PersonSkeleton.RightGrip, new(1.24f, 0)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.424f, 1.008f), PersonSkeleton.Hips, new(-.01732f, .364f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3224f, 1.076f), PersonSkeleton.LeftHip, new(.0912f, -.468f)),
+                CharacterCollider.OnMount("reach", ColliderUse.Trigger, Circle2D.Create(.35f), PersonSkeleton.RightGrip, new(1.38f, 0)),
             ],
         };
         return new("Spear guard", character, new() { WalkSpeed = .9f, Range = 2.1f, Cooldown = 1.1f }) { EditorColor = new(150, 190, 230) };
@@ -82,12 +82,12 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.BowAttack) { Cues = [Cue("fire", EnemyClips.BowAttack, "fire", "shot")], Projectile = new(new(.68f, .13f), new(2), Gravity: 5, FlightSeconds: .65f, IsArrow: true) },
             ],
-            Movement = Box(.353f, 2.01f, new(0, 1.005f)),
+            Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
         return new("Cinder archer", character, new() { WalkSpeed = 1.4f, Range = 4.5f }) { Health = 7, EditorColor = new(240, 210, 110) };
@@ -126,13 +126,13 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.HammerSlam) { Hits = [Hit("hammer-head", EnemyClips.HammerSlam, "strike", "recover", 0, new(5, "heavy"))], Cues = [Cue("heavy", EnemyClips.HammerSlam, "strike", "heavy")] },
             ],
-            Movement = Box(.319f, 2.123f, new(0, 1.0615f)),
+            Movement = Rectangle2D.FromSize(.319f, 2.123f, new(0, 1.0615f)),
             Colliders =
             [
-                CharacterCollider.OnMount("hammer-head", ColliderUse.Attack, Box(1.2f, 1), PersonSkeleton.SwordHand, new(.8f, 0)),
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.541f, .9625f), PersonSkeleton.Hips, new(-.03139f, .34125f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3824f, .881f), PersonSkeleton.LeftHip, new(.1212f, -.3705f)),
+                CharacterCollider.OnMount("hammer-head", ColliderUse.Attack, Rectangle2D.FromSize(1.2f, 1), PersonSkeleton.SwordHand, new(.8f, 0)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.541f, .9625f), PersonSkeleton.Hips, new(-.03139f, .34125f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3824f, .881f), PersonSkeleton.LeftHip, new(.1212f, -.3705f)),
             ],
         };
         return new("Maul brute", character, new() { WalkSpeed = 1.1f, Range = 1.3f }) { Health = 22, KnockbackResistance = 3, EditorColor = new(240, 160, 100) };
@@ -170,13 +170,13 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.ClubCavemanSlam) { Hits = [Hit("club-head", EnemyClips.ClubCavemanSlam, "strike", "recover", 0, new(3, "heavy"))], Cues = [Cue("club-lift", EnemyClips.ClubCavemanSlam, "windup", "club-windup"), Cue("heavy", EnemyClips.ClubCavemanSlam, "strike", "heavy")] },
             ],
-            Movement = Box(.353f, 2.01f, new(0, 1.005f)),
+            Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnMount("club-head", ColliderUse.Attack, Box(.7f, .65f), PersonSkeleton.SwordHand, new(.98f, 0)),
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
+                CharacterCollider.OnMount("club-head", ColliderUse.Attack, Rectangle2D.FromSize(.7f, .65f), PersonSkeleton.SwordHand, new(.98f, 0)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
         return new("Club caveman", character, new() { WalkSpeed = 2.5f, Range = 1.15f, VerticalRange = .75f, Cooldown = .35f, RespectTerrain = true }) { Health = 9, EditorColor = new(215, 163, 72) };
@@ -215,12 +215,12 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.RockThrowerThrow) { Cues = [Cue("bag-search", EnemyClips.RockThrowerThrow, "search", "rock-search"), Cue("fire", EnemyClips.RockThrowerThrow, "release", "rock-throw")], Projectile = new(new(.36f, .36f), new(2), Gravity: 15, FlightSeconds: .85f) },
             ],
-            Movement = Box(.353f, 2.01f, new(0, 1.005f)),
+            Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
         return new("Rock thrower", character, new() { WalkSpeed = 1.8f, Range = 7, VerticalRange = 3, Cooldown = .7f, RetreatRange = 2, RespectTerrain = true }) { Health = 6, EditorColor = new(83, 142, 137) };
@@ -258,14 +258,14 @@ public static partial class Roster
             [
                 new("attack", EnemyClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", EnemyClips.ShieldDefenderBash, "strike", "recover", 0, new(2, "hit"))], Cues = [Cue("guard-open", EnemyClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")] },
             ],
-            Movement = Box(.353f, 2.01f, new(0, 1.005f)),
+            Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnMount("shell-bash", ColliderUse.Attack, Box(.9f, 1.4f), PersonSkeleton.LeftGrip),
-                CharacterCollider.OnMount("guard", ColliderUse.Guard, Box(.9f, 1.4f), PersonSkeleton.LeftGrip),
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Box(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
-                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Box(.6f, .6f), PersonSkeleton.Head),
-                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Box(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
+                CharacterCollider.OnMount("shell-bash", ColliderUse.Attack, Rectangle2D.FromSize(.9f, 1.4f), PersonSkeleton.LeftGrip),
+                CharacterCollider.OnMount("guard", ColliderUse.Guard, Rectangle2D.FromSize(.9f, 1.4f), PersonSkeleton.LeftGrip),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
+                CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
+                CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
         return new("Shell-shield defender", character, new() { WalkSpeed = .8f, Range = 1.1f, VerticalRange = .75f, Cooldown = .5f, RespectTerrain = true }) { Health = 8, KnockbackResistance = 1.5f, Guard = 1, EditorColor = new(145, 162, 118) };

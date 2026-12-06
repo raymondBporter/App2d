@@ -1,6 +1,6 @@
 using App2d.Core;
 using App2d.Core.Characters;
-using App2d.Core.Characters.Skeletons;
+using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Spatial;
@@ -246,7 +246,7 @@ public sealed class MeleeAttack2DTests
     private static MeleeAttack CreateAttack() =>
         new(
             new SpatialObject2D(
-                AxisAlignedRectangle2D.Builder.CreateFromSize(56f, 72f)),
+                AxisAlignedRectangle2D.FromSize(56f, 72f)),
             new MeleeAttackProfile(
                 durationSeconds: 0.35f,
                 damageStartSeconds: 0.10f,
