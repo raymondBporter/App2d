@@ -7,6 +7,7 @@ namespace App2d.Cast.Skeletons;
 /// <summary>The quadruped animations, for <see cref="Skeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
 public static class QuadrupedClips
 {
+    private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
 
     public static SkeletonClip2D QuadrupedBrake { get; } = new("quadruped-brake", 0.65f)
     {
@@ -82,28 +83,20 @@ public static class QuadrupedClips
         [
             new(FarHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.21f, 0f)), new(0.39f, new(-0.21f, 0f)), new(0.4062f, new(-0.1837f, 0.0371f)), new(0.4333f, new(-0.14f, 0.095f)),
-                    new(0.4604f, new(-0.0963f, 0.1429f)), new(0.4875f, new(-0.0525f, 0.1755f)), new(0.5146f, new(-0.0087f, 0.1896f)),
-                    new(0.5417f, new(0.035f, 0.1835f)), new(0.5687f, new(0.0788f, 0.158f)), new(0.5958f, new(0.1225f, 0.1157f)),
-                    new(0.6229f, new(0.1663f, 0.0611f)), new(0.65f, new(0.21f, 0f)))),
+                    new(0f, new(0.21f, 0f)), new(0.39f, new(-0.21f, 0f), Cubic(new(-0.07f, 0.2451f), new(0.0701f, 0.2451f))),
+                    new(0.65f, new(0.21f, 0f)))),
             new(FarFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.14f, 0f)), new(0.065f, new(-0.21f, 0f)), new(0.0813f, new(-0.1837f, 0.0371f)), new(0.1083f, new(-0.14f, 0.095f)),
-                    new(0.1354f, new(-0.0963f, 0.1429f)), new(0.1625f, new(-0.0525f, 0.1755f)), new(0.1896f, new(-0.0088f, 0.1896f)),
-                    new(0.2167f, new(0.035f, 0.1835f)), new(0.2437f, new(0.0788f, 0.158f)), new(0.2708f, new(0.1225f, 0.1157f)),
-                    new(0.2979f, new(0.1663f, 0.0611f)), new(0.325f, new(0.21f, 0f)), new(0.65f, new(-0.14f, 0f)))),
+                    new(0f, new(-0.14f, 0f)), new(0.065f, new(-0.21f, 0f), Cubic(new(-0.0701f, 0.245f), new(0.0701f, 0.2452f))),
+                    new(0.325f, new(0.21f, 0f)), new(0.65f, new(-0.14f, 0f)))),
             new(NearHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.14f, 0f)), new(0.065f, new(-0.21f, 0f)), new(0.0813f, new(-0.1837f, 0.0371f)), new(0.1083f, new(-0.14f, 0.095f)),
-                    new(0.1354f, new(-0.0963f, 0.1429f)), new(0.1625f, new(-0.0525f, 0.1755f)), new(0.1896f, new(-0.0088f, 0.1896f)),
-                    new(0.2167f, new(0.035f, 0.1835f)), new(0.2437f, new(0.0788f, 0.158f)), new(0.2708f, new(0.1225f, 0.1157f)),
-                    new(0.2979f, new(0.1663f, 0.0611f)), new(0.325f, new(0.21f, 0f)), new(0.65f, new(-0.14f, 0f)))),
+                    new(0f, new(-0.14f, 0f)), new(0.065f, new(-0.21f, 0f), Cubic(new(-0.0701f, 0.245f), new(0.0701f, 0.2452f))),
+                    new(0.325f, new(0.21f, 0f)), new(0.65f, new(-0.14f, 0f)))),
             new(NearFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.21f, 0f)), new(0.39f, new(-0.21f, 0f)), new(0.4062f, new(-0.1837f, 0.0371f)), new(0.4333f, new(-0.14f, 0.095f)),
-                    new(0.4604f, new(-0.0963f, 0.1429f)), new(0.4875f, new(-0.0525f, 0.1755f)), new(0.5146f, new(-0.0087f, 0.1896f)),
-                    new(0.5417f, new(0.035f, 0.1835f)), new(0.5687f, new(0.0788f, 0.158f)), new(0.5958f, new(0.1225f, 0.1157f)),
-                    new(0.6229f, new(0.1663f, 0.0611f)), new(0.65f, new(0.21f, 0f)))),
+                    new(0f, new(0.21f, 0f)), new(0.39f, new(-0.21f, 0f), Cubic(new(-0.07f, 0.2451f), new(0.0701f, 0.2451f))),
+                    new(0.65f, new(0.21f, 0f)))),
         ],
         Contacts = [
             new(FarHind, 0f, 0.39f, new(0.21f, 0f)), new(FarFront, 0f, 0.065f, new(-0.14f, 0f)),
@@ -127,28 +120,20 @@ public static class QuadrupedClips
         [
             new(FarHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.23f, 0f)), new(0.288f, new(-0.23f, 0f)), new(0.3f, new(-0.2013f, 0.0293f)), new(0.32f, new(-0.1533f, 0.075f)),
-                    new(0.34f, new(-0.1054f, 0.1128f)), new(0.36f, new(-0.0575f, 0.1386f)), new(0.38f, new(-0.0096f, 0.1497f)),
-                    new(0.4f, new(0.0383f, 0.1449f)), new(0.42f, new(0.0862f, 0.1247f)), new(0.44f, new(0.1342f, 0.0913f)),
-                    new(0.46f, new(0.1821f, 0.0482f)), new(0.48f, new(0.23f, 0f)))),
+                    new(0f, new(0.23f, 0f)), new(0.288f, new(-0.23f, 0f), Cubic(new(-0.0767f, 0.1934f), new(0.0766f, 0.1936f))),
+                    new(0.48f, new(0.23f, 0f)))),
             new(FarFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.1533f, 0f)), new(0.048f, new(-0.23f, 0f)), new(0.06f, new(-0.2013f, 0.0293f)), new(0.08f, new(-0.1533f, 0.075f)),
-                    new(0.1f, new(-0.1054f, 0.1128f)), new(0.12f, new(-0.0575f, 0.1386f)), new(0.14f, new(-0.0096f, 0.1497f)),
-                    new(0.16f, new(0.0383f, 0.1449f)), new(0.18f, new(0.0862f, 0.1247f)), new(0.2f, new(0.1342f, 0.0913f)),
-                    new(0.22f, new(0.1821f, 0.0482f)), new(0.24f, new(0.23f, 0f)), new(0.48f, new(-0.1533f, 0f)))),
+                    new(0f, new(-0.1533f, 0f)), new(0.048f, new(-0.23f, 0f), Cubic(new(-0.0767f, 0.1934f), new(0.0766f, 0.1936f))),
+                    new(0.24f, new(0.23f, 0f)), new(0.48f, new(-0.1533f, 0f)))),
             new(NearHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.1533f, 0f)), new(0.048f, new(-0.23f, 0f)), new(0.06f, new(-0.2013f, 0.0293f)), new(0.08f, new(-0.1533f, 0.075f)),
-                    new(0.1f, new(-0.1054f, 0.1128f)), new(0.12f, new(-0.0575f, 0.1386f)), new(0.14f, new(-0.0096f, 0.1497f)),
-                    new(0.16f, new(0.0383f, 0.1449f)), new(0.18f, new(0.0862f, 0.1247f)), new(0.2f, new(0.1342f, 0.0913f)),
-                    new(0.22f, new(0.1821f, 0.0482f)), new(0.24f, new(0.23f, 0f)), new(0.48f, new(-0.1533f, 0f)))),
+                    new(0f, new(-0.1533f, 0f)), new(0.048f, new(-0.23f, 0f), Cubic(new(-0.0767f, 0.1934f), new(0.0766f, 0.1936f))),
+                    new(0.24f, new(0.23f, 0f)), new(0.48f, new(-0.1533f, 0f)))),
             new(NearFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.23f, 0f)), new(0.288f, new(-0.23f, 0f)), new(0.3f, new(-0.2013f, 0.0293f)), new(0.32f, new(-0.1533f, 0.075f)),
-                    new(0.34f, new(-0.1054f, 0.1128f)), new(0.36f, new(-0.0575f, 0.1386f)), new(0.38f, new(-0.0096f, 0.1497f)),
-                    new(0.4f, new(0.0383f, 0.1449f)), new(0.42f, new(0.0862f, 0.1247f)), new(0.44f, new(0.1342f, 0.0913f)),
-                    new(0.46f, new(0.1821f, 0.0482f)), new(0.48f, new(0.23f, 0f)))),
+                    new(0f, new(0.23f, 0f)), new(0.288f, new(-0.23f, 0f), Cubic(new(-0.0767f, 0.1934f), new(0.0766f, 0.1936f))),
+                    new(0.48f, new(0.23f, 0f)))),
         ],
         Contacts = [
             new(FarHind, 0f, 0.288f, new(0.23f, 0f)), new(FarFront, 0f, 0.048f, new(-0.1533f, 0f)),
@@ -189,28 +174,20 @@ public static class QuadrupedClips
         [
             new(FarHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.15f, 0f)), new(0.72f, new(-0.15f, 0f)), new(0.75f, new(-0.1313f, 0.0254f)), new(0.8f, new(-0.1f, 0.065f)),
-                    new(0.85f, new(-0.0688f, 0.0977f)), new(0.9f, new(-0.0375f, 0.1201f)), new(0.95f, new(-0.0062f, 0.1297f)),
-                    new(1f, new(0.025f, 0.1256f)), new(1.05f, new(0.0563f, 0.1081f)), new(1.1f, new(0.0875f, 0.0791f)),
-                    new(1.15f, new(0.1187f, 0.0418f)), new(1.2f, new(0.15f, 0f)))),
+                    new(0f, new(0.15f, 0f)), new(0.72f, new(-0.15f, 0f), Cubic(new(-0.05f, 0.1675f), new(0.0501f, 0.1678f))),
+                    new(1.2f, new(0.15f, 0f)))),
             new(FarFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.1f, 0f)), new(0.12f, new(-0.15f, 0f)), new(0.15f, new(-0.1313f, 0.0254f)), new(0.2f, new(-0.1f, 0.065f)),
-                    new(0.25f, new(-0.0688f, 0.0977f)), new(0.3f, new(-0.0375f, 0.1201f)), new(0.35f, new(-0.0063f, 0.1297f)),
-                    new(0.4f, new(0.025f, 0.1256f)), new(0.45f, new(0.0563f, 0.1081f)), new(0.5f, new(0.0875f, 0.0791f)),
-                    new(0.55f, new(0.1187f, 0.0418f)), new(0.6f, new(0.15f, 0f)), new(1.2f, new(-0.1f, 0f)))),
+                    new(0f, new(-0.1f, 0f)), new(0.12f, new(-0.15f, 0f), Cubic(new(-0.0501f, 0.1675f), new(0.05f, 0.1678f))),
+                    new(0.6f, new(0.15f, 0f)), new(1.2f, new(-0.1f, 0f)))),
             new(NearHind,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.1f, 0f)), new(0.12f, new(-0.15f, 0f)), new(0.15f, new(-0.1313f, 0.0254f)), new(0.2f, new(-0.1f, 0.065f)),
-                    new(0.25f, new(-0.0688f, 0.0977f)), new(0.3f, new(-0.0375f, 0.1201f)), new(0.35f, new(-0.0063f, 0.1297f)),
-                    new(0.4f, new(0.025f, 0.1256f)), new(0.45f, new(0.0563f, 0.1081f)), new(0.5f, new(0.0875f, 0.0791f)),
-                    new(0.55f, new(0.1187f, 0.0418f)), new(0.6f, new(0.15f, 0f)), new(1.2f, new(-0.1f, 0f)))),
+                    new(0f, new(-0.1f, 0f)), new(0.12f, new(-0.15f, 0f), Cubic(new(-0.0501f, 0.1675f), new(0.05f, 0.1678f))),
+                    new(0.6f, new(0.15f, 0f)), new(1.2f, new(-0.1f, 0f)))),
             new(NearFront,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.15f, 0f)), new(0.72f, new(-0.15f, 0f)), new(0.75f, new(-0.1313f, 0.0254f)), new(0.8f, new(-0.1f, 0.065f)),
-                    new(0.85f, new(-0.0688f, 0.0977f)), new(0.9f, new(-0.0375f, 0.1201f)), new(0.95f, new(-0.0062f, 0.1297f)),
-                    new(1f, new(0.025f, 0.1256f)), new(1.05f, new(0.0563f, 0.1081f)), new(1.1f, new(0.0875f, 0.0791f)),
-                    new(1.15f, new(0.1187f, 0.0418f)), new(1.2f, new(0.15f, 0f)))),
+                    new(0f, new(0.15f, 0f)), new(0.72f, new(-0.15f, 0f), Cubic(new(-0.05f, 0.1675f), new(0.0501f, 0.1678f))),
+                    new(1.2f, new(0.15f, 0f)))),
         ],
         Contacts = [
             new(FarHind, 0f, 0.72f, new(0.15f, 0f)), new(FarFront, 0f, 0.12f, new(-0.1f, 0f)), new(FarFront, 0.6f, 1.2f, new(0.4f, 0f)),

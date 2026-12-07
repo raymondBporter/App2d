@@ -130,6 +130,19 @@ public sealed class InterpolationJsonTests
         Assert.Equal(5f, RoundTrip(relative).Evaluate(0f, 10f, .125f), 5);
         var polar = Interpolation.Polar<Vector2d, double>(angle: Interpolation.Linear<double>().WithProgress(Easingd.Smooth));
         Assert.Equal(polar.Evaluate(Vector2d.UnitX, new(0d, 3d), .37d), RoundTrip(polar).Evaluate(Vector2d.UnitX, new(0d, 3d), .37d));
+
+        var cubicVec = Interpolation.Cubic<Vector2d, double>(new(-0.08d, 0.14d), new(0.08d, 0.14d)).WithProgress(Easingd.Smooth);
+        Assert.Equal(cubicVec.Evaluate(new(-0.2d, 0d), new(0.2d, 0d), .37d), RoundTrip(cubicVec).Evaluate(new(-0.2d, 0d), new(0.2d, 0d), .37d));
+
+        var hermiteVec = Interpolation.Hermite<Vector3f>(new(0f, 1.5f, -0.5f), new(0f, -1.5f, 0.5f))
+            .With(Vector3f.Channels.Z, Easingf.SineInOut);
+        Assert.Equal(hermiteVec.Evaluate(Vector3f.Zero, Vector3f.One, .37f), RoundTrip(hermiteVec).Evaluate(Vector3f.Zero, Vector3f.One, .37f));
+
+        var cubicScalar = Interpolation.Cubic<double, double>(1.25d, -0.25d).WithProgress(Easingd.SineInOut);
+        Assert.Equal(cubicScalar.Evaluate(0d, 1d, .37d), RoundTrip(cubicScalar).Evaluate(0d, 1d, .37d));
+
+        var hermiteScalar = Interpolation.Hermite<float>(2f, -2f);
+        Assert.Equal(hermiteScalar.Evaluate(0f, 1f, .37f), RoundTrip(hermiteScalar).Evaluate(0f, 1f, .37f));
     }
 
     [Fact]

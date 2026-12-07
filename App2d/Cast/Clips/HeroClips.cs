@@ -1,6 +1,7 @@
 using App2d.Core.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
+using System.Runtime.CompilerServices;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast.Clips;
@@ -10,11 +11,17 @@ public static class HeroClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<Vector2f, float> Sine = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.SineInOut);
     private static readonly Interpolator<Vector2f, float> SmoothStraightX = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth).With(Vector2f.Channels.X, Interpolation.Linear<float>());
     private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
     private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> SineTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.SineInOut);
     private static readonly Interpolator<float, float> StraightLayer = Interpolation.Linear<float>();
     private static readonly Interpolator<float, float> SmoothLayer = Interpolation.Linear<float>().WithProgress(Easingf.Smooth);
+
+    [OverloadResolutionPriority(1)]
+    private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
+    private static Interpolator<float, float> Cubic(float c1, float c2) => Interpolation.Cubic(c1, c2);
 
     public static SkeletonClip2D BalanceBackward { get; } = new("player-balance-backward", 1f, loop: true)
     {
@@ -23,30 +30,38 @@ public static class HeroClips
             new(Hips, Move: new(Smooth, new(0f, new(0.04f, -0.032f)), new(0.5f, new(0.056f, -0.04f)), new(1f, new(0.04f, -0.032f)))),
             new(Chest,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.1545f, -0.0186f)), new(0.125f, new(0.1186f, -0.0109f)), new(0.25f, new(0.1036f, -0.0083f)),
-                    new(0.375f, new(0.1186f, -0.0109f)), new(0.5f, new(0.1545f, -0.0186f)), new(0.625f, new(0.19f, -0.0284f)),
-                    new(0.75f, new(0.2045f, -0.033f)), new(0.875f, new(0.19f, -0.0284f)), new(1f, new(0.1545f, -0.0186f))),
+                    new(0f, new(0.1545f, -0.0186f), Cubic(new(0.1236f, -0.0118f), new(0.1066f, -0.0083f))),
+                    new(0.25f, new(0.1036f, -0.0083f), Cubic(new(0.1005f, -0.0052f), new(0.2086f, -0.0317f))),
+                    new(0.75f, new(0.2045f, -0.033f), Cubic(new(0.2018f, -0.0317f), new(0.1852f, -0.0269f))),
+                    new(1f, new(0.1545f, -0.0186f))),
                 Turn: Track.Angle(
-                    new(0f, -0.24f), new(0.125f, -0.1834f), new(0.25f, -0.16f), new(0.375f, -0.1834f), new(0.625f, -0.2966f), new(0.75f, -0.32f),
-                    new(0.875f, -0.2966f), new(1f, -0.24f))),
+                    new(0f, -0.24f, Cubic(-0.1912f, -0.1645f)),
+                    new(0.25f, -0.16f, SineTurn),
+                    new(0.75f, -0.32f, Cubic(-0.3155f, -0.2888f)),
+                    new(1f, -0.24f))),
             new(Head,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.0379f, -0.0019f)), new(0.125f, new(0.0486f, -0.0031f)), new(0.25f, new(0.053f, -0.0037f)),
-                    new(0.375f, new(0.0486f, -0.0031f)), new(0.625f, new(0.0272f, -0.001f)), new(0.75f, new(0.0228f, -0.0007f)),
-                    new(0.875f, new(0.0272f, -0.001f)), new(1f, new(0.0379f, -0.0019f)))),
+                    new(0f, new(0.0379f, -0.0019f), Cubic(new(0.0471f, -0.0029f), new(0.0522f, -0.0035f))),
+                    new(0.25f, new(0.053f, -0.0037f), Sine),
+                    new(0.75f, new(0.0228f, -0.0007f), Cubic(new(0.0236f, -0.0007f), new(0.0287f, -0.0011f))),
+                    new(1f, new(0.0379f, -0.0019f)))),
         ],
         Limbs =
         [
             new(LeftArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.3306f, 0.8037f)), new(0.125f, new(0.3997f, 0.4674f)), new(0.25f, new(0.209f, 0.1954f)),
-                    new(0.375f, new(-0.096f, 0.1402f)), new(0.5f, new(-0.3431f, 0.302f)), new(0.625f, new(-0.4191f, 0.5916f)),
-                    new(0.75f, new(-0.2755f, 0.8708f)), new(0.875f, new(0.0365f, 0.9727f)), new(1f, new(0.3306f, 0.8037f)))),
+                    new(0f, new(0.3306f, 0.8037f), Cubic(new(0.4633f, 0.5581f), new(0.4227f, 0.3553f))),
+                    new(0.25f, new(0.209f, 0.1954f), Cubic(new(-0.0136f, 0.0863f), new(-0.1977f, 0.1218f))),
+                    new(0.5f, new(-0.3431f, 0.302f), Cubic(new(-0.467f, 0.4985f), new(-0.4444f, 0.6881f))),
+                    new(0.75f, new(-0.2755f, 0.8708f), Cubic(new(-0.0615f, 1.029f), new(0.1405f, 1.0067f))),
+                    new(1f, new(0.3306f, 0.8037f)))),
             new(RightArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.3431f, 0.302f)), new(0.125f, new(-0.4232f, 0.6359f)), new(0.25f, new(-0.2372f, 0.9071f)),
-                    new(0.375f, new(0.0725f, 0.9631f)), new(0.5f, new(0.3306f, 0.8037f)), new(0.625f, new(0.4176f, 0.5171f)),
-                    new(0.75f, new(0.2784f, 0.2393f)), new(0.875f, new(-0.038f, 0.136f)), new(1f, new(-0.3431f, 0.302f)))),
+                    new(0f, new(-0.3431f, 0.302f), Cubic(new(-0.4852f, 0.5455f), new(-0.4499f, 0.7472f))),
+                    new(0.25f, new(-0.2372f, 0.9071f), Cubic(new(-0.0135f, 1.0162f), new(0.1757f, 0.9818f))),
+                    new(0.5f, new(0.3306f, 0.8037f), Cubic(new(0.464f, 0.6097f), new(0.4466f, 0.4216f))),
+                    new(0.75f, new(0.2784f, 0.2393f), Cubic(new(0.0637f, 0.0807f), new(-0.1435f, 0.1016f))),
+                    new(1f, new(-0.3431f, 0.302f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1f, new(0.016f, 0f)), new(RightLeg, 0f, 1f, new(0.032f, 0f))],
         AttachmentStates = [PersonFace.State(Track.Constant("worried"))],
@@ -59,31 +74,38 @@ public static class HeroClips
             new(Hips, Move: new(Smooth, new(0f, new(-0.048f, -0.024f)), new(0.5f, new(-0.064f, -0.032f)), new(1f, new(-0.048f, -0.024f)))),
             new(Chest,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(-0.0778f, -0.0047f)), new(0.125f, new(-0.1142f, -0.0101f)), new(0.25f, new(-0.1291f, -0.013f)),
-                    new(0.375f, new(-0.1142f, -0.0101f)), new(0.5f, new(-0.0778f, -0.0047f)), new(0.625f, new(-0.0412f, -0.0013f)),
-                    new(0.75f, new(-0.026f, -0.0005f)), new(0.875f, new(-0.0412f, -0.0013f)),
+                    new(0f, new(-0.0778f, -0.0047f), Cubic(new(-0.1092f, -0.0091f), new(-0.1263f, -0.0119f))),
+                    new(0.25f, new(-0.1291f, -0.013f), Cubic(new(-0.1332f, -0.0111f), new(-0.0225f, 0.0021f))),
+                    new(0.75f, new(-0.026f, -0.0005f), Cubic(new(-0.029f, -0.0002f), new(-0.0463f, -0.0016f))),
                     new(1f, new(-0.0778f, -0.0047f))),
                 Turn: Track.Angle(
-                    new(0f, 0.12f), new(0.125f, 0.1766f), new(0.25f, 0.2f), new(0.375f, 0.1766f), new(0.625f, 0.0634f), new(0.75f, 0.04f),
-                    new(0.875f, 0.0634f), new(1f, 0.12f))),
+                    new(0f, 0.12f, Cubic(0.1688f, 0.1955f)),
+                    new(0.25f, 0.2f, SineTurn),
+                    new(0.75f, 0.04f, Cubic(0.0445f, 0.0712f)),
+                    new(1f, 0.12f))),
             new(Head,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.105f, -0.0148f)), new(0.125f, new(0.1153f, -0.0179f)), new(0.25f, new(0.1195f, -0.0193f)),
-                    new(0.375f, new(0.1153f, -0.0179f)), new(0.625f, new(0.0946f, -0.012f)), new(0.75f, new(0.0903f, -0.0109f)),
-                    new(0.875f, new(0.0946f, -0.012f)), new(1f, new(0.105f, -0.0148f)))),
+                    new(0f, new(0.105f, -0.0148f), Cubic(new(0.1139f, -0.0174f), new(0.1187f, -0.0189f))),
+                    new(0.25f, new(0.1195f, -0.0193f), Sine),
+                    new(0.75f, new(0.0903f, -0.0109f), Cubic(new(0.0911f, -0.0111f), new(0.096f, -0.0124f))),
+                    new(1f, new(0.105f, -0.0148f)))),
         ],
         Limbs =
         [
             new(LeftArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.3617f, 0.6668f)), new(0.125f, new(0.1762f, 0.907f)), new(0.25f, new(-0.1333f, 0.9636f)),
-                    new(0.375f, new(-0.403f, 0.7754f)), new(0.5f, new(-0.4456f, 0.4346f)), new(0.625f, new(-0.2186f, 0.1718f)),
-                    new(0.75f, new(0.114f, 0.157f)), new(0.875f, new(0.3421f, 0.368f)), new(1f, new(0.3617f, 0.6668f)))),
+                    new(0f, new(0.3617f, 0.6668f), Cubic(new(0.2794f, 0.8881f), new(0.1144f, 0.9871f))),
+                    new(0.25f, new(-0.1333f, 0.9636f), Cubic(new(-0.3888f, 0.889f), new(-0.4929f, 0.7127f))),
+                    new(0.5f, new(-0.4456f, 0.4346f), Cubic(new(-0.3295f, 0.1767f), new(-0.1429f, 0.0842f))),
+                    new(0.75f, new(0.114f, 0.157f), Cubic(new(0.3356f, 0.2684f), new(0.4181f, 0.4383f))),
+                    new(1f, new(0.3617f, 0.6668f)))),
             new(RightArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.4456f, 0.4346f)), new(0.125f, new(-0.2714f, 0.1961f)), new(0.25f, new(0.0336f, 0.1404f)),
-                    new(0.375f, new(0.3078f, 0.3278f)), new(0.5f, new(0.3617f, 0.6668f)), new(0.625f, new(0.1459f, 0.9286f)),
-                    new(0.75f, new(-0.182f, 0.9432f)), new(0.875f, new(-0.4147f, 0.7324f)), new(1f, new(-0.4456f, 0.4346f)))),
+                    new(0f, new(-0.4456f, 0.4346f), Cubic(new(-0.3731f, 0.2147f), new(-0.2133f, 0.1166f))),
+                    new(0.25f, new(0.0336f, 0.1404f), Cubic(new(0.2898f, 0.2148f), new(0.3992f, 0.3903f))),
+                    new(0.5f, new(0.3617f, 0.6668f), Cubic(new(0.2552f, 0.9237f), new(0.074f, 1.0159f))),
+                    new(0.75f, new(-0.182f, 0.9432f), Cubic(new(-0.4044f, 0.8317f), new(-0.4923f, 0.6621f))),
+                    new(1f, new(-0.4456f, 0.4346f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1f, new(-0.016f, 0f)), new(RightLeg, 0f, 1f, new(0f, 0f))],
         AttachmentStates = [PersonFace.State(Track.Constant("panic"))],
@@ -144,21 +166,21 @@ public static class HeroClips
                     new(0f, new(0f, -0.08f)), new(0.2f, new(0f, -0.064f)), new(0.4f, new(0f, -0.08f)), new(0.6f, new(0f, -0.064f)),
                     new(0.8f, new(0f, -0.08f)))),
             new(Chest,
-                Move: Track.Of<Vector2f>(new(0f, new(0.013f, -0.0001f)), new(0.8f, new(0.013f, -0.0001f))),
-                Turn: Track.Angle(new(0f, -0.02f), new(0.8f, -0.02f)),
-                Layer: Track.Linear(new(0f, -0.35f), new(0.8f, -0.35f))),
+                Move: Track.Constant(new Vector2f(0.013f, -0.0001f)),
+                Turn: Track.Constant(-0.02f),
+                Layer: Track.Constant(-0.35f)),
             new(LeftShoulder,
-                Move: Track.Of<Vector2f>(new(0f, new(0.2917f, 0f)), new(0.8f, new(0.2917f, 0f))),
-                Layer: Track.Linear(new(0f, 0.1184f), new(0.8f, 0.1184f))),
+                Move: Track.Constant(new Vector2f(0.2917f, 0f)),
+                Layer: Track.Constant(0.1184f)),
             new(LeftHip,
-                Move: Track.Of<Vector2f>(new(0f, new(0.144f, 0f)), new(0.8f, new(0.144f, 0f))),
-                Layer: Track.Linear(new(0f, 0.0539f), new(0.8f, 0.0539f))),
+                Move: Track.Constant(new Vector2f(0.144f, 0f)),
+                Layer: Track.Constant(0.0539f)),
             new(RightShoulder,
-                Move: Track.Of<Vector2f>(new(0f, new(-0.2483f, 0f)), new(0.8f, new(-0.2483f, 0f))),
-                Layer: Track.Linear(new(0f, -0.1934f), new(0.8f, -0.1934f))),
+                Move: Track.Constant(new Vector2f(-0.2483f, 0f)),
+                Layer: Track.Constant(-0.1934f)),
             new(RightHip,
-                Move: Track.Of<Vector2f>(new(0f, new(-0.144f, 0f)), new(0.8f, new(-0.144f, 0f))),
-                Layer: Track.Linear(new(0f, -0.1539f), new(0.8f, -0.1539f))),
+                Move: Track.Constant(new Vector2f(-0.144f, 0f)),
+                Layer: Track.Constant(-0.1539f)),
         ],
         Limbs =
         [
@@ -193,52 +215,44 @@ public static class HeroClips
                     new(0.3f, new(-0.008f, 0.0096f)))),
             new(Chest,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.013f, -0.0001f)), new(0.15f, new(0.013f, -0.0001f)), new(0.18f, new(0.0121f, -0.0001f)),
-                    new(0.24f, new(0.0017f, 0f)), new(0.27f, new(0f, 0f)), new(0.3f, new(0f, 0f))),
+                    new(0f, new(0.013f, -0.0001f)), new(0.15f, new(0.013f, -0.0001f), Smooth), new(0.27f, new(0f, 0f)), new(0.3f, new(0f, 0f))),
                 Turn: Track.Angle(
-                    new(0f, -0.02f), new(0.15f, -0.02f), new(0.18f, -0.0187f), new(0.24f, -0.0027f), new(0.27f, 0f), new(0.3f, 0f)),
+                    new(0f, -0.02f), new(0.15f, -0.02f, SmoothTurn), new(0.27f, 0f), new(0.3f, 0f)),
                 Layer: Track.Linear(
-                    new(0f, -0.35f), new(0.15f, -0.35f), new(0.18f, -0.3267f), new(0.24f, -0.0467f), new(0.27f, 0f), new(0.3f, 0f))),
+                    new(0f, -0.35f), new(0.15f, -0.35f, SmoothLayer), new(0.27f, 0f), new(0.3f, 0f))),
             new(Head, Move: Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.15f, new(0f, 0f)), new(0.3f, new(-0.0076f, -0.0001f)))),
             new(LeftShoulder,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.2917f, 0f)), new(0.15f, new(0.2917f, 0f)), new(0.18f, new(0.2659f, 0f)),
-                    new(0.21f, new(0.2135f, 0f)), new(0.24f, new(0.1435f, 0f)), new(0.27f, new(0.068f, 0f)),
+                    new(0f, new(0.2917f, 0f)), new(0.15f, new(0.2917f, 0f), Cubic(new(0.2793f, 0f), new(0.1023f, 0f))),
                     new(0.3f, new(0f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0.1184f), new(0.15f, 0.1184f), new(0.18f, 0.0473f), new(0.21f, -0.0071f),
-                    new(0.24f, -0.0355f), new(0.27f, -0.033f), new(0.3f, 0f))),
+                    new(0f, 0.1184f), new(0.15f, 0.1184f, Cubic(-0.0157f, -0.0874f)), new(0.3f, 0f))),
             new(LeftHip,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0.144f, 0f)), new(0.15f, new(0.144f, 0f)), new(0.18f, new(0.1357f, 0f)), new(0.21f, new(0.1122f, 0f)),
-                    new(0.24f, new(0.0777f, 0f)), new(0.27f, new(0.038f, 0f)), new(0.3f, new(0f, 0f))),
+                    new(0f, new(0.144f, 0f)), new(0.15f, new(0.144f, 0f), Cubic(new(0.1472f, 0f), new(0.0599f, 0f))),
+                    new(0.3f, new(0f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0.0539f), new(0.15f, 0.0539f), new(0.18f, 0.0084f), new(0.21f, -0.0119f),
-                    new(0.24f, -0.0169f), new(0.27f, -0.0154f), new(0.3f, 0f))),
+                    new(0f, 0.0539f), new(0.15f, 0.0539f, Cubic(-0.0392f, -0.0254f)), new(0.3f, 0f))),
             new(RightShoulder,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(-0.2483f, 0f)), new(0.15f, new(-0.2483f, 0f)), new(0.18f, new(-0.243f, 0f)),
-                    new(0.21f, new(-0.2074f, 0f)), new(0.24f, new(-0.1477f, 0f)), new(0.27f, new(-0.0744f, 0f)),
+                    new(0f, new(-0.2483f, 0f)), new(0.15f, new(-0.2483f, 0f), Cubic(new(-0.2732f, 0f), new(-0.122f, 0f))),
                     new(0.3f, new(0f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, -0.1934f), new(0.15f, -0.1934f), new(0.18f, -0.118f), new(0.21f, -0.0513f),
-                    new(0.24f, -0.0049f), new(0.27f, 0.0132f), new(0.3f, 0f))),
+                    new(0f, -0.1934f), new(0.15f, -0.1934f, Cubic(-0.061f, 0.0563f)), new(0.3f, 0f))),
             new(RightHip,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(-0.144f, 0f)), new(0.15f, new(-0.144f, 0f)), new(0.18f, new(-0.1357f, 0f)),
-                    new(0.21f, new(-0.1122f, 0f)), new(0.24f, new(-0.0777f, 0f)), new(0.27f, new(-0.038f, 0f)),
+                    new(0f, new(-0.144f, 0f)), new(0.15f, new(-0.144f, 0f), Cubic(new(-0.1472f, 0f), new(-0.0599f, 0f))),
                     new(0.3f, new(0f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, -0.1539f), new(0.15f, -0.1539f), new(0.18f, -0.1018f), new(0.21f, -0.0414f),
-                    new(0.24f, 0.0035f), new(0.27f, 0.0154f), new(0.3f, 0f))),
+                    new(0f, -0.1539f), new(0.15f, -0.1539f, Cubic(-0.0695f, 0.0704f)), new(0.3f, 0f))),
         ],
         Limbs =
         [
             new(LeftArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.1289f, 1.137f)), new(0.08f, new(0.4213f, 1.0891f)), new(0.0917f, new(0.5563f, 0.9067f)),
-                    new(0.1033f, new(0.6099f, 0.6628f)), new(0.115f, new(0.5661f, 0.417f)),
-                    new(0.1267f, new(0.4315f, 0.2066f)), new(0.1383f, new(0.2267f, 0.0637f)),
+                    new(0f, new(0.1289f, 1.137f)),
+                    new(0.08f, new(0.4213f, 1.0891f), Cubic(new(0.5908f, 0.9603f), new(0.6644f, 0.6407f))),
+                    new(0.115f, new(0.5661f, 0.417f), Cubic(new(0.5061f, 0.1826f), new(0.1667f, 0.0088f))),
                     new(0.15f, new(0.0628f, 0.0117f)), new(0.21f, new(-0.0231f, 0.005f)), new(0.3f, new(0.02f, 0.05f)))),
             new(LeftLeg,
                 Target: Track.Of<Vector2f>(
@@ -246,9 +260,9 @@ public static class HeroClips
                     new(0.21f, new(0.112f, 0f)), new(0.3f, new(-0.052f, 0f)))),
             new(RightArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.2209f, 0.6227f)), new(0.08f, new(-0.4975f, 1.0207f)), new(0.0917f, new(-0.6261f, 0.883f)),
-                    new(0.1033f, new(-0.6699f, 0.6372f)), new(0.115f, new(-0.6163f, 0.3933f)),
-                    new(0.1267f, new(-0.4734f, 0.1885f)), new(0.1383f, new(-0.263f, 0.0539f)),
+                    new(0f, new(-0.2209f, 0.6227f)),
+                    new(0.08f, new(-0.4975f, 1.0207f), Cubic(new(-0.6636f, 0.9767f), new(-0.7232f, 0.5964f))),
+                    new(0.115f, new(-0.6163f, 0.3933f), Cubic(new(-0.5471f, 0.1616f), new(-0.2007f, 0.0014f))),
                     new(0.15f, new(-0.0972f, 0.0085f)), new(0.21f, new(-0.0231f, 0.005f)), new(0.3f, new(0.05f, 0.065f))),
                 Bend: Track.Held<int>(new(0f, 1), new(0.21f, -1))),
             new(RightLeg,
@@ -271,49 +285,44 @@ public static class HeroClips
                     new(0.3f, new(0f, -0.08f)))),
             new(Chest,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, 0f)), new(0.03f, new(0f, 0f)), new(0.06f, new(0.0017f, 0f)), new(0.12f, new(0.0121f, -0.0001f)),
-                    new(0.15f, new(0.013f, -0.0001f)), new(0.3f, new(0.013f, -0.0001f))),
+                    new(0f, new(0f, 0f)), new(0.03f, new(0f, 0f), Smooth), new(0.15f, new(0.013f, -0.0001f)), new(0.3f, new(0.013f, -0.0001f))),
                 Turn: Track.Angle(
-                    new(0f, 0f), new(0.03f, 0f), new(0.06f, -0.0027f), new(0.12f, -0.0187f), new(0.15f, -0.02f), new(0.3f, -0.02f)),
+                    new(0f, 0f), new(0.03f, 0f, SmoothTurn), new(0.15f, -0.02f), new(0.3f, -0.02f)),
                 Layer: Track.Linear(
-                    new(0f, 0f), new(0.03f, 0f), new(0.06f, -0.0467f), new(0.12f, -0.3267f), new(0.15f, -0.35f), new(0.3f, -0.35f))),
+                    new(0f, 0f), new(0.03f, 0f, SmoothLayer), new(0.15f, -0.35f), new(0.3f, -0.35f))),
             new(Head, Move: Track.Of<Vector2f>(new(0f, new(-0.0076f, -0.0001f)), new(0.15f, new(0f, 0f)), new(0.3f, new(0f, 0f)))),
             new(LeftShoulder,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, 0f)), new(0.03f, new(0.068f, 0f)), new(0.06f, new(0.1435f, 0f)), new(0.09f, new(0.2135f, 0f)),
-                    new(0.12f, new(0.2659f, 0f)), new(0.15f, new(0.2917f, 0f)), new(0.3f, new(0.2917f, 0f))),
+                    new(0f, new(0f, 0f), Cubic(new(0.1023f, 0f), new(0.2793f, 0f))),
+                    new(0.15f, new(0.2917f, 0f)), new(0.3f, new(0.2917f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0f), new(0.03f, -0.033f), new(0.06f, -0.0355f), new(0.09f, -0.0071f), new(0.12f, 0.0473f),
-                    new(0.15f, 0.1184f), new(0.3f, 0.1184f))),
+                    new(0f, 0f, Cubic(-0.0874f, -0.0157f)), new(0.15f, 0.1184f), new(0.3f, 0.1184f))),
             new(LeftHip,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, 0f)), new(0.03f, new(0.038f, 0f)), new(0.06f, new(0.0777f, 0f)), new(0.09f, new(0.1122f, 0f)),
-                    new(0.12f, new(0.1357f, 0f)), new(0.15f, new(0.144f, 0f)), new(0.3f, new(0.144f, 0f))),
+                    new(0f, new(0f, 0f), Cubic(new(0.0599f, 0f), new(0.1472f, 0f))),
+                    new(0.15f, new(0.144f, 0f)), new(0.3f, new(0.144f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0f), new(0.03f, -0.0154f), new(0.06f, -0.0169f), new(0.09f, -0.0119f), new(0.12f, 0.0084f),
-                    new(0.15f, 0.0539f), new(0.3f, 0.0539f))),
+                    new(0f, 0f, Cubic(-0.0254f, -0.0392f)), new(0.15f, 0.0539f), new(0.3f, 0.0539f))),
             new(RightShoulder,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, 0f)), new(0.03f, new(-0.0744f, 0f)), new(0.06f, new(-0.1477f, 0f)), new(0.09f, new(-0.2074f, 0f)),
-                    new(0.12f, new(-0.243f, 0f)), new(0.15f, new(-0.2483f, 0f)), new(0.3f, new(-0.2483f, 0f))),
+                    new(0f, new(0f, 0f), Cubic(new(-0.122f, 0f), new(-0.2732f, 0f))),
+                    new(0.15f, new(-0.2483f, 0f)), new(0.3f, new(-0.2483f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0f), new(0.03f, 0.0132f), new(0.06f, -0.0049f), new(0.09f, -0.0513f), new(0.12f, -0.118f),
-                    new(0.15f, -0.1934f), new(0.3f, -0.1934f))),
+                    new(0f, 0f, Cubic(0.0563f, -0.061f)), new(0.15f, -0.1934f), new(0.3f, -0.1934f))),
             new(RightHip,
                 Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, 0f)), new(0.03f, new(-0.038f, 0f)), new(0.06f, new(-0.0777f, 0f)), new(0.09f, new(-0.1122f, 0f)),
-                    new(0.12f, new(-0.1357f, 0f)), new(0.15f, new(-0.144f, 0f)), new(0.3f, new(-0.144f, 0f))),
+                    new(0f, new(0f, 0f), Cubic(new(-0.0599f, 0f), new(-0.1472f, 0f))),
+                    new(0.15f, new(-0.144f, 0f)), new(0.3f, new(-0.144f, 0f))),
                 Layer: Track.Linear(
-                    new(0f, 0f), new(0.03f, 0.0154f), new(0.06f, 0.0035f), new(0.09f, -0.0414f), new(0.12f, -0.1018f),
-                    new(0.15f, -0.1539f), new(0.3f, -0.1539f))),
+                    new(0f, 0f, Cubic(0.0704f, -0.0695f)), new(0.15f, -0.1539f), new(0.3f, -0.1539f))),
         ],
         Limbs =
         [
             new(LeftArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.02f, 0.05f)), new(0.09f, new(-0.0231f, 0.005f)), new(0.15f, new(0.0628f, 0.0117f)),
-                    new(0.1617f, new(0.2267f, 0.0637f)), new(0.1733f, new(0.4315f, 0.2066f)),
-                    new(0.185f, new(0.5661f, 0.417f)), new(0.1967f, new(0.6099f, 0.6628f)), new(0.2083f, new(0.5563f, 0.9067f)),
+                    new(0f, new(0.02f, 0.05f)), new(0.09f, new(-0.0231f, 0.005f)),
+                    new(0.15f, new(0.0628f, 0.0117f), Cubic(new(0.1667f, 0.0088f), new(0.5061f, 0.1826f))),
+                    new(0.185f, new(0.5661f, 0.417f), Cubic(new(0.6644f, 0.6407f), new(0.5908f, 0.9603f))),
                     new(0.22f, new(0.4213f, 1.0891f)), new(0.3f, new(0.1289f, 1.137f)))),
             new(LeftLeg,
                 Target: Track.Of<Vector2f>(
@@ -321,10 +330,10 @@ public static class HeroClips
                     new(0.3f, new(0.128f, 0.02f)))),
             new(RightArm,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.05f, 0.065f)), new(0.09f, new(-0.0231f, 0.005f)), new(0.15f, new(-0.0972f, 0.0085f)),
-                    new(0.1617f, new(-0.263f, 0.0539f)), new(0.1733f, new(-0.4734f, 0.1885f)),
-                    new(0.185f, new(-0.6163f, 0.3933f)), new(0.1967f, new(-0.6699f, 0.6372f)),
-                    new(0.2083f, new(-0.6261f, 0.883f)), new(0.22f, new(-0.4975f, 1.0207f)), new(0.3f, new(-0.2209f, 0.6227f))),
+                    new(0f, new(0.05f, 0.065f)), new(0.09f, new(-0.0231f, 0.005f)),
+                    new(0.15f, new(-0.0972f, 0.0085f), Cubic(new(-0.2007f, 0.0014f), new(-0.5471f, 0.1616f))),
+                    new(0.185f, new(-0.6163f, 0.3933f), Cubic(new(-0.7232f, 0.5964f), new(-0.6636f, 0.9767f))),
+                    new(0.22f, new(-0.4975f, 1.0207f)), new(0.3f, new(-0.2209f, 0.6227f))),
                 Bend: Track.Held<int>(new(0f, -1), new(0.09f, 1))),
             new(RightLeg,
                 Target: Track.Of<Vector2f>(

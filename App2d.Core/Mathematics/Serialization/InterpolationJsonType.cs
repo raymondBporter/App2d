@@ -24,6 +24,8 @@ public sealed class InterpolationJsonType<TValue, TReal> where TReal : IFloating
     internal Func<Interpolator<TValue, TReal>>? Linear { get; set; }
     internal Func<Interpolator<TValue, TReal>>? ShortestAngle { get; set; }
     internal Func<TReal, TReal, TReal, TReal, bool, Interpolator<TValue, TReal>>? Bezier { get; set; }
+    internal Func<TValue, TValue, Interpolator<TValue, TReal>>? Cubic { get; set; }
+    internal Func<TValue, TValue, Interpolator<TValue, TReal>>? Hermite { get; set; }
     internal Func<Interpolator<TReal, TReal>, Interpolator<TReal, TReal>, Interpolator<TValue, TReal>>? Polar { get; set; }
 
     public InterpolationJsonType<TValue, TReal> Default(Interpolator<TValue, TReal> rule)

@@ -1,8 +1,44 @@
+using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Progress;
 using App2d.Core.Mathematics.Vectors;
 using System.Numerics;
 
 namespace App2d.Core.Mathematics;
+
+internal interface ICubicInterpolation<TValue>
+{
+    TValue FirstControl { get; }
+    TValue SecondControl { get; }
+}
+
+internal sealed class CubicInterpolation<TValue, TReal>(TValue firstControl, TValue secondControl) : ICubicInterpolation<TValue>
+    where TValue : IAdditionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, TReal, TValue>
+    where TReal : IFloatingPointIeee754<TReal>
+{
+    public TValue FirstControl { get; } = firstControl;
+    public TValue SecondControl { get; } = secondControl;
+
+    internal TValue Evaluate(TValue start, TValue end, TReal time) =>
+        BezierMath.Cubic(start, FirstControl, SecondControl, end, time);
+}
+
+internal interface IHermiteInterpolation<TValue>
+{
+    TValue StartTangent { get; }
+    TValue EndTangent { get; }
+}
+
+internal sealed class HermiteInterpolation<TValue, TReal>(TValue startTangent, TValue endTangent) : IHermiteInterpolation<TValue>
+    where TValue : IAdditionOperators<TValue, TValue, TValue>, ISubtractionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, TReal, TValue>
+    where TReal : IFloatingPointIeee754<TReal>
+{
+    private static readonly TReal Third = TReal.One / TReal.CreateChecked(3);
+    public TValue StartTangent { get; } = startTangent;
+    public TValue EndTangent { get; } = endTangent;
+
+    internal TValue Evaluate(TValue start, TValue end, TReal time) =>
+        BezierMath.Cubic(start, start + StartTangent * Third, end - EndTangent * Third, end, time);
+}
 
 internal sealed class BezierInterpolation<TReal>(TReal firstTime, TReal firstValue, TReal secondTime, TReal secondValue)
     where TReal : IFloatingPointIeee754<TReal>

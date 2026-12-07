@@ -81,14 +81,20 @@ public sealed class InterpolatorJsonConverterFactory : JsonConverterFactory
         {
             Linear = Interpolation.Linear<TReal>,
             ShortestAngle = Interpolation.ShortestAngle<TReal>,
-            Bezier = Interpolation.Bezier
+            Bezier = Interpolation.Bezier,
+            Cubic = Interpolation.Cubic<TReal, TReal>,
+            Hermite = Interpolation.Hermite<TReal, TReal>
         };
 
     private static InterpolationJsonType<TVector, TReal> Vector<TVector, TReal>()
         where TVector : unmanaged, IVector<TVector, TReal>
         where TReal : unmanaged, IFloatingPointIeee754<TReal>
     {
-        var result = new InterpolationJsonType<TVector, TReal>(Interpolation.Default<TVector, TReal>());
+        var result = new InterpolationJsonType<TVector, TReal>(Interpolation.Default<TVector, TReal>())
+        {
+            Cubic = Interpolation.Cubic<TVector, TReal>,
+            Hermite = Interpolation.Hermite<TVector, TReal>
+        };
         string[] names = ["x", "y", "z", "w"];
         for (var axis = 0; axis < TVector.Dimension; axis++) result.Channel(names[axis], VectorChannels<TVector, TReal>.Instance[axis]);
         return result;
@@ -190,6 +196,12 @@ internal static class InterpolatorJson<TValue, TReal> where TReal : IFloatingPoi
             case BezierInterpolation<TReal> bezier:
                 basis = ("bezier", bezier);
                 break;
+            case ICubicInterpolation<TValue> cubic:
+                basis = ("cubic", cubic);
+                break;
+            case IHermiteInterpolation<TValue> hermite:
+                basis = ("hermite", hermite);
+                break;
             case IPolarInterpolation<TReal> polar:
                 basis = ("polar", polar);
                 break;
@@ -252,6 +264,14 @@ internal static class InterpolatorJson<TValue, TReal> where TReal : IFloatingPoi
                 Field("y2", bezier.SecondValue);
                 writer.WriteBoolean("absolute", true);
                 break;
+            case ICubicInterpolation<TValue> cubic:
+                Field("c1", cubic.FirstControl);
+                Field("c2", cubic.SecondControl);
+                break;
+            case IHermiteInterpolation<TValue> hermite:
+                Field("startTangent", hermite.StartTangent);
+                Field("endTangent", hermite.EndTangent);
+                break;
             case IPolarInterpolation<TReal> polar:
                 Field("radius", polar.Radius);
                 Field("angle", polar.Angle);
@@ -298,6 +318,12 @@ internal static class InterpolatorJson<TValue, TReal> where TReal : IFloatingPoi
             "bezier" => type.Bezier is { } bezier
                 ? bezier(fields.Required<TReal>("x1"), fields.Required<TReal>("y1"), fields.Required<TReal>("x2"), fields.Required<TReal>("y2"), fields.Optional("absolute", false))
                 : throw new JsonException("Bezier interpolation requires a scalar value."),
+            "cubic" => type.Cubic is { } cubic
+                ? cubic(fields.Required<TValue>("c1"), fields.Required<TValue>("c2"))
+                : throw new JsonException($"Cubic interpolation is not supported for {typeof(TValue).Name}."),
+            "hermite" => type.Hermite is { } hermite
+                ? hermite(fields.Required<TValue>("startTangent"), fields.Required<TValue>("endTangent"))
+                : throw new JsonException($"Hermite interpolation is not supported for {typeof(TValue).Name}."),
             "polar" => type.Polar is { } polar
                 ? polar(fields.Optional("radius", Interpolation.Linear<TReal>()), fields.Optional("angle", Interpolation.ShortestAngle<TReal>()))
                 : throw new JsonException("Polar interpolation requires a Cartesian 2D vector."),

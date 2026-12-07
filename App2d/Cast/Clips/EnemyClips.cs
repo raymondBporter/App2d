@@ -9,8 +9,11 @@ public static class EnemyClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<Vector2f, float> Sine = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.SineInOut);
     private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
     private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
+
+    private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
 
     public static SkeletonClip2D ClubCavemanSlam { get; } = new("club-caveman-slam", 1.8f)
     {
@@ -235,32 +238,27 @@ public static class EnemyClips
         Joints =
         [
             new(Hips,
-                Move: Track.Of<Vector2f>(
-                    new(0f, new(0f, -0.02f)), new(0.075f, new(0f, -0.0158f)), new(0.225f, new(0f, 0.0046f)), new(0.3f, new(0f, 0.0088f)),
-                    new(0.375f, new(0f, 0.0046f)), new(0.525f, new(0f, -0.0158f)), new(0.6f, new(0f, -0.02f)), new(0.675f, new(0f, -0.0158f)),
-                    new(0.825f, new(0f, 0.0046f)), new(0.9f, new(0f, 0.0088f)), new(0.975f, new(0f, 0.0046f)), new(1.125f, new(0f, -0.0158f)),
-                    new(1.2f, new(0f, -0.02f)))),
+                Move: new(Sine,
+                    new(0f, new(0f, -0.02f)), new(0.3f, new(0f, 0.0088f)), new(0.6f, new(0f, -0.02f)),
+                    new(0.9f, new(0f, 0.0088f)), new(1.2f, new(0f, -0.02f)))),
         ],
         Limbs =
         [
-            new(LeftArm, Target: new(Smooth, new(0f, new(0.5f, 0.12f)), new(1.2f, new(0.5f, 0.12f)))),
+            new(LeftArm, Target: Track.Constant(new Vector2f(0.5f, 0.12f))),
             new(LeftLeg,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.1f, 0f)), new(0.075f, new(-0.1078f, 0.0141f)), new(0.15f, new(-0.0875f, 0.048f)),
-                    new(0.225f, new(-0.0484f, 0.0819f)), new(0.3f, new(0f, 0.096f)), new(0.375f, new(0.0484f, 0.0819f)),
-                    new(0.45f, new(0.0875f, 0.048f)), new(0.525f, new(0.1078f, 0.0141f)), new(0.6f, new(0.1f, 0f)), new(1.2f, new(-0.1f, 0f)))),
+                    new(0f, new(-0.1f, 0f), Cubic(new(-0.1334f, -0.0032f), new(-0.0666f, 0.0992f))),
+                    new(0.3f, new(0f, 0.096f), Cubic(new(0.0666f, 0.0992f), new(0.1334f, -0.0032f))),
+                    new(0.6f, new(0.1f, 0f)), new(1.2f, new(-0.1f, 0f)))),
             new(RightArm,
-                Target: Track.Of<Vector2f>(
-                    new(0f, new(-0.21f, 0.04f)), new(0.075f, new(-0.1963f, 0.04f)), new(0.15f, new(-0.1573f, 0.04f)),
-                    new(0.225f, new(-0.0989f, 0.04f)), new(0.375f, new(0.0389f, 0.04f)), new(0.45f, new(0.0973f, 0.04f)),
-                    new(0.525f, new(0.1363f, 0.04f)), new(0.6f, new(0.15f, 0.04f)), new(0.675f, new(0.1363f, 0.04f)), new(0.75f, new(0.0973f, 0.04f)),
-                    new(0.825f, new(0.0389f, 0.04f)), new(0.975f, new(-0.0989f, 0.04f)), new(1.05f, new(-0.1573f, 0.04f)),
-                    new(1.125f, new(-0.1963f, 0.04f)), new(1.2f, new(-0.21f, 0.04f)))),
+                Target: new(Sine,
+                    new(0f, new(-0.21f, 0.04f)), new(0.6f, new(0.15f, 0.04f)), new(1.2f, new(-0.21f, 0.04f)))),
             new(RightLeg,
                 Target: Track.Of<Vector2f>(
-                    new(0f, new(0.1f, 0f)), new(0.6f, new(-0.1f, 0f)), new(0.675f, new(-0.1078f, 0.0141f)), new(0.75f, new(-0.0875f, 0.048f)),
-                    new(0.825f, new(-0.0484f, 0.0819f)), new(0.9f, new(0f, 0.096f)), new(0.975f, new(0.0484f, 0.0819f)),
-                    new(1.05f, new(0.0875f, 0.048f)), new(1.125f, new(0.1078f, 0.0141f)), new(1.2f, new(0.1f, 0f)))),
+                    new(0f, new(0.1f, 0f)),
+                    new(0.6f, new(-0.1f, 0f), Cubic(new(-0.1334f, -0.0032f), new(-0.0666f, 0.0992f))),
+                    new(0.9f, new(0f, 0.096f), Cubic(new(0.0666f, 0.0992f), new(0.1334f, -0.0032f))),
+                    new(1.2f, new(0.1f, 0f)))),
         ],
         Contacts = [new(RightLeg, 0f, 0.6f, new(0.1f, 0f)), new(LeftLeg, 0.6f, 1.2f, new(0.3f, 0f))],
         Travel = Track.Of<Vector2f>(

@@ -21,6 +21,8 @@ public static class Easing<TReal> where TReal : IFloatingPointIeee754<TReal>
         x => TReal.Pi / Two * TReal.Sin(x * TReal.Pi / Two),
         x => Two / TReal.Pi * TReal.Acos(TReal.One - x), isContinuous: true);
 
+    public static readonly ProgressMap<TReal> SineInOut = Sine.WithDirection(EasingDirection.InOut);
+
     /// <summary>Holds zero before phase 1, then jumps to one. Its derivative is NaN at the jump; no unique inverse exists.</summary>
     public static readonly ProgressMap<TReal> Step = new(
         x => TReal.IsNaN(x) ? TReal.NaN : x < TReal.One ? TReal.Zero : TReal.One,

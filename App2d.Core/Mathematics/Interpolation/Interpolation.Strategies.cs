@@ -47,6 +47,41 @@ public static partial class Interpolation
     }
 
     /// <summary>
+    /// Evaluates a spatial/value cubic Bezier between the segment endpoints with absolute interior controls
+    /// <paramref name="firstControl"/> and <paramref name="secondControl"/>. Compose with <c>WithProgress</c> to retime
+    /// along the curve without changing its shape.
+    /// </summary>
+    public static Interpolator<TValue, TReal> Cubic<TValue, TReal>(TValue firstControl, TValue secondControl)
+        where TValue : IAdditionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, TReal, TValue>
+        where TReal : IFloatingPointIeee754<TReal>
+    {
+        var function = new CubicInterpolation<TValue, TReal>(firstControl, secondControl);
+        return new(function.Evaluate);
+    }
+
+    /// <summary>Single-precision shorthand for <see cref="Cubic{TValue, TReal}"/>.</summary>
+    public static Interpolator<TValue, float> Cubic<TValue>(TValue firstControl, TValue secondControl)
+        where TValue : IAdditionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, float, TValue> =>
+        Cubic<TValue, float>(firstControl, secondControl);
+
+    /// <summary>
+    /// Evaluates a cubic Hermite span between the segment endpoints with derivatives <paramref name="startTangent"/> and
+    /// <paramref name="endTangent"/> taken with respect to the normalized segment parameter [0, 1].
+    /// </summary>
+    public static Interpolator<TValue, TReal> Hermite<TValue, TReal>(TValue startTangent, TValue endTangent)
+        where TValue : IAdditionOperators<TValue, TValue, TValue>, ISubtractionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, TReal, TValue>
+        where TReal : IFloatingPointIeee754<TReal>
+    {
+        var function = new HermiteInterpolation<TValue, TReal>(startTangent, endTangent);
+        return new(function.Evaluate);
+    }
+
+    /// <summary>Single-precision shorthand for <see cref="Hermite{TValue, TReal}"/>.</summary>
+    public static Interpolator<TValue, float> Hermite<TValue>(TValue startTangent, TValue endTangent)
+        where TValue : IAdditionOperators<TValue, TValue, TValue>, ISubtractionOperators<TValue, TValue, TValue>, IMultiplyOperators<TValue, float, TValue> =>
+        Hermite<TValue, float>(startTangent, endTangent);
+
+    /// <summary>
     /// Interpolates Cartesian vectors in polar coordinates about the origin. Defaults to linear radius and shortest angle.
     /// At the origin, uses the other endpoint's heading. Signed radius overshoot is preserved in the Cartesian result.
     /// </summary>

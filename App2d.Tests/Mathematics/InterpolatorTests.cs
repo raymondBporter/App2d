@@ -1,3 +1,4 @@
+using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Mathematics.Vectors;
 
@@ -160,5 +161,47 @@ public sealed class InterpolatorTests
         var converted = curve.InCoordinates(static value => value, static value => value);
         Assert.Equal(2d, converted.InputBegin);
         Assert.Equal(6d, converted.InputEnd);
+    }
+
+    [Fact]
+    public void CubicAndHermiteComposeWithProgressWithoutChangingSpatialCurve()
+    {
+        var start = new Vector2d(-0.18d, 0d);
+        var c1 = new Vector2d(-0.08d, 0.14d);
+        var c2 = new Vector2d(0.08d, 0.14d);
+        var end = new Vector2d(0.18d, 0d);
+
+        var bezier = new CubicBezier<Vector2d, double>(start, c1, c2, end);
+        var cubic = Interpolation.Cubic<Vector2d, double>(c1, c2);
+        var retimed = cubic.WithProgress(Easingd.Smooth);
+        var hermite = Interpolation.Hermite<Vector2d, double>((c1 - start) * 3d, (end - c2) * 3d);
+
+        for (var i = 0; i <= 20; i++)
+        {
+            var u = i / 20d;
+            var s = Easingd.Smooth.Evaluate(u);
+            Assert.InRange(Vector2d.Distance(bezier.Evaluate(u), cubic.Evaluate(start, end, u)), 0d, 1e-15d);
+            Assert.InRange(Vector2d.Distance(bezier.Evaluate(u), hermite.Evaluate(start, end, u)), 0d, 1e-15d);
+            Assert.InRange(Vector2d.Distance(bezier.Evaluate(s), retimed.Evaluate(start, end, u)), 0d, 1e-15d);
+        }
+    }
+
+    [Fact]
+    public void CubicBezierFitRecoversExactCubicsAndFitsSmoothArcs()
+    {
+        var exact = new CubicBezier<Vector2d, double>(new(-0.2d, 0d), new(-0.06d, 0.15d), new(0.09d, 0.12d), new(0.22d, 0d));
+        double[] times = [0.2d, 0.35d, 0.5d, 0.68d, 0.85d, 1.1d];
+        var values = new Vector2d[times.Length];
+        for (var i = 0; i < times.Length; i++)
+        {
+            var s = (times[i] - times[0]) / (times[^1] - times[0]);
+            values[i] = exact.Evaluate(s);
+        }
+
+        var fitted = CubicBezier<Vector2d, double>.Fit(times, values);
+        Assert.InRange(Vector2d.Distance(exact.Start, fitted.Start), 0d, 1e-14d);
+        Assert.InRange(Vector2d.Distance(exact.Control1, fitted.Control1), 0d, 1e-13d);
+        Assert.InRange(Vector2d.Distance(exact.Control2, fitted.Control2), 0d, 1e-13d);
+        Assert.InRange(Vector2d.Distance(exact.End, fitted.End), 0d, 1e-14d);
     }
 }
