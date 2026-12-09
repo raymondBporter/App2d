@@ -1,35 +1,30 @@
 using App2d.Core.Validation;
 using System.Numerics;
-using System.Text.Json.Serialization;
 
 namespace App2d.Core.Mathematics.Transforms;
 
 /// <summary>An immutable affine coordinate frame. Axes may be scaled, reflected, sheared or collapsed.</summary>
 public readonly record struct Frame2D : ITransform<Vector2f>
 {
-    public Frame2D(Matrix3x2 matrix) : this(Matrix2x3f.FromNumerics(matrix)) { }
-
-    private Frame2D(Matrix2x3f matrix)
+    public Frame2D(Matrix3x2 matrix)
     {
-        Ensure.Finite(matrix.ToNumerics(), nameof(matrix));
-        ColumnMatrix = matrix;
+        Ensure.Finite(matrix, nameof(matrix));
+        Matrix = matrix;
     }
 
     public Frame2D(Vector2f origin, Vector2f xAxis, Vector2f yAxis)
-        : this(new Matrix2x3f(xAxis, yAxis, origin)) { }
+        : this(Matrix3x2.Create(xAxis.ToVector2(), yAxis.ToVector2(), origin.ToVector2())) { }
 
-    public static Frame2D Identity { get; } = new(Matrix2x3f.Identity);
-    [JsonIgnore]
-    public Matrix2x3f ColumnMatrix { get; }
+    public static Frame2D Identity { get; } = new(Matrix3x2.Identity);
 
     /// <summary>The System.Numerics representation of this frame.</summary>
-    public Matrix3x2 Matrix => ColumnMatrix.ToNumerics();
+    public Matrix3x2 Matrix { get; }
 
-    public Vector2f Origin => ColumnMatrix.Translation;
-    public Vector2f XAxis => ColumnMatrix.XAxis;
-    public Vector2f YAxis => ColumnMatrix.YAxis;
-    public Vector2f TransformPoint(Vector2f local) => ColumnMatrix.TransformPoint(local);
-    public Vector2f TransformDirection(Vector2f local) => ColumnMatrix.TransformDirection(local);
+    public Vector2f Origin => new(Matrix.Translation);
+    public Vector2f XAxis => new(Matrix.X);
+    public Vector2f YAxis => new(Matrix.Y);
+    public Vector2f TransformPoint(Vector2f local) => Vector2f.Transform(local, Matrix);
+    public Vector2f TransformDirection(Vector2f local) => Vector2f.TransformNormal(local, Matrix);
 
     public static Frame2D FromRotation(float radians, Vector2f origin = default)
     {
@@ -52,7 +47,7 @@ public readonly record struct Frame2D : ITransform<Vector2f>
     public Frame2D WithOrigin(Vector2f origin) => new(origin, XAxis, YAxis);
 
     /// <summary>Applies this frame first, then the parent.</summary>
-    public Frame2D Then(Frame2D parent) => new(ColumnMatrix.Then(parent.ColumnMatrix));
+    public Frame2D Then(Frame2D parent) => new(Matrix * parent.Matrix);
 
     public bool TryInverse(out Frame2D inverse)
     {

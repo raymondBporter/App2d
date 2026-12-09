@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace App2d.Core.Mathematics.Transforms;
+namespace App2d.Core.Mathematics;
 
 /// <summary>
 /// The rigid turn carrying one segment (a base and a tip, such as a blade's guard and tip) onto the next: <see cref="Angle"/>

@@ -85,7 +85,7 @@ internal sealed class SavePointView : IDisposable
         if (IsActive)
         {
             var pulse = 1f + MathF.Sin(_animationSeconds * 5.5f) * 0.09f;
-            _glow.Scale = pulse;
+            _glow.Scale = new(pulse);
         }
 
     }

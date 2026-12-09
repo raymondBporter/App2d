@@ -26,8 +26,7 @@ public static class TileKind2DExtensions
 
     public static bool IsGrippable(this TileKind2D kind) => (kind & TileKind2D.Grippable) != 0;
 
-    public static bool IsSpikes(this TileKind2D kind) =>
-        (kind & TileKind2D.Spikes) != 0;
+    public static bool IsSpikes(this TileKind2D kind) => (kind & TileKind2D.Spikes) != 0;
 
     public static bool IsCollidable(this TileKind2D kind) => kind.IsSolid() || kind.IsOneWay();
 }

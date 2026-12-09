@@ -20,8 +20,6 @@
     <Using Include="App2d.Core.Geometry.Primitives.IRect2&lt;App2d.Core.Mathematics.Vector2d, double&gt;" Alias="IRect2d" />
     <Using Include="App2d.Core.Geometry.Primitives.Rect2&lt;App2d.Core.Mathematics.Vector2d, double&gt;" Alias="Rect2d" />
     <Using Include="App2d.Core.Mathematics.Vector3f" Alias="Vector3f" />
-    <Using Include="App2d.Core.Mathematics.Matrix2x2&lt;App2d.Core.Mathematics.Vector2f, float&gt;" Alias="Matrix2x2f" />
-    <Using Include="App2d.Core.Mathematics.Matrix2x2&lt;App2d.Core.Mathematics.Vector2d, double&gt;" Alias="Matrix2x2d" />
   </ItemGroup>
 
   <!-- Analyzer references are build/editor tools, never runtime references. -->

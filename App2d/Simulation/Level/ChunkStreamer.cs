@@ -107,10 +107,7 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
                 ? Rect2f.Create(new Vector2f(collision.Bounds.Min.X, collision.Bounds.Max.Y - OneWaySurfaceThickness), collision.Bounds.Max)
                 : collision.Bounds;
 
-            var body = _physics.AddBody(
-                AxisAlignedRectangle2D.FromSize(bounds.Size),
-                Similarity2D.FromTranslation(bounds.Center),
-                BodyMotionType2D.Static);
+            var body = _physics.AddBody(AxisAlignedRectangle2D.FromSize(bounds.Size), Similarity2D.FromTranslation(bounds.Center), BodyMotionType2D.Static);
             body.Restitution = 0f;
             body.CollisionLayer = worldLayer;
             body.CollisionMask = collisionMask;

@@ -1,5 +1,3 @@
-using App2d.Core.Mathematics.Transforms;
-
 namespace App2d.Tests.Mathematics;
 
 public sealed class Rotation2DTests

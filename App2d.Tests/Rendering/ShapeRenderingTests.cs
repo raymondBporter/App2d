@@ -79,7 +79,7 @@ public sealed class ShapeRenderingTests
 
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.Draw(shape, item.Transform.Matrix, material);
+        renderer.Draw(shape, item.Matrix, material);
         renderer.EndFrame();
         Assert.Equal(expected, graphics.ReadPixels());
     }

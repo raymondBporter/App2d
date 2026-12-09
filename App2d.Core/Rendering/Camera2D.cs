@@ -90,14 +90,13 @@ public sealed class Camera2D
     } = InitialZoom;
 
     [JsonIgnore]
-    public Matrix2x3f WorldToDeviceTransform =>
-        Matrix2x3f.CreateTranslation(-Position)
-            .Then(Matrix2x3f.CreateRotation(-Rotation))
-            .Then(Matrix2x3f.CreateScale(new(PixelsPerWorldUnit, -PixelsPerWorldUnit)))
-            .Then(Matrix2x3f.CreateTranslation(ViewportSize / 2f));
+    public Matrix3x2 WorldToDeviceMatrix =>
+        Matrix3x2.CreateTranslation((-Position).ToVector2())
+        * Matrix3x2.CreateRotation(-Rotation)
+        * Matrix3x2.CreateScale(PixelsPerWorldUnit, -PixelsPerWorldUnit)
+        * Matrix3x2.CreateTranslation((ViewportSize / 2f).ToVector2());
 
-    public Matrix3x2 WorldToDeviceMatrix => WorldToDeviceTransform.ToNumerics();
-
+    [JsonIgnore]
     public Matrix3x2 DeviceToWorldMatrix
     {
         get
@@ -110,7 +109,7 @@ public sealed class Camera2D
     /// <summary>The world-space bounding box of everything the viewport can see.</summary>
     public Rect2f VisibleWorldBounds => Rect2f.Create(Vector2f.Zero, ViewportSize).TransformedBy(DeviceToWorldMatrix);
 
-    public Vector2f WorldToDevice(Vector2f worldPoint) => WorldToDeviceTransform.TransformPoint(worldPoint);
+    public Vector2f WorldToDevice(Vector2f worldPoint) => Vector2f.Transform(worldPoint, WorldToDeviceMatrix);
 
     public Vector2f DeviceToWorld(Vector2f devicePoint) => Vector2f.Transform(devicePoint, DeviceToWorldMatrix);
 

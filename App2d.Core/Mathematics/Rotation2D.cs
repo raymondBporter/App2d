@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Core.Mathematics.Transforms;
+namespace App2d.Core.Mathematics;
 
 /// <summary>Pivot solving and endpoint arc interpolation in the XY plane.</summary>
 public static class Rotation2D

@@ -99,7 +99,8 @@ public sealed class Rect2DBoundsTests
 
         item.Position = new(10, -5);
         Assert.Equal(Rect2f.Create(new(8, -6), new(14, -2)), item.WorldBounds);
-        item.Transform.Scale = new(-2, 3);
+        Assert.True(item.ContainsWorldPoint(new(10, -5)));
+        item.Scale = new(-2, 3);
         Assert.Equal(Rect2f.Create(new(2, -8), new(14, 4)), item.WorldBounds);
         item.Rotation = MathF.PI / 2;
         Near(Rect2f.Create(new(1, -13), new(13, -1)), item.WorldBounds);
@@ -109,6 +110,8 @@ public sealed class Rect2DBoundsTests
             Assert.Equal(rotated, item.WorldBounds);
         }
 
+        item.Scale = new(0, 3);
+        Assert.False(item.ContainsWorldPoint(new(10, -5)));
         Assert.Equal(local, item.LocalBounds);
     }
 
@@ -164,7 +167,7 @@ public sealed class Rect2DBoundsTests
         for (var i = 0; i < 64; i++)
         {
             var point = VertexGenerator2D.PointOnEllipse(circle.Center, new(circle.Radius), i * MathF.Tau / 64);
-            Assert.InRange(world.DistanceTo(Vector2f.Transform(point, item.Transform.Matrix)), 0, .00001f);
+            Assert.InRange(world.DistanceTo(Vector2f.Transform(point, item.Matrix)), 0, .00001f);
         }
     }
 
@@ -177,7 +180,7 @@ public sealed class Rect2DBoundsTests
         Assert.Equal(local, item.WorldBounds);
         item.Position = new(100, -25);
         Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, -25)), item.WorldBounds);
-        item.Transform.Scale = new(-2, 2);
+        item.Scale = new(-2, 2);
         Assert.Equal(Rect2f.CreateUnbounded(new(float.NegativeInfinity), new(float.PositiveInfinity, -25)), item.WorldBounds);
         item.Rotation = .7f;
         Assert.Equal(Rect2f.Unbounded, item.WorldBounds);

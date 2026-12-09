@@ -75,8 +75,8 @@ public sealed class ContactView(Scene2D scene) : IDisposable
             var width = (i == 2 ? 5 : 3.6f) * burst.Size * (1 - .75f * t);
             edge.Position = fill.Position = burst.Position + axis * distance;
             edge.Rotation = fill.Rotation = angle;
-            edge.Transform.Scale = new(length + 2, width + 2);
-            fill.Transform.Scale = new(length, width);
+            edge.Scale = new(length + 2, width + 2);
+            fill.Scale = new(length, width);
             var alpha = (byte)(255 * (1 - MathF.Pow(t, 3)));
             ((Ink)edge.Shader).BaseColor = new Color4b(24, 27, 32, (int)alpha);
             ((Ink)fill.Shader).BaseColor = new Color4b(255, 250, 222, (int)alpha);

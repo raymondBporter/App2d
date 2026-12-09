@@ -209,7 +209,7 @@ public sealed class CurveRaycast2DTests
     public void AffineQueriesPreserveWorldDistanceAndTransformCurveNormalsByTheInverseTranspose()
     {
         var curve = QuadraticBezier2D.Create(Vector2f.Zero, new(1, 2), new(2, 0));
-        var pose = new Affine2D { Position = new(3, -2), ScaleX = 2, ScaleY = .6f, ShearX = .2f, Rotation = .4f };
+        var pose = new Frame2D(new(3, -2), new(1.65f, 1.13f), new(-.23f, .55f));
         Matrix3x2.Invert(pose.Matrix, out var inverse);
         var normal = Vector2f.Normalize(inverse.TransposeTransformDirection(Vector2f.UnitY));
         var point = pose.TransformPoint(new(1, 1));

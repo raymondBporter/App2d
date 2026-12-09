@@ -275,7 +275,7 @@ public sealed partial class Renderer2D
 
         Ensure.Positive(screenStrokeWidth);
         var deviceLine = Line2D.Create(View.WorldToDevice(line.Origin),
-            View.WorldToDeviceTransform.TransformDirection(line.Direction));
+            Vector2f.TransformNormal(line.Direction, View.WorldToDeviceMatrix));
         if (!deviceLine.TryClipToRectangle(PaddedDeviceBounds(screenStrokeWidth), out var start, out var end))
         {
             return;
@@ -300,7 +300,7 @@ public sealed partial class Renderer2D
         var deviceOrigin = View.WorldToDevice(ray.Origin);
         var bounds = PaddedDeviceBounds(screenStrokeWidth);
         var deviceRay = Ray2D.Create(deviceOrigin,
-            View.WorldToDeviceTransform.TransformDirection(ray.Direction));
+            Vector2f.TransformNormal(ray.Direction, View.WorldToDeviceMatrix));
         if (!deviceRay.TryClipToRectangle(bounds, out var start, out var end))
         {
             return;

@@ -198,18 +198,8 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
         return result;
     }
 
-    /// <summary>A new editable affine transform carrying this pose; a mirror becomes a negative X scale.</summary>
-    public Affine2D ToAffine()
-    {
-        var mirrored = IsMirrored;
-        var forward = mirrored ? -XAxis : XAxis;
-        return new()
-        {
-            Position = Translation,
-            Rotation = forward.AngleRadians,
-            Scale = new(mirrored ? -Scale : Scale, Scale)
-        };
-    }
+    /// <summary>This pose as an affine coordinate frame.</summary>
+    public Frame2D ToFrame() => new(ToMatrix());
 
     /// <summary>Maps a local point into world space.</summary>
     /// <param name="point">The local point.</param>

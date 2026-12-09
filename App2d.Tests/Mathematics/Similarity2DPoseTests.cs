@@ -7,7 +7,7 @@ public sealed class Similarity2DPoseTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AxisPosesRoundTripThroughAffineTransformsAndMatrices(bool mirror)
+    public void AxisPosesRoundTripThroughFramesAndMatrices(bool mirror)
     {
         var pose = Similarity2D.FromAxis(new(3, -4), new(1, 2), mirror, scale: 1.5f);
         Assert.Equal(1.5f, pose.Scale, 5);
@@ -15,8 +15,8 @@ public sealed class Similarity2DPoseTests
         Assert.Equal(0f, Vector2f.Dot(pose.XAxis, pose.YAxis), 5);
         Assert.Equal(1.5f, pose.YAxis.Length(), 5);
 
-        var transform = pose.ToAffine();
-        Assert.True(Similarity2D.TryFromMatrix(transform.Matrix, out var rebuilt));
+        var frame = pose.ToFrame();
+        Assert.True(Similarity2D.TryFromMatrix(frame.Matrix, out var rebuilt));
         var point = new Vector2f(.7f, -1.3f);
         Assert.True(Vector2f.Distance(pose.TransformPoint(point), rebuilt.TransformPoint(point)) < 1e-4f);
         Assert.True(Vector2f.Distance(pose.TransformPoint(point), Vector2f.Transform(point, pose.ToMatrix())) < 1e-5f);

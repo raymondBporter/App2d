@@ -24,7 +24,7 @@ public sealed class ParallaxRenderingTests
         layer.Scene.Add(scenery);
         var world = Rectangle(12f, 12f, Color4b.Lime);
         world.Position = new(230f, 100f);
-        var originalTransform = scenery.Transform.Matrix;
+        var originalTransform = scenery.Matrix;
 
         var first = Render();
         Assert.Equal(Color4b.Red, At(first, 64, 64));
@@ -34,7 +34,7 @@ public sealed class ParallaxRenderingTests
         Assert.Equal(Color4b.Red, At(moved, 56, 68)); // One fifth of both camera displacements.
         Assert.Equal(Color4b.Lime, At(moved, 54, 84));
         Assert.Equal(new Vector2f(240f, 120f), camera.Position);
-        Assert.Equal(originalTransform, scenery.Transform.Matrix);
+        Assert.Equal(originalTransform, scenery.Matrix);
 
         Color4b[] Render()
         {

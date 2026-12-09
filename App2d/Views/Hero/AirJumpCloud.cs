@@ -81,8 +81,8 @@ public sealed class AirJumpCloud : IDisposable
             var center = _position + new Vector2f(Offsets[i].X * spread, Offsets[i].Y - 24 * t) * CloudScale;
             shade.Position = center - new Vector2f(0, 2);
             fill.Position = center;
-            shade.Transform.Scale = new Vector2f(Radii[i] + 1.5f, Radii[i] * .65f + 1) * size;
-            fill.Transform.Scale = new Vector2f(Radii[i], Radii[i] * .65f) * size;
+            shade.Scale = new Vector2f(Radii[i] + 1.5f, Radii[i] * .65f + 1) * size;
+            fill.Scale = new Vector2f(Radii[i], Radii[i] * .65f) * size;
             ((CloudInk)shade.Shader).BaseColor = new Color(157, 185, 207, alpha);
             ((CloudInk)fill.Shader).BaseColor = new Color(242, 249, 255, alpha);
         }
@@ -98,7 +98,7 @@ public sealed class AirJumpCloud : IDisposable
             var radius = (7 - group * 1.2f) * (1 - .5f * progress);
             // Wisps inherit a little lift, then linger behind the departing feet.
             wisp.Position = _wispOrigins[group] + new Vector2f(lobe * radius * (.7f + progress), 30 * age - 45 * age * age + (lobe == 0 ? 2 : 0));
-            wisp.Transform.Scale = new Vector2f(radius, radius * .7f);
+            wisp.Scale = new Vector2f(radius, radius * .7f);
             ((CloudInk)wisp.Shader).BaseColor = new Color(242, 249, 255, (int)((150 - group * 25) * (1 - progress) * (1 - progress)));
         }
     }

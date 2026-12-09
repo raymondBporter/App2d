@@ -73,8 +73,11 @@ public sealed class ShapeBoundsPrecisionTests
         var pose = Similarity2D.FromAxis(new(10, 20), -Vector2f.UnitX, mirror: true, scale: 2);
         Assert.Equal(reflectedBounds, ShapeBounds2D.CalculateTransformed(halfSpace, pose));
 
-        var item = new WorldObject2D(halfSpace, new SolidColorShader(Color4b.White));
-        item.Transform.CopyFrom(Affine2D.FromMatrix(new(-2, 0, 0, 2, 10, 20)));
+        var item = new WorldObject2D(halfSpace, new SolidColorShader(Color4b.White))
+        {
+            Position = new(10, 20),
+            Scale = new(-2, 2)
+        };
         Assert.Equal(reflectedBounds, item.WorldBounds);
     }
 
@@ -91,14 +94,22 @@ public sealed class ShapeBoundsPrecisionTests
     public void StretchedWorldObjectBoundsEncloseTransformedOutline()
     {
         Shape2D[] shapes = [Circle2D.Create(2, new(1, -3)), Ellipse2D.Create(new(3, 1), new(-2, 4))];
-        Matrix3x2[] matrices = [Matrix3x2.CreateRotation(.7f), new(2, .5f, -.6f, -3, 10, -20), new(0, 0, 0, 2, 3, 4)];
+        (Vector2f Position, float Rotation, Vector2f Scale)[] transforms =
+        [
+            (Vector2f.Zero, .7f, Vector2f.One),
+            (new(10, -20), .5f, new(2, -3)),
+            (new(3, 4), 0f, new(0, 2)),
+        ];
         foreach (var shape in shapes)
         {
             var item = new WorldObject2D(shape, new SolidColorShader(Color4b.White));
-            foreach (var matrix in matrices)
+            foreach (var (position, rotation, scale) in transforms)
             {
-                item.Transform.CopyFrom(Affine2D.FromMatrix(matrix));
+                item.Position = position;
+                item.Rotation = rotation;
+                item.Scale = scale;
                 var bounds = item.WorldBounds;
+                var matrix = item.Matrix;
                 var points = new Vector2f[1024];
                 shape.GetOutlineVerts(points, points.Length);
                 foreach (var point in points)

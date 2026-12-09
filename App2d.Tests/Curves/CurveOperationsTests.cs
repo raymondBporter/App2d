@@ -208,7 +208,7 @@ public sealed class CurveOperationsTests
         // Construction never checks, so loaded data can be built first and validated afterwards.
         var slice = new Sliced<QuadraticBezier<double, double>, double, double>(Square, double.NaN, 1d);
         var reparameterized = new Reparameterized<QuadraticBezier<double, double>, ProgressMapd, double, double>(Square, null!);
-        var transformed = new Transformed<LineSegmentCurve2D, Affine2D, Vector2f, float>(line, null!);
+        var transformed = new Transformed<LineSegmentCurve2D, ReferenceTransform, Vector2f, float>(line, null!);
         var extrapolated = new Extrapolated<QuadraticBezier<double, double>, double, double>(Square, (Extrapolation)7, Extrapolation.Clamp);
 
         Assert.ThrowsAny<ArgumentException>(slice.Validate);
@@ -227,7 +227,8 @@ public sealed class CurveOperationsTests
 
         Assert.ThrowsAny<ArgumentException>(() => Square.Ops.Slice(double.NaN, 1d));
         Assert.Throws<ArgumentNullException>(() => Square.Ops.Reparameterize<ProgressMapd>(null!));
-        Assert.Throws<ArgumentNullException>(() => line.Ops.Transform<Affine2D>(null!));
+        Assert.Throws<ArgumentNullException>(() => line.Ops.Transform<ReferenceTransform>(null!));
+        Assert.Equal(line.Evaluate(0f), line.Ops.Transform(new ReferenceTransform()).Evaluate(0f));
         Assert.ThrowsAny<ArgumentException>(() => Square.Ops.Extrapolated((Extrapolation)7, Extrapolation.Clamp));
     }
 
@@ -298,5 +299,11 @@ public sealed class CurveOperationsTests
         public Interval<float> Domain => Interval.UnitInterval<float>();
         public float Evaluate(float t) => MathF.Abs(t - .5f);
         public float Derivative(float t) => t == .5f ? float.NaN : MathF.Sign(t - .5f);
+    }
+
+    private sealed class ReferenceTransform : ITransform<Vector2f>
+    {
+        public Vector2f TransformPoint(Vector2f local) => local;
+        public Vector2f TransformDirection(Vector2f local) => local;
     }
 }

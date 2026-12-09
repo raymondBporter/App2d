@@ -12,65 +12,90 @@ namespace App2d.Core.Rendering;
 /// <summary>
 /// A placed shape that is drawn: the shape, where it is and what it is filled with. When it is drawn among other things is
 /// decided by where it is put: its layer in a <see cref="Scene2D"/>, or its place in a <see cref="RenderGroup2D"/>.
-/// World-space static visuals pay for no transform allocation until <see cref="Transform"/>, <see cref="Position"/>,
-/// <see cref="Rotation"/> or <see cref="Scale"/> is touched.
 /// </summary>
 public sealed class WorldObject2D(Shape2D shape, IShader2D shader) : IRenderable2D
 {
-    private Affine2D? _transform;
+    private Vector2f _position;
+    private float _rotation;
+    private Vector2f _scale = Vector2f.One;
+    private Matrix3x2 _matrix = Matrix3x2.Identity;
     private Rect2f _worldBounds;
-    private int _worldBoundsVersion = -1;
+    private bool _matrixDirty;
+    private bool _worldBoundsDirty = true;
 
     public Shape2D Shape { get; } = Ensure.RequireNotNull(shape);
     public IShader2D Shader { get; set; } = Ensure.RequireNotNull(shader);
     public bool IsVisible { get; set; } = true;
 
-    public Affine2D Transform => _transform ??= new();
-    internal Matrix3x2 Matrix => _transform?.Matrix ?? Matrix3x2.Identity;
+    private bool IsIdentity => _position == Vector2f.Zero && _rotation == 0f && _scale == Vector2f.One;
 
     public Vector2f Position
     {
-        get => _transform?.Position ?? Vector2f.Zero;
+        get => _position;
         set
         {
-            if (_transform is null && value == Vector2f.Zero)
+            Ensure.Finite(value);
+            if (_position == value)
             {
                 return;
             }
 
-            Transform.Position = value;
+            _position = value;
+            _matrixDirty = true;
+            _worldBoundsDirty = true;
         }
     }
 
     /// <summary>Rotation in radians.</summary>
     public float Rotation
     {
-        get => _transform?.Rotation ?? 0f;
+        get => _rotation;
         set
         {
-            if (_transform is null && value == 0f)
+            Ensure.Finite(value);
+            if (_rotation == value)
             {
                 return;
             }
 
-            Transform.Rotation = value;
+            _rotation = value;
+            _matrixDirty = true;
+            _worldBoundsDirty = true;
         }
     }
 
-    /// <summary>Uniform scale convenience channel; preserves any existing axis signs on <see cref="Transform"/>.</summary>
-    public float Scale
+    /// <summary>Independent axis scales, applied before rotation and translation.</summary>
+    public Vector2f Scale
     {
-        get => _transform is null ? 1f : MathF.Abs(_transform.ScaleX);
+        get => _scale;
         set
         {
-            Ensure.Positive(value);
-            if (_transform is null && value == 1f)
+            Ensure.Finite(value);
+            if (_scale == value)
             {
                 return;
             }
 
-            var scale = Transform.Scale;
-            Transform.Scale = new(MathF.CopySign(value, scale.X), MathF.CopySign(value, scale.Y));
+            _scale = value;
+            _matrixDirty = true;
+            _worldBoundsDirty = true;
+        }
+    }
+
+    public Matrix3x2 Matrix
+    {
+        get
+        {
+            if (!_matrixDirty)
+            {
+                return _matrix;
+            }
+
+            _matrix = _rotation == 0f
+                ? Matrix3x2.CreateScale(_scale.ToVector2()) * Matrix3x2.CreateTranslation(_position.ToVector2())
+                : Matrix3x2.CreateScale(_scale.ToVector2()) * Matrix3x2.CreateRotation(_rotation) * Matrix3x2.CreateTranslation(_position.ToVector2());
+            _matrixDirty = false;
+            return _matrix;
         }
     }
 
@@ -81,33 +106,33 @@ public sealed class WorldObject2D(Shape2D shape, IShader2D shader) : IRenderable
     {
         get
         {
-            if (_transform is null)
+            if (IsIdentity)
             {
                 return LocalBounds;
             }
 
-            if (_worldBoundsVersion == _transform.Version)
+            if (!_worldBoundsDirty)
             {
                 return _worldBounds;
             }
 
-            var matrix = _transform.Matrix;
+            var matrix = Matrix;
             _worldBounds = Similarity2D.TryFromMatrix(matrix, out var pose)
                 ? ShapeBounds2D.CalculateTransformed(Shape, pose, LocalBounds)
                 : Shape is HalfSpace2D ? Rect2f.Unbounded : LocalBounds.TransformedBy(matrix);
-            _worldBoundsVersion = _transform.Version;
+            _worldBoundsDirty = false;
             return _worldBounds;
         }
     }
 
     public bool ContainsWorldPoint(Vector2f worldPoint)
     {
-        if (_transform is null)
+        if (IsIdentity)
         {
             return Shape.ContainsPoint(worldPoint);
         }
 
-        if (!Matrix3x2.Invert(_transform.Matrix, out var worldToLocal))
+        if (!Matrix3x2.Invert(Matrix, out var worldToLocal))
         {
             return false;
         }
