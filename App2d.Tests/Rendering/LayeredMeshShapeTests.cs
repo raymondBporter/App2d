@@ -49,10 +49,18 @@ public sealed class LayeredMeshShapeTests
         return Vector2f.Distance(point, start + along * t);
     }
 
-    public static TheoryData<string, bool> Strokes => new()
+    public static TheoryData<string, bool> Strokes() => new()
     {
-        { "zigzag", false }, { "zigzag", true }, { "back on itself", false }, { "repeated point", false }, { "repeated point", true },
-        { "one segment", false }, { "one segment", true }, { "one point", false }, { "circle", true }, { "sharp", true }
+        { "zigzag", false },
+        { "zigzag", true },
+        { "back on itself", false },
+        { "repeated point", false },
+        { "repeated point", true },
+        { "one segment", false },
+        { "one segment", true },
+        { "one point", false },
+        { "circle", true },
+        { "sharp", true }
     };
 
     private static Vector3f[] Stroke(string name) => name switch

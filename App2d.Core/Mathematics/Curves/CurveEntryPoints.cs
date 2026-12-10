@@ -1,7 +1,6 @@
-using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Vectors;
 
-namespace App2d.Core.Mathematics;
+namespace App2d.Core.Mathematics.Curves;
 
 // Use new Curve<TCurve, TValue, TReal>(curve) to supply the types explicitly. C# infers TCurve from
 // the receiver but cannot infer TValue or TReal from a where constraint. Ops supplies those two

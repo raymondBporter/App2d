@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Distance;
 using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
-namespace App2d.Core.Geometry.Primitives;
+namespace App2d.Core.Geometry.Primitives.Operations;
 
 /// <summary>Operations for 2D segments with single-precision coordinates.</summary>
 public static class SegmentMath2D

@@ -9,7 +9,7 @@ namespace App2d.Tests.Curves;
 /// <summary>Curves made of polynomial pieces hand those pieces out, so distance and raycast are written once.</summary>
 public sealed class PolynomialSpanTests
 {
-    public static TheoryData<ICurve2D, int, int> PolynomialCurves => new()
+    public static TheoryData<ICurve2D, int, int> PolynomialCurves() => new()
     {
         { LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 1, 1 },
         { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 1, 2 },

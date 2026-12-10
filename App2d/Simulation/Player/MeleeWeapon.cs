@@ -22,7 +22,7 @@ internal abstract class MeleeWeapon
     private readonly MeleeAttack _attack;
     private readonly Attack _strike;
     // One collider per hit box shape a swing can have, made the first time that swing does damage.
-    private readonly Dictionary<Shape2D, Collider2D> _hitboxes = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Shape2D, Collider2D> _hitboxes = [with(ReferenceEqualityComparer.Instance)];
     private float _attackDirection = 1f;
     private float _bufferedAttackDirection = 1f;
     // With an authored hero, which of its swings is playing and which one starts next: a press chains to the next swing of

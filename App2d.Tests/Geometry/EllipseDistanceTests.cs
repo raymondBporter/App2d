@@ -9,7 +9,16 @@ namespace App2d.Tests.Geometry;
 
 public sealed class EllipseDistanceTests
 {
-    public static TheoryData<float, float> Radii => new() { { 2, 1 }, { 1, 2 }, { 3, 3 }, { 10, 1 }, { 1, 10 }, { 100, 1.5f }, { .25f, 4 } };
+    public static TheoryData<float, float> Radii() => new()
+    {
+        { 2, 1 },
+        { 1, 2 },
+        { 3, 3 },
+        { 10, 1 },
+        { 1, 10 },
+        { 100, 1.5f },
+        { .25f, 4 }
+    };
 
     [Theory]
     [MemberData(nameof(Radii))]

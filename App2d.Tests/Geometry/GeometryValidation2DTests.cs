@@ -35,8 +35,8 @@ public sealed class GeometryValidation2DTests
         var json = geometry.ToJson();
         var restored = GeometryJson2D.ShapeFromJson(json);
         Assert.Equal(geometry.GetType(), restored.GetType());
-        Assert.ThrowsAny<ArgumentException>(() => geometry.Validate());
-        Assert.ThrowsAny<ArgumentException>(() => restored.Validate());
+        Assert.ThrowsAny<ArgumentException>(geometry.Validate);
+        Assert.ThrowsAny<ArgumentException>(restored.Validate);
     }
 
     [Fact]
@@ -64,27 +64,27 @@ public sealed class GeometryValidation2DTests
     public void PrimitiveMeshAndCurveConstructorsDeferValidationUntilValidate()
     {
         var invalidOffset = new NormalOffsetCurve2D(null!, null!);
-        Assert.Throws<ArgumentNullException>(() => invalidOffset.Validate());
+        Assert.Throws<ArgumentNullException>(invalidOffset.Validate);
 
         var invalidSize = new Size2D(0, -1);
-        Assert.Throws<ArgumentOutOfRangeException>(() => invalidSize.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(invalidSize.Validate);
 
         var invalidLine = new Line2D(Vector2f.Zero, new(2, 0));
         Assert.False(invalidLine.IsValid);
-        Assert.Throws<ArgumentOutOfRangeException>(() => invalidLine.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(invalidLine.Validate);
 
         var invalidRay = new Ray2D(Vector2f.Zero, Vector2f.Zero);
         Assert.False(invalidRay.IsValid);
-        Assert.Throws<ArgumentOutOfRangeException>(() => invalidRay.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(invalidRay.Validate);
 
         var invalidRay3 = new Ray3D(Vector3f.Zero, new(0, 0, 5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => invalidRay3.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(invalidRay3.Validate);
 
         var invalidTri3 = new Triangle3D(Vector3f.Zero, new(float.NaN, 0, 0), Vector3f.UnitY);
-        Assert.Throws<ArgumentOutOfRangeException>(() => invalidTri3.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(invalidTri3.Validate);
 
         var invalidMesh = new TriangleMesh2D([Vector2f.Zero], [0]);
-        Assert.ThrowsAny<ArgumentException>(() => invalidMesh.Validate());
+        Assert.ThrowsAny<ArgumentException>(invalidMesh.Validate);
     }
 
     [Fact]

@@ -35,7 +35,7 @@ public sealed class ShapeSerialization2DTests
     {
         var shape = CreateShape(kind);
         var type = shape.GetType();
-        Assert.IsAssignableFrom<Shape2D>(shape);
+        Assert.IsType<Shape2D>(shape, exactMatch: false);
         Assert.True(type.IsSealed);
         Assert.Equal(kind, shape.Kind);
         Assert.Equal(type, shape.Validated().GetType());

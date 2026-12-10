@@ -16,9 +16,6 @@ namespace App2d.Core.Collision.BroadPhase;
 /// </summary>
 public sealed class GridBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 {
-    public const int MaximumCellsPerItem = 4_096;
-    private const int MaximumSpareBuckets = 256;
-
     private readonly BroadPhaseProxies2D<T> _proxies = new();
     private readonly Dictionary<Vector2i, List<int>> _cells = [];
     private readonly Stack<List<int>> _spareBuckets = new();
@@ -199,7 +196,7 @@ public sealed class GridBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 
     /// <summary>The cells a rectangle is listed in, or empty when it belongs on the oversized list.</summary>
     private GridCellRange2D Cover(Rect2f bounds) =>
-        _grid.TryGetCellRange(bounds, out var range) && range.CellCount <= MaximumCellsPerItem ? range : default;
+        _grid.TryGetCellRange(bounds, out var range) && range.CellCount <= GridBroadPhase2DHelpers.MaximumCellsPerItem ? range : default;
 
     private void AddToCells(int proxy, GridCellRange2D range)
     {
@@ -247,7 +244,7 @@ public sealed class GridBroadPhase2D<T> : IBroadPhase2D<T> where T : class
     private void Spare(List<int> bucket)
     {
         bucket.Clear();
-        if (_spareBuckets.Count < MaximumSpareBuckets)
+        if (_spareBuckets.Count < GridBroadPhase2DHelpers.MaximumSpareBuckets)
         {
             _spareBuckets.Push(bucket);
         }

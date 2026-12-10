@@ -35,9 +35,11 @@ public sealed class CharacterLayerRenderingTests
     [Fact]
     public void LayerOrderBeatsPhysicalZBetweenLayersWhilePhysicalZResolvesReliefWithinALayer()
     {
-        var drawing = new LayeredMesh();
-        // A 3D prop reaching 1m toward the camera on a back arm layer (+0.1) must not poke through a flat torso layer (0).
-        drawing.Layer = .1f;
+        var drawing = new LayeredMesh
+        {
+            // A 3D prop reaching 1m toward the camera on a back arm layer (+0.1) must not poke through a flat torso layer (0).
+            Layer = .1f
+        };
         drawing.Triangle(new(-44, -16, -1), new(-12, -16, -1), new(-28, 16, -1), Color4b.Blue);
         drawing.Layer = 0;
         drawing.Triangle(new(-44, -16), new(-12, -16), new(-28, 16), Color4b.Red);

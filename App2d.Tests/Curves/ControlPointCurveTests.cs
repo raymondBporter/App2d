@@ -6,7 +6,7 @@ namespace App2d.Tests.Curves;
 /// <summary>Control points are a capability of the curve itself, in any dimension, with no type switch.</summary>
 public sealed class ControlPointCurveTests
 {
-    public static TheoryData<ICurve2D, int> PointDefinedCurves => new()
+    public static TheoryData<ICurve2D, int> PointDefinedCurves() => new()
     {
         { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 3 },
         { CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 4 },

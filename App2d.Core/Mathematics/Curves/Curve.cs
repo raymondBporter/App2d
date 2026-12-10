@@ -1,9 +1,8 @@
-using App2d.Core.Mathematics.Curves;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;
 
-namespace App2d.Core.Mathematics;
+namespace App2d.Core.Mathematics.Curves;
 
 /// <summary>
 /// Shared operations on a differentiable curve. Construct with explicit type arguments or use <c>curve.Ops</c>

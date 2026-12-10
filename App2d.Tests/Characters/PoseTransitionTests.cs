@@ -33,9 +33,9 @@ public sealed class PoseTransitionTests
         transition.Advance(.05f);
         pose.Resample(PersonClips.PersonIdle, .05, true, transition: transition);
         var idleMid = CharacterPose.Sample(skeleton, PersonClips.PersonIdle, .05, true);
-        var hand = PersonSkeleton.RightHand;
-        var elbow = PersonSkeleton.RightElbow;
-        var upper = PersonSkeleton.RightUpperArm;
+        const int hand = PersonSkeleton.RightHand;
+        const int elbow = PersonSkeleton.RightElbow;
+        const int upper = PersonSkeleton.RightUpperArm;
         Assert.True(Vector2f.Distance(pose.World[hand].Translation, before[hand].Translation) > .05f);
         Assert.True(Vector2f.Distance(pose.World[hand].Translation, idleMid.World[hand].Translation) > .05f);
         Assert.Equal(skeleton.Joints[elbow].Rest.Translation.Length(),

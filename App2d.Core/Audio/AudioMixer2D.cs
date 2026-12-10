@@ -169,7 +169,6 @@ public sealed class AudioMixer2D : IDisposable
                     if (candidate.Clip is null)
                     {
                         selectedIndex = index;
-                        oldestSequence = long.MinValue;
                         break;
                     }
                     if (candidate.Sequence < oldestSequence)
