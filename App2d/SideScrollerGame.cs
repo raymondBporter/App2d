@@ -404,7 +404,7 @@ public sealed class SideScrollerGame : Game2D
         var layer = collider.CollisionLayer;
         if (layer == Layers.PlayerAttack || layer == Layers.EnemyAttack)
             return (DebugTheme.AttackFill, DebugTheme.AttackOutline);
-        if (layer == Layers.EnemyGuard)
+        if (layer == Layers.EnemyGuard || layer == Layers.PlayerGuard)
             return (DebugTheme.GuardFill, DebugTheme.GuardOutline);
         return base.DebugColors(collider);
     }

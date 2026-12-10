@@ -1,8 +1,10 @@
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
+using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Audio;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.IO;
@@ -113,29 +115,99 @@ public sealed class GameResourcesTests : IDisposable
     }
 
     [Fact]
-    public void RenderAndPhysicsMaterialsApplyToWorldObjectsAndBodies()
+    public void NamedMountBindingResolvesUniqueMountsAndRejectsAmbiguousGraftedMounts()
     {
-        var gradient = new RenderMaterial2D
-        {
-            Fill = "#4488ff",
-            GradientEnd = "#112244",
-            Outline = new("#081018", 2f)
-        };
-        var asset = new ObjectAsset2D
-        {
-            Id = "pillar",
-            Shapes = [new() { Shape = Rectangle2D.FromSize(16, 32), Material = gradient }],
-            Physics = new() { MotionType = BodyMotionType2D.Dynamic, Material = PhysicsMaterial2D.Ice }
-        };
-        asset.Validate();
-        var paint = Assert.Single(new ObjectShader2D(asset).Paints);
-        Assert.IsType<LinearGradientShader>(paint.Fill);
-        Assert.Equal(2f, paint.OutlineWidth);
+        var person = GameResources.Shared.Get<Skeleton2D>("person");
+        var centaur = GameResources.Shared.Get<Skeleton2D>("centaur");
+        var hammer = GameResources.Shared.Get<CharacterPart>("weapons/hammer");
 
-        var world = new PhysicsWorld2D();
-        var body = asset.Physics!.CreateBody(world, asset.CollisionShape());
+        Assert.Equal(PersonSkeleton.RightGrip, person.MountIndex("right-grip"));
+        var bound = hammer.Bind(person, "sword-hand");
+        Assert.Equal(7, bound.Length);
+        Assert.All(bound, piece =>
+        {
+            var shape = Assert.IsType<MountedShape>(piece);
+            Assert.Equal(PersonSkeleton.SwordHand, shape.Mount);
+            Assert.True(shape.Thickness > 0);
+            Assert.NotNull(shape.ExtrudedSolid);
+        });
+
+        // Centaur keeps unique rider mounts by name, but both quadruped and rider have "body-art".
+        Assert.True(centaur.TryGetMountIndex("right-grip", out var centaurGrip));
+        Assert.Equal(centaurGrip, centaur.MountIndex("right-grip"));
+        Assert.False(centaur.TryGetMountIndex("body-art", out _));
+        Assert.Throws<InvalidOperationException>(() => centaur.MountIndex("body-art"));
+
+        // Plate armor and weapon catalog share their underlying CharacterPart definitions.
+        var leftBoot = Assert.IsType<MountedShape>(Assert.Single(PersonPlateArmor.Boot(PersonSkeleton.LeftFootArt)));
+        var rightBoot = Assert.IsType<MountedShape>(Assert.Single(PersonPlateArmor.Boot(PersonSkeleton.RightFootArt)));
+        Assert.Same(leftBoot.Shape, rightBoot.Shape);
+        Assert.Same(leftBoot.Material, rightBoot.Material);
+        Assert.Equal("weapons/hammer", WeaponCatalog.Get(WeaponId.Hammer).PartKey);
+        Assert.Equal(PersonWardrobe.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
+
+        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell");
+        var shellColliders = shell.EffectiveColliders();
+        Assert.Equal(2, shellColliders.Length);
+        var guardCollider = Assert.Single(shellColliders, c => c.Use == Core.Characters.ColliderUse.Guard);
+        var bashCollider = Assert.Single(shellColliders, c => c.Use == Core.Characters.ColliderUse.Attack);
+        Assert.IsType<CompositeShape2D>(guardCollider.Shape);
+        Assert.Same(guardCollider.Shape, bashCollider.Shape);
+
+        var spear = GameResources.Shared.Get<CharacterPart>("weapons/spear");
+        var spearTipCollider = Assert.Single(spear.EffectiveColliders(), c => c.Use == Core.Characters.ColliderUse.Attack);
+        Assert.IsType<Triangle2D>(spearTipCollider.Shape);
+        Assert.Single(spear.EffectiveColliders(), c => c.Use == Core.Characters.ColliderUse.Trigger);
+
+        var sword = GameResources.Shared.Get<CharacterPart>("weapons/sword");
+        var swordBladeCollider = Assert.Single(sword.EffectiveColliders());
+        Assert.Equal("sword/mesh-2", swordBladeCollider.Name);
+        Assert.Equal(Core.Characters.ColliderUse.Attack, swordBladeCollider.Use);
+        Assert.IsType<CompositeShape2D>(swordBladeCollider.Shape);
+    }
+
+    [Fact]
+    public void WorldObjectsResolveSharedRenderPhysicsAndSurfaceMaterialKeys()
+    {
+        var raw = new ObjectAsset2D
+        {
+            Id = "ice-ledge",
+            Shapes = [new() { Shape = Rectangle2D.FromSize(64, 12), MaterialKey = PersonPlateArmor.SteelMaterialKey }],
+            Physics = new() { MotionType = BodyMotionType2D.Static },
+            Surface = new() { MaterialKey = "ice", OneWayNormal = Vector2f.UnitY }
+        };
+        var resolved = GameResources.Shared.Resolve(raw);
+        var expectedRender = GameResources.Shared.Get<RenderMaterial2D>(PersonPlateArmor.SteelMaterialKey);
+        Assert.Same(expectedRender, resolved.Shapes[0].Material);
+        Assert.Same(PhysicsMaterial2D.Ice, resolved.Physics!.Material);
+
+        var physicsWorld = new PhysicsWorld2D();
+        using var levelObject = new LevelObject(new EntityId2D(1), new ObjectPlacement2D("1", raw, Vector2f.Zero),
+            physicsWorld, CollisionMask.DefaultLayer, CollisionMask.All);
+        var body = Assert.IsType<RigidBody2D>(levelObject.Body);
+        var surface = PlatformRules.Attach(physicsWorld).Surface(body);
+        Assert.Equal("ice", surface.Material?.Id);
+        Assert.False(surface.IsWallGrippable);
         Assert.Equal(PhysicsMaterial2D.Ice.Friction, body.Friction);
         Assert.Equal(PhysicsMaterial2D.Ice.Restitution, body.Restitution);
+    }
+
+    [Fact]
+    public void DiscoverFilesFindsUnloadedJsonResourcesForToolBrowsing()
+    {
+        var goldPath = Path.Combine(_root, "materials", "render", "metals", "gold.json");
+        AtomicFile.WriteAllText(goldPath, """{"fill":"#f0c451","gradientEnd":"#a97822","outline":{"color":"#2e2212","width":0.015}}""");
+        using var resources = new GameResources(_root);
+
+        Assert.DoesNotContain(resources.Snapshot(), info => info.Key == "materials/render/metals/gold");
+        resources.DiscoverFiles();
+        var discovered = Assert.Single(resources.Snapshot(), info => info.Key == "materials/render/metals/gold");
+        Assert.False(discovered.IsLoaded);
+
+        var loaded = Assert.IsType<RenderMaterial2D>(resources.Load(discovered.Key));
+        Assert.Equal("#f0c451", loaded.Fill);
+        Assert.IsType<LinearGradientShader>(loaded.ToShader());
+        Assert.True(Assert.Single(resources.Snapshot(), info => info.Key == "materials/render/metals/gold").IsLoaded);
     }
 
     public void Dispose()

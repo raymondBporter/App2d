@@ -35,7 +35,7 @@ public sealed class MeleeAttack2DTests
     public void SwappedBowUsesItsOwnButtonAndLocksOutMeleeThroughRecovery()
     {
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
-        world.Arsenal.EquipWeapons(new(HeroWeapon.Bow, HeroWeapon.Sword));
+        world.Arsenal.EquipWeapons(new(WeaponId.Bow, WeaponId.Sword));
         var left = new PlayerCommand { LeftWeaponHeld = true };
         var right = new PlayerCommand { RightWeaponHeld = true };
         world.Step(left);
@@ -99,7 +99,7 @@ public sealed class MeleeAttack2DTests
         arsenal.UpdateAfterPhysics(cut.Hits[0].Start, facing);
         var sword = Assert.Single(arsenal.GetActiveAttackHitboxes()).WorldBounds;
 
-        arsenal.EquipWeapons(new(HeroWeapon.Spear, HeroWeapon.Bow));
+        arsenal.EquipWeapons(new(WeaponId.Spear, WeaponId.Bow));
         arsenal.UseWeapon(WeaponHand.Left, facing, downward: true);
         var thrust = Roster.Hero.Action(HeroCombat.SpearThrust)!;
         Assert.Equal(thrust.Name, arsenal.CaptureActionState().Swing);
@@ -117,11 +117,12 @@ public sealed class MeleeAttack2DTests
     }
 
     [Theory]
-    [InlineData(HeroWeapon.Sword, HeroWeapon.Falchion, "attack")]
-    [InlineData(HeroWeapon.Spear, HeroWeapon.ShortSpear, HeroCombat.SpearThrust)]
-    [InlineData(HeroWeapon.Axe, HeroWeapon.Hammer, HeroCombat.Overhead)]
-    public void TwoWeaponsSharingAClipKeepTheirOwnReachTimingAndBufferedHand(HeroWeapon left, HeroWeapon right, string action)
+    [InlineData("sword", "falchion", "attack")]
+    [InlineData("spear", "short-spear", HeroCombat.SpearThrust)]
+    [InlineData("axe", "hammer", HeroCombat.Overhead)]
+    public void TwoWeaponsSharingAClipKeepTheirOwnReachTimingAndBufferedHand(string leftKey, string rightKey, string action)
     {
+        WeaponId left = leftKey, right = rightKey;
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
         var arsenal = world.Arsenal;
         arsenal.EquipWeapons(new(left, right));
@@ -143,14 +144,17 @@ public sealed class MeleeAttack2DTests
     }
 
     [Theory]
-    [InlineData(HeroWeapon.Sword, 2)]
-    [InlineData(HeroWeapon.Falchion, 3)]
-    [InlineData(HeroWeapon.Spear, 2)]
-    [InlineData(HeroWeapon.ShortSpear, 2)]
-    [InlineData(HeroWeapon.Axe, 3)]
-    [InlineData(HeroWeapon.Hammer, 5)]
-    public void EachMeleeWeaponDamagesAnEnemyOnce(HeroWeapon weapon, int damage)
+    [InlineData("sword", 2)]
+    [InlineData("falchion", 3)]
+    [InlineData("spear", 2)]
+    [InlineData("short-spear", 2)]
+    [InlineData("axe", 3)]
+    [InlineData("hammer", 5)]
+    [InlineData("wooden-club", 3)]
+    [InlineData("scavenged-shell", 2)]
+    public void EachMeleeWeaponDamagesAnEnemyOnce(string weaponKey, int damage)
     {
+        WeaponId weapon = weaponKey;
         var map = TestLevels.Map();
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
         using var world = new World(new(TestLevels.Body(), map,
@@ -158,7 +162,7 @@ public sealed class MeleeAttack2DTests
             new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28)),
             new(2, ThingKind.Enemy, "Target", true, new(34, 36)) { Enemy = Roster.ClubCaveman }
         ]));
-        world.Arsenal.EquipWeapons(new(weapon, HeroWeapon.None));
+        world.Arsenal.EquipWeapons(new(weapon, WeaponId.None));
         world.Step(new() { LeftWeaponHeld = true });
         var enemy = Assert.Single(world.Level.Enemies.All);
         var ticks = (int)Math.Ceiling(world.Arsenal.CaptureActionState().DurationSeconds / World.TickSeconds);

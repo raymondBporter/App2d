@@ -10,7 +10,7 @@ public static class PlayerHud
     // The HUD is drawn every frame and its numbers rarely change, so each line of text is kept until they do.
     private static (int Energy, int Maximum, string Text) _energy = (-1, -1, "");
     private static (int Current, int Maximum, string Text) _health = (-1, -1, "");
-    private static readonly Dictionary<(string Keys, HeroWeapon Weapon), string> WeaponLabels = [];
+    private static readonly Dictionary<(string Keys, WeaponId Weapon), string> WeaponLabels = [];
 
     public static void Draw(Renderer2D renderer, PlayerState player)
     {
@@ -88,12 +88,12 @@ public static class PlayerHud
                 renderer.DrawScreenRoundedRectangle(new(x, energyTop + 92, x + 145 * progress, energyTop + 95), 1, accentColor);
         }
 
-        void DrawWeapon(float x, string keys, HeroWeapon weapon)
+        void DrawWeapon(float x, string keys, WeaponId weapon)
         {
             if (!WeaponLabels.TryGetValue((keys, weapon), out var label)) WeaponLabels.Add((keys, weapon), label = $"{keys}  {WeaponCatalog.Get(weapon).Name.ToUpperInvariant()}");
-            var ready = weapon != HeroWeapon.Bow || spells.Energy >= spells.ShotCost;
+            var ready = weapon != WeaponId.Bow || spells.Energy >= spells.ShotCost;
             renderer.DrawScreenText(label, new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
-            if (weapon == HeroWeapon.Bow && player.IsDrawingBow)
+            if (weapon == WeaponId.Bow && player.IsDrawingBow)
                 renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * spells.ChargeProgress, energyTop + 72), 1, accentColor);
         }
     }

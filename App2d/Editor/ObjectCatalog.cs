@@ -42,9 +42,9 @@ internal sealed class ObjectCatalog
 
         try
         {
-            asset = ObjectAsset2D.Load(resolved);
+            asset = GameResources.Shared.Resolve(ObjectAsset2D.Load(resolved));
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or JsonException)
+        catch (Exception e) when (e is IOException or InvalidDataException or JsonException or KeyNotFoundException)
         {
             _failures[resolved] = e;
             throw;

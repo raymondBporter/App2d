@@ -29,7 +29,7 @@ internal abstract class MeleeWeapon
     // the combo while one runs or its recovery still holds the blade out (see HeroCombat.Chain).
     private float _sinceSwing = float.PositiveInfinity;
     private string? _swing, _nextSwing;
-    private HeroWeapon _weapon, _nextWeapon;
+    private WeaponId _weapon, _nextWeapon;
 
     protected MeleeWeapon(CollisionSystem2D collision, RigidBody2D ownerBody, Shape2D hitboxShape, MeleeAttackProfile attackProfile, Vector2f knockback, Faction ownerFaction, Action<float> attackStarted, Action<WeaponEvent> publish, HeroCombat? authored = null)
     {
@@ -57,8 +57,12 @@ internal abstract class MeleeWeapon
     /// <summary>The swing's hit box while it shows, otherwise null.</summary>
     public Collider2D? ActiveHitbox { get; private set; }
 
-    protected float UseSwing(float facing, string? action = null, HeroWeapon weapon = HeroWeapon.Sword)
+    protected float UseSwing(float facing, string? action = null, WeaponId weapon = default)
     {
+        if (weapon.IsNone && action is not (HeroCombat.LeftPunch or HeroCombat.RightPunch))
+        {
+            weapon = WeaponId.Sword;
+        }
         var direction = MathF.Sign(facing);
         if (_attack.IsInProgress)
         {
@@ -122,6 +126,7 @@ internal abstract class MeleeWeapon
             }
 
             live.Position = _attack.Position;
+            live.IsMirrored = _attackDirection < 0f;
             _strike.Sequence = _attack.AttackId;
             _strike.Group = _authored?.HitGroup(_swing) ?? "";
             _strike.Damage = WeaponCatalog.Get(_weapon).Damage;

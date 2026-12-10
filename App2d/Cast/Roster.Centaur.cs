@@ -21,7 +21,7 @@ public static partial class Roster
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;
 
-    private static EnemyType CreateCentaur(HeroWeapon weapon)
+    private static EnemyType CreateCentaur(WeaponId weapon)
     {
         var graft = CentaurRig.Graft;
         var item = WeaponCatalog.Get(weapon);

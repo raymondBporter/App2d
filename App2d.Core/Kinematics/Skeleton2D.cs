@@ -14,6 +14,8 @@ public sealed class Skeleton2D
     public const int NoParent = -1;
 
     private readonly Dictionary<string, int> _indices = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, int> _mountIndices = [with(StringComparer.Ordinal)];
+    private readonly ImmutableArray<Mount2D> _mounts = [];
 
     /// <summary>Joints in order, every parent before its children.</summary>
     public Skeleton2D(params ReadOnlySpan<Joint2D> joints)
@@ -40,11 +42,44 @@ public sealed class Skeleton2D
     /// <summary>The limbs IK places. Limb goals are given in this order.</summary>
     public ImmutableArray<Limb2D> Limbs { get; init; } = [];
     /// <summary>The places things can be attached.</summary>
-    public ImmutableArray<Mount2D> Mounts { get; init; } = [];
+    public ImmutableArray<Mount2D> Mounts
+    {
+        get => _mounts;
+        init
+        {
+            _mounts = value.IsDefault ? [] : value;
+            _mountIndices.Clear();
+            for (var i = 0; i < _mounts.Length; i++)
+            {
+                var name = _mounts[i].Name;
+                // Mark duplicates negative so grafted skeletons can coexist while ambiguous name lookups fail explicitly.
+                if (!_mountIndices.TryAdd(name, i)) _mountIndices[name] = NoParent;
+            }
+        }
+    }
     /// <summary>Multiplies a clip's travel: a build with a longer stride than the one the clips were made for covers more ground.</summary>
     public float TravelScale { get; init; } = 1;
     public int Count => Joints.Length;
     public int IndexOf(string name) => _indices[name];
+
+    /// <summary>The index of the named mount, throwing if missing or ambiguous on a grafted skeleton.</summary>
+    public int MountIndex(string name)
+    {
+        Ensure.ThrowIfNullOrWhiteSpace(name);
+        if (!_mountIndices.TryGetValue(name, out var index))
+            throw new KeyNotFoundException($"Mount '{name}' was not found on skeleton.");
+        if (index == NoParent)
+            throw new InvalidOperationException($"Mount '{name}' appears more than once on this skeleton.");
+        return index;
+    }
+
+    public bool TryGetMountIndex(string name, out int index)
+    {
+        if (!string.IsNullOrWhiteSpace(name) && _mountIndices.TryGetValue(name, out index) && index >= 0)
+            return true;
+        index = NoParent;
+        return false;
+    }
 
     /// <summary>A new pose with every joint at rest.</summary>
     public RigidTransform2D[] RestPose()

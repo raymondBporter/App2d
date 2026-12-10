@@ -12,21 +12,24 @@ public sealed class PersonAnimationDirectorTests
     private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
 
     [Theory]
-    [InlineData(HeroWeapon.Sword, "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
-    [InlineData(HeroWeapon.Spear, HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
-    [InlineData(HeroWeapon.Falchion, "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
-    [InlineData(HeroWeapon.ShortSpear, HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
-    [InlineData(HeroWeapon.Axe, HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
-    [InlineData(HeroWeapon.Hammer, HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
-    [InlineData(HeroWeapon.Bow, "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
-    public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(HeroWeapon weapon, string action, int rightGrip, int leftGrip)
+    [InlineData("sword", "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("spear", HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData("falchion", "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("short-spear", HeroCombat.SpearThrust, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData("axe", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("hammer", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("wooden-club", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("scavenged-shell", HeroCombat.ShieldBash, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData("bow", "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
+    public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, int rightGrip, int leftGrip)
     {
+        WeaponId weapon = weaponKey;
         var clip = Moves.Swing(action).Clip;
-        var kind = weapon == HeroWeapon.Bow ? AttackKind.Shot : AttackKind.Melee;
+        var kind = weapon == WeaponId.Bow ? AttackKind.Shot : AttackKind.Melee;
         var elapsed = clip.Duration * .55f;
         var state = Standing with { Action = new(kind, elapsed, clip.Duration, action, weapon) };
-        var right = new Driver().Step(state with { Weapons = new(HeroWeapon.None, weapon) });
-        var left = new Driver().Step(state with { Weapons = new(weapon, HeroWeapon.None) });
+        var right = new Driver().Step(state with { Weapons = new(WeaponId.None, weapon) });
+        var left = new Driver().Step(state with { Weapons = new(weapon, WeaponId.None) });
         Assert.Equal(right.Gear, left.Gear);
         Assert.Equal(weapon, left.Gear);
         var point = WeaponCatalog.Get(weapon).Tip;
@@ -46,14 +49,14 @@ public sealed class PersonAnimationDirectorTests
             Spells = new(90, 90, 30, 30, false, 0, .6f, 1, .25f)
         };
         var charging = d.Step(state);
-        Assert.Equal(HeroWeapon.Bow, charging.Gear);
+        Assert.Equal(WeaponId.Bow, charging.Gear);
         Assert.Equal(Moves[HeroMoves.BowDraw].Name, charging.Overlay!.Value.Clip.Name);
         Assert.Equal(.6 * EnemyClips.BowReleaseTime, charging.Overlay!.Value.Seconds, 5);
         var firing = d.Step(Standing with
         {
             Action = new(AttackKind.Shot, .03f, .2f)
         });
-        Assert.Equal(HeroWeapon.Bow, firing.Gear);
+        Assert.Equal(WeaponId.Bow, firing.Gear);
         Assert.Equal(Moves[HeroMoves.BowShot].Name, firing.Overlay!.Value.Clip.Name);
         var healing = d.Step(Standing with
         {
@@ -64,11 +67,11 @@ public sealed class PersonAnimationDirectorTests
             }
         });
         Assert.Equal(HeroMoves.HealGather, healing.Key);
-        Assert.Equal(HeroWeapon.Sword, healing.Gear);
+        Assert.Equal(WeaponId.Sword, healing.Gear);
         Assert.Equal(.7, healing.Seconds, 5);
         var blast = d.Step(Standing with { Spells = state.Spells with { IsCastingBlast = true, BlastProgress = .5f } });
         Assert.Equal(HeroCombat.EnergyBlast, blast.Key);
-        Assert.Equal(HeroWeapon.None, blast.Gear);
+        Assert.Equal(WeaponId.None, blast.Gear);
         Assert.Equal(blast.Clip.Duration / 2, blast.Seconds, 5);
         Assert.Equal(HeroMoves.Idle, d.Step(Standing).Key);
     }
@@ -205,7 +208,7 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(cut.Clip.Name, d.Step(Swinging(cut)).Key);
         var mid = d.Step(Swinging(cut, cut.Clip.Duration / 2));
         Assert.Equal(cut.Clip.Duration / 2, mid.Seconds, 3); // the controller's timing maps onto the clip
-        Assert.True(mid.Gear == HeroWeapon.Sword && mid.Clip.SwordInHand((float)mid.Seconds));
+        Assert.True(mid.Gear == WeaponId.Sword && mid.Clip.SwordInHand((float)mid.Seconds));
         // A chained swing starts on the same tick the last one ends: the action changes while melee stays active.
         Assert.Equal(backhand.Clip.Name, d.Step(Swinging(backhand)).Key);
         Assert.Equal(forehand.Clip.Name, d.Step(Swinging(forehand)).Key);

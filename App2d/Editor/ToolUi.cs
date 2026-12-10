@@ -31,6 +31,7 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
     }
 
     public DebugPanelUi DebugPanel { get; } = new(debug);
+    public ResourceBrowserUi ResourceBrowser { get; } = new();
     public bool CaptureMouse => IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi);
     public bool CaptureKeyboard => IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true;
     public ImGuiHost Gui => _gui ?? throw new InvalidOperationException("The map UI has not begun a frame.");
@@ -60,8 +61,14 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
             DebugPanel.IsOpen = !DebugPanel.IsOpen;
             _shortcutCaptured = true;
         }
+        if (ImGui.IsKeyPressed(ResourceBrowserUi.ToggleKey, false))
+        {
+            ResourceBrowser.IsOpen = !ResourceBrowser.IsOpen;
+            _shortcutCaptured = true;
+        }
 
         DebugPanel.Draw();
+        ResourceBrowser.Draw();
         _shortcutCaptured |= _paperDoll?.Draw(device, Gui, time, canOpen: !editor.IsActive) ?? false;
         if (IsPaperDollOpen || !editor.IsActive)
         {

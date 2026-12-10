@@ -34,13 +34,15 @@ public static class Layers
     public static readonly CollisionMask EnemyAttack = CollisionMask.Layer(6);
     /// <summary>World triggers and sensors: checkpoints, the goal, and placed pickups or zones.</summary>
     public static readonly CollisionMask Trigger = CollisionMask.Layer(7);
+    /// <summary>What the player stops a blow with, such as an equipped shield, while it is up.</summary>
+    public static readonly CollisionMask PlayerGuard = CollisionMask.Layer(8);
 
     /// <summary>The player's body meets the world and what enemies hit with.</summary>
     public static readonly CollisionMask PlayerMask = World.With(EnemyAttack);
     /// <summary>The layer a side's attacks are on.</summary>
     public static CollisionMask Attack(Faction side) => side == Faction.Player ? PlayerAttack : EnemyAttack;
     /// <summary>The layers a side's attacks land on.</summary>
-    public static CollisionMask Targets(Faction side) => side == Faction.Player ? EnemyHurt.With(EnemyGuard) : Player;
+    public static CollisionMask Targets(Faction side) => side == Faction.Player ? EnemyHurt.With(EnemyGuard) : Player.With(PlayerGuard);
 }
 
 /// <summary>Where a returning player resumes: the checkpoint and health they saved with.</summary>

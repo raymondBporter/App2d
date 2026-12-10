@@ -36,7 +36,7 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
         if (_downAttack.ActiveHitbox is { } down) hitboxes.Add(down);
     }
 
-    public float Use(HeroWeapon weapon, WeaponHand hand, float facing, bool downward)
+    public float Use(WeaponId weapon, WeaponHand hand, float facing, bool downward)
     {
         if (_downAttack.IsAttackActive) return facing;
         var style = WeaponCatalog.Get(weapon).Style;
@@ -51,6 +51,7 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
             SwingStyle.Slash => null,
             SwingStyle.Thrust => HeroCombat.SpearThrust,
             SwingStyle.Overhead => HeroCombat.Overhead,
+            SwingStyle.Shield => HeroCombat.ShieldBash,
             SwingStyle.Punch => hand == WeaponHand.Left ? HeroCombat.LeftPunch : HeroCombat.RightPunch,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon))
         };
@@ -87,7 +88,7 @@ internal sealed class PlayerMelee(CollisionSystem2D collision, RigidBody2D owner
         private bool _hasBounced;
         private bool _bouncePending;
 
-        public float Use(float facing, HeroWeapon weapon)
+        public float Use(float facing, WeaponId weapon)
         {
             if (!IsAttackActive)
             {

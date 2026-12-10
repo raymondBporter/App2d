@@ -103,7 +103,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
         foreach (var touch in _touches)
         {
             var (attack, other) = touch.First.UserData is Attack ? (touch.First, touch.Second) : (touch.Second, touch.First);
-            var guard = other.CollisionLayer.Contains(Layers.EnemyGuard);
+            var guard = other.CollisionLayer.Contains(Layers.EnemyGuard) || other.CollisionLayer.Contains(Layers.PlayerGuard);
             var index = FindReach(attack, other.EntityId);
             if (index < 0)
             {

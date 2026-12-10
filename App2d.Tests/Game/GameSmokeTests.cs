@@ -255,7 +255,7 @@ public sealed class GameSmokeTests : IDisposable
             target.SavePng(Path.Combine(_output, "07-equipment.png"));
         }
         var wardrobe = game.Session.Wardrobe;
-        var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == HeroWeapon.Spear);
+        var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == WeaponId.Spear);
         var tickWhileEquipping = game.Session.World.Tick;
         var boot = wardrobe.Inventory[0];
         Pad(GamepadButton2D.A);
@@ -280,15 +280,15 @@ public sealed class GameSmokeTests : IDisposable
         Pad(GamepadButton2D.A);
         for (var col = 0; col <= spearCell % Wardrobe.Columns; col++) Pad(GamepadButton2D.DPadLeft);
         Pad(GamepadButton2D.A); // An armor slot rejects the spear and keeps it picked up.
-        Assert.Equal(HeroWeapon.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        Assert.Equal(WeaponId.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
         for (var row = 0; row < Wardrobe.Rows; row++) Pad(GamepadButton2D.DPadDown);
         Pad(GamepadButton2D.DPadLeft);
         Pad(GamepadButton2D.A);
-        Assert.Equal(HeroWeapon.Sword, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        Assert.Equal(WeaponId.Sword, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
         Pad(GamepadButton2D.A);
         Pad(GamepadButton2D.DPadRight);
         Pad(GamepadButton2D.A);
-        Assert.Equal(new WeaponLoadout(HeroWeapon.Bow, HeroWeapon.Spear), wardrobe.Weapons);
+        Assert.Equal(new WeaponLoadout(WeaponId.Bow, WeaponId.Spear), wardrobe.Weapons);
         Pad(GamepadButton2D.A);
         Pad(GamepadButton2D.DPadLeft);
         Pad(GamepadButton2D.A);
@@ -300,7 +300,7 @@ public sealed class GameSmokeTests : IDisposable
         Tap(Keys.F7);
         FromFirstCellToSpear();
         Pad(GamepadButton2D.X);
-        Assert.Equal(HeroWeapon.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
+        Assert.Equal(WeaponId.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
         CloseEquipmentAndAttack();
         Assert.Equal("attack", game.Session.PlayerState.Action.Swing);
         Tap(Keys.F7);

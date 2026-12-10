@@ -8,7 +8,7 @@ namespace App2d.Cast;
 /// <summary>Falchion part in grip-local coordinates, shared by hands, equipment slots and the inventory icon.</summary>
 internal static class FalchionAssets
 {
-    public const string Key = "falchion";
+    public const string Key = "weapons/falchion";
     private const string Grip = "falchion/grip", Guard = "falchion/guard", Blade = "falchion/blade";
     private static readonly Rectangle2D GripShape = Rectangle2D.Create(new(-.13f, -.03f), new(.1f, .03f));
     private static readonly SimplePolygon2D BladeShape = SimplePolygon2D.Create([
@@ -24,7 +24,7 @@ internal static class FalchionAssets
         [
             new PartShape(Grip, GripShape, resources.Get<RenderMaterial2D>(Grip)) { Thickness = .04f },
             new PartPath(Guard, GuardPoints, resources.Get<RenderMaterial2D>(Guard)),
-            new PartShape(Blade, BladeShape, resources.Get<RenderMaterial2D>(Blade)) { Thickness = .035f }
+            new PartShape(Blade, BladeShape, resources.Get<RenderMaterial2D>(Blade)) { Thickness = .035f, Collider = ColliderUse.Attack }
         ])
         {
             Tip = new(.85f, .09f)

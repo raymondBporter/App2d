@@ -20,7 +20,7 @@ internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, I
     public bool Fits(WardrobeSlot slot) => Weapon is null ? slot == Slot : slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon;
 }
 
-internal sealed record WeaponArt(HeroWeapon Kind, ImmutableArray<Attachment> RightHand, ImmutableArray<Attachment> LeftHand, ImmutableArray<Attachment> StowedFromBehind)
+internal sealed record WeaponArt(WeaponId Kind, ImmutableArray<Attachment> RightHand, ImmutableArray<Attachment> LeftHand, ImmutableArray<Attachment> StowedFromBehind)
 {
     public ImmutableArray<ImmutableArray<Attachment>> DrawRight { get; init; } = [];
     public ImmutableArray<ImmutableArray<Attachment>> DrawLeft { get; init; } = [];
@@ -49,7 +49,7 @@ internal sealed class Wardrobe
             new("glove-steel", "Steel glove", WardrobeSlot.Gloves, [.. PersonWardrobe.GloveSteel(LeftHandArt), .. PersonWardrobe.GloveSteel(RightHandArt)], PersonWardrobe.GloveSteel(0)),
             new("copper-greaves", "Copper greaves", WardrobeSlot.Shins,
                 [.. PersonWardrobe.CopperGreaves(LeftShinArt), .. PersonWardrobe.CopperGreaves(RightShinArt).Select(piece => piece.Mirrored())], PersonWardrobe.CopperGreaves(0)),
-            .. WeaponCatalog.All.Where(item => item.Kind != HeroWeapon.None && !WeaponLoadout.Starting.Contains(item.Kind)).Select(WeaponItem),
+            .. WeaponCatalog.All.Where(item => !item.Kind.IsNone && !WeaponLoadout.Starting.Contains(item.Kind)).Select(WeaponItem),
         ];
         WardrobeItem[] plate =
         [
@@ -80,6 +80,7 @@ internal sealed class Wardrobe
         {
             SwingStyle.Thrust => (RightGrip, LeftGrip, SpearSling, SpearSlingBackView),
             SwingStyle.Bow => (GunHand, LeftWeaponHand, SpearSling, SpearSlingBackView),
+            SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
         var art = new WeaponArt(item.Kind, item.Art(grip), item.Art(leftGrip), item.Art(behind));
@@ -105,8 +106,8 @@ internal sealed class Wardrobe
     public IReadOnlyList<WardrobeItem> Items { get; }
     public IReadOnlyList<WardrobeItem?> Inventory => _inventory;
     public WardrobeItem? Equipped(WardrobeSlot slot) => Enum.IsDefined(slot) ? _equipped[(int)slot] : null;
-    public WeaponLoadout Weapons => new(Equipped(WardrobeSlot.LeftWeapon)?.Weapon?.Kind ?? HeroWeapon.None,
-        Equipped(WardrobeSlot.RightWeapon)?.Weapon?.Kind ?? HeroWeapon.None);
+    public WeaponLoadout Weapons => new(Equipped(WardrobeSlot.LeftWeapon)?.Weapon?.Kind ?? WeaponId.None,
+        Equipped(WardrobeSlot.RightWeapon)?.Weapon?.Kind ?? WeaponId.None);
     public event Action? Changed;
 
     public bool Equip(int cell)
@@ -161,7 +162,7 @@ internal sealed class Wardrobe
     /// Fills <paramref name="drawn"/> with everything drawn for a pose, replacing what it held: the hero and what is
     /// equipped, with the active weapon in its equipped hand. Stowed weapons ride on the back.
     /// </summary>
-    public void Dress(List<Attachment> drawn, CharacterPose pose, SkeletonClip2D clip, float seconds, HeroWeapon gear)
+    public void Dress(List<Attachment> drawn, CharacterPose pose, SkeletonClip2D clip, float seconds, WeaponId gear)
     {
         var helmetOn = Equipped(WardrobeSlot.Head) is not null;
         drawn.Clear();
@@ -174,12 +175,14 @@ internal sealed class Wardrobe
             var pieces = item.Worn;
             if (item.Weapon is { } weapon)
             {
-                var inHand = weapon.Kind == gear && (WeaponCatalog.Get(gear).Style != SwingStyle.Slash || clip.SwordInHand(seconds));
+                var style = WeaponCatalog.Get(weapon.Kind).Style;
+                var inHand = style == SwingStyle.Shield ||
+                    (weapon.Kind == gear && (style != SwingStyle.Slash || clip.SwordInHand(seconds)));
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
                     pieces = left ? weapon.LeftHand : weapon.RightHand;
-                    if (gear == HeroWeapon.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
+                    if (gear == WeaponId.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {
                         var frames = left ? weapon.DrawLeft : weapon.DrawRight;
                         pieces = frames[(int)MathF.Round(Realf.Clamp01(seconds / EnemyClips.BowReleaseTime) * (frames.Length - 1))];

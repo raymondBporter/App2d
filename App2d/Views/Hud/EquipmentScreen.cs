@@ -355,7 +355,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton)).Resample(idle, _clock, repeat: true).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
         pose.Clock = _clock;
         _drawing.Clear();
-        wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), HeroWeapon.None);
+        wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), WeaponId.None);
         AttachmentPainter.Paint(_drawing, pose.Posed, CollectionsMarshal.AsSpan(_dressed));
         RenderDrawing(device, _preview, _drawing, .91f);
     }

@@ -10,6 +10,8 @@ public sealed record PhysicsBodySettings2D
 {
     [JsonConverter(typeof(JsonStringEnumConverter<BodyMotionType2D>))]
     public BodyMotionType2D MotionType { get; set; } = BodyMotionType2D.Dynamic;
+    /// <summary>Key of a shared <see cref="PhysicsMaterial2D"/> in the resource catalog.</summary>
+    public string? MaterialKey { get; set; }
     /// <summary>Optional shared material; overrides inline friction, restitution and contact-motion transfer when set.</summary>
     public PhysicsMaterial2D? Material { get; set; }
     public float Mass { get; set; } = 1f;
@@ -28,6 +30,7 @@ public sealed record PhysicsBodySettings2D
         Ensure.Finite(GravityScale, nameof(GravityScale));
         Ensure.NonNegative(Friction, nameof(Friction));
         Ensure.InRange(Restitution, 0f, 1f, nameof(Restitution));
+        if (MaterialKey is not null) Ensure.ThrowIfNullOrWhiteSpace(MaterialKey);
         Material?.Validate();
     }
 

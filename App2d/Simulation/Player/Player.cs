@@ -109,6 +109,10 @@ public sealed class Player : ICombatant
     public event Action? Footstep;
     public event Action? Damaged;
     public event Action? Died;
+    public event Action<Vector2f>? Blocked;
+
+    public bool GuardFaces(Vector2f from) => IsAlive && !IsDashing && (from.X - Body.Position.X) * Facing > 0;
+    public void OnBlocked(Vector2f position) => Blocked?.Invoke(position);
 
     public void BeginFrame(float deltaSeconds)
     {

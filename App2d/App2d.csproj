@@ -10,6 +10,7 @@
 
 	<!-- Share the top-level game namespaces. Files import subfolder namespaces as needed. -->
 	<ItemGroup>
+		<Using Include="App2d.Core.Characters" />
 		<Using Include="App2d.Simulation" />
 		<Using Include="App2d.Cast" />
 		<Using Include="App2d.Views" />

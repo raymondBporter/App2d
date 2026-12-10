@@ -7,6 +7,7 @@ using App2d.Core.Audio;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Kinematics;
+using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
@@ -66,9 +67,39 @@ public sealed class GameResources : IDisposable
     internal void Register<T>(string name, Func<T> create, string source) where T : class =>
         _catalog.Register(name, create, source);
 
+    public bool IsRegistered<T>(string name) where T : class => _catalog.IsRegistered<T>(name);
+
     public T Get<T>(string name) where T : class => _catalog.Get<T>(name);
 
+    public object Load(string key) => _catalog.Load(key);
+
+    public void DiscoverFiles() => _catalog.DiscoverFiles();
+
     public IReadOnlyList<ResourceInfo2D> Snapshot() => _catalog.Snapshot();
+
+    /// <summary>Resolves any catalog material keys referenced by a world object's shapes, physics body, or gameplay surface.</summary>
+    public ObjectAsset2D Resolve(ObjectAsset2D asset)
+    {
+        Ensure.ThrowIfNull(asset);
+        var shapesChanged = asset.Shapes.Any(s => s.Material is null && s.MaterialKey is not null);
+        var shapes = shapesChanged
+            ? [.. asset.Shapes.Select(s => s.Material is null && s.MaterialKey is { } key ? s with { Material = Get<RenderMaterial2D>(key) } : s)]
+            : asset.Shapes;
+
+        var surfaceMaterial = asset.Surface?.MaterialKey is { } surfaceKey ? Get<SurfaceMaterial>(surfaceKey) : null;
+        var physics = asset.Physics;
+        if (physics is { Material: null })
+        {
+            if (physics.MaterialKey is { } physicsKey)
+                physics = physics with { Material = Get<PhysicsMaterial2D>(physicsKey) };
+            else if (surfaceMaterial is not null)
+                physics = physics with { Material = Get<PhysicsMaterial2D>(surfaceMaterial.Physics) };
+        }
+
+        return shapesChanged || !ReferenceEquals(physics, asset.Physics)
+            ? asset with { Shapes = shapes, Physics = physics }
+            : asset;
+    }
 
     private void RegisterBuiltIns()
     {
@@ -93,6 +124,7 @@ public sealed class GameResources : IDisposable
 
         // Character materials, parts, clips, weapons, and cast.
         PersonPlateArmor.Register(this);
+        PersonWardrobe.Register(this);
         FalchionAssets.Register(this);
         Register("hero/idle", HeroClips.CreateIdle, nameof(HeroClips));
         WeaponCatalog.Register(this);

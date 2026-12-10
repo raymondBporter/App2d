@@ -12,11 +12,15 @@ namespace App2d.Core.Assets;
 /// </summary>
 public sealed class ResourceCatalog2D(string root) : IDisposable
 {
-    private sealed record Kind(string Folder, bool ReadsJson, Action<object>? Validate);
+    private sealed record Kind(string Folder, bool ReadsJson, Action<object>? Validate, Action<string, string> RegisterDiskFile)
+    {
+        public Dictionary<string, object> Resolved { get; } = [with(StringComparer.Ordinal)];
+    }
 
-    private sealed class Slot(Func<object> loader)
+    private sealed class Slot(Func<object> loader, Action markLoaded)
     {
         public Func<object> Loader { get; } = loader;
+        public Action MarkLoaded { get; } = markLoaded;
         public Lock Gate { get; } = new();
         public object? Value;
         public int LoadingThreadId;
@@ -34,11 +38,13 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
     public void DefineKind<T>(string folder, bool readsJson = true, Action<T>? validate = null) where T : class
     {
         Ensure.ThrowIfNullOrWhiteSpace(folder);
+        var trimmed = folder.Trim('/');
         Action<object>? check = validate is null ? null : value => validate((T)value);
+        void RegisterDiskFile(string key, string fullPath) => AddJsonSlot<T>(key, fullPath, check);
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_kinds.TryAdd(typeof(T), new(folder.Trim('/'), readsJson, check)))
+            if (!_kinds.TryAdd(typeof(T), new(trimmed, readsJson, check, RegisterDiskFile)))
                 throw new ArgumentException($"Resource kind '{typeof(T).Name}' is already defined.", nameof(T));
         }
     }
@@ -51,8 +57,11 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var (key, _) = KeyFor(typeof(T), name);
-            var slot = new Slot(() => create() ?? throw new InvalidOperationException($"Resource '{key}' loader returned null."));
-            _resources.Register<T>(key, () => (T)slot.Value!, source);
+            Slot? slot = null;
+            slot = new Slot(
+                () => create() ?? throw new InvalidOperationException($"Resource '{key}' loader returned null."),
+                () => _resources.Load<T>(key));
+            _resources.Register<T>(key, () => (T)slot!.Value!, source);
             _slots.Add(key, slot);
             _codeSources[key] = source;
         }
@@ -75,7 +84,11 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            (key, var kind) = KeyFor(typeof(T), name);
+            if (name is not null && _kinds.TryGetValue(typeof(T), out var fastKind) && fastKind.Resolved.TryGetValue(name, out var fastValue))
+            {
+                return (T)fastValue;
+            }
+            (key, var kind) = KeyFor(typeof(T), name!);
             var jsonPath = kind.ReadsJson ? FilePaths.ResolveUnderRoot(Root, key + ".json") : null;
             if (_codeSources.TryGetValue(key, out var codeSource) && jsonPath is not null && File.Exists(jsonPath))
             {
@@ -87,22 +100,100 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
             {
                 if (jsonPath is null)
                     throw new KeyNotFoundException($"Resource '{key}' has no registered C# definition.");
-                slot = new Slot(() => ReadJson<T>(key, jsonPath, kind.Validate));
-                _resources.Register<T>(key, () => (T)slot.Value!, source: jsonPath);
-                _slots.Add(key, slot);
+                slot = AddJsonSlot<T>(key, jsonPath, kind.Validate);
             }
         }
 
+        var resolved = RequireType<T>(key, ResolveSlot(key, slot));
+        lock (_gate)
+        {
+            if (!_disposed && _kinds.TryGetValue(typeof(T), out var cacheKind))
+            {
+                cacheKind.Resolved[name!] = resolved;
+            }
+        }
+        return resolved;
+    }
+
+    /// <summary>Loads or returns a registered resource by its full catalog key (such as <c>materials/render/armor/steel</c>).</summary>
+    public object Load(string key)
+    {
+        Ensure.ThrowIfNullOrWhiteSpace(key);
+        Slot slot;
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (!_slots.TryGetValue(key, out slot!))
+                throw new KeyNotFoundException($"Resource '{key}' is not registered.");
+            if (_codeSources.TryGetValue(key, out var codeSource))
+            {
+                var jsonPath = FilePaths.ResolveUnderRoot(Root, key + ".json");
+                if (File.Exists(jsonPath))
+                {
+                    throw new InvalidOperationException(
+                        $"Resource '{key}' is defined in both C# ({codeSource}) and '{jsonPath}'.");
+                }
+            }
+        }
+
+        return ResolveSlot(key, slot);
+    }
+
+    /// <summary>Registers lazy entries for any JSON files under single-kind folders so tools can browse unloaded disk assets.</summary>
+    public void DiscoverFiles()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            foreach (var group in _kinds.Values.Where(k => k.ReadsJson).GroupBy(k => k.Folder, StringComparer.Ordinal))
+            {
+                if (group.Count() != 1) continue;
+                var kind = group.Single();
+                var directory = FilePaths.ResolveUnderRoot(Root, kind.Folder);
+                if (!Directory.Exists(directory)) continue;
+                foreach (var file in Directory.EnumerateFiles(directory, "*.json", SearchOption.AllDirectories))
+                {
+                    var relative = Path.GetRelativePath(directory, file).Replace('\\', '/');
+                    if (!relative.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+                    var name = relative[..^".json".Length].ToLowerInvariant();
+                    var key = $"{kind.Folder}/{name}";
+                    if (_slots.ContainsKey(key)) continue;
+                    kind.RegisterDiskFile(key, Path.GetFullPath(file));
+                }
+            }
+        }
+    }
+
+    public IReadOnlyList<ResourceInfo2D> Snapshot()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _resources.Snapshot();
+        }
+    }
+
+    private Slot AddJsonSlot<T>(string key, string jsonPath, Action<object>? validate) where T : class
+    {
+        Slot? slot = null;
+        slot = new Slot(() => ReadJson<T>(key, jsonPath, validate), () => _resources.Load<T>(key));
+        _resources.Register<T>(key, () => (T)slot!.Value!, source: jsonPath);
+        _slots.Add(key, slot);
+        return slot;
+    }
+
+    private object ResolveSlot(string key, Slot slot)
+    {
         if (Volatile.Read(ref slot.Value) is { } ready)
         {
-            return RequireType<T>(key, ready);
+            return ready;
         }
 
         lock (slot.Gate)
         {
             if (slot.Value is { } loaded)
             {
-                return RequireType<T>(key, loaded);
+                return loaded;
             }
 
             var threadId = Environment.CurrentManagedThreadId;
@@ -119,23 +210,14 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
                 {
                     ObjectDisposedException.ThrowIf(_disposed, this);
                     Volatile.Write(ref slot.Value, created);
-                    _resources.Load<T>(key);
+                    slot.MarkLoaded();
                 }
-                return RequireType<T>(key, created);
+                return created;
             }
             finally
             {
                 slot.LoadingThreadId = 0;
             }
-        }
-    }
-
-    public IReadOnlyList<ResourceInfo2D> Snapshot()
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return _resources.Snapshot();
         }
     }
 
@@ -189,6 +271,7 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
+            foreach (var kind in _kinds.Values) kind.Resolved.Clear();
             _slots.Clear();
             _resources.Dispose();
         }

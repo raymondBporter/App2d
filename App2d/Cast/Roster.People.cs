@@ -1,5 +1,6 @@
 using App2d.Cast.Clips;
 using App2d.Core.Animation;
+using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
 
@@ -21,6 +22,8 @@ public static partial class Roster
     private static EnemyType CreateSpearGuard()
     {
         var skeleton = PersonSkeleton.Build(1.2f, 1.12f, 1.15f, .8f);
+        var spear = GameResources.Shared.Get<CharacterPart>("weapons/spear");
+        var spearColliders = CharacterCollider.FromPart(spear, PersonSkeleton.RightGrip);
         var character = new Combatant
         {
             Name = SpearGuardKey,
@@ -29,7 +32,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, .92f),
-                new("spear", PersonSkeleton.RightGrip, PersonWardrobe.Spear(PersonSkeleton.RightGrip)),
+                spear.Wear(PersonSkeleton.RightGrip, "spear"),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
@@ -45,11 +48,11 @@ public static partial class Roster
             Movement = Rectangle2D.FromSize(.5f, 1.866f, new(0, .933f)),
             Colliders =
             [
-                CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Rectangle2D.FromSize(.42f, .26f), PersonSkeleton.RightGrip, new(1.24f, 0)),
+                spearColliders[0],
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.424f, 1.008f), PersonSkeleton.Hips, new(-.01732f, .364f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3224f, 1.076f), PersonSkeleton.LeftHip, new(.0912f, -.468f)),
-                CharacterCollider.OnMount("reach", ColliderUse.Trigger, Circle2D.Create(.35f), PersonSkeleton.RightGrip, new(1.38f, 0)),
+                spearColliders[1],
             ],
         };
         return new("Spear guard", character, new() { WalkSpeed = .9f, Range = 2.1f, Cooldown = 1.1f }) { EditorColor = new(150, 190, 230) };
@@ -106,6 +109,7 @@ public static partial class Roster
     private static EnemyType CreateMaulBrute()
     {
         var skeleton = PersonSkeleton.Build(.95f, 1.05f, 1.1f, 1.45f);
+        var hammer = GameResources.Shared.Get<CharacterPart>("weapons/hammer");
         var character = new Combatant
         {
             Name = MaulBruteKey,
@@ -114,7 +118,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, .95f, "angry"),
-                new("hammer", PersonSkeleton.SwordHand, PersonWardrobe.Hammer(PersonSkeleton.SwordHand)),
+                hammer.Wear(PersonSkeleton.SwordHand, "hammer"),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre, wide: true)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
@@ -136,7 +140,7 @@ public static partial class Roster
             Movement = Rectangle2D.FromSize(.319f, 2.123f, new(0, 1.0615f)),
             Colliders =
             [
-                CharacterCollider.OnMount("hammer-head", ColliderUse.Attack, Rectangle2D.FromSize(1.2f, 1), PersonSkeleton.SwordHand, new(.8f, 0)),
+                .. CharacterCollider.FromPart(hammer, PersonSkeleton.SwordHand),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.541f, .9625f), PersonSkeleton.Hips, new(-.03139f, .34125f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3824f, .881f), PersonSkeleton.LeftHip, new(.1212f, -.3705f)),
@@ -151,6 +155,7 @@ public static partial class Roster
     private static EnemyType CreateClubCaveman()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
+        var club = GameResources.Shared.Get<CharacterPart>("weapons/wooden-club");
         var character = new Combatant
         {
             Name = ClubCavemanKey,
@@ -159,7 +164,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                new("wooden-club", PersonSkeleton.SwordHand, PersonWardrobe.WoodenClub(PersonSkeleton.SwordHand)),
+                club.Wear(PersonSkeleton.SwordHand, "wooden-club"),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
@@ -180,7 +185,7 @@ public static partial class Roster
             Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnMount("club-head", ColliderUse.Attack, Rectangle2D.FromSize(.7f, .65f), PersonSkeleton.SwordHand, new(.98f, 0)),
+                .. CharacterCollider.FromPart(club, PersonSkeleton.SwordHand),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
@@ -239,6 +244,7 @@ public static partial class Roster
     private static EnemyType CreateShieldDefender()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
+        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell");
         var character = new Combatant
         {
             Name = ShieldDefenderKey,
@@ -247,7 +253,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                new("scavenged-shell", PersonSkeleton.LeftGrip, PersonWardrobe.ScavengedShell(PersonSkeleton.LeftGrip)),
+                shell.Wear(PersonSkeleton.LeftGrip, "scavenged-shell"),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
@@ -268,8 +274,7 @@ public static partial class Roster
             Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                CharacterCollider.OnMount("shell-bash", ColliderUse.Attack, Rectangle2D.FromSize(.9f, 1.4f), PersonSkeleton.LeftGrip),
-                CharacterCollider.OnMount("guard", ColliderUse.Guard, Rectangle2D.FromSize(.9f, 1.4f), PersonSkeleton.LeftGrip),
+                .. CharacterCollider.FromPart(shell, PersonSkeleton.LeftGrip),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),

@@ -4,41 +4,61 @@ using System.Collections.Immutable;
 
 namespace App2d.Cast;
 
-internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow }
+internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow, Shield }
 
 /// <summary>Tip is measured from the grip in model units. Speed is a multiplier on the shared clip.</summary>
-internal sealed record WeaponDefinition(HeroWeapon Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
-    int Damage, float Speed, Func<int, ImmutableArray<Attachment>> Art);
+internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
+    int Damage, float Speed, Func<int, ImmutableArray<Attachment>> Art)
+{
+    public string? PartKey { get; init; }
+    public CharacterPart? Part { get; init; }
+}
 
 internal static class WeaponCatalog
 {
-    private static readonly WeaponDefinition[] Definitions =
+    private static readonly (WeaponId Kind, string Id, string Name, SwingStyle Style, int Damage, float Speed, string? PartKey)[] Specs =
     [
-        new(HeroWeapon.None, "punch", "Punch", SwingStyle.Punch, default, 1, 1, _ => []),
-        new(HeroWeapon.Sword, "sword", "Sword", SwingStyle.Slash, PersonWardrobe.SwordTip, 2, 1, m => PersonWardrobe.Sword(m)),
-        new(HeroWeapon.Falchion, "falchion", "Falchion", SwingStyle.Slash, new(.85f, .09f), 3, .8f, PersonWardrobe.Falchion),
-        new(HeroWeapon.Spear, "spear", "Spear", SwingStyle.Thrust, PersonWardrobe.SpearTip, 2, 1, m => PersonWardrobe.Spear(m)),
-        new(HeroWeapon.ShortSpear, "short-spear", "Short spear", SwingStyle.Thrust, new(.85f, 0), 2, 1.4f, PersonWardrobe.ShortSpear),
-        new(HeroWeapon.Axe, "axe", "Bearded axe", SwingStyle.Overhead, new(.96f, 0), 3, 2.2f, PersonWardrobe.Axe),
-        new(HeroWeapon.Hammer, "hammer", "War hammer", SwingStyle.Overhead, PersonWardrobe.HammerTip, 5, 1.45f, m => PersonWardrobe.Hammer(m)),
-        new(HeroWeapon.Bow, "bow", "Bow", SwingStyle.Bow, PersonWardrobe.ArrowRest, 2, 1, PersonWardrobe.Bow)
+        (WeaponId.None, "punch", "Punch", SwingStyle.Punch, 1, 1f, null),
+        (WeaponId.Sword, "sword", "Sword", SwingStyle.Slash, 2, 1f, "weapons/sword"),
+        (WeaponId.Falchion, "falchion", "Falchion", SwingStyle.Slash, 3, .8f, FalchionAssets.Key),
+        (WeaponId.Spear, "spear", "Spear", SwingStyle.Thrust, 2, 1f, "weapons/spear"),
+        (WeaponId.ShortSpear, "short-spear", "Short spear", SwingStyle.Thrust, 2, 1.4f, "weapons/short-spear"),
+        (WeaponId.Axe, "axe", "Bearded axe", SwingStyle.Overhead, 3, 2.2f, "weapons/axe"),
+        (WeaponId.Hammer, "hammer", "War hammer", SwingStyle.Overhead, 5, 1.45f, "weapons/hammer"),
+        (WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null),
+        (WeaponId.WoodenClub, "wooden-club", "Wooden club", SwingStyle.Overhead, 3, 1.55f, "weapons/wooden-club"),
+        (WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1.25f, "shields/scavenged-shell"),
     ];
 
-    private static readonly Dictionary<HeroWeapon, string> KeysByKind = Definitions.ToDictionary(item => item.Kind, item => item.Id);
     private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =
-        new(() => [.. Definitions.Select(item => GameResources.Shared.Get<WeaponDefinition>(item.Id))]);
+        new(() => [.. Specs.Select(item => GameResources.Shared.Get<WeaponDefinition>(item.Id))]);
 
     internal static void Register(GameResources resources)
     {
-        foreach (var definition in Definitions)
+        foreach (var spec in Specs)
         {
-            var captured = definition;
-            resources.Register(captured.Id, () => captured, nameof(WeaponCatalog));
+            var (kind, id, name, style, damage, speed, partKey) = spec;
+            resources.Register(id, () =>
+            {
+                if (partKey is not null)
+                {
+                    var part = resources.Get<CharacterPart>(partKey);
+                    return new WeaponDefinition(kind, id, name, style, part.EffectiveTip, damage, speed, m => part.Bind(m))
+                    {
+                        PartKey = partKey,
+                        Part = part
+                    };
+                }
+                return kind == WeaponId.Bow
+                    ? new WeaponDefinition(kind, id, name, style, PersonWardrobe.ArrowRest, damage, speed, PersonWardrobe.Bow)
+                    : new WeaponDefinition(kind, id, name, style, default, damage, speed, _ => []);
+            }, nameof(WeaponCatalog));
         }
     }
 
     public static ImmutableArray<WeaponDefinition> All => AllCached.Value;
 
-    public static WeaponDefinition Get(HeroWeapon weapon) =>
-        GameResources.Shared.Get<WeaponDefinition>(KeysByKind[weapon]);
+    public static bool IsKnown(WeaponId weapon) => GameResources.Shared.IsRegistered<WeaponDefinition>(weapon.Id);
+
+    public static WeaponDefinition Get(WeaponId weapon) => GameResources.Shared.Get<WeaponDefinition>(weapon.Id);
 }

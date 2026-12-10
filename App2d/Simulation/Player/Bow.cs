@@ -16,7 +16,7 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
     public BowState CaptureState() => new(IsCharging, ChargeProgress, MuzzlePosition, bolts.Capture());
 
     public AttackState CaptureActionState() => _secondsSinceShot is { } elapsed
-        ? new(AttackKind.Shot, elapsed, recoverySeconds, Weapon: HeroWeapon.Bow) : default;
+        ? new(AttackKind.Shot, elapsed, recoverySeconds, null, WeaponId.Bow) : default;
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / chargeSeconds);

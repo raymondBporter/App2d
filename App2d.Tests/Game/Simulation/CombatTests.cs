@@ -6,6 +6,7 @@ using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
 namespace App2d.Tests.Game.Simulation;
 
@@ -128,6 +129,25 @@ public sealed class CombatTests
         Assert.Single(cues, "shield-block");
         Assert.Equal(0, damage);
         Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+    }
+
+    [Fact]
+    public void TheHeroEquippedWithAShieldBlocksEnemyBlowsFromTheFrontInARealLevel()
+    {
+        using var world = Duel(Roster.ClubCaveman, new(-20, 28));
+        world.Arsenal.EquipWeapons(new(WeaponId.ScavengedShell, WeaponId.Sword));
+        Assert.NotNull(world.Arsenal.ActiveGuard);
+
+        var blocks = 0;
+        world.Player.Blocked += _ => blocks++;
+        // Let the caveman run into range and slam his wooden club against the hero's raised shell shield.
+        for (var tick = 0; tick < 240 && blocks == 0; tick++)
+        {
+            world.Step(default);
+        }
+
+        Assert.True(blocks > 0);
+        Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
     }
 
     [Fact]

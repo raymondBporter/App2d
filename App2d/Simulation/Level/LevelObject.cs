@@ -40,6 +40,20 @@ public sealed class LevelObject : IDisposable
                 var settings = PlatformRules.Attach(physics).Surface(Body);
                 if (surface.OneWayNormal is { } normal) settings.SetLocalOneWayNormal(Body, normal);
                 settings.OneWaySlop = surface.OneWaySlop;
+                if (surface.MaterialKey is { } surfaceKey)
+                {
+                    var material = GameResources.Shared.Get<SurfaceMaterial>(surfaceKey);
+                    settings.Material = material;
+                    settings.IsWallGrippable = material.IsWallGrippable;
+                    if (asset.Physics is { Material: null, MaterialKey: null })
+                    {
+                        GameResources.Shared.Get<PhysicsMaterial2D>(material.Physics).ApplyTo(Body);
+                    }
+                }
+            }
+            if (asset.Physics is { Material: null, MaterialKey: { } physicsKey })
+            {
+                GameResources.Shared.Get<PhysicsMaterial2D>(physicsKey).ApplyTo(Body);
             }
         }
     }

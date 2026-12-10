@@ -47,4 +47,7 @@ public sealed class PlatformSurface
     } = 2f;
 
     public bool IsWallGrippable { get; set; }
+
+    /// <summary>Resolved gameplay surface definition when configured by material key.</summary>
+    public SurfaceMaterial? Material { get; internal set; }
 }

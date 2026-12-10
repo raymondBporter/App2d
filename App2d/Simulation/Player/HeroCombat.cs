@@ -1,4 +1,6 @@
+using App2d.Cast.Clips;
 using App2d.Core.Characters;
+using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
@@ -6,6 +8,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Combat;
 
 namespace App2d.Simulation.Player;
@@ -21,6 +24,7 @@ public sealed class HeroCombat
 {
     public const string Overhead = "overhead";
     public const string SpearThrust = "spear-thrust";
+    public const string ShieldBash = "shield-bash";
     public const string EnergyBlast = "energy-blast";
     public const string LeftPunch = "left-punch", RightPunch = "right-punch";
     private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
@@ -28,7 +32,8 @@ public sealed class HeroCombat
     private Vector2f? _standingMuzzle, _wallMuzzle;
     private readonly Dictionary<string, Shape2D> _shapes = [with(StringComparer.Ordinal)];
 
-    private readonly Dictionary<(string, HeroWeapon), MeleeAttackProfile> _profiles = [];
+    private readonly Dictionary<(string, WeaponId), MeleeAttackProfile> _profiles = [];
+    private readonly Dictionary<WeaponId, (Shape2D Shape, Similarity2D RightPose, Similarity2D LeftPose)?> _guards = [];
 
     public HeroCombat(Combatant character, Vector2f colliderSize)
     {
@@ -66,8 +71,9 @@ public sealed class HeroCombat
     public ImpactKind Impact(string? swing = null) => Swing(swing).Hits[0].Strike.Sword ? ImpactKind.Sword : ImpactKind.Generic;
 
     /// <summary>A swing's timing and its box, centred where the character puts it. A press at any time during the swing is kept for its end, so mashing never drops one.</summary>
-    internal MeleeAttackProfile Profile(string? name, HeroWeapon weapon = HeroWeapon.Sword)
+    internal MeleeAttackProfile Profile(string? name, WeaponId weapon = default)
     {
+        if (weapon.IsNone && name is not (LeftPunch or RightPunch)) weapon = WeaponId.Sword;
         var swing = Swing(name);
         var hit = swing.Hits[0];
         if (_profiles.TryGetValue((swing.Name, weapon), out var profile)) return profile;
@@ -88,10 +94,56 @@ public sealed class HeroCombat
             shape = AxisAlignedRectangle2D.FromSize(size.X + extra, size.Y);
             centre += new Vector2f(extra * .5f, 0);
         }
+        else if (item.Style == SwingStyle.Shield && item.Part is { } shieldPart)
+        {
+            var pose = CharacterPose.Sample(Character.Skeleton, swing.Clip, (hit.Start + hit.Finish) * .5f);
+            var effective = shieldPart.EffectiveColliders();
+            if (effective.FirstOrDefault(c => c.Use == ColliderUse.Attack) is { Shape: not null } bash)
+            {
+                var placed = CharacterCollider.OnMount(bash.Name, ColliderUse.Attack, bash.Shape, PersonSkeleton.LeftGrip, bash.Offset)
+                    .Place(pose.At(Vector2f.Zero, 1));
+                centre = ToWorld(placed.Translation);
+                shape = bash.Shape.Transform(placed.WithTranslation(Vector2f.Zero).WithScale(WorldUnitsPerModelUnit));
+            }
+            else
+            {
+                var bounds = shieldPart.Bounds();
+                centre = ToWorld(pose.MountPoint(PersonSkeleton.LeftGrip, (bounds.Min + bounds.Max) * .5f));
+                shape = AxisAlignedRectangle2D.FromSize(bounds.Size.X * WorldUnitsPerModelUnit, bounds.Size.Y * WorldUnitsPerModelUnit);
+            }
+        }
         var duration = swing.Clip.Duration / item.Speed;
         return _profiles[(swing.Name, weapon)] = new(duration, hit.Start / item.Speed, hit.Finish / item.Speed,
             duration, centre.X, centre.Y)
         { Shape = shape };
+    }
+
+    /// <summary>Resolves the world-scaled passive guard collider and left/right arm poses for a shield-bearing item from its part geometry.</summary>
+    internal bool TryGetGuard(WeaponId weapon, out (Shape2D Shape, Similarity2D RightPose, Similarity2D LeftPose) guard)
+    {
+        if (!weapon.IsNone && _guards.TryGetValue(weapon, out var cached))
+        {
+            guard = cached ?? default;
+            return cached.HasValue;
+        }
+
+        if (weapon.IsNone || WeaponCatalog.Get(weapon).Part is not { } part ||
+            part.EffectiveColliders().FirstOrDefault(c => c.Use == ColliderUse.Guard) is not { Shape: not null } entry)
+        {
+            if (!weapon.IsNone) _guards[weapon] = null;
+            guard = default;
+            return false;
+        }
+
+        var idlePose = CharacterPose.Sample(Character.Skeleton, EnemyClips.ShieldDefenderIdle, 0);
+        var mountCollider = CharacterCollider.OnMount(entry.Name, ColliderUse.Guard, entry.Shape, PersonSkeleton.LeftGrip, entry.Offset);
+        var footOffset = new Vector2f(0, -_halfHeight);
+        var rightPose = mountCollider.Place(idlePose.At(Vector2f.Zero, 1), WorldUnitsPerModelUnit).Translated(footOffset);
+        var leftPose = mountCollider.Place(idlePose.At(Vector2f.Zero, -1), WorldUnitsPerModelUnit).Translated(footOffset);
+        var resolved = (entry.Shape, rightPose, leftPose);
+        _guards[weapon] = resolved;
+        guard = resolved;
+        return true;
     }
 
     /// <summary>

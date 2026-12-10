@@ -1,20 +1,20 @@
+using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Attachments.Paints;
 
 namespace App2d.Cast;
 
-/// <summary>What a person wears and holds: each function returns one thing's pieces as attachments on a mount of <see cref="PersonSkeleton"/>, at a layer.</summary>
+/// <summary>
+/// Reusable wardrobe, shield, prop, and weapon parts for <see cref="PersonSkeleton"/>. Reusable items are registered as
+/// mount-independent <see cref="CharacterPart"/>s and shared <see cref="RenderMaterial2D"/>s in <see cref="GameResources"/>.
+/// </summary>
 public static class PersonWardrobe
 {
-    /// <summary>A flat 2D outline pushed out to a thickness, for 3D-turned weapons.</summary>
-    private static IndexedMesh3D Extrude(float thickness, params ReadOnlySpan<Vector2f> outline) =>
-        MeshGenerators3D.Extrude(outline, thickness);
-
     private static SimplePolygon2D Polygon(params ReadOnlySpan<Vector2f> outline) =>
         SimplePolygon2D.Create(outline.ToArray());
 
@@ -104,27 +104,29 @@ public static class PersonWardrobe
         new(0.15f, 0.27f), new(0.19f, 0.33f), new(0.045f, 0.3f), new(0.035f, 0.37f), new(-0.06f, 0.3f),
         new(-0.15f, 0.35f), new(-0.15f, 0.26f), new(-0.29f, 0.28f), new(-0.23f, 0.2f), new(-0.3f, 0.21f),
         new(-0.27f, 0.1f));
-    private static readonly IndexedMesh3D HammerMesh1 = Extrude(0.049f,
+
+    private static readonly SimplePolygon2D HammerShape1 = Polygon(
         new(-0.128f, -0.028f), new(0.728f, -0.028f), new(0.74f, -0.016f), new(0.74f, 0.016f), new(0.728f, 0.028f),
         new(-0.128f, 0.028f), new(-0.14f, 0.016f), new(-0.14f, -0.016f));
-    private static readonly IndexedMesh3D HammerMesh2 = Extrude(0.066f,
+    private static readonly SimplePolygon2D HammerShape2 = Polygon(
         new(-0.088f, -0.041f), new(0.158f, -0.041f), new(0.17f, -0.029f), new(0.17f, 0.029f), new(0.158f, 0.041f),
         new(-0.088f, 0.041f), new(-0.1f, 0.029f), new(-0.1f, -0.029f));
-    private static readonly IndexedMesh3D HammerMesh3 = Extrude(0.075f,
+    private static readonly SimplePolygon2D HammerShape3 = Polygon(
         new(0.598f, -0.046f), new(0.642f, -0.046f), new(0.65f, -0.038f), new(0.65f, 0.038f), new(0.642f, 0.046f),
         new(0.598f, 0.046f), new(0.59f, 0.038f), new(0.59f, -0.038f));
-    private static readonly IndexedMesh3D HammerMesh4 = Extrude(0.235f,
+    private static readonly SimplePolygon2D HammerShape4 = Polygon(
         new(0.69f, -0.165f), new(0.91f, -0.165f), new(0.95f, -0.125f), new(0.95f, 0.125f), new(0.91f, 0.165f),
         new(0.69f, 0.165f), new(0.65f, 0.125f), new(0.65f, -0.125f));
-    private static readonly IndexedMesh3D HammerMesh5 = Extrude(0.25f,
+    private static readonly SimplePolygon2D HammerShape5 = Polygon(
         new(0.662f, -0.193f), new(0.938f, -0.193f), new(0.96f, -0.171f), new(0.96f, -0.142f), new(0.938f, -0.12f),
         new(0.662f, -0.12f), new(0.64f, -0.142f), new(0.64f, -0.171f));
-    private static readonly IndexedMesh3D HammerMesh6 = Extrude(0.25f,
+    private static readonly SimplePolygon2D HammerShape6 = Polygon(
         new(0.662f, 0.12f), new(0.938f, 0.12f), new(0.96f, 0.142f), new(0.96f, 0.171f), new(0.938f, 0.193f),
         new(0.662f, 0.193f), new(0.64f, 0.171f), new(0.64f, 0.142f));
-    private static readonly IndexedMesh3D HammerMesh7 = Extrude(0.247f,
+    private static readonly SimplePolygon2D HammerShape7 = Polygon(
         new(0.768f, -0.115f), new(0.832f, -0.115f), new(0.844f, -0.103f), new(0.844f, 0.103f), new(0.832f, 0.115f),
         new(0.768f, 0.115f), new(0.756f, 0.103f), new(0.756f, -0.103f));
+
     private static readonly SimplePolygon2D RockThrowerPouch = Polygon(
         new(-0.39f, -0.12f), new(-0.58f, -0.02f), new(-0.56f, 0.25f), new(-0.39f, 0.29f), new(-0.21f, 0.22f),
         new(-0.23f, -0.05f));
@@ -147,12 +149,13 @@ public static class PersonWardrobe
         new(-0.28f, -0.32f), new(-0.12f, -0.05f), new(0.1f, -0.15f), new(0.16f, -0.46f), new(-0.08f, -0.52f));
     private static readonly SimplePolygon2D ScavengedShellUpperScute = Polygon(
         new(-0.1f, 0.02f), new(-0.18f, 0.32f), new(0.05f, 0.48f), new(0.27f, 0.26f), new(0.12f, -0.08f));
-    private static readonly IndexedMesh3D SheathMesh1 = Extrude(0.064f,
+    private static readonly SimplePolygon2D SheathShape1 = Polygon(
         new(0.075f, -0.056f), new(0.68f, -0.043f), new(0.85f, 0f), new(0.68f, 0.043f), new(0.075f, 0.056f));
-    private static readonly IndexedMesh3D SheathMesh2 = Extrude(0.078f,
+    private static readonly SimplePolygon2D SheathShape2 = Polygon(
         new(0.078f, -0.065f), new(0.104f, -0.065f), new(0.112f, -0.057f), new(0.112f, 0.057f), new(0.104f, 0.065f),
         new(0.078f, 0.065f), new(0.07f, 0.057f), new(0.07f, -0.057f));
-    private static readonly IndexedMesh3D SheathMesh3 = Extrude(0.067f, new(0.71f, -0.036f), new(0.85f, 0f), new(0.71f, 0.036f));
+    private static readonly SimplePolygon2D SheathShape3 = Polygon(new(0.71f, -0.036f), new(0.85f, 0f), new(0.71f, 0.036f));
+
     private static readonly IndexedMesh3D SpearMesh1 = IndexedMesh3D.Create([
         new(-0.5f, -0.024f, -0.0195f), new(1.12f, -0.021f, -0.0195f), new(1.12f, 0.021f, -0.0195f), new(-0.5f, 0.024f, -0.0195f),
         new(-0.5f, -0.024f, 0.0195f), new(1.12f, -0.021f, 0.0195f), new(1.12f, 0.021f, 0.0195f), new(-0.5f, 0.024f, 0.0195f)], [0, 2, 1, 4, 5, 6, 0, 3, 2, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
@@ -165,30 +168,218 @@ public static class PersonWardrobe
     private static readonly IndexedMesh3D SpearMesh4 = IndexedMesh3D.Create([
         new(1.1f, -0.076f, 0f), new(1.1f, 0f, -0.022f), new(1.1f, 0.076f, 0f), new(1.1f, 0f, 0.022f), new(1.17f, -0.0547f, 0f),
         new(1.17f, 0f, -0.022f), new(1.17f, 0.0547f, 0f), new(1.17f, 0f, 0.022f), new(1.38f, 0f, 0f)], [0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4, 4, 5, 8, 1, 2, 6, 1, 6, 5, 5, 6, 8, 2, 3, 7, 2, 7, 6, 6, 7, 8, 3, 0, 4, 3, 4, 7, 7, 4, 8]);
-    private static readonly IndexedMesh3D SwordMesh1 = Extrude(0.06f,
+
+    private static readonly SimplePolygon2D SwordGuardShape = Polygon(
         new(0.045f, -0.11f), new(0.055f, -0.11f), new(0.065f, -0.1f), new(0.065f, 0.1f), new(0.055f, 0.11f),
         new(0.045f, 0.11f), new(0.035f, 0.1f), new(0.035f, -0.1f));
-    private static readonly IndexedMesh3D SwordMesh2 = Extrude(0.03f,
+    private static readonly SimplePolygon2D SwordBladeShape = Polygon(
         new(0.065f, -0.075f), new(0.88f, -0.075f), new(1.02f, 0.03f), new(0.96f, 0.075f), new(0.065f, 0.075f));
+    private static readonly SimplePolygon2D ShortSpearHeadShape = Polygon(
+        new(.56f, 0), new(.63f, -.09f), new(.85f, 0), new(.63f, .09f));
+    private static readonly SimplePolygon2D AxeHeadShape = Polygon(
+        new(.72f, .1f), new(.71f, -.09f), new(.58f, -.18f), new(.55f, -.29f), new(.82f, -.24f), new(.96f, -.11f), new(.91f, .1f));
     private static readonly SimplePolygon2D ThrowingRockShape = Polygon(
         new(-0.19f, 0.07f), new(-0.08f, -0.01f), new(0.13f, 0.01f), new(0.22f, 0.15f), new(0.13f, 0.33f),
         new(-0.1f, 0.35f), new(-0.22f, 0.21f));
-    private static readonly IndexedMesh3D WoodenClubMesh1 = Extrude(0.09f,
+    private static readonly SimplePolygon2D WoodenClubShape = Polygon(
         new(-0.14f, -0.04f), new(0.35f, -0.055f), new(0.68f, -0.16f), new(0.94f, -0.14f), new(1.06f, -0.07f),
         new(1.08f, 0.05f), new(0.99f, 0.13f), new(0.72f, 0.17f), new(0.35f, 0.055f), new(-0.14f, 0.04f));
-
-    /// <summary>A short leather boot. The same boot goes on either foot.</summary>
-    public static ImmutableArray<Attachment> Boot(int mount, float layer = 0) =>
-    [
-        new MountedShape("boot/body", mount, BootBody, Paint("#754c38", 0.01f), layer - 0.036f),
-        new MountedShape("boot/sole", mount, BootSole, Paint("#3d302b", 0.01f), layer - 0.04f),
-        new MountedShape("boot/cuff", mount, BootCuff, Paint("#b98a59", 0.01f), layer - 0.04f),
-    ];
+    private static readonly SimplePolygon2D CopperGreaveShape = Polygon(
+        new(0.0081f, 0.0725f), new(-0.0179f, 0.0482f), new(-0.0208f, 0.4086f), new(0.0052f, 0.4115f), new(0.0289f, 0.2781f));
 
     /// <summary>The colours wild hair and a caveman's beard come in.</summary>
     public const string HairBrown = "#69402a", HairRusset = "#843f27";
     /// <summary>The colours a hide wrap comes in.</summary>
     public const string HideOchre = "#d7a348", HideRusset = "#b97549";
+
+    public static readonly Vector2f HammerTip = new(0.8f, 0f);
+    public static readonly Vector2f ArrowRest = new(.02f, .045f);
+    public static readonly Vector2f SheathTip = new(0.85f, 0f);
+    public static readonly Vector2f SpearTip = new(1.38f, 0f);
+    public static readonly Vector2f SpearSecondGrip = new(-0.3f, 0f);
+    public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
+    public static readonly Vector2f ThrowingRockTip = new(0f, 0.17f);
+    public static readonly Vector2f ThrowingRockMuzzle = new(0f, 0.17f);
+    public static readonly Vector2f WoodenClubTip = new(0.98f, 0f);
+
+    internal static void Register(GameResources resources)
+    {
+        const string source = nameof(PersonWardrobe);
+        (string Key, Func<RenderMaterial2D> Create)[] materials =
+        [
+            ("gear/boot-leather", static () => Paint("#754c38", 0.01f)),
+            ("gear/boot-sole", static () => Paint("#3d302b", 0.01f)),
+            ("gear/boot-cuff", static () => Paint("#b98a59", 0.01f)),
+            ("gear/sandal-sole", static () => Paint("#68432e", 0.008f)),
+            ("gear/sandal-strap", static () => Paint("#bc8853", 0.008f)),
+            ("metals/copper-flat", static () => Paint("#856d43")),
+            ("gear/glove-russet", static () => Paint("#b7593f", 0.01f, "#402d32")),
+            ("gear/glove-trim", static () => Paint("#e6b87a", 0.008f, "#402d32")),
+            ("gear/glove-stitch", static () => Paint("#e6b87a")),
+            ("gear/gauntlet-blue", static () => Paint("#679fb8", 0.011f, "#24384c")),
+            ("gear/gauntlet-cuff", static () => Paint("#365b79", 0.009f, "#24384c")),
+            ("gear/gauntlet-plate", static () => Paint("#c6e4e9", 0.004f, "#365b79")),
+            ("hair/chestnut", static () => Paint("#654334", 0.045f)),
+            ("props/hide-pouch", static () => Paint("#987347", 0.025f, "#30373a")),
+            ("props/teal-strap", static () => Paint("#538e89", 0.025f, "#30373a")),
+            ("shields/shell-rim", static () => Paint("#4b6653", 0.03f, "#303b32")),
+            ("shields/shell-dome", static () => Paint("#91a276", 0.03f, "#303b32")),
+            ("shields/shell-scute", static () => Paint("#738e65", 0.03f, "#303b32")),
+            ("props/sheath-body", static () => Paint("#344b53", 0.012f)),
+            ("props/sheath-brass", static () => Paint("#c5a26b", 0.012f)),
+            ("weapons/sword-guard", static () => Paint("#465963", 0.02f)),
+            ("weapons/sword-blade", static () => Paint("#dce5e7", 0.02f)),
+            ("weapons/sword-grip", static () => Paint("#714b3e", 0.02f, stroke: 0.006f)),
+            ("weapons/hammer-haft", static () => Paint("#866344", 0.016f)),
+            ("weapons/hammer-grip", static () => Paint("#714b3e", 0.016f)),
+            ("weapons/hammer-collar", static () => Paint("#c5a26b", 0.016f)),
+            ("weapons/hammer-block", static () => Paint("#798c96", 0.016f)),
+            ("weapons/hammer-face", static () => Paint("#dce5e7", 0.016f)),
+            ("weapons/hammer-band", static () => Paint("#465963", 0.016f)),
+            ("weapons/short-spear-shaft", static () => Paint("#a67e52", .012f, stroke: .05f)),
+            ("weapons/short-spear-head", static () => Paint("#c08357", .014f)),
+            ("weapons/axe-haft", static () => Paint("#9c6f49", .015f, stroke: .065f)),
+            ("weapons/axe-head", static () => Paint("#9cadaf", .018f)),
+            ("weapons/spear-shaft", static () => Paint("#876646", 0.013f)),
+            ("weapons/spear-butt", static () => Paint("#465963", 0.013f)),
+            ("weapons/spear-collar", static () => Paint("#c5a26b", 0.013f)),
+            ("weapons/spear-point", static () => Paint("#dce5e7", 0.013f)),
+            ("weapons/flint-rock", static () => Paint("#858b86", 0.025f, "#30373a")),
+            ("weapons/oak-club", static () => Paint("#895a32", 0.025f, "#392b23")),
+        ];
+        foreach (var (key, create) in materials) resources.Register(key, create, source);
+        RenderMaterial2D Mat(string key) => resources.Get<RenderMaterial2D>(key);
+
+        resources.Register("gear/boot", () => new CharacterPart("gear/boot",
+        [
+            new PartShape("boot/body", BootBody, Mat("gear/boot-leather"), -0.036f),
+            new PartShape("boot/sole", BootSole, Mat("gear/boot-sole"), -0.04f),
+            new PartShape("boot/cuff", BootCuff, Mat("gear/boot-cuff"), -0.04f),
+        ]), source);
+
+        resources.Register("gear/sandal", () => new CharacterPart("gear/sandal",
+        [
+            new PartShape("sandal/sole", SandalSole, Mat("gear/sandal-sole"), -0.03f),
+            new PartShape("sandal/back-strap", SandalBackStrap, Mat("gear/sandal-strap"), -0.034f),
+            new PartShape("sandal/front-strap", SandalFrontStrap, Mat("gear/sandal-strap"), -0.034f),
+        ]), source);
+
+        resources.Register("gear/copper-greaves", () => new CharacterPart("gear/copper-greaves",
+        [
+            new PartShape("copper-greaves/piece", CopperGreaveShape, Mat("metals/copper-flat")),
+        ]), source);
+
+        resources.Register("gear/glove-leather", () => new CharacterPart("gear/glove-leather",
+        [
+            new PartShape("glove-leather/palm", Ellipse2D.Create(new(0.053f, 0.068f), new(0f, -0.018f)), Mat("gear/glove-russet"), -0.016f),
+            new PartShape("glove-leather/cuff", Rectangle2D.FromSize(0.114f, 0.032f, new(0f, 0.034f)), Mat("gear/glove-trim"), -0.018f),
+            new PartShape("glove-leather/stitch", Rectangle2D.FromSize(0.058f, 0.009f, new(0f, -0.012f)), Mat("gear/glove-stitch"), -0.02f),
+        ]), source);
+
+        resources.Register("gear/glove-steel", () => new CharacterPart("gear/glove-steel",
+        [
+            new PartShape("glove-steel/palm", Ellipse2D.Create(new(0.058f, 0.071f), new(0f, -0.018f)), Mat("gear/gauntlet-blue"), -0.016f),
+            new PartShape("glove-steel/cuff", Rectangle2D.FromSize(0.124f, 0.055f, new(0f, 0.045f)), Mat("gear/gauntlet-cuff"), -0.018f),
+            new PartShape("glove-steel/plate", Rectangle2D.FromSize(0.073f, 0.018f, new(0f, -0.014f)), Mat("gear/gauntlet-plate"), -0.02f),
+        ]), source);
+
+        resources.Register("gear/hair-short", () => new CharacterPart("gear/hair-short",
+        [
+            new PartShape("hair-short/back", HairShortBackLock, Mat("hair/chestnut"), -0.095f),
+            new PartShape("hair-short/top", HairShortTop, Mat("hair/chestnut"), -0.15f),
+        ]), source);
+
+        resources.Register("gear/hair-short-back", () => new CharacterPart("gear/hair-short-back",
+        [
+            new PartShape("hair-short-back", HairShortBackShape, Mat("hair/chestnut"), -0.15f),
+        ]), source);
+
+        resources.Register("props/rock-thrower-bag", () => new CharacterPart("props/rock-thrower-bag",
+        [
+            new PartShape("rock-thrower-bag/pouch", RockThrowerPouch, Mat("props/hide-pouch"), 0.12f),
+            new PartShape("rock-thrower-bag/strap", RockThrowerStrap, Mat("props/teal-strap"), 0.116f),
+        ]), source);
+
+        resources.Register("shields/scavenged-shell", () => new CharacterPart("shields/scavenged-shell",
+        [
+            new PartShape("scavenged-shell/rim", ScavengedShellRim, Mat("shields/shell-rim")) { Collider = ColliderUse.Guard },
+            new PartShape("scavenged-shell/dome", ScavengedShellDome, Mat("shields/shell-dome"), -0.004f),
+            new PartShape("scavenged-shell/lower-scute", ScavengedShellLowerScute, Mat("shields/shell-scute"), -0.008f),
+            new PartShape("scavenged-shell/upper-scute", ScavengedShellUpperScute, Mat("shields/shell-scute"), -0.008f),
+        ])
+        {
+            Colliders = [PartCollider.FromPiece("shell-bash", ColliderUse.Attack, "scavenged-shell/rim", new(0.18f, 0f))]
+        }, source);
+
+        resources.Register("props/sheath", () => new CharacterPart("props/sheath",
+        [
+            new PartShape("sheath/mesh-1", SheathShape1, Mat("props/sheath-body")) { Thickness = 0.064f },
+            new PartShape("sheath/mesh-2", SheathShape2, Mat("props/sheath-brass")) { Thickness = 0.078f },
+            new PartShape("sheath/mesh-3", SheathShape3, Mat("props/sheath-brass")) { Thickness = 0.067f },
+        ]) { Tip = SheathTip }, source);
+
+        resources.Register("weapons/sword", () => new CharacterPart("weapons/sword",
+        [
+            new PartShape("sword/mesh-1", SwordGuardShape, Mat("weapons/sword-guard")) { Thickness = 0.06f },
+            new PartShape("sword/mesh-2", SwordBladeShape, Mat("weapons/sword-blade")) { Thickness = 0.03f, Collider = ColliderUse.Attack },
+            new PartPath("sword/shape-1", [new(-0.055f, 0f), new(0.025f, 0f)], Mat("weapons/sword-grip")),
+        ]) { Tip = SwordTip }, source);
+
+        resources.Register("weapons/hammer", () => new CharacterPart("weapons/hammer",
+        [
+            new PartShape("hammer/mesh-1", HammerShape1, Mat("weapons/hammer-haft")) { Thickness = 0.049f },
+            new PartShape("hammer/mesh-2", HammerShape2, Mat("weapons/hammer-grip")) { Thickness = 0.066f },
+            new PartShape("hammer/mesh-3", HammerShape3, Mat("weapons/hammer-collar")) { Thickness = 0.075f },
+            new PartShape("hammer/mesh-4", HammerShape4, Mat("weapons/hammer-block")) { Thickness = 0.235f, Collider = ColliderUse.Attack },
+            new PartShape("hammer/mesh-5", HammerShape5, Mat("weapons/hammer-face")) { Thickness = 0.25f },
+            new PartShape("hammer/mesh-6", HammerShape6, Mat("weapons/hammer-face")) { Thickness = 0.25f },
+            new PartShape("hammer/mesh-7", HammerShape7, Mat("weapons/hammer-band")) { Thickness = 0.247f },
+        ]) { Tip = HammerTip }, source);
+
+        resources.Register("weapons/short-spear", () => new CharacterPart("weapons/short-spear",
+        [
+            new PartPath("short-spear/shaft", [new(-.43f, 0), new(.65f, 0)], Mat("weapons/short-spear-shaft")),
+            new PartShape("short-spear/head", ShortSpearHeadShape, Mat("weapons/short-spear-head")) { Thickness = .035f, Collider = ColliderUse.Attack },
+        ]) { Tip = new(.85f, 0) }, source);
+
+        resources.Register("weapons/axe", () => new CharacterPart("weapons/axe",
+        [
+            new PartPath("axe/haft", [new(-.22f, -.02f), new(.88f, 0)], Mat("weapons/axe-haft")),
+            new PartShape("axe/head", AxeHeadShape, Mat("weapons/axe-head")) { Thickness = .05f, Collider = ColliderUse.Attack },
+        ]) { Tip = new(.96f, 0) }, source);
+
+        resources.Register("weapons/spear", () => new CharacterPart("weapons/spear",
+        [
+            new PartSolid("spear/mesh-1", SpearMesh1, Mat("weapons/spear-shaft")),
+            new PartSolid("spear/mesh-2", SpearMesh2, Mat("weapons/spear-butt")),
+            new PartSolid("spear/mesh-3", SpearMesh3, Mat("weapons/spear-collar")),
+            new PartSolid("spear/mesh-4", SpearMesh4, Mat("weapons/spear-point"))
+            {
+                Collider = ColliderUse.Attack,
+                Silhouette = Triangle2D.Create(new(1.1f, -0.076f), new(1.38f, 0f), new(1.1f, 0.076f))
+            },
+        ])
+        {
+            Tip = SpearTip,
+            Colliders = [new("reach", ColliderUse.Trigger, Circle2D.Create(.35f), SpearTip)]
+        }, source);
+
+        resources.Register("weapons/throwing-rock", () => new CharacterPart("weapons/throwing-rock",
+        [
+            new PartShape("throwing-rock", ThrowingRockShape, Mat("weapons/flint-rock"), -0.31f),
+        ]) { Tip = ThrowingRockTip, Muzzle = ThrowingRockMuzzle }, source);
+
+        resources.Register("weapons/wooden-club", () => new CharacterPart("weapons/wooden-club",
+        [
+            new PartShape("wooden-club/mesh-1", WoodenClubShape, Mat("weapons/oak-club")) { Thickness = 0.09f, Collider = ColliderUse.Attack },
+        ]) { Tip = WoodenClubTip }, source);
+    }
+
+    private static ImmutableArray<Attachment> BindPart(string key, int mount, float layer = 0) =>
+        GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer);
+
+    /// <summary>A short leather boot. The same boot goes on either foot.</summary>
+    public static ImmutableArray<Attachment> Boot(int mount, float layer = 0) => BindPart("gear/boot", mount, layer);
 
     /// <summary>A caveman's ragged beard, in a hair colour. The large one is a tenth bigger.</summary>
     public static ImmutableArray<Attachment> CavemanBeard(int mount, string color, bool large = false, float layer = 0) =>
@@ -218,71 +409,15 @@ public static class PersonWardrobe
     }
 
     /// <summary>A copper greave for the left shin; flip it for the right.</summary>
-    public static ImmutableArray<Attachment> CopperGreaves(int mount, float layer = 0) =>
-    [
-        new MountedShape("copper-greaves/piece", mount, SimplePolygon2D.Create([new(0.0081f, 0.0725f), new(-0.0179f, 0.0482f), new(-0.0208f, 0.4086f), new(0.0052f, 0.4115f), new(0.0289f, 0.2781f)]), Paint("#856d43"), layer),
-    ];
-
-    /// <summary>Russet leather gloves.</summary>
-    public static ImmutableArray<Attachment> GloveLeather(int mount, float layer = 0) =>
-    [
-        new MountedShape("glove-leather/palm", mount, Ellipse2D.Create(new(0.053f, 0.068f), new(0f, -0.018f)), Paint("#b7593f", 0.01f, "#402d32"), layer - 0.016f),
-        new MountedShape("glove-leather/cuff", mount, Rectangle2D.FromSize(0.114f, 0.032f, new(0f, 0.034f)), Paint("#e6b87a", 0.008f, "#402d32"), layer - 0.018f),
-        new MountedShape("glove-leather/stitch", mount, Rectangle2D.FromSize(0.058f, 0.009f, new(0f, -0.012f)), Paint("#e6b87a"), layer - 0.02f),
-    ];
-
-    /// <summary>Blue steel gauntlets.</summary>
-    public static ImmutableArray<Attachment> GloveSteel(int mount, float layer = 0) =>
-    [
-        new MountedShape("glove-steel/palm", mount, Ellipse2D.Create(new(0.058f, 0.071f), new(0f, -0.018f)), Paint("#679fb8", 0.011f, "#24384c"), layer - 0.016f),
-        new MountedShape("glove-steel/cuff", mount, Rectangle2D.FromSize(0.124f, 0.055f, new(0f, 0.045f)), Paint("#365b79", 0.009f, "#24384c"), layer - 0.018f),
-        new MountedShape("glove-steel/plate", mount, Rectangle2D.FromSize(0.073f, 0.018f, new(0f, -0.014f)), Paint("#c6e4e9", 0.004f, "#365b79"), layer - 0.02f),
-    ];
-
-    /// <summary>Short tousled hair.</summary>
-    public static ImmutableArray<Attachment> HairShort(int mount, float layer = 0) =>
-    [
-        new MountedShape("hair-short/back", mount, HairShortBackLock, Paint("#654334", 0.045f), layer - 0.095f),
-        new MountedShape("hair-short/top", mount, HairShortTop, Paint("#654334", 0.045f), layer - 0.15f),
-    ];
-
-    /// <summary>Short tousled hair / back.</summary>
-    public static ImmutableArray<Attachment> HairShortBack(int mount, float layer = 0) =>
-    [
-        new MountedShape("hair-short-back", mount, HairShortBackShape, Paint("#654334", 0.045f), layer - 0.15f),
-    ];
-
-    /// <summary>Hammer.</summary>
-    public static ImmutableArray<Attachment> Hammer(int mount, float layer = 0) =>
-    [
-        new MountedSolid("hammer/mesh-1", mount, HammerMesh1, Paint("#866344", 0.016f), layer),
-        new MountedSolid("hammer/mesh-2", mount, HammerMesh2, Paint("#714b3e", 0.016f), layer),
-        new MountedSolid("hammer/mesh-3", mount, HammerMesh3, Paint("#c5a26b", 0.016f), layer),
-        new MountedSolid("hammer/mesh-4", mount, HammerMesh4, Paint("#798c96", 0.016f), layer),
-        new MountedSolid("hammer/mesh-5", mount, HammerMesh5, Paint("#dce5e7", 0.016f), layer),
-        new MountedSolid("hammer/mesh-6", mount, HammerMesh6, Paint("#dce5e7", 0.016f), layer),
-        new MountedSolid("hammer/mesh-7", mount, HammerMesh7, Paint("#465963", 0.016f), layer),
-    ];
-    public static readonly Vector2f HammerTip = new(0.8f, 0f);
-
+    public static ImmutableArray<Attachment> CopperGreaves(int mount, float layer = 0) => BindPart("gear/copper-greaves", mount, layer);
+    public static ImmutableArray<Attachment> GloveLeather(int mount, float layer = 0) => BindPart("gear/glove-leather", mount, layer);
+    public static ImmutableArray<Attachment> GloveSteel(int mount, float layer = 0) => BindPart("gear/glove-steel", mount, layer);
+    public static ImmutableArray<Attachment> HairShort(int mount, float layer = 0) => BindPart("gear/hair-short", mount, layer);
+    public static ImmutableArray<Attachment> HairShortBack(int mount, float layer = 0) => BindPart("gear/hair-short-back", mount, layer);
+    public static ImmutableArray<Attachment> Hammer(int mount, float layer = 0) => BindPart("weapons/hammer", mount, layer);
     public static ImmutableArray<Attachment> Falchion(int mount) => FalchionAssets.Bind(mount);
-
-    public static ImmutableArray<Attachment> ShortSpear(int mount) =>
-    [
-        new MountedPath("short-spear/shaft", mount, [new(-.43f, 0), new(.65f, 0)], Paint("#a67e52", .012f, stroke: .05f)),
-        new MountedSolid("short-spear/head", mount, Extrude(.035f, new(.56f, 0), new(.63f, -.09f), new(.85f, 0),
-            new(.63f, .09f)), Paint("#c08357", .014f))
-    ];
-
-    public static ImmutableArray<Attachment> Axe(int mount) =>
-    [
-        new MountedPath("axe/haft", mount, [new(-.22f, -.02f), new(.88f, 0)], Paint("#9c6f49", .015f, stroke: .065f)),
-        new MountedSolid("axe/head", mount, Extrude(.05f, new(.72f, .1f), new(.71f, -.09f), new(.58f, -.18f),
-            new(.55f, -.29f), new(.82f, -.24f), new(.96f, -.11f), new(.91f, .1f)), Paint("#9cadaf", .018f))
-    ];
-
-    public static readonly Vector2f ArrowRest = new(.02f, .045f);
-
+    public static ImmutableArray<Attachment> ShortSpear(int mount) => BindPart("weapons/short-spear", mount);
+    public static ImmutableArray<Attachment> Axe(int mount) => BindPart("weapons/axe", mount);
     public static ImmutableArray<Attachment> Bow(int mount) => Bow(mount, 0, false);
 
     public static Worn WearBow(int mount, float scale = 1)
@@ -318,72 +453,12 @@ public static class PersonWardrobe
         return scale == 1 ? bow : [.. bow.Cast<MountedPath>().Select(path => path with { Points = [.. path.Points.Select(p => p * scale)] })];
     }
 
-    /// <summary>Hide stone bag with teal sling.</summary>
-    public static ImmutableArray<Attachment> RockThrowerBag(int mount, float layer = 0) =>
-    [
-        new MountedShape("rock-thrower-bag/pouch", mount, RockThrowerPouch, Paint("#987347", 0.025f, "#30373a"), layer + 0.12f),
-        new MountedShape("rock-thrower-bag/strap", mount, RockThrowerStrap, Paint("#538e89", 0.025f, "#30373a"), layer + 0.116f),
-    ];
-
-    /// <summary>A leather sandal. The same sandal goes on either foot.</summary>
-    public static ImmutableArray<Attachment> Sandal(int mount, float layer = 0) =>
-    [
-        new MountedShape("sandal/sole", mount, SandalSole, Paint("#68432e", 0.008f), layer - 0.03f),
-        new MountedShape("sandal/back-strap", mount, SandalBackStrap, Paint("#bc8853", 0.008f), layer - 0.034f),
-        new MountedShape("sandal/front-strap", mount, SandalFrontStrap, Paint("#bc8853", 0.008f), layer - 0.034f),
-    ];
-
-    /// <summary>Scavenged shell shield.</summary>
-    public static ImmutableArray<Attachment> ScavengedShell(int mount, float layer = 0) =>
-    [
-        new MountedShape("scavenged-shell/rim", mount, ScavengedShellRim, Paint("#4b6653", 0.03f, "#303b32"), layer),
-        new MountedShape("scavenged-shell/dome", mount, ScavengedShellDome, Paint("#91a276", 0.03f, "#303b32"), layer - 0.004f),
-        new MountedShape("scavenged-shell/lower-scute", mount, ScavengedShellLowerScute, Paint("#738e65", 0.03f, "#303b32"), layer - 0.008f),
-        new MountedShape("scavenged-shell/upper-scute", mount, ScavengedShellUpperScute, Paint("#738e65", 0.03f, "#303b32"), layer - 0.008f),
-    ];
-
-    /// <summary>Sheath.</summary>
-    public static ImmutableArray<Attachment> Sheath(int mount, float layer = 0) =>
-    [
-        new MountedSolid("sheath/mesh-1", mount, SheathMesh1, Paint("#344b53", 0.012f), layer),
-        new MountedSolid("sheath/mesh-2", mount, SheathMesh2, Paint("#c5a26b", 0.012f), layer),
-        new MountedSolid("sheath/mesh-3", mount, SheathMesh3, Paint("#c5a26b", 0.012f), layer),
-    ];
-    public static readonly Vector2f SheathTip = new(0.85f, 0f);
-
-    /// <summary>Spear.</summary>
-    public static ImmutableArray<Attachment> Spear(int mount, float layer = 0) =>
-    [
-        new MountedSolid("spear/mesh-1", mount, SpearMesh1, Paint("#876646", 0.013f), layer),
-        new MountedSolid("spear/mesh-2", mount, SpearMesh2, Paint("#465963", 0.013f), layer),
-        new MountedSolid("spear/mesh-3", mount, SpearMesh3, Paint("#c5a26b", 0.013f), layer),
-        new MountedSolid("spear/mesh-4", mount, SpearMesh4, Paint("#dce5e7", 0.013f), layer),
-    ];
-    public static readonly Vector2f SpearTip = new(1.38f, 0f);
-    public static readonly Vector2f SpearSecondGrip = new(-0.3f, 0f);
-
-    /// <summary>Sword.</summary>
-    public static ImmutableArray<Attachment> Sword(int mount, float layer = 0) =>
-    [
-        new MountedSolid("sword/mesh-1", mount, SwordMesh1, Paint("#465963", 0.02f), layer),
-        new MountedSolid("sword/mesh-2", mount, SwordMesh2, Paint("#dce5e7", 0.02f), layer),
-        new MountedPath("sword/shape-1", mount, [new(-0.055f, 0f), new(0.025f, 0f)], Paint("#714b3e", 0.02f, stroke: 0.006f), layer),
-    ];
-    public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
-
-    /// <summary>Throwing rock.</summary>
-    public static ImmutableArray<Attachment> ThrowingRock(int mount, float layer = 0) =>
-    [
-        new MountedShape("throwing-rock", mount, ThrowingRockShape, Paint("#858b86", 0.025f, "#30373a"), layer - 0.31f),
-    ];
-    public static readonly Vector2f ThrowingRockTip = new(0f, 0.17f);
-    public static readonly Vector2f ThrowingRockMuzzle = new(0f, 0.17f);
-
-    /// <summary>Heavy wooden club.</summary>
-    public static ImmutableArray<Attachment> WoodenClub(int mount, float layer = 0) =>
-    [
-        new MountedSolid("wooden-club/mesh-1", mount, WoodenClubMesh1, Paint("#895a32", 0.025f, "#392b23"), layer),
-    ];
-    public static readonly Vector2f WoodenClubTip = new(0.98f, 0f);
-
+    public static ImmutableArray<Attachment> RockThrowerBag(int mount, float layer = 0) => BindPart("props/rock-thrower-bag", mount, layer);
+    public static ImmutableArray<Attachment> Sandal(int mount, float layer = 0) => BindPart("gear/sandal", mount, layer);
+    public static ImmutableArray<Attachment> ScavengedShell(int mount, float layer = 0) => BindPart("shields/scavenged-shell", mount, layer);
+    public static ImmutableArray<Attachment> Sheath(int mount, float layer = 0) => BindPart("props/sheath", mount, layer);
+    public static ImmutableArray<Attachment> Spear(int mount, float layer = 0) => BindPart("weapons/spear", mount, layer);
+    public static ImmutableArray<Attachment> Sword(int mount, float layer = 0) => BindPart("weapons/sword", mount, layer);
+    public static ImmutableArray<Attachment> ThrowingRock(int mount, float layer = 0) => BindPart("weapons/throwing-rock", mount, layer);
+    public static ImmutableArray<Attachment> WoodenClub(int mount, float layer = 0) => BindPart("weapons/wooden-club", mount, layer);
 }

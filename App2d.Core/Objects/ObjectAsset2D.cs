@@ -15,6 +15,8 @@ namespace App2d.Core.Objects;
 public sealed record ObjectShape2D
 {
     public required Shape2D Shape { get; init; }
+    /// <summary>Key of a shared <see cref="RenderMaterial2D"/> in the resource catalog.</summary>
+    public string? MaterialKey { get; init; }
     /// <summary>Shared or structured paint; takes precedence over inline <see cref="Fill"/> and <see cref="Outline"/> when set.</summary>
     public RenderMaterial2D? Material { get; init; }
     /// <summary>The fill colour, as "#rrggbb", when <see cref="Material"/> is omitted.</summary>
@@ -59,6 +61,8 @@ public sealed record ObjectAsset2D
             if (item?.Shape is null) throw new InvalidDataException($"Object '{Id}' has a shape entry with no shape.");
             item.Shape.Validate();
             if (!ShapeBounds2D.Calculate(item.Shape).IsFinite) throw new InvalidDataException($"Object '{Id}' needs shapes of finite size.");
+            if (item.MaterialKey is not null && string.IsNullOrWhiteSpace(item.MaterialKey))
+                throw new InvalidDataException($"Object '{Id}' has an empty render material key.");
             item.ResolvedMaterial().Validate();
         }
         Physics?.Validate();

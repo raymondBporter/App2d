@@ -21,8 +21,8 @@ public static partial class Roster
         (BabyTriceratopsKey, CreateBabyTriceratops),
         (ShieldDefenderKey, CreateShieldDefender),
         (FlyingPterosaurKey, CreateFlyingPterosaur),
-        (CentaurKey, () => CreateCentaur(HeroWeapon.Spear)),
-        (CentaurArcherKey, () => CreateCentaur(HeroWeapon.Bow)),
+        (CentaurKey, () => CreateCentaur(WeaponId.Spear)),
+        (CentaurArcherKey, () => CreateCentaur(WeaponId.Bow)),
     ];
 
     private static readonly Lazy<EnemyType[]> AllEnemies = new(() => [.. EnemyDefinitions.Select(definition => ResolveEnemy(definition.Key))]);

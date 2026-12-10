@@ -1,8 +1,11 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
+using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;
@@ -10,32 +13,34 @@ namespace App2d.Cast;
 /// <summary>What a hit that lands does: its damage, the sound it makes and whether it cuts like a sword.</summary>
 public sealed record Strike(int Damage = 1, string? Sound = null, bool Sword = false);
 
-/// <summary>What a collider on a character is for.</summary>
-public enum ColliderUse
-{
-    /// <summary>Where the character can be hit.</summary>
-    Hurt,
-    /// <summary>What it hits with, while one of its action's hits is open.</summary>
-    Attack,
-    /// <summary>What stops a hit from the front, such as a shield.</summary>
-    Guard,
-    /// <summary>A region that only reports what is inside it.</summary>
-    Trigger,
-}
-
 /// <summary>
 /// A convex shape that follows a character. It sits in one of three places: fixed to the character (no joint, no mount),
 /// upright on a joint, or on a mount, turning with it. <see cref="Offset"/> is in the axes of whichever it is on. A mount
 /// turned out of the plane carries its collider flattened into the plane: play stays 2D.
 /// </summary>
-public sealed record CharacterCollider(string Name, ColliderUse Use, ConvexShape2D Shape, int Joint = Skeleton2D.NoParent, int Mount = Skeleton2D.NoParent, Vector2f Offset = default)
+public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Shape, int Joint = Skeleton2D.NoParent, int Mount = Skeleton2D.NoParent, Vector2f Offset = default)
 {
     /// <summary>Fixed to the character: feet at the origin, +X the way it faces.</summary>
-    public static CharacterCollider OnBody(string name, ColliderUse use, ConvexShape2D shape, Vector2f offset = default) => new(name, use, shape, Offset: offset);
+    public static CharacterCollider OnBody(string name, ColliderUse use, Shape2D shape, Vector2f offset = default) => new(name, use, shape, Offset: offset);
     /// <summary>Follows a joint without turning.</summary>
-    public static CharacterCollider OnJoint(string name, ColliderUse use, ConvexShape2D shape, int joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
+    public static CharacterCollider OnJoint(string name, ColliderUse use, Shape2D shape, int joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
     /// <summary>Follows a mount and turns with it; <paramref name="point"/> is a point on what the mount holds, such as a club's head.</summary>
-    public static CharacterCollider OnMount(string name, ColliderUse use, ConvexShape2D shape, int mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
+    public static CharacterCollider OnMount(string name, ColliderUse use, Shape2D shape, int mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
+
+    /// <summary>Binds every functional collider carried by <paramref name="part"/> (including pieces tagged directly as colliders) onto <paramref name="mount"/>.</summary>
+    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, int mount, float scale = 1f)
+    {
+        Ensure.ThrowIfNull(part);
+        Ensure.Positive(scale);
+        var effective = part.EffectiveColliders();
+        var result = ImmutableArray.CreateBuilder<CharacterCollider>(effective.Length);
+        foreach (var item in effective)
+        {
+            var scaled = scale == 1f ? item.Shape : item.Shape.Scale(scale);
+            result.Add(OnMount(item.Name, item.Use, scaled, mount, item.Offset * scale));
+        }
+        return result.MoveToImmutable();
+    }
 
     /// <summary>Where the shape is in the world for a pose, with every length multiplied by <paramref name="scale"/>.</summary>
     public Similarity2D Place(CharacterPose pose, float scale = 1)
