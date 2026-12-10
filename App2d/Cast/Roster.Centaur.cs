@@ -12,8 +12,11 @@ namespace App2d.Cast;
 /// <summary>The boss: a rider grafted onto a horse, who jabs with a spear up close and gallops with it lowered from afar.</summary>
 public static partial class Roster
 {
-    public static EnemyType Centaur { get; } = CreateCentaur(HeroWeapon.Spear);
-    public static EnemyType CentaurArcher { get; } = CreateCentaur(HeroWeapon.Bow);
+    private const string CentaurKey = "centaur";
+    private const string CentaurArcherKey = "centaur-archer";
+
+    public static EnemyType Centaur => ResolveEnemy(CentaurKey);
+    public static EnemyType CentaurArcher => ResolveEnemy(CentaurArcherKey);
 
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;
@@ -38,7 +41,7 @@ public static partial class Roster
             new(item.Id, mount, Attachment.Renumbered(item.Art(hand), graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale));
         var character = new Combatant
         {
-            Name = archer ? "centaur-archer" : "centaur",
+            Name = archer ? CentaurArcherKey : CentaurKey,
             Skeleton = CentaurRig.Skeleton,
             Body = [.. CentaurRig.Body.Select(PaintCoat), .. riderGear],
             Worn =

@@ -6,7 +6,7 @@ public sealed class Traversal
 {
     public const float DesignUnit = 8f;
 
-    private Traversal()
+    internal Traversal()
     {
     }
 
@@ -18,8 +18,8 @@ public sealed class Traversal
     };
 
     public float TileSize { get; init; } = DesignUnit * 4f;
-    public Vector2f PlayerColliderSize { get; private init; }
-    public float PlayerColliderCenterOffsetX { get; private init; }
+    public Vector2f PlayerColliderSize { get; internal init; }
+    public float PlayerColliderCenterOffsetX { get; internal init; }
     public float RunSpeed { get; init; } = 430f;
     public float LadderClimbSpeed { get; init; } = 180f;
     public float LadderGrabGrace { get; init; } = DesignUnit;

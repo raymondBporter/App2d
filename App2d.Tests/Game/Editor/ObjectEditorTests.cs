@@ -83,6 +83,56 @@ public sealed class ObjectEditorTests : IDisposable
     }
 
     [Fact]
+    public void RotatingALiftChangesItsPickAreaAndKeepsTheGrabPointWhenDragging()
+    {
+        var camera = new Camera2D { Position = new(128, 128) };
+        using var editor = CreateEditor(out var map, out var input, out var changes, camera);
+        editor.ApplyPositionDefinition(null, ThingTypes.Object.TypeKey, new() { Name = "Lift" }, "objects/lift.json");
+        editor.BeginThingPlacement();
+        var origin = new Vector2f(128, 128);
+        Pointer(origin, true);
+        Pointer(origin, false);
+        var thing = Assert.Single(editor.PositionThings);
+        var draft = Assert.IsType<PlacedObjectProperties>(PlacedThingProperties.From(thing));
+        draft.RotationDegrees = 90;
+        editor.ApplyPositionThing(thing.ThingId, draft);
+        Assert.Equal(MathF.PI / 2, Assert.Single(changes[^1]).Rotation, .00001f);
+
+        // The outer end of the thin lift now lies above its origin.
+        var horizontal = origin + new Vector2f(32, 0);
+        var vertical = origin + new Vector2f(0, 32);
+        Pointer(horizontal, true);
+        Assert.Null(editor.SelectedThingId);
+        Pointer(horizontal, false);
+        Pointer(vertical, true);
+        Assert.Equal(thing.ThingId, editor.SelectedThingId);
+        var selected = Assert.IsType<PlacedThing>(editor.SelectedPositionThing);
+        Assert.Equal(origin, new Vector2f(selected.X, selected.Y));
+        Pointer(vertical + new Vector2f(32, 0), true);
+        Pointer(vertical + new Vector2f(32, 0), false);
+        using (var database = LevelDatabase.OpenRead(map.DatabasePath))
+        {
+            var moved = Assert.Single(database.LoadPositionThings());
+            Assert.Equal(horizontal, new Vector2f(moved.X, moved.Y));
+            Assert.Equal(MathF.PI / 2, moved.Rotation, .00001f);
+        }
+
+        editor.UndoThingEdit();
+        Assert.Equal(origin, Assert.Single(editor.ObjectPlacements).Position);
+        Assert.Equal(MathF.PI / 2, Assert.Single(editor.ObjectPlacements).Rotation, .00001f);
+        editor.UndoThingEdit();
+        Assert.Equal(0f, Assert.Single(editor.ObjectPlacements).Rotation);
+
+        void Pointer(Vector2f world, bool pressed)
+        {
+            input.Mouse.SetClientPosition(camera.WorldToDevice(world));
+            input.SetMouseButton(MouseButtons.Left, pressed);
+            editor.Update(input);
+            input.EndFrame();
+        }
+    }
+
+    [Fact]
     public void ADisabledObjectThingStaysInTheEditorButLeavesTheRuntime()
     {
         using var editor = CreateEditor(out _, out var input, out var notified);
@@ -137,11 +187,11 @@ public sealed class ObjectEditorTests : IDisposable
     }
 
     /// <summary>An editor on the fixture map, already in Things mode with its database open, and the runtime notifications it raises.</summary>
-    private TileEditor CreateEditor(out MapData map, out InputState input, out List<IReadOnlyList<ObjectPlacement2D>> notified)
+    private TileEditor CreateEditor(out MapData map, out InputState input, out List<IReadOnlyList<ObjectPlacement2D>> notified, Camera2D? camera = null)
     {
         map = WorldFile.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);
         var loaded = map;
-        var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(loaded.DatabasePath), new Camera2D { Position = new(128, 128) });
+        var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(loaded.DatabasePath), camera ?? new Camera2D { Position = new(128, 128) });
         editor.ConfigureMaps([map], _root);
         var changes = new List<IReadOnlyList<ObjectPlacement2D>>();
         editor.ObjectsChanged += objects => changes.Add(objects);

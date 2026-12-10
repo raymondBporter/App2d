@@ -3,8 +3,9 @@ using App2d.Core.Validation;
 namespace App2d.Simulation.Player;
 
 /// <summary>Shared by the session and its clients; casting art follows progress, not fixed clip lengths.</summary>
-public sealed record SpellTuning
+public sealed record SpellTuning : IValidatable
 {
+    void IValidatable.Validate() => Validate();
     public int MaximumEnergy { get; init; } = 90;
     public int StartingEnergy { get; init; } = 90;
     public float EnergyPerSecond { get; init; } = 10f;

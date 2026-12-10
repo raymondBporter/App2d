@@ -8,15 +8,22 @@ namespace App2d.Cast;
 /// <summary>The enemies built on the person skeleton.</summary>
 public static partial class Roster
 {
+    private const string SpearGuardKey = "spear-guard";
+    private const string CinderArcherKey = "cinder-gunner";
+    private const string MaulBruteKey = "maul-brute";
+    private const string ClubCavemanKey = "club-caveman";
+    private const string RockThrowerKey = "rock-thrower";
+    private const string ShieldDefenderKey = "shield-defender";
+
     /// <summary>A tall, thin guard who thrusts a spear.</summary>
-    public static EnemyType SpearGuard { get; } = CreateSpearGuard();
+    public static EnemyType SpearGuard => ResolveEnemy(SpearGuardKey);
 
     private static EnemyType CreateSpearGuard()
     {
         var skeleton = PersonSkeleton.Build(1.2f, 1.12f, 1.15f, .8f);
         var character = new Combatant
         {
-            Name = "spear-guard",
+            Name = SpearGuardKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(1.12f, .8f, .92f, shirt: "#d9e2ef"),
             Worn =
@@ -49,14 +56,14 @@ public static partial class Roster
     }
 
     /// <summary>An archer in a spotted hide.</summary>
-    public static EnemyType CinderArcher { get; } = CreateCinderArcher();
+    public static EnemyType CinderArcher => ResolveEnemy(CinderArcherKey);
 
     private static EnemyType CreateCinderArcher()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
         var character = new Combatant
         {
-            Name = "cinder-gunner",
+            Name = CinderArcherKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#b97549", spottedHide: true),
             Worn =
@@ -94,14 +101,14 @@ public static partial class Roster
     }
 
     /// <summary>A broad brute who slams a hammer.</summary>
-    public static EnemyType MaulBrute { get; } = CreateMaulBrute();
+    public static EnemyType MaulBrute => ResolveEnemy(MaulBruteKey);
 
     private static EnemyType CreateMaulBrute()
     {
         var skeleton = PersonSkeleton.Build(.95f, 1.05f, 1.1f, 1.45f);
         var character = new Combatant
         {
-            Name = "maul-brute",
+            Name = MaulBruteKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(1.05f, 1.45f, .95f, skin: "#ead6c1", shirt: "#ead6c1"),
             Worn =
@@ -139,14 +146,14 @@ public static partial class Roster
     }
 
     /// <summary>A caveman who runs in and slams a club.</summary>
-    public static EnemyType ClubCaveman { get; } = CreateClubCaveman();
+    public static EnemyType ClubCaveman => ResolveEnemy(ClubCavemanKey);
 
     private static EnemyType CreateClubCaveman()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
         var character = new Combatant
         {
-            Name = "club-caveman",
+            Name = ClubCavemanKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#d7a348", spottedHide: true),
             Worn =
@@ -183,14 +190,14 @@ public static partial class Roster
     }
 
     /// <summary>A caveman who keeps his distance and lobs rocks from a bag.</summary>
-    public static EnemyType RockThrower { get; } = CreateRockThrower();
+    public static EnemyType RockThrower => ResolveEnemy(RockThrowerKey);
 
     private static EnemyType CreateRockThrower()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, 1.05f, 1.05f);
         var character = new Combatant
         {
-            Name = "rock-thrower",
+            Name = RockThrowerKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#f3dcc6"),
             Worn =
@@ -227,14 +234,14 @@ public static partial class Roster
     }
 
     /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
-    public static EnemyType ShieldDefender { get; } = CreateShieldDefender();
+    public static EnemyType ShieldDefender => ResolveEnemy(ShieldDefenderKey);
 
     private static EnemyType CreateShieldDefender()
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
         var character = new Combatant
         {
-            Name = "shield-defender",
+            Name = ShieldDefenderKey,
             Skeleton = skeleton,
             Body = PersonBody.Build(.95f, 1.05f, 1.05f, skin: "#f3dcc6", shirt: "#d7a348", spottedHide: true),
             Worn =

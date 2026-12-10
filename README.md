@@ -62,8 +62,21 @@ List the folder in `Assets/Static/levels/campaign.json` to put it in the campaig
 
 ### Adding an enemy
 
-Write its `EnemyType` in `Cast` beside the others and add it to `Roster.Enemies`. Levels place it by its key and the
-level editor lists it.
+Write its `EnemyType` factory in `Cast` and register its key and factory in `Roster.EnemyDefinitions`.
+Levels place it by that key and the level editor lists it.
+
+### Game resources
+
+`GameResources.Shared.Get<T>(name)` returns the shared definition for any registered resource kind—render, physics,
+and gameplay surface materials, character skeletons, parts, meshes and clips, combatants and enemies, weapons, sound cues,
+and gameplay tuning (`SpellTuning`, `PlayerTuning`). Definitions can come from C# factories or from JSON under
+`Assets/Static/{materials,characters,audio,gameplay}/`; defining both C# and JSON for the same key throws so neither
+silently shadows the other. A successful load is cached for the life of the catalog.
+
+For example, the falchion is registered as a mount-independent `CharacterPart` (`falchion`) in
+[FalchionAssets.cs](App2d/Cast/FalchionAssets.cs) using 2D shapes with extrusion `Thickness`, and pulls its blade
+`RenderMaterial2D` from [blade.json](Assets/Static/materials/render/falchion/blade.json). Each hand or inventory icon
+binds that shared part to its own mount.
 
 ## Tests
 

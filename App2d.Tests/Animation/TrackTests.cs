@@ -1,4 +1,6 @@
 using App2d.Core.Animation;
+using App2d.Core.Json;
+using System.Text.Json;
 
 namespace App2d.Tests.Animation;
 
@@ -37,6 +39,28 @@ public sealed class TrackTests
         Assert.Equal(10, track.Sample(1));
         Assert.Equal(10 + 10 * Easingf.Smooth.Evaluate(.25f), track.Sample(1.25f), 5);
         Assert.Equal(15, track.Sample(1.5f), 5);
+    }
+
+    [Fact]
+    public void AuthoredScalarTrackKeepsItsDefaultAndPerKeyRulesAfterSaving()
+    {
+        const string json = """
+            {
+              "rule": "hold",
+              "keys": [
+                { "time": 0, "value": 4, "next": { "kind": "linear", "progress": { "kind": "power", "degree": 2 } } },
+                { "time": 2, "value": 12 },
+                { "time": 4, "value": 8 }
+              ]
+            }
+            """;
+        var track = JsonSerializer.Deserialize<Track<float>>(json, JsonProfiles.Mathematics)!;
+        var saved = JsonSerializer.Serialize(track, JsonProfiles.Mathematics);
+        var restored = JsonSerializer.Deserialize<Track<float>>(saved, JsonProfiles.Mathematics)!;
+
+        Assert.Equal(6f, restored.Sample(1f));
+        Assert.Equal(12f, restored.Sample(3f));
+        Assert.Equal(8f, restored.Sample(4f));
     }
 
     [Fact]

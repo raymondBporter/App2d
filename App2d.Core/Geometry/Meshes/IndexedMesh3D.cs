@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 
 namespace App2d.Core.Geometry.Meshes;
@@ -32,6 +33,15 @@ public sealed record IndexedMesh3D(IReadOnlyList<Vector3f> Vertices, IReadOnlyLi
 /// <summary>Closed solids as indexed meshes, the 3D counterpart of shape outline vertices.</summary>
 public static class MeshGenerators3D
 {
+    /// <summary>Extrudes a finite 2D shape symmetrically about Z = 0 to the requested thickness.</summary>
+    public static IndexedMesh3D Extrude(Shape2D shape, float thickness, int roundSegments = 24, int cornerSegments = 6)
+    {
+        Ensure.ThrowIfNull(shape);
+        var count = shape.GetOutlineVertCount(roundSegments, cornerSegments);
+        Span<Vector2f> buffer = count <= 128 ? stackalloc Vector2f[count] : new Vector2f[count];
+        return Extrude(shape.GetOutlineVerts(buffer, roundSegments, cornerSegments), thickness);
+    }
+
     /// <summary>
     /// Extrudes a simple 2D outline symmetrically about Z = 0: the first ring is the back (-thickness / 2), the second the front
     /// (+thickness / 2). A clockwise outline is reversed first, so rings follow the counter-clockwise outline.

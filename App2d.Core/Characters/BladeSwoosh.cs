@@ -27,10 +27,10 @@ public sealed record SwooshStyle
     /// <summary>Where the inner tongue starts, as a fraction of the split's depth; it tapers to a point there.</summary>
     public float InnerStart { get; init; } = .45f;
     /// <summary>Sheet fill and tip-path outline; missing surfaces are not drawn, and zero width disables the outline.</summary>
-    public AttachmentMaterial Material { get; init; } = new()
+    public RenderMaterial2D Material { get; init; } = new()
     {
         Fill = "#ffffff",
-        Outline = new() { Color = "#222b32", Width = .018f }
+        Outline = new("#222b32", .018f)
     };
     /// <summary>Longest step between sections along the tip path, in model units.</summary>
     public float Spacing { get; init; } = .035f;

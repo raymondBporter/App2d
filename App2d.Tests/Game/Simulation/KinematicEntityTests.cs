@@ -11,6 +11,16 @@ namespace App2d.Tests.Game.Simulation;
 public sealed class KinematicEntity2DTests
 {
     [Fact]
+    public void MotionRotatesTheLocalStartAndVelocityAboutThePlacementOrigin()
+    {
+        var motion = new CurveMotion2D(LineSegmentCurve2D.Create(new(2f, 3f), new(12f, 3f)),
+            2d, ProgressMapd.Forward, new(50f, 40f), repeat: false, rotation: MathF.PI / 2f);
+
+        Assert.Equal(new Vector2f(47f, 42f), motion.Position(0d), new Vector2Tolerance(.0001f));
+        Assert.Equal(new Vector2f(0f, 5f), motion.Velocity(1d), new Vector2Tolerance(.0001f));
+    }
+
+    [Fact]
     public void CustomMotionDrivesAnyShapeThroughKinematicPhysics()
     {
         var physics = new PhysicsWorld2D { Gravity = Vector2f.Zero };

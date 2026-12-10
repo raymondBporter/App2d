@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Timing;
 using App2d.Core.Validation;
 
@@ -13,16 +14,16 @@ public sealed class CurveMotion2D : IKinematicMotion2D
 {
     private const double ProgressOvershootAllowance = .5d;
     private readonly ISampler _sampler;
+    private readonly Similarity2D _pathPose;
 
-    public CurveMotion2D(ICurve2D curve, double periodSeconds, ProgressMapd progress, Vector2f origin = default, bool repeat = true)
+    public CurveMotion2D(ICurve2D curve, double periodSeconds, ProgressMapd progress, Vector2f origin = default, bool repeat = true, float rotation = 0f)
     {
         Curve = Ensure.RequireNotNull(curve);
         _sampler = CreateSampler(curve);
         Progress = Ensure.RequireNotNull(progress);
         Ensure.ThrowIf(progress.IsContinuous == false, "Motion paths require a continuous progress map.", nameof(progress));
         PeriodSeconds = Ensure.Positive(periodSeconds);
-        Ensure.Finite(origin);
-        Origin = origin;
+        _pathPose = Similarity2D.FromRotation(rotation).WithTranslation(origin);
         Repeat = repeat;
 
         var beginning = EvaluateProgress(CheckedProgress(Progress.Evaluate(0d)));
@@ -37,10 +38,10 @@ public sealed class CurveMotion2D : IKinematicMotion2D
     public ICurve2D Curve { get; }
     public ProgressMapd Progress { get; }
     public double PeriodSeconds { get; }
-    public Vector2f Origin { get; }
+    public Vector2f Origin => _pathPose.Translation;
     public bool Repeat { get; }
 
-    public Vector2f Position(double seconds) => Origin + EvaluateProgress(CheckedProgress(Progress.Evaluate(Phase(seconds))));
+    public Vector2f Position(double seconds) => _pathPose.TransformPoint(EvaluateProgress(CheckedProgress(Progress.Evaluate(Phase(seconds)))));
 
     public Vector2f Velocity(double seconds)
     {
@@ -49,7 +50,7 @@ public sealed class CurveMotion2D : IKinematicMotion2D
         var progress = CheckedProgress(Progress.Evaluate(phase));
         var derivative = Progress.Derivative(phase);
         Ensure.Finite(derivative, nameof(Progress));
-        return _sampler.Derivative(progress) * (float)(derivative / PeriodSeconds);
+        return _pathPose.TransformDirection(_sampler.Derivative(progress)) * (float)(derivative / PeriodSeconds);
     }
 
     // Progress that overshoots [0, 1] runs straight along the endpoint tangent.

@@ -10,6 +10,8 @@ public sealed record PhysicsBodySettings2D
 {
     [JsonConverter(typeof(JsonStringEnumConverter<BodyMotionType2D>))]
     public BodyMotionType2D MotionType { get; set; } = BodyMotionType2D.Dynamic;
+    /// <summary>Optional shared material; overrides inline friction, restitution and contact-motion transfer when set.</summary>
+    public PhysicsMaterial2D? Material { get; set; }
     public float Mass { get; set; } = 1f;
     public float MomentOfInertia { get; set; } = 1f;
     public bool FreezeRotation { get; set; } = true;
@@ -26,6 +28,7 @@ public sealed record PhysicsBodySettings2D
         Ensure.Finite(GravityScale, nameof(GravityScale));
         Ensure.NonNegative(Friction, nameof(Friction));
         Ensure.InRange(Restitution, 0f, 1f, nameof(Restitution));
+        Material?.Validate();
     }
 
     /// <summary>Validates before registering anything. Identity and collision layers belong to the spawning world.</summary>
@@ -54,6 +57,11 @@ public sealed record PhysicsBodySettings2D
         body.MomentOfInertia = MomentOfInertia;
         body.FreezeRotation = FreezeRotation;
         body.GravityScale = GravityScale;
+        if (Material is not null)
+        {
+            Material.ApplyTo(body);
+            return;
+        }
         body.Friction = Friction;
         body.Restitution = Restitution;
         body.TransfersContactMotion = TransfersContactMotion;

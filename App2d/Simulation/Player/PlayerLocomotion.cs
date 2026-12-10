@@ -1,6 +1,7 @@
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
@@ -478,7 +479,7 @@ public sealed partial class PlayerLocomotion
             if (collider.UserData is not RigidBody2D other ||
                 ReferenceEquals(other, _body) ||
                 other.MotionType == BodyMotionType2D.Dynamic ||
-                _platformRules.Surface(other).OneWaySurfaceNormal == Vector2f.UnitY ||
+                _platformRules.Surface(other).OneWaySurfaceNormal is { Y: >= GroundSupport.MinimumNormalY } ||
                 !_platformRules.Surface(other).IsWallGrippable ||
                 other.IsSensor ||
                 !_physics.CanCollide(_body, other))
@@ -532,7 +533,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            if (!CanSupport(other))
+            if (!CanSupport(other) || !CanProbeFloorBounds(other))
             {
                 continue;
             }
@@ -567,7 +568,7 @@ public sealed partial class PlayerLocomotion
         QueryBodyBounds(ExpandedDown(bounds, Metrics.GroundProbeDistance));
         foreach (var collider in _queryResults)
         {
-            if (collider.UserData is not RigidBody2D other || !CanSupport(other))
+            if (collider.UserData is not RigidBody2D other || !CanSupport(other) || !CanProbeFloorBounds(other))
             {
                 continue;
             }
@@ -614,19 +615,19 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var otherBounds = other.WorldBounds;
-            if (!otherBounds.IsFinite || !HasHorizontalSupport(bodyBounds, otherBounds))
+            var surface = _platformRules.Surface(other);
+            if (!HasGroundContact(other))
             {
-                continue;
+                var bounds = other.WorldBounds;
+                var gap = bodyBounds.Bottom - bounds.Top;
+                if (!CanProbeFloorBounds(other) || !bounds.IsFinite || !HasHorizontalSupport(bodyBounds, bounds) ||
+                    gap < -surface.OneWaySlop || gap > Metrics.GroundProbeDistance)
+                {
+                    continue;
+                }
             }
 
-            var gap = bodyBounds.Bottom - otherBounds.Top;
-            if (gap < -_platformRules.Surface(other).OneWaySlop || gap > Metrics.GroundProbeDistance)
-            {
-                continue;
-            }
-
-            if (_platformRules.Surface(other).OneWaySurfaceNormal != Vector2f.UnitY)
+            if (surface.OneWaySurfaceNormal is not { Y: >= GroundSupport.MinimumNormalY })
             {
                 return false;
             }
@@ -666,18 +667,13 @@ public sealed partial class PlayerLocomotion
             bodyTop < platform.WorldBounds.Bottom);
     }
 
-    private bool HasGroundContact()
+    private bool HasGroundContact(RigidBody2D? support = null)
     {
         var contacts = _physics.LastContacts;
         for (var index = 0; index < contacts.Count; index++)
         {
-            var contact = contacts[index];
-            if (contact.First == _body && contact.Geometry.Normal.Y >= 0.55f && CanSupport(contact.Second))
-            {
-                return true;
-            }
-
-            if (contact.Second == _body && -contact.Geometry.Normal.Y >= 0.55f && CanSupport(contact.First))
+            var other = GroundSupport.SupportingBody(contacts[index], _body);
+            if (other is not null && (support is null || support == other) && CanSupport(other))
             {
                 return true;
             }
@@ -707,7 +703,7 @@ public sealed partial class PlayerLocomotion
         QueryBodyBounds(ExpandedDown(bodyBounds, Metrics.LandingSnapDistance));
         foreach (var collider in _queryResults)
         {
-            if (collider.UserData is not RigidBody2D other || !CanSupport(other))
+            if (collider.UserData is not RigidBody2D other || !CanSupport(other) || !CanProbeFloorBounds(other))
             {
                 continue;
             }
@@ -745,7 +741,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            if (!CanSupport(other))
+            if (!CanSupport(other) || !CanProbeFloorBounds(other))
             {
                 continue;
             }
@@ -848,7 +844,7 @@ public sealed partial class PlayerLocomotion
                 }
 
                 if (ReferenceEquals(other, _body) ||
-                    _platformRules.Surface(other).OneWaySurfaceNormal == Vector2f.UnitY ||
+                    _platformRules.Surface(other).OneWaySurfaceNormal is { Y: >= GroundSupport.MinimumNormalY } ||
                     other.IsSensor ||
                     !_physics.CanCollide(_body, other))
                 {
@@ -880,6 +876,18 @@ public sealed partial class PlayerLocomotion
         other.MotionType != BodyMotionType2D.Dynamic &&
         !other.IsSensor &&
         _physics.CanCollide(_body, other);
+
+    // The high corner of a tilted platform makes its bounds look like a flat ledge across its entire width.
+    // Trust actual floor contacts there. Keep the normal probe and snap distances on level placements.
+    private bool CanProbeFloorBounds(RigidBody2D other)
+    {
+        // A quarter or full turn entered in degrees can leave a small sine or cosine after conversion.
+        const float axisTolerance = 1e-6f;
+        var axis = other.Shape is Rectangle2D rectangle ? other.Pose.TransformDirection(rectangle.Axis) : other.Pose.XAxis;
+        if (MathF.Min(MathF.Abs(axis.X), MathF.Abs(axis.Y)) > axisTolerance * other.Pose.Scale) return false;
+        return _platformRules.Surface(other).OneWaySurfaceNormal is not { } normal ||
+            (normal.Y > 0f && MathF.Abs(normal.X) <= axisTolerance);
+    }
 
     private void QueryBodyBounds(Rect2f bounds) =>
         _collision.QueryBounds(

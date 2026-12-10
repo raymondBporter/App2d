@@ -1,7 +1,12 @@
+using App2d.Core;
+using App2d.Core.Collision;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Simulation.Level;
+using App2d.Simulation.Player;
 
 namespace App2d.Tests.Game.Simulation;
 
@@ -159,6 +164,59 @@ public sealed class OneWayPlatform2DTests
 
         Assert.InRange(Vector2f.Dot(actor.Position, normal), 17.999f, 18.001f);
         Assert.Single(world.LastContacts);
+    }
+
+    [Theory]
+    [InlineData(0f, 1f, true)]
+    [InlineData(0f, 3f, true)]
+    [InlineData(2f * MathF.PI, 3f, true)]
+    [InlineData(.52f, 1f, false)]
+    [InlineData(.52f, 3f, false)]
+    public void PlayerOnlyProbesAndSnapsToAFlatBoundingTop(float rotation, float gap, bool expectedGrounded)
+    {
+        var world = CreateWorld();
+        using var platform = PlacedPlatform(world, rotation);
+        var center = new Vector2f(-20f, platform.Body!.WorldBounds.Top + 2f + gap);
+        var actor = AddDynamicBox(world, center, new(4f));
+        var motor = new PlayerLocomotion(world.CollisionSystem, world, actor, Traversal.ForBody(new(4f)));
+
+        motor.UpdateAfterPhysics(1f / 60f);
+
+        Assert.Equal(expectedGrounded, motor.IsGrounded);
+        if (!expectedGrounded) Assert.Equal(center, actor.Position);
+    }
+
+    [Fact]
+    public void PlayerCanDropThroughTheActualFaceOfATiltedOneWayPlatform()
+    {
+        const float dt = 1f / 60f;
+        var world = CreateWorld();
+        using var platform = PlacedPlatform(world, .52f);
+        var surface = platform.Body!;
+        var normal = surface.Pose.YAxis;
+        var actor = world.AddBody(Circle2D.Create(2f), Similarity2D.FromTranslation(normal * 7f), BodyMotionType2D.Dynamic);
+        actor.Restitution = 0f;
+        actor.LinearVelocity = -normal * 120f;
+        var motor = new PlayerLocomotion(world.CollisionSystem, world, actor, Traversal.ForBody(new(4f)));
+
+        world.Step(dt);
+        motor.UpdateAfterPhysics(dt);
+        Assert.True(motor.IsGrounded);
+        Assert.Single(world.LastContacts);
+        motor.UpdateBeforePhysics(default(MovementIntent) with { DropThroughPressed = true }, 1f, dt);
+        Assert.True(PlatformRules.Attach(world).IsIgnoringPlatform(actor, surface));
+
+        world.Step(dt);
+        motor.UpdateAfterPhysics(dt);
+        Assert.False(motor.IsGrounded);
+        Assert.Empty(world.LastContacts);
+    }
+
+    private static LevelObject PlacedPlatform(PhysicsWorld2D world, float rotation)
+    {
+        var asset = ObjectPlatforms.Asset("platform", Vector2f.UnitY, 1f, height: 8f) with { Motion = null };
+        var placement = new ObjectPlacement2D("instance", asset, Vector2f.Zero) { Rotation = rotation };
+        return new(EntityId2D.Create(), placement, world, CollisionMask.DefaultLayer, CollisionMask.All);
     }
 
     private static PhysicsWorld2D CreateWorld() =>

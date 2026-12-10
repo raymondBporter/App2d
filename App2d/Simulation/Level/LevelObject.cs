@@ -1,6 +1,5 @@
 using App2d.Core;
 using App2d.Core.Collision;
-using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
@@ -28,9 +27,9 @@ public sealed class LevelObject : IDisposable
         Id = id;
         Placement = placement;
         var asset = placement.Asset;
-        _motion = asset.Motion?.CreateMotion(placement.Position);
+        _motion = asset.Motion?.CreateMotion(placement.Position, placement.Rotation);
         _position = _motion?.Position(0) ?? placement.Position;
-        Body = asset.Physics?.CreateBody(physics, asset.Outline(), Similarity2D.FromTranslation(_position));
+        Body = asset.Physics?.CreateBody(physics, asset.Outline(), placement.Pose.WithTranslation(_position));
         if (Body is not null)
         {
             Body.EntityId = id;
@@ -39,7 +38,7 @@ public sealed class LevelObject : IDisposable
             if (asset.Surface is { } surface)
             {
                 var settings = PlatformRules.Attach(physics).Surface(Body);
-                settings.OneWaySurfaceNormal = surface.OneWayNormal;
+                if (surface.OneWayNormal is { } normal) settings.SetLocalOneWayNormal(Body, normal);
                 settings.OneWaySlop = surface.OneWaySlop;
             }
         }
@@ -49,7 +48,7 @@ public sealed class LevelObject : IDisposable
     public ObjectPlacement2D Placement { get; }
     public RigidBody2D? Body { get; }
     public Vector2f Position => Body?.Position ?? _position;
-    public float Rotation => Body?.Rotation ?? 0f;
+    public float Rotation => Body?.Rotation ?? Placement.Rotation;
     public bool IsEnabled { get; private set; } = true;
 
     public void Update(float dt)

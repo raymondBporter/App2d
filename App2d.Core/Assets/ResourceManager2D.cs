@@ -22,6 +22,14 @@ public sealed class ResourceManager2D : IDisposable
 
     public int Count => _entries.Count;
 
+    /// <summary>Whether a loader is registered for the key, including resources that have yet to load.</summary>
+    public bool IsRegistered(string key)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        return _entries.ContainsKey(key);
+    }
+
     /// <summary>
     /// Register the resource with the manager, providing a loader function to create it on demand.
     /// </summary>

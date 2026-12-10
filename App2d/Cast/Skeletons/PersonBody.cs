@@ -1,5 +1,6 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
@@ -14,7 +15,7 @@ public static class PersonBody
 {
     private const string InkColor = "#222b32";
     private const float LimbWidth = 0.045f;
-    private static readonly AttachmentMaterial Ink = new() { Fill = InkColor, StrokeWidth = LimbWidth };
+    private static readonly RenderMaterial2D Ink = new() { Fill = InkColor, StrokeWidth = LimbWidth };
 
     // The torso's outline in a unit box: wider at the hips than the shoulders, with rounded corners.
     private static readonly Vector2f[] Torso =
@@ -50,8 +51,8 @@ public static class PersonBody
     public static ImmutableArray<Attachment> Build(float torso = 1, float width = 1, float head = 1, string skin = "#fff8e7", string shirt = "#d8e9db", bool spottedHide = false)
     {
         // Every filled piece is outlined in ink; hands and feet more finely than the head and torso.
-        static AttachmentMaterial Filled(string fill, float outline) => new() { Fill = fill, Outline = new() { Color = InkColor, Width = outline } };
-        var limbInk = width == 1 ? Ink : new AttachmentMaterial { Fill = InkColor, StrokeWidth = LimbWidth * Math.Clamp(width, .75f, 1.5f) };
+        static RenderMaterial2D Filled(string fill, float outline) => new() { Fill = fill, Outline = new(InkColor, outline) };
+        var limbInk = width == 1 ? Ink : new RenderMaterial2D { Fill = InkColor, StrokeWidth = LimbWidth * Math.Clamp(width, .75f, 1.5f) };
         var handScale = Math.Clamp(width, .85f, 1.3f);
         var footScale = Math.Clamp(width, .85f, 1.12f);
         Vector2f size = new(0.36f * width, 0.68f * torso), lift = new(0, 0.32f * torso);

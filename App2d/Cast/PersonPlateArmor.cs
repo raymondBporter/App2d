@@ -1,5 +1,6 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;
@@ -7,12 +8,17 @@ namespace App2d.Cast;
 /// <summary>Plate armor for the standard person. All corners are in the piece's mount space.</summary>
 public static class PersonPlateArmor
 {
+    public const string SteelMaterialKey = "armor/steel";
     private const string DarkSteel = "#566171";
-    private static readonly AttachmentMaterial Steel = new()
-    {
-        Fill = "#adb6c2",
-        Outline = new() { Color = "#343c46", Width = .012f },
-    };
+
+    internal static void Register(GameResources resources) =>
+        resources.Register(SteelMaterialKey, static () => new RenderMaterial2D
+        {
+            Fill = "#adb6c2",
+            Outline = new("#343c46", .012f),
+        }, nameof(PersonPlateArmor));
+
+    private static RenderMaterial2D Steel => GameResources.Shared.Get<RenderMaterial2D>(SteelMaterialKey);
 
     public static ImmutableArray<Attachment> Boot(int mount) => Plate("plate-boot", mount, -.036f,
         [new(-.064f, -.036f), new(-.068f, .025f), new(-.037f, .095f), new(.043f, .094f), new(.070f, .042f),

@@ -1,6 +1,10 @@
+using App2d.Cast.Clips;
+using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
+using App2d.Core.Json;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
+using System.Text.Json;
 
 namespace App2d.Tests.Animation;
 
@@ -29,6 +33,26 @@ public sealed class SkeletonClip2DTests
         var world = new RigidTransform2D[skeleton.Count];
         skeleton.ToWorld(local, world);
         return world;
+    }
+
+    [Fact]
+    public void HeroIdleRoundTripsItsPoseContactsAndPerKeyInterpolation()
+    {
+        var idle = HeroClips.Idle;
+        var json = JsonSerializer.Serialize(idle, JsonProfiles.Objects);
+        var restored = JsonSerializer.Deserialize<SkeletonClip2D>(json, JsonProfiles.Objects)!;
+        Assert.Equal((idle.Name, idle.Duration, idle.Loop), (restored.Name, restored.Duration, restored.Loop));
+        Assert.Equal<LimbContact2D>(idle.Contacts, restored.Contacts);
+        Assert.Equal(json, JsonSerializer.Serialize(restored, JsonProfiles.Objects));
+        foreach (var time in new[] { 0f, .17f, .35f, .8f, 1.2f, 1.55f, 1.9f, idle.Duration })
+        {
+            Assert.Equal(Pose(idle, PersonSkeleton.Skeleton, time), Pose(restored, PersonSkeleton.Skeleton, time));
+        }
+
+        // Idle keeps hips X constant. Changing the endpoints exposes its linear X override and smooth Y.
+        var hips = restored.Joints.Single(joint => joint.Joint == PersonSkeleton.Hips).Move!;
+        var rule = hips.Keys[0].Next!.Value;
+        Assert.Equal(new Vector2f(.25f, .15625f), rule.Evaluate(Vector2f.Zero, Vector2f.One, .25f));
     }
 
     [Fact]

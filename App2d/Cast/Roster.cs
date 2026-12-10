@@ -1,24 +1,55 @@
 using App2d.Core.Animation;
-using App2d.Core.Geometry.Shapes;
+using App2d.Simulation.Player;
 
 namespace App2d.Cast;
 
 /// <summary>
 /// The game's cast: the player and every kind of enemy. Each is a skeleton, what is drawn on it, the clips it plays, its
 /// actions with their hits, and the shapes that follow it. Lengths are in the skeleton's units, about 1.8 for a standing
-/// person. To add an enemy, write its <see cref="EnemyType"/> beside the others and list it in <see cref="Enemies"/>: levels
-/// can then place it by its key and the level editor offers it.
+/// person. Register an enemy's key and factory in <c>EnemyDefinitions</c> to make it available to levels and the map editor.
 /// </summary>
 public static partial class Roster
 {
-    // The enemies are made by field initializers spread over this class's files; the list is filled here, after all of them.
-    static Roster() => Enemies = [SpearGuard, StalkerPest, CinderArcher, MaulBrute, ClubCaveman, RockThrower, BabyTriceratops, ShieldDefender, FlyingPterosaur, Centaur, CentaurArcher];
+    private static readonly (string Key, Func<EnemyType> Create)[] EnemyDefinitions =
+    [
+        (SpearGuardKey, CreateSpearGuard),
+        (StalkerPestKey, CreateStalkerPest),
+        (CinderArcherKey, CreateCinderArcher),
+        (MaulBruteKey, CreateMaulBrute),
+        (ClubCavemanKey, CreateClubCaveman),
+        (RockThrowerKey, CreateRockThrower),
+        (BabyTriceratopsKey, CreateBabyTriceratops),
+        (ShieldDefenderKey, CreateShieldDefender),
+        (FlyingPterosaurKey, CreateFlyingPterosaur),
+        (CentaurKey, () => CreateCentaur(HeroWeapon.Spear)),
+        (CentaurArcherKey, () => CreateCentaur(HeroWeapon.Bow)),
+    ];
+
+    private static readonly Lazy<EnemyType[]> AllEnemies = new(() => [.. EnemyDefinitions.Select(definition => ResolveEnemy(definition.Key))]);
+
+    internal static void RegisterCharacters(GameResources resources)
+    {
+        resources.Register(HeroKey, () => CreateHero(resources), source: "Roster.Hero.cs");
+        foreach (var (key, create) in EnemyDefinitions)
+        {
+            resources.Register(key, create, source: nameof(Roster));
+        }
+    }
 
     /// <summary>Every kind of enemy.</summary>
-    public static IReadOnlyList<EnemyType> Enemies { get; }
+    public static IReadOnlyList<EnemyType> Enemies => AllEnemies.Value;
 
     /// <summary>The kind of enemy a level calls by this key, or null when there is none.</summary>
-    public static EnemyType? Enemy(string key) => Enemies.FirstOrDefault(type => type.Key == key);
+    public static EnemyType? Enemy(string key)
+    {
+        foreach (var definition in EnemyDefinitions)
+        {
+            if (definition.Key == key) return ResolveEnemy(key);
+        }
+        return null;
+    }
+
+    private static EnemyType ResolveEnemy(string key) => GameResources.Shared.Get<EnemyType>(key);
 
     /// <summary>A hit that is open between two of its clip's markers.</summary>
     private static HitWindow Hit(string group, SkeletonClip2D clip, string from, string to, int collider, Strike strike) =>

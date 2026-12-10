@@ -126,7 +126,7 @@ public sealed partial class Renderer2D
         var pixelsPerUnit = MathF.Sqrt(MathF.Abs(matrix.GetDeterminant()));
         foreach (var paint in placed.Paints)
         {
-            FillShape(paint.Shape, matrix, paint.Bounds, paint.Fill);
+            if (paint.Fill is { } fill) FillShape(paint.Shape, matrix, paint.Bounds, fill);
             // Rounding each corner closes the gap two butt ends leave on the outside of a wide outline.
             if (paint.Outline is { } outline) OutlineShape(paint.Shape, matrix, paint.Bounds, outline, Math.Max(1f, paint.OutlineWidth * pixelsPerUnit), LineCap2D.Round);
         }

@@ -1,9 +1,9 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Grids;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Rendering;
-using System.Numerics;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Views.Hud;
 
@@ -49,7 +49,7 @@ internal static class TileEditorView
             var color = isSelected ? selectedColor : thing.Enabled ? descriptor.EditorColor : disabledColor;
             if (descriptor.IsObject && editor.TryGetObjectAsset(thing.Asset, out var asset))
             {
-                DrawObject(renderer, editor, asset, markerPosition, color, isSelected);
+                DrawObject(renderer, editor, asset, new(markerPosition, thing.Rotation), color, isSelected);
                 continue;
             }
 
@@ -62,7 +62,7 @@ internal static class TileEditorView
             var descriptor = ThingTypes.Require(positionDefinition.TypeKey);
             if (descriptor.IsObject && editor.TryGetObjectAsset(positionDefinition.Asset, out var previewAsset))
             {
-                DrawObject(renderer, editor, previewAsset, positionPreview, GameUiTheme.EditorPlacementPreview, isSelected: false);
+                DrawObject(renderer, editor, previewAsset, new(positionPreview), GameUiTheme.EditorPlacementPreview, isSelected: false);
             }
             else
             {
@@ -72,10 +72,11 @@ internal static class TileEditorView
     }
 
     /// <summary>An object's collider (or drawn shape) outline at its placement, and its path when it moves.</summary>
-    private static void DrawObject(Renderer2D renderer, TileEditor editor, ObjectAsset2D asset, Vector2f position, Color4b color, bool isSelected)
+    private static void DrawObject(Renderer2D renderer, TileEditor editor, ObjectAsset2D asset, RigidTransform2D placement, Color4b color, bool isSelected)
     {
-        renderer.DrawShape(asset.Outline(), Matrix3x2.CreateTranslation(position.ToVector2()), outlineColor: color, screenStrokeWidth: isSelected ? 3f : 2f);
-        var path = ObjectPathPreview.Sample(asset, position);
+        var path = ObjectPathPreview.Sample(asset, placement.Translation, rotation: placement.Rotation);
+        var initial = path.Length > 0 ? placement with { Translation = path[0] } : placement;
+        renderer.DrawShape(asset.Outline(), initial.Matrix, outlineColor: color, screenStrokeWidth: isSelected ? 3f : 2f);
         if (path.Length == 0)
         {
             return;

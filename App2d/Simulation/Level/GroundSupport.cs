@@ -8,6 +8,11 @@ public static class GroundSupport
     /// <summary>How upward a contact normal must point to count as ground rather than a wall.</summary>
     public const float MinimumNormalY = 0.55f;
 
+    internal static RigidBody2D? SupportingBody(PhysicsContact2D contact, RigidBody2D body) =>
+        contact.First == body && contact.Geometry.Normal.Y >= MinimumNormalY ? contact.Second
+        : contact.Second == body && -contact.Geometry.Normal.Y >= MinimumNormalY ? contact.First
+        : null;
+
     /// <summary>
     /// The velocity of the fastest-rising support touching <paramref name="body"/> from below (a moving platform's; terrain
     /// is still), or null when nothing supports it.
@@ -18,10 +23,7 @@ public static class GroundSupport
         // By index: a list seen through its interface would allocate an enumerator on every question.
         for (var index = 0; index < contacts.Count; index++)
         {
-            var contact = contacts[index];
-            var other = contact.First == body && contact.Geometry.Normal.Y >= MinimumNormalY ? contact.Second
-                : contact.Second == body && -contact.Geometry.Normal.Y >= MinimumNormalY ? contact.First
-                : null;
+            var other = SupportingBody(contacts[index], body);
             if (other is not null && canSupport(other) && (support is not { } best || other.LinearVelocity.Y > best.Y))
             {
                 support = other.LinearVelocity;

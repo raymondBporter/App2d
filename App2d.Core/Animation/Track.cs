@@ -1,5 +1,7 @@
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Animation;
 
@@ -12,6 +14,12 @@ public readonly record struct Key<T>(float Time, T Value, Interpolator<T, float>
 /// </summary>
 public sealed class Track<T>
 {
+    [JsonConstructor]
+    private Track(Interpolator<T, float> rule, ImmutableArray<Key<T>> keys) : this(rule, keys.AsSpan())
+    {
+        if (!rule.IsInitialized) throw new JsonException("A track needs an interpolation rule.");
+    }
+
     public Track(Interpolator<T, float> rule, params ReadOnlySpan<Key<T>> keys)
     {
         Ensure.ThrowIf(keys.IsEmpty, "A track needs at least one key.", nameof(keys));

@@ -12,7 +12,7 @@ internal sealed record WeaponDefinition(HeroWeapon Kind, string Id, string Name,
 
 internal static class WeaponCatalog
 {
-    public static readonly ImmutableArray<WeaponDefinition> All =
+    private static readonly WeaponDefinition[] Definitions =
     [
         new(HeroWeapon.None, "punch", "Punch", SwingStyle.Punch, default, 1, 1, _ => []),
         new(HeroWeapon.Sword, "sword", "Sword", SwingStyle.Slash, PersonWardrobe.SwordTip, 2, 1, m => PersonWardrobe.Sword(m)),
@@ -24,6 +24,21 @@ internal static class WeaponCatalog
         new(HeroWeapon.Bow, "bow", "Bow", SwingStyle.Bow, PersonWardrobe.ArrowRest, 2, 1, PersonWardrobe.Bow)
     ];
 
-    private static readonly Dictionary<HeroWeapon, WeaponDefinition> ByKind = All.ToDictionary(item => item.Kind);
-    public static WeaponDefinition Get(HeroWeapon weapon) => ByKind[weapon];
+    private static readonly Dictionary<HeroWeapon, string> KeysByKind = Definitions.ToDictionary(item => item.Kind, item => item.Id);
+    private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =
+        new(() => [.. Definitions.Select(item => GameResources.Shared.Get<WeaponDefinition>(item.Id))]);
+
+    internal static void Register(GameResources resources)
+    {
+        foreach (var definition in Definitions)
+        {
+            var captured = definition;
+            resources.Register(captured.Id, () => captured, nameof(WeaponCatalog));
+        }
+    }
+
+    public static ImmutableArray<WeaponDefinition> All => AllCached.Value;
+
+    public static WeaponDefinition Get(HeroWeapon weapon) =>
+        GameResources.Shared.Get<WeaponDefinition>(KeysByKind[weapon]);
 }

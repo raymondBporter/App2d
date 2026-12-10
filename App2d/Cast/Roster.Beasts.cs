@@ -9,14 +9,18 @@ namespace App2d.Cast;
 /// <summary>The enemies that are not people: a three-legged pest, a quadruped and a flier.</summary>
 public static partial class Roster
 {
+    private const string StalkerPestKey = "stalker-pest";
+    private const string BabyTriceratopsKey = "baby-triceratops";
+    private const string FlyingPterosaurKey = "pterosaur";
+
     /// <summary>A three-legged pest that lunges with its stinger.</summary>
-    public static EnemyType StalkerPest { get; } = CreateStalkerPest();
+    public static EnemyType StalkerPest => ResolveEnemy(StalkerPestKey);
 
     private static EnemyType CreateStalkerPest()
     {
         var character = new Combatant
         {
-            Name = "stalker-pest",
+            Name = StalkerPestKey,
             Skeleton = StalkerSkeleton.Skeleton,
             Body = StalkerBody.Body,
             Roles = new Dictionary<string, SkeletonClip2D>
@@ -42,13 +46,13 @@ public static partial class Roster
     }
 
     /// <summary>A baby triceratops that lowers its head and charges.</summary>
-    public static EnemyType BabyTriceratops { get; } = CreateBabyTriceratops();
+    public static EnemyType BabyTriceratops => ResolveEnemy(BabyTriceratopsKey);
 
     private static EnemyType CreateBabyTriceratops()
     {
         var character = new Combatant
         {
-            Name = "baby-triceratops",
+            Name = BabyTriceratopsKey,
             Skeleton = QuadrupedSkeleton.Baby,
             Body = QuadrupedBodies.BabyTriceratops,
             Roles = new Dictionary<string, SkeletonClip2D>
@@ -79,13 +83,13 @@ public static partial class Roster
     }
 
     /// <summary>A pterosaur that hovers, then swoops.</summary>
-    public static EnemyType FlyingPterosaur { get; } = CreateFlyingPterosaur();
+    public static EnemyType FlyingPterosaur => ResolveEnemy(FlyingPterosaurKey);
 
     private static EnemyType CreateFlyingPterosaur()
     {
         var character = new Combatant
         {
-            Name = "pterosaur",
+            Name = FlyingPterosaurKey,
             Skeleton = PterosaurSkeleton.Skeleton,
             Body = PterosaurBody.Body,
             Roles = new Dictionary<string, SkeletonClip2D>

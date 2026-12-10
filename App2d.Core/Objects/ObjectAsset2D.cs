@@ -11,19 +11,24 @@ using System.Text.Json;
 
 namespace App2d.Core.Objects;
 
-/// <summary>One filled shape of an object, in the object's own axes. A shape that collides is part of the object's body.</summary>
+/// <summary>One filled or outlined shape of an object, in the object's own axes. A shape that collides is part of the object's body.</summary>
 public sealed record ObjectShape2D
 {
     public required Shape2D Shape { get; init; }
-    /// <summary>The fill colour, as "#rrggbb".</summary>
-    public string Fill { get; init; } = "#b8bdc5";
-    /// <summary>A line drawn round the shape, or null for none.</summary>
-    public ObjectOutline2D? Outline { get; init; }
+    /// <summary>Shared or structured paint; takes precedence over inline <see cref="Fill"/> and <see cref="Outline"/> when set.</summary>
+    public RenderMaterial2D? Material { get; init; }
+    /// <summary>The fill colour, as "#rrggbb", when <see cref="Material"/> is omitted.</summary>
+    public string? Fill { get; init; }
+    /// <summary>A line drawn round the shape, or null for none, when <see cref="Material"/> is omitted.</summary>
+    public RenderOutline2D? Outline { get; init; }
     public bool Collides { get; init; } = true;
-}
 
-/// <summary>The line round a shape: its colour, as "#rrggbb", and its width in the object's units.</summary>
-public sealed record ObjectOutline2D(string Color, float Width);
+    public RenderMaterial2D ResolvedMaterial() => Material ?? new RenderMaterial2D
+    {
+        Fill = Fill ?? "#b8bdc5",
+        Outline = Outline
+    };
+}
 
 /// <summary>
 /// A thing placed in a level, such as a lift or a crate: one or more filled shapes, and optionally a physics body, a surface
@@ -54,7 +59,7 @@ public sealed record ObjectAsset2D
             if (item?.Shape is null) throw new InvalidDataException($"Object '{Id}' has a shape entry with no shape.");
             item.Shape.Validate();
             if (!ShapeBounds2D.Calculate(item.Shape).IsFinite) throw new InvalidDataException($"Object '{Id}' needs shapes of finite size.");
-            ColorExtensions.FromHexRgb(item.Fill);
+            item.ResolvedMaterial().Validate();
         }
         Physics?.Validate();
         Surface?.Validate();
@@ -113,16 +118,20 @@ public sealed record ObjectAsset2D
     }
 }
 
-/// <summary>One shape of an object as it is drawn: its colours and bounds, read once. The outline's width is in the object's units.</summary>
-public readonly record struct ObjectPaint2D(Shape2D Shape, Rect2f Bounds, SolidColorShader Fill, Color4b? Outline, float OutlineWidth);
+/// <summary>One shape of an object as it is drawn: its shader, outline and bounds, read once. The outline's width is in the object's units.</summary>
+public readonly record struct ObjectPaint2D(Shape2D Shape, Rect2f Bounds, IShader2D? Fill, Color4b? Outline, float OutlineWidth);
 
 /// <summary>Draws an object: its shapes in order, each filled and then outlined, in the visual's own axes.</summary>
 public sealed class ObjectShader2D(ObjectAsset2D asset) : IShader2D
 {
     public ObjectAsset2D Asset { get; } = asset;
 
-    public ImmutableArray<ObjectPaint2D> Paints { get; } = [.. asset.Shapes.Select(item => new ObjectPaint2D(item.Shape, ShapeBounds2D.Calculate(item.Shape),
-        new SolidColorShader(ColorExtensions.FromHexRgb(item.Fill)), item.Outline is { Width: > 0 } outline ? ColorExtensions.FromHexRgb(outline.Color) : null, item.Outline?.Width ?? 0))];
+    public ImmutableArray<ObjectPaint2D> Paints { get; } = [.. asset.Shapes.Select(static item =>
+    {
+        var material = item.ResolvedMaterial();
+        var edge = material.Edge;
+        return new ObjectPaint2D(item.Shape, ShapeBounds2D.Calculate(item.Shape), material.ToShader(), edge?.Color, edge?.Width ?? 0);
+    })];
 
     public Color4b BaseColor => Color4b.White;
 }

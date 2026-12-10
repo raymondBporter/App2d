@@ -1,6 +1,9 @@
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Serialization;
 using App2d.Core.Objects;
+using App2d.Core.Physics;
 using App2d.Core.Tiles;
+using App2d.Simulation.Level;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -36,6 +39,47 @@ public sealed class WorldObjectsTests : IDisposable
         Assert.Equal(world.Maps[0].WorldThingId(1).ToString(), world.Objects[0].Id);
         Assert.Equal(new Vector2f(500f, 600f), world.Objects[1].Position);
         Assert.Equal(_root, world.Root);
+    }
+
+    [Fact]
+    public void DatabaseRotationOrientsTheObjectItsPathAndItsBlockingFace()
+    {
+        var asset = ObjectAsset2D.Load(Path.Combine(_root, "lift.json"));
+        var decoration = asset with { Id = "decoration", Physics = null, Surface = null };
+        decoration.Save(Path.Combine(_root, "decoration.json"));
+        const float rotation = MathF.PI / 2f;
+        var origin = new Vector2f(500f, 500f);
+        using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
+        {
+            var liftType = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Lift", "lift.json");
+            var artType = database.CreateThingDefinition(LevelDatabase.ObjectTypeKey, "Decoration", "decoration.json");
+            database.CreatePositionThing(new(liftType.DefinitionId, null, true, origin.X, origin.Y, rotation));
+            database.CreatePositionThing(new(artType.DefinitionId, null, true, origin.X, origin.Y, rotation));
+        }
+
+        using var level = Load(_document);
+        using var world = new World(LevelFiles.CreateSetup(level, null));
+        var lift = world.Level.Objects[0];
+        var art = world.Level.Objects[1];
+        var body = Assert.IsType<RigidBody2D>(lift.Body);
+        Assert.Equal(rotation, lift.Rotation, 5);
+        Assert.Equal(rotation, art.Rotation);
+        Assert.Null(art.Body);
+        Assert.Equal(asset.Bounds().Width, body.WorldBounds.Height, 3);
+        Assert.Equal(asset.Bounds().Height, body.WorldBounds.Width, 3);
+        var surface = PlatformRules.Attach(world.Physics).Surface(body);
+        Assert.InRange(Vector2f.Distance(-Vector2f.UnitX, surface.OneWaySurfaceNormal!.Value), 0f, .00001f);
+
+        var local = asset.Motion!.CreateMotion();
+        const float seconds = .75f;
+        var expected = origin + local.Position(seconds).PerpCcw;
+        world.Level.UpdateWorldMotion(seconds);
+        world.Physics.Step(seconds);
+        Assert.InRange(Vector2f.Distance(expected, lift.Position), 0f, .005f);
+        Assert.InRange(Vector2f.Distance(expected, art.Position), 0f, .0001f);
+
+        body.Rotation = 0f;
+        Assert.Equal(Vector2f.UnitY, surface.OneWaySurfaceNormal);
     }
 
     [Fact]

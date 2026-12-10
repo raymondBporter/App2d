@@ -265,13 +265,7 @@ public static class PersonWardrobe
     ];
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
 
-    public static ImmutableArray<Attachment> Falchion(int mount) =>
-    [
-        new MountedSolid("falchion/grip", mount, Extrude(.04f, new(-.13f, -.03f), new(.1f, -.03f), new(.1f, .03f), new(-.13f, .03f)), Paint("#855535", .012f)),
-        new MountedPath("falchion/guard", mount, [new(.08f, -.13f), new(.12f, .12f)], Paint("#dba356", .012f, stroke: .045f)),
-        new MountedSolid("falchion/blade", mount, Extrude(.035f, new(.12f, -.04f), new(.61f, -.09f), new(.78f, -.06f),
-            new(.85f, .09f), new(.67f, .04f), new(.14f, .04f)), Paint("#c4dcde", .016f))
-    ];
+    public static ImmutableArray<Attachment> Falchion(int mount) => FalchionAssets.Bind(mount);
 
     public static ImmutableArray<Attachment> ShortSpear(int mount) =>
     [

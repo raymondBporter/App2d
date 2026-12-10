@@ -21,7 +21,7 @@ namespace App2d.Core.Characters.Attachments;
 /// wherever a clip puts it; smaller is nearer the viewer. A character is a skeleton and a list of these. The pose stays 2D
 /// and knows nothing about them, and each kind of piece knows how to paint itself.
 /// </summary>
-public abstract record Attachment(string Name, AttachmentMaterial Material, float Layer)
+public abstract record Attachment(string Name, RenderMaterial2D Material, float Layer)
 {
     /// <summary>Adds this piece's triangles to the mesh for a posed skeleton.</summary>
     public abstract void Paint(LayeredMesh mesh, PosedSkeleton2D pose);
@@ -50,14 +50,29 @@ public sealed record PaintPatch(string Fill, ImmutableArray<Vector2f> Corners)
     internal const float Lift = .00001f;
 }
 
-/// <summary>A flat shape drawn in a mount's own axes, filled and edged. It moves and turns with the mount and never bends.</summary>
-public sealed record MountedShape(string Name, int Mount, Shape2D Shape, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
+/// <summary>
+/// A shape drawn in a mount's own axes, filled and edged. At zero <see cref="Thickness"/> it stays flat; with a positive
+/// thickness it extrudes into a shaded 3D solid without leaving 2D shape authoring.
+/// </summary>
+public sealed record MountedShape(string Name, int Mount, Shape2D Shape, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
     /// <summary>How many straight pieces a round shape's outline is cut into.</summary>
     public const int RoundSegments = 48;
 
-    /// <summary>Further colours painted over the fill, under the edge.</summary>
+    private IndexedMesh3D? _extrudedSolid;
+
+    /// <summary>Further colours painted over a flat shape's fill, under the edge.</summary>
     public ImmutableArray<PaintPatch> Patches { get; init; } = [];
+
+    /// <summary>Extrusion depth along the mount's Z axis; zero keeps the shape flat.</summary>
+    public float Thickness { get; init; }
+
+    /// <summary>The cached 3D solid when <see cref="Thickness"/> is positive, or null for a flat shape.</summary>
+    public IndexedMesh3D? ExtrudedSolid
+    {
+        get => Thickness > 0 ? _extrudedSolid ??= MeshGenerators3D.Extrude(Shape, Thickness) : null;
+        internal init => _extrudedSolid = value;
+    }
 
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1)
     {
@@ -69,9 +84,9 @@ public sealed record MountedShape(string Name, int Mount, Shape2D Shape, Attachm
 
     public override Attachment Mirrored() => Transformed(Similarity2D.FlipX);
 
-    private MountedShape Transformed(Similarity2D transform) => this with
+    private MountedShape Transformed(Similarity2D transform) => new(Name, Mount, Shape.Transform(transform), Material, Layer)
     {
-        Shape = Shape.Transform(transform),
+        Thickness = Thickness * transform.Scale,
         Patches = [.. Patches.Select(patch => patch with { Corners = [.. patch.Corners.Select(transform.TransformPoint)] })]
     };
 
@@ -87,6 +102,12 @@ public sealed record MountedShape(string Name, int Mount, Shape2D Shape, Attachm
     public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose)
     {
         mesh.Layer = pose.MountLayer(Mount) + Layer;
+        if (ExtrudedSolid is { } solid)
+        {
+            var solidEdge = AttachmentPainter.Edge(Material);
+            mesh.Solid(solid, pose.MountFrame(Mount), AttachmentPainter.Fill(Material), solidEdge?.Color, solidEdge?.Width ?? 0, DirectionalLight3D.Props);
+            return;
+        }
         var segments = SegmentsIn(mesh);
         if (pose.IsMountPlanar(Mount))
         {
@@ -171,7 +192,7 @@ public readonly record struct SkinCorner(int Mount, Vector2f Point, float Layer 
 /// shoulder, elbow and tip. <see cref="Outline"/> is the shape as drawn at rest; it decides how the polygon is cut into
 /// triangles and where its patches lie. <see cref="Corners"/> holds one entry per corner of that outline.
 /// </summary>
-public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, ImmutableArray<SkinCorner> Corners, AttachmentMaterial Material, float Layer = 0)
+public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, ImmutableArray<SkinCorner> Corners, RenderMaterial2D Material, float Layer = 0)
     : Attachment(Name, Material, Layer)
 {
     /// <summary>Further colours painted over the fill, under the edge. They stretch with the triangles they lie in.</summary>
@@ -259,7 +280,7 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
 /// joints themselves, so it needs no mount and always lies in the skeleton's plane. Its layer runs from each joint's to the
 /// next, so a leg whose hip and foot sit at different layers passes smoothly between them.
 /// </summary>
-public sealed record JointPath(string Name, ImmutableArray<int> Joints, AttachmentMaterial Material, float Layer = 0, float Softness = 1, int Sections = 20)
+public sealed record JointPath(string Name, ImmutableArray<int> Joints, RenderMaterial2D Material, float Layer = 0, float Softness = 1, int Sections = 20)
     : Attachment(Name, Material, Layer)
 {
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>
@@ -324,7 +345,7 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, Attachme
 }
 
 /// <summary>A line of straight segments drawn in a mount's own axes, such as the wrap on a sword's grip.</summary>
-public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f> Points, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
+public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f> Points, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
     public override Attachment Mirrored() => this with { Points = [.. Points.Select(Similarity2D.FlipX.TransformPoint)] };
 
@@ -355,14 +376,14 @@ public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f
 /// silhouette is edged, so a blade or a boot reads as a thing with thickness. X and Y lie in the mount's plane; Z is toward
 /// or away from the viewer.
 /// </summary>
-public sealed record MountedSolid(string Name, int Mount, IndexedMesh3D Solid, AttachmentMaterial Material, float Layer = 0) : Attachment(Name, Material, Layer)
+public sealed record MountedSolid(string Name, int Mount, IndexedMesh3D Solid, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
 {
     /// <summary>A solid made by pushing a flat 2D outline out to a thickness.</summary>
-    public static MountedSolid Extruded(string name, int mount, ReadOnlySpan<Vector2f> outline, float thickness, AttachmentMaterial material, float layer = 0) =>
+    public static MountedSolid Extruded(string name, int mount, ReadOnlySpan<Vector2f> outline, float thickness, RenderMaterial2D material, float layer = 0) =>
         new(name, mount, MeshGenerators3D.Extrude(outline, thickness), material, layer);
 
     /// <summary>A solid made by pushing a flat outline out to a thickness.</summary>
-    public static MountedSolid Extruded(string name, int mount, IEnumerable<Vector3f> outline, float thickness, AttachmentMaterial material, float layer = 0) =>
+    public static MountedSolid Extruded(string name, int mount, IEnumerable<Vector3f> outline, float thickness, RenderMaterial2D material, float layer = 0) =>
         new(name, mount, MeshGenerators3D.Extrude(MeshGenerators3D.CounterClockwise(outline), thickness), material, layer);
 
     public override Attachment? Renumbered(ImmutableArray<int> joints, ImmutableArray<int> mounts, float scale = 1) =>

@@ -612,7 +612,9 @@ public static class HeroClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "hurt"), new(0.24f, "strained")))],
     };
 
-    public static SkeletonClip2D Idle { get; } = new("player-idle", 2.4f, loop: true)
+    public static SkeletonClip2D Idle => GameResources.Shared.Get<SkeletonClip2D>("hero/idle");
+
+    internal static SkeletonClip2D CreateIdle() => new("player-idle", 2.4f, loop: true)
     {
         Joints =
         [

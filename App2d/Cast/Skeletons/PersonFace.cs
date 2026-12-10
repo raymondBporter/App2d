@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
 namespace App2d.Cast.Skeletons;
@@ -20,7 +21,7 @@ public static class PersonFace
     private const int CurveSegments = 32;
     private static readonly Vector2f Origin = new(.065f, 0);
 
-    private sealed record Piece(string Name, AttachmentMaterial Material, float Layer = 0);
+    private sealed record Piece(string Name, RenderMaterial2D Material, float Layer = 0);
     private sealed record Look(string Name, bool Blinks, params ImmutableArray<(string Piece, IGeometryValue2D Geometry)> Shows);
 
     private static readonly ImmutableArray<Piece> Pieces =

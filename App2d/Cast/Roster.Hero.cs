@@ -2,6 +2,7 @@ using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Kinematics;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 
@@ -9,25 +10,29 @@ namespace App2d.Cast;
 
 public static partial class Roster
 {
+    private const string HeroKey = "hero";
+
     /// <summary>How much damage the player can take.</summary>
     public const int HeroHealth = 30;
 
     /// <summary>The player's sword combo, spear thrust, bow and traversal animations.</summary>
-    public static Combatant Hero { get; } = CreateHero();
+    public static Combatant Hero => GameResources.Shared.Get<Combatant>(HeroKey);
 
-    private static Combatant CreateHero()
+    private static Combatant CreateHero(GameResources resources)
     {
+        var skeleton = resources.Get<Skeleton2D>("person");
+        var idle = resources.Get<SkeletonClip2D>("hero/idle");
         var blade = new Strike(WeaponCatalog.Get(HeroWeapon.Sword).Damage, Sword: true);
         var arrow = new Projectile(new(.75f, .14f), new(WeaponCatalog.Get(HeroWeapon.Bow).Damage),
             Speed: 24, Lifetime: 1.5f, Gravity: 5, IsArrow: true);
         var thrust = EnemyClips.Thrust;
-        var extended = CharacterPose.Sample(PersonSkeleton.Skeleton, thrust, thrust.Marker("recover")!.Value);
+        var extended = CharacterPose.Sample(skeleton, thrust, thrust.Marker("recover")!.Value);
         var grip = extended.MountPoint(PersonSkeleton.RightGrip, default);
         var tip = extended.MountPoint(PersonSkeleton.RightGrip, PersonWardrobe.SpearTip);
         var character = new Combatant
         {
-            Name = "hero",
-            Skeleton = PersonSkeleton.Skeleton,
+            Name = HeroKey,
+            Skeleton = skeleton,
             Body = PersonBody.Standard,
             Worn =
             [
@@ -38,7 +43,7 @@ public static partial class Roster
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                ["idle"] = HeroClips.Idle,
+                ["idle"] = idle,
                 ["walk"] = PersonClips.PersonWalk,
                 ["run"] = PersonClips.PersonRun,
                 ["jump"] = HeroClips.Jump,

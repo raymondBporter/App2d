@@ -41,6 +41,7 @@ internal sealed class TileEditor : IDisposable
     private Stack<(Action<LevelDatabase> Apply, bool TouchesObjects)> _thingUndo = [];
     private bool _isPlacingThing;
     private PlacedThing? _positionDragOriginal;
+    private Vector2f _positionDragStart;
     private ObjectCatalog? _objectAssets;
     private readonly List<ObjectPlacement2D> _objectPlacements = [];
 
@@ -349,7 +350,8 @@ internal sealed class TileEditor : IDisposable
             Name = properties.Name,
             Enabled = properties.Enabled,
             X = properties.PositionX,
-            Y = properties.PositionY
+            Y = properties.PositionY,
+            Rotation = properties is PlacedObjectProperties draft ? draft.Rotation : old.Rotation
         };
         var touchesObjects = ThingTypes.Require(old.TypeKey).IsObject;
         RequireDatabase().UpdatePositionThing(updated);
@@ -544,7 +546,8 @@ internal sealed class TileEditor : IDisposable
             if (TryGetObjectAsset(thing.Asset, out var asset))
             {
                 var bounds = ShapeBounds2D.Calculate(asset.Outline());
-                var local = world - position;
+                var initial = asset.Motion?.CreateMotion(position, thing.Rotation).Position(0) ?? position;
+                var local = (world - initial).Rotate(-thing.Rotation);
                 hit = local.X >= bounds.Min.X && local.X <= bounds.Max.X && local.Y >= bounds.Min.Y && local.Y <= bounds.Max.Y;
             }
             else
@@ -554,7 +557,7 @@ internal sealed class TileEditor : IDisposable
 
             if (hit)
             {
-                BeginPositionThingDrag(thing);
+                BeginPositionThingDrag(thing, world);
                 return;
             }
         }
@@ -563,17 +566,18 @@ internal sealed class TileEditor : IDisposable
         InspectorView.RefreshFromEditor();
     }
 
-    private void BeginPositionThingDrag(PlacedThing thing)
+    private void BeginPositionThingDrag(PlacedThing thing, Vector2f pointer)
     {
         SelectedThingId = thing.ThingId;
         SelectedDefinitionId = thing.DefinitionId;
         _positionDragOriginal = thing;
+        _positionDragStart = pointer;
         InspectorView.ShowPositionThing(thing);
     }
 
     private void UpdateThingDrag()
     {
-        if (SelectedThingId is not { } thingId || _positionDragOriginal is null)
+        if (SelectedThingId is not { } thingId || _positionDragOriginal is not { } original)
         {
             return;
         }
@@ -581,7 +585,9 @@ internal sealed class TileEditor : IDisposable
         var index = _positionThings.FindIndex(item => item.ThingId == thingId);
         if (index >= 0)
         {
-            var target = SnapToGrid(_camera.DeviceToWorld(_lastMouseDevice));
+            var displacement = _camera.DeviceToWorld(_lastMouseDevice) - _positionDragStart;
+            var origin = new Vector2f(original.X, original.Y);
+            var target = displacement == Vector2f.Zero ? origin : SnapToGrid(origin + displacement);
             _positionThings[index] = _positionThings[index] with { X = target.X, Y = target.Y };
         }
     }

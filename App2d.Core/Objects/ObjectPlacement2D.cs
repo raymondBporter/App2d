@@ -1,10 +1,13 @@
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Objects;
 
 /// <summary>Traversal policy applied by the hosting game; not part of the mathematical shape.</summary>
 public sealed record ObjectSurface2D
 {
+    /// <summary>Outward normal of the blocking face in object-local coordinates.</summary>
     public Vector2f? OneWayNormal { get; init; }
     public float OneWaySlop { get; init; } = 2f;
 
@@ -19,14 +22,21 @@ public sealed record ObjectSurface2D
     }
 }
 
-/// <summary>Independent placement identity and world origin; the reusable asset remains in local coordinates.</summary>
+/// <summary>Independent placement identity and world pose. The asset's shapes and motion use its local axes.</summary>
 public sealed record ObjectPlacement2D(string Id, ObjectAsset2D Asset, Vector2f Position)
 {
+    /// <summary>Counter-clockwise orientation in radians.</summary>
+    public float Rotation { get; init; }
+
+    [JsonIgnore]
+    public Similarity2D Pose => Similarity2D.FromRotation(Rotation).WithTranslation(Position);
+
     public void Validate()
     {
         Ensure.ThrowIfNullOrWhiteSpace(Id);
         Ensure.ThrowIfNull(Asset);
         Ensure.Finite(Position);
+        Ensure.Finite(Rotation);
         Asset.Validate();
     }
 }
