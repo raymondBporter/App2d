@@ -40,8 +40,8 @@ public readonly record struct JointLimits2D(Interval<float> X, Interval<float> Y
 /// its parent's; smaller is nearer the viewer. Nothing in kinematics reads it: it travels with the joint so that whatever is
 /// drawn on the joint knows where it sorts.
 /// </summary>
-public readonly record struct Joint2D(string Name, int Parent, RigidTransform2D Rest, JointLimits2D Limits, float MoveScale = 1, float Layer = 0)
+public readonly record struct Joint2D(string Name, JointId Parent, RigidTransform2D Rest, JointLimits2D Limits, float MoveScale = 1, float Layer = 0)
 {
     /// <summary>A joint that may slide and turn freely.</summary>
-    public Joint2D(string name, int parent, RigidTransform2D rest) : this(name, parent, rest, JointLimits2D.Free) { }
+    public Joint2D(string name, JointId parent, RigidTransform2D rest) : this(name, parent, rest, JointLimits2D.Free) { }
 }

@@ -101,11 +101,11 @@ internal sealed class Wardrobe
         var slot = item.Style == SwingStyle.Bow ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
         return new(item.Id, item.Name, slot, item.Art(stowed), item.Art(0)) { Weapon = art };
 
-        static ImmutableArray<ImmutableArray<Attachment>> DrawFrames(int mount) =>
+        static ImmutableArray<ImmutableArray<Attachment>> DrawFrames(MountId mount) =>
             [.. Enumerable.Range(0, 9).Select(i => PersonWardrobe.Bow(mount, i / 8f, true))];
     }
 
-    private static WardrobeItem PlateItem(string name, WardrobeSlot slot, Func<int, ImmutableArray<Attachment>> make, int mount, int? otherMount = null)
+    private static WardrobeItem PlateItem(string name, WardrobeSlot slot, Func<MountId, ImmutableArray<Attachment>> make, MountId mount, MountId? otherMount = null)
     {
         var icon = make(0);
         ImmutableArray<Attachment> worn = otherMount is { } other ? [.. make(mount), .. make(other)] : make(mount);
@@ -191,7 +191,7 @@ internal sealed class Wardrobe
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
-                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.Turns[RightGrip].Y > -1.08f;
+                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.Turns[(int)RightGrip].Y > -1.08f;
                     pieces = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
                     if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {

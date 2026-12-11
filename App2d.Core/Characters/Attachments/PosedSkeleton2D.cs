@@ -19,30 +19,31 @@ public readonly ref struct PosedSkeleton2D(Skeleton2D skeleton, ReadOnlySpan<Rig
     public ReadOnlySpan<Quaternion> MountRotations { get; } = mountRotations;
 
     /// <summary>A joint's place in the drawing order; smaller is nearer the viewer.</summary>
-    public float LayerOf(int joint) => Layers.IsEmpty ? Skeleton.RestLayers[joint] : Layers[joint];
+    public float LayerOf(JointId joint) => Layers.IsEmpty ? Skeleton.RestLayers[(int)joint] : Layers[(int)joint];
 
     /// <summary>A mount's place in the drawing order: its joint's, plus the mount's own offset.</summary>
-    public float MountLayer(int mount) => LayerOf(Skeleton.Mounts[mount].At) + Skeleton.Mounts[mount].Layer;
+    public float MountLayer(MountId mount) => LayerOf(Skeleton.Mounts[(int)mount].At) + Skeleton.Mounts[(int)mount].Layer;
 
     /// <summary>A mount's 2D frame in the skeleton's plane.</summary>
-    public Frame2D MountFrame2D(int mount) => Skeleton.Mounts[mount].World(World).ToFrame();
+    public Frame2D MountFrame2D(MountId mount) => Skeleton.Mounts[(int)mount].World(World).ToFrame();
 
     /// <summary>Whether a mount lies flat in the skeleton's plane rather than being turned out into 3D.</summary>
-    public bool IsMountPlanar(int mount) => !MountRotations.IsEmpty
-        ? MountRotations[mount] == Quaternion.Identity
-        : Turns.IsEmpty || (Turns[mount].X == 0 && Turns[mount].Y == 0 && Turns[mount].Z == 0);
+    public bool IsMountPlanar(MountId mount) => !MountRotations.IsEmpty
+        ? MountRotations[(int)mount] == Quaternion.Identity
+        : Turns.IsEmpty || (Turns[(int)mount].X == 0 && Turns[(int)mount].Y == 0 && Turns[(int)mount].Z == 0);
 
     /// <summary>
     /// A mount's frame for drawing: flat in the skeleton's plane, unless its turn tips it out. This is the only place a pose
     /// becomes 3D, and only for what is drawn on that mount.
     /// </summary>
-    public Frame3D MountFrame(int mount)
+    public Frame3D MountFrame(MountId mount)
     {
         var flat = Frame3D.FromPlanar(MountFrame2D(mount));
+        var index = (int)mount;
         if (!MountRotations.IsEmpty)
         {
-            return MountRotations[mount] == Quaternion.Identity ? flat : Frame3D.FromQuaternion(MountRotations[mount]).Then(flat);
+            return MountRotations[index] == Quaternion.Identity ? flat : Frame3D.FromQuaternion(MountRotations[index]).Then(flat);
         }
-        return Turns.IsEmpty || Turns[mount] == Vector3f.Zero ? flat : Frame3D.FromRotation(Turns[mount]).Then(flat);
+        return Turns.IsEmpty || Turns[index] == Vector3f.Zero ? flat : Frame3D.FromRotation(Turns[index]).Then(flat);
     }
 }

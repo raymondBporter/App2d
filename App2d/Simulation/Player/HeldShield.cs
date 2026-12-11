@@ -23,7 +23,7 @@ internal sealed class HeldShield
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
     private double _clock;
 
-    public HeldShield(WeaponId weapon, int grip, WeaponGuard geometry, HeroCombat hero, float hardLandingSpeed)
+    public HeldShield(WeaponId weapon, MountId grip, WeaponGuard geometry, HeroCombat hero, float hardLandingSpeed)
     {
         Weapon = weapon;
         Guard = Bind(geometry.Guard);
@@ -40,15 +40,15 @@ internal sealed class HeldShield
             CharacterCollider.OnMount(shape.Name, shape.Use, shape.Shape, grip, shape.Offset);
     }
 
-    internal static Vector3f GuardTurn(int grip) => grip == PersonSkeleton.LeftGrip
+    internal static Vector3f GuardTurn(MountId grip) => grip == PersonSkeleton.LeftGrip
         ? new(0f, -1.16f, 0f)
         : new(0f, -1.22f, 0f);
 
-    internal static Vector3f RestTurn(int grip) => grip == PersonSkeleton.LeftGrip
+    internal static Vector3f RestTurn(MountId grip) => grip == PersonSkeleton.LeftGrip
         ? new(0.20f, -0.58f, -0.16f)
         : new(-0.14f, -0.96f, -0.12f);
 
-    internal static PoseOverlay RestOverlay(int grip)
+    internal static PoseOverlay RestOverlay(MountId grip)
     {
         if (grip == PersonSkeleton.LeftGrip && LeftRestMount.Clip is not null) return LeftRestMount;
         if (grip == PersonSkeleton.RightGrip && RightRestMount.Clip is not null) return RightRestMount;
@@ -60,12 +60,12 @@ internal sealed class HeldShield
     }
 
     /// <summary>Builds a single-arm guard overlay that keeps the 3D shield raised and angled forward in front of the chest.</summary>
-    internal static PoseOverlay GuardStance(Skeleton2D skeleton, int grip)
+    internal static PoseOverlay GuardStance(Skeleton2D skeleton, MountId grip)
     {
         var left = grip == PersonSkeleton.LeftGrip;
         var arm = left ? PersonSkeleton.LeftArm : PersonSkeleton.RightArm;
         var shoulder = left ? PersonSkeleton.LeftShoulder : PersonSkeleton.RightShoulder;
-        var shoulderShift = skeleton.Joints[PersonSkeleton.LeftShoulder].Rest.Translation.X - skeleton.Joints[shoulder].Rest.Translation.X;
+        var shoulderShift = skeleton.Joints[(int)PersonSkeleton.LeftShoulder].Rest.Translation.X - skeleton.Joints[(int)shoulder].Rest.Translation.X;
         var idle = EnemyClips.ShieldDefenderIdle;
         var authored = idle.Limbs.First(track => track.Limb == PersonSkeleton.LeftArm);
         var shiftedTarget = new Track<Vector2f>(authored.Target!.Rule,

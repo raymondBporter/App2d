@@ -33,9 +33,9 @@ public sealed class PoseTransitionTests
         transition.Advance(.05f);
         pose.Resample(PersonClips.PersonIdle, .05, true, transition: transition);
         var idleMid = CharacterPose.Sample(skeleton, PersonClips.PersonIdle, .05, true);
-        const int hand = PersonSkeleton.RightHand;
-        const int elbow = PersonSkeleton.RightElbow;
-        const int upper = PersonSkeleton.RightUpperArm;
+        const int hand = (int)PersonSkeleton.RightHand;
+        const int elbow = (int)PersonSkeleton.RightElbow;
+        const int upper = (int)PersonSkeleton.RightUpperArm;
         Assert.True(Vector2f.Distance(pose.World[hand].Translation, before[hand].Translation) > .05f);
         Assert.True(Vector2f.Distance(pose.World[hand].Translation, idleMid.World[hand].Translation) > .05f);
         Assert.Equal(skeleton.Joints[elbow].Rest.Translation.Length(),
@@ -63,7 +63,7 @@ public sealed class PoseTransitionTests
 
         // SwordSideCut keys RightShoulder near -5.81 rad (-333 deg, or +27 deg wrapped); Idle keys 0 rad.
         pose.Resample(HeroClips.SwordSideCut, .0833, transition: transition);
-        var sideCutShoulder = pose.Local[PersonSkeleton.RightShoulder].Rotation;
+        var sideCutShoulder = pose.Local[(int)PersonSkeleton.RightShoulder].Rotation;
         Assert.True(sideCutShoulder < -5f);
 
         transition.Begin(.1f);
@@ -71,11 +71,11 @@ public sealed class PoseTransitionTests
         pose.Resample(PersonClips.PersonIdle, 0, true, transition: transition);
 
         // Half way back to 0 rad should sit near +0.23 rad (+13.5 deg), not spin through -2.9 rad (-166 deg).
-        var wrappedMid = Angles.WrapSigned(pose.Local[PersonSkeleton.RightShoulder].Rotation);
+        var wrappedMid = Angles.WrapSigned(pose.Local[(int)PersonSkeleton.RightShoulder].Rotation);
         Assert.InRange(wrappedMid, 0f, .5f);
 
         // 3D sword mount stays unit-length and smoothly rotates out-of-plane between the two poses.
-        var swordQ = pose.MountRotations[PersonSkeleton.SwordHand];
+        var swordQ = pose.MountRotations[(int)PersonSkeleton.SwordHand];
         Assert.Equal(1f, swordQ.Length(), 4);
         Assert.True(Quaternion.Dot(Quaternion.Identity, swordQ) is > .7f and < .9999f);
     }
@@ -97,8 +97,8 @@ public sealed class PoseTransitionTests
 
         // The legs never jumped when the upper-body overlay ended, so they match the run pose immediately.
         var pureRun = CharacterPose.Sample(skeleton, PersonClips.PersonRun, .20, true);
-        AssertClose(pureRun.World[PersonSkeleton.LeftFoot].Translation, pose.World[PersonSkeleton.LeftFoot].Translation);
-        Assert.True(Vector2f.Distance(pureRun.World[PersonSkeleton.LeftHand].Translation, pose.World[PersonSkeleton.LeftHand].Translation) > .05f);
+        AssertClose(pureRun.World[(int)PersonSkeleton.LeftFoot].Translation, pose.World[(int)PersonSkeleton.LeftFoot].Translation);
+        Assert.True(Vector2f.Distance(pureRun.World[(int)PersonSkeleton.LeftHand].Translation, pose.World[(int)PersonSkeleton.LeftHand].Translation) > .05f);
 
         // Interrupting mid-blend into Jump starts from midBlend at dt = 0 with zero pop.
         transition.Begin(.1f);

@@ -2,6 +2,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using App2d.Core.Kinematics;
 
 namespace App2d.Cast;
 
@@ -86,19 +87,19 @@ public static class PersonPlateArmor
         }
     }
 
-    public static ImmutableArray<Attachment> Boot(int mount) => Bind("armor/plate-boot", mount);
-    public static ImmutableArray<Attachment> Greave(int mount) => Bind("armor/plate-greave", mount);
-    public static ImmutableArray<Attachment> Cuisse(int mount) => Bind("armor/plate-cuisse", mount);
-    public static ImmutableArray<Attachment> Fauld(int mount) => Bind("armor/plate-fauld", mount);
-    public static ImmutableArray<Attachment> Cuirass(int mount) => Bind("armor/plate-cuirass", mount);
-    public static ImmutableArray<Attachment> Pauldron(int mount) => Bind("armor/plate-pauldron", mount);
-    public static ImmutableArray<Attachment> Rerebrace(int mount) => Bind("armor/plate-rerebrace", mount);
-    public static ImmutableArray<Attachment> Vambrace(int mount) => Bind("armor/plate-vambrace", mount);
-    public static ImmutableArray<Attachment> Gauntlet(int mount) => Bind("armor/plate-gauntlet", mount);
-    public static ImmutableArray<Attachment> Gorget(int mount) => Bind("armor/plate-gorget", mount);
-    public static ImmutableArray<Attachment> Helmet(int mount) => Bind("armor/plate-helmet", mount);
+    public static ImmutableArray<Attachment> Boot(MountId mount) => Bind("armor/plate-boot", mount);
+    public static ImmutableArray<Attachment> Greave(MountId mount) => Bind("armor/plate-greave", mount);
+    public static ImmutableArray<Attachment> Cuisse(MountId mount) => Bind("armor/plate-cuisse", mount);
+    public static ImmutableArray<Attachment> Fauld(MountId mount) => Bind("armor/plate-fauld", mount);
+    public static ImmutableArray<Attachment> Cuirass(MountId mount) => Bind("armor/plate-cuirass", mount);
+    public static ImmutableArray<Attachment> Pauldron(MountId mount) => Bind("armor/plate-pauldron", mount);
+    public static ImmutableArray<Attachment> Rerebrace(MountId mount) => Bind("armor/plate-rerebrace", mount);
+    public static ImmutableArray<Attachment> Vambrace(MountId mount) => Bind("armor/plate-vambrace", mount);
+    public static ImmutableArray<Attachment> Gauntlet(MountId mount) => Bind("armor/plate-gauntlet", mount);
+    public static ImmutableArray<Attachment> Gorget(MountId mount) => Bind("armor/plate-gorget", mount);
+    public static ImmutableArray<Attachment> Helmet(MountId mount) => Bind("armor/plate-helmet", mount);
 
-    private static ImmutableArray<Attachment> Bind(string key, int mount) =>
+    private static ImmutableArray<Attachment> Bind(string key, MountId mount) =>
         GameResources.Shared.Get<CharacterPart>(key).Bind(mount);
 
     private static PaintPatch Shade(params ImmutableArray<Vector2f> corners) => new(DarkSteel, corners);

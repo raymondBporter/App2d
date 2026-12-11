@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Core.Characters;
@@ -14,7 +15,7 @@ public sealed class PlantedLimbs
     // By limb: where it is planted in the world, and whether the latest sample still planted it.
     private Vector2f?[] _anchors = [];
     private bool[] _held = [];
-    private readonly Func<int, Vector2f, Vector2f> _plant;
+    private readonly Func<LimbId, Vector2f, Vector2f> _plant;
     private Similarity2D _transform = Similarity2D.Identity;
 
     public PlantedLimbs() => _plant = Plant;
@@ -68,11 +69,12 @@ public sealed class PlantedLimbs
         Sample(pose, clip, seconds, repeat, Similarity2D.FromTranslation(position, mirror), overlay, reversed, hold, transition, secondOverlay);
 
     /// <summary>Where a limb the clip plants stays: where it first landed, in the character's own space as it stands now.</summary>
-    private Vector2f Plant(int limb, Vector2f planted)
+    private Vector2f Plant(LimbId limb, Vector2f planted)
     {
-        _held[limb] = true;
-        if (_anchors[limb] is { } anchor) return _transform.InverseTransformPoint(anchor);
-        _anchors[limb] = _transform.TransformPoint(planted);
+        var index = (int)limb;
+        _held[index] = true;
+        if (_anchors[index] is { } anchor) return _transform.InverseTransformPoint(anchor);
+        _anchors[index] = _transform.TransformPoint(planted);
         return planted;
     }
 }

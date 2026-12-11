@@ -5,18 +5,18 @@ namespace App2d.Cast.Skeletons;
 /// <summary>A four-legged body seen from the side, facing +X: body, head and tail, and a near and a far pair of legs that IK places on the ground.</summary>
 public static class QuadrupedSkeleton
 {
-    public const int
-        Body = 0, BodyUp = 1, Head = 2, HeadUp = 3, Tail = 4, TailUp = 5, FarHindRoot = 6, FarHindJoint = 7, FarHindFoot = 8, FarFrontRoot = 9,
-        FarFrontJoint = 10, FarFrontFoot = 11, NearHindRoot = 12, NearHindJoint = 13, NearHindFoot = 14, NearFrontRoot = 15, NearFrontJoint = 16,
-        NearFrontFoot = 17;
+    public const JointId
+        Body = (JointId)0, BodyUp = (JointId)1, Head = (JointId)2, HeadUp = (JointId)3, Tail = (JointId)4, TailUp = (JointId)5, FarHindRoot = (JointId)6, FarHindJoint = (JointId)7, FarHindFoot = (JointId)8, FarFrontRoot = (JointId)9,
+        FarFrontJoint = (JointId)10, FarFrontFoot = (JointId)11, NearHindRoot = (JointId)12, NearHindJoint = (JointId)13, NearHindFoot = (JointId)14, NearFrontRoot = (JointId)15, NearFrontJoint = (JointId)16,
+        NearFrontFoot = (JointId)17;
     /// <summary>Indices into the skeleton's limbs.</summary>
-    public const int FarHind = 0, FarFront = 1, NearHind = 2, NearFront = 3;
+    public const LimbId FarHind = (LimbId)0, FarFront = (LimbId)1, NearHind = (LimbId)2, NearFront = (LimbId)3;
     /// <summary>Indices into the skeleton's mounts.</summary>
-    public const int
-        HeadArt = 0, BodyArt = 1, TailToTailUp = 2, FarHindRootToFarHindJoint = 3, FarHindJointToFarHindFoot = 4, FarHindFootUpright = 5,
-        FarFrontRootToFarFrontJoint = 6, FarFrontJointToFarFrontFoot = 7, FarFrontFootUpright = 8, NearHindRootToNearHindJoint = 9,
-        NearHindJointToNearHindFoot = 10, NearHindFootUpright = 11, NearFrontRootToNearFrontJoint = 12, NearFrontJointToNearFrontFoot = 13,
-        NearFrontFootUpright = 14, BodyToBodyUp = 15, HeadToHeadUp = 16;
+    public const MountId
+        HeadArt = (MountId)0, BodyArt = (MountId)1, TailToTailUp = (MountId)2, FarHindRootToFarHindJoint = (MountId)3, FarHindJointToFarHindFoot = (MountId)4, FarHindFootUpright = (MountId)5,
+        FarFrontRootToFarFrontJoint = (MountId)6, FarFrontJointToFarFrontFoot = (MountId)7, FarFrontFootUpright = (MountId)8, NearHindRootToNearHindJoint = (MountId)9,
+        NearHindJointToNearHindFoot = (MountId)10, NearHindFootUpright = (MountId)11, NearFrontRootToNearFrontJoint = (MountId)12, NearFrontJointToNearFrontFoot = (MountId)13,
+        NearFrontFootUpright = (MountId)14, BodyToBodyUp = (MountId)15, HeadToHeadUp = (MountId)16;
 
     /// <summary>The standard quadruped. The triceratops is this same skeleton with different art.</summary>
     public static Skeleton2D Skeleton { get; } = new(

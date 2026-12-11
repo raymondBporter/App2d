@@ -8,6 +8,7 @@ using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using App2d.Core.Kinematics;
 
 namespace App2d.Cast.Skeletons;
 
@@ -145,7 +146,7 @@ public static class PersonFace
 
     public static AttachmentStateTrack State(Track<string> state) => new(Slot, state);
 
-    public static Worn Wear(int mount, float size = 1, string state = Default)
+    public static Worn Wear(MountId mount, float size = 1, string state = Default)
     {
         var states = Looks.ToImmutableDictionary(look => look.Name, look =>
         {
@@ -168,7 +169,7 @@ public static class PersonFace
         return new(Slot, mount, states[state].Pieces, Behind: []) { Animation = new(state, states, clips) };
     }
 
-    private static Attachment Place(Piece piece, IGeometryValue2D geometry, bool blinks, int mount, float size)
+    private static Attachment Place(Piece piece, IGeometryValue2D geometry, bool blinks, MountId mount, float size)
     {
         var name = Name(piece.Name);
         var layer = Layer + piece.Layer;

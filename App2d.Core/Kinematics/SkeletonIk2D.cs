@@ -10,16 +10,17 @@ public static class SkeletonIk2D
     /// own space. Only those two turns change. <paramref name="bend"/> is 1 or -1: which side of the line to the target the
     /// middle joint folds to. Returns false when the target is out of reach; the limb then points at it.
     /// </summary>
-    public static bool Reach(Skeleton2D skeleton, Span<RigidTransform2D> local, int end, Vector2f target, int bend)
+    public static bool Reach(Skeleton2D skeleton, Span<RigidTransform2D> local, JointId end, Vector2f target, int bend)
     {
-        var middle = skeleton.Joints[end].Parent;
-        var root = skeleton.Joints[middle].Parent;
+        var endIndex = (int)end;
+        var middle = (int)skeleton.Joints[endIndex].Parent;
+        var root = (int)skeleton.Joints[middle].Parent;
         var above = skeleton.Joints[root].Parent;
         var carrier = above == Skeleton2D.NoParent ? RigidTransform2D.Identity : skeleton.WorldOf(local, above);
         var rootWorld = local[root].Then(carrier);
         // Each bone is the child's offset, in the axes of the joint that carries it.
         var upper = local[middle].Translation;
-        var lower = local[end].Translation;
+        var lower = local[endIndex].Translation;
         var solved = TwoBoneIk2D.SolveExact(rootWorld.Translation, target, upper.Length(), lower.Length(), bend, rootWorld.TransformDirection(upper));
         var rootTurn = solved.FirstAngle - upper.AngleRadians;
         var middleTurn = solved.SecondAngle - lower.AngleRadians;
@@ -32,11 +33,12 @@ public static class SkeletonIk2D
     /// <see cref="Reach"/> for <paramref name="target"/>'s position, then turns the end joint to the target's rotation, also
     /// in the skeleton's own space. A hand or foot then holds its angle whatever the limb above it does.
     /// </summary>
-    public static bool Place(Skeleton2D skeleton, Span<RigidTransform2D> local, int end, RigidTransform2D target, int bend)
+    public static bool Place(Skeleton2D skeleton, Span<RigidTransform2D> local, JointId end, RigidTransform2D target, int bend)
     {
         var reached = Reach(skeleton, local, end, target.Translation, bend);
-        var middle = skeleton.WorldOf(local, skeleton.Joints[end].Parent);
-        local[end] = local[end] with { Rotation = Near(target.Rotation - middle.Rotation, local[end].Rotation) };
+        var endIndex = (int)end;
+        var middle = skeleton.WorldOf(local, skeleton.Joints[endIndex].Parent);
+        local[endIndex] = local[endIndex] with { Rotation = Near(target.Rotation - middle.Rotation, local[endIndex].Rotation) };
         return reached;
     }
 

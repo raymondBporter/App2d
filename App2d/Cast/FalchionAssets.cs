@@ -2,6 +2,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using App2d.Core.Kinematics;
 
 namespace App2d.Cast;
 
@@ -31,6 +32,6 @@ internal static class FalchionAssets
         }, source);
     }
 
-    public static ImmutableArray<Attachment> Bind(int mount) =>
+    public static ImmutableArray<Attachment> Bind(MountId mount) =>
         GameResources.Shared.Get<CharacterPart>(Key).Bind(mount);
 }

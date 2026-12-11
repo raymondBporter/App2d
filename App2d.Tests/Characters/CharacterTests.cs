@@ -8,6 +8,7 @@ using App2d.Core.Rendering;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
+using App2d.Core.Kinematics;
 
 namespace App2d.Tests.Characters;
 
@@ -191,7 +192,7 @@ public sealed class CharacterTests
         var walk = PersonClips.PersonWalk;
         var contact = walk.Contacts[0];
         var time = (contact.Start + contact.Finish) / 2;
-        var foot = skeleton.Limbs[contact.Limb].End;
+        var foot = (int)skeleton.Limbs[(int)contact.Limb].End;
         var planted = new PlantedLimbs();
         var first = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, Vector2f.Zero, false);
         var moved = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), false);
@@ -208,9 +209,9 @@ public sealed class CharacterTests
     public void TheCentaurIsTheQuadrupedWithoutItsHeadAndThePersonFromTheWaistUp()
     {
         var graft = Centaur.Graft;
-        Assert.Equal(SkeletonGraftGone, graft.HostJoints[QuadrupedSkeleton.Head]);
-        Assert.Equal(SkeletonGraftGone, graft.GuestJoints[PersonSkeleton.LeftFoot]);
-        Assert.Equal(graft.HostJoints[QuadrupedSkeleton.Body], Centaur.Skeleton.Joints[graft.GuestJoints[PersonSkeleton.Hips]].Parent);
+        Assert.Equal(JointId.None, graft.Host[QuadrupedSkeleton.Head]);
+        Assert.Equal(JointId.None, graft.Guest[PersonSkeleton.LeftFoot]);
+        Assert.Equal(graft.Host[QuadrupedSkeleton.Body], Centaur.Skeleton.Joints[(int)graft.Guest[PersonSkeleton.Hips]].Parent);
         // Four legs under it and two arms on top; the person's legs went with its hips.
         Assert.Equal(6, Centaur.Skeleton.Limbs.Length);
         Assert.DoesNotContain(Centaur.Body, piece => piece.Name is "left-leg" or "right-foot");
@@ -218,13 +219,11 @@ public sealed class CharacterTests
 
         var local = new Core.Mathematics.Transforms.RigidTransform2D[Centaur.Skeleton.Count];
         Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(EnemyClips.HammerSlam), .9f, local);
-        var slam = local[graft.GuestJoints[PersonSkeleton.Chest]];
+        var slam = local[(int)graft.Guest[PersonSkeleton.Chest]];
         Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(PersonClips.PersonIdle), 0, local);
         // The rider's clip owns the chest; the horse's does not.
-        Assert.NotEqual(slam, local[graft.GuestJoints[PersonSkeleton.Chest]]);
+        Assert.NotEqual(slam, local[(int)graft.Guest[PersonSkeleton.Chest]]);
     }
-
-    private const int SkeletonGraftGone = App2d.Core.Kinematics.SkeletonGraft2D.Gone;
 
     [Fact]
     public void MountedShapesMirrorAndScaleTheirGeometryAndPaintTogether()
@@ -235,18 +234,19 @@ public sealed class CharacterTests
             Patches = [new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])]
         };
         var mirrored = Assert.IsType<MountedShape>(piece.Mirrored());
-        var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered([], [7], 2));
-        Assert.Equal(7, scaled.Mount);
+        var map = new SkeletonMap2D([], [], [(MountId)7]);
+        var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered(map, 2));
+        Assert.Equal((MountId)7, scaled.Mount);
         Assert.Equal(Circle2D.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
         Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], scaled.Patches.Single().Corners.ToArray());
-        Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered([], [7])).Shape);
+        Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered(map)).Shape);
     }
 
     [Fact]
     public void FlippingAPieceTwiceGivesItBack()
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
-        const int mount = PersonSkeleton.LeftShinArt;
+        const MountId mount = PersonSkeleton.LeftShinArt;
         System.Collections.Immutable.ImmutableArray<Attachment>[] things =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), PersonWardrobe.Sword(mount),
@@ -356,10 +356,10 @@ public sealed class CharacterTests
         var moved = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, .05, false, new(.06f, 0), false);
         int[] hooves =
         [
-            Centaur.Graft.HostJoints[QuadrupedSkeleton.FarHindFoot],
-            Centaur.Graft.HostJoints[QuadrupedSkeleton.FarFrontFoot],
-            Centaur.Graft.HostJoints[QuadrupedSkeleton.NearHindFoot],
-            Centaur.Graft.HostJoints[QuadrupedSkeleton.NearFrontFoot],
+            (int)Centaur.Graft.Host[QuadrupedSkeleton.FarHindFoot],
+            (int)Centaur.Graft.Host[QuadrupedSkeleton.FarFrontFoot],
+            (int)Centaur.Graft.Host[QuadrupedSkeleton.NearHindFoot],
+            (int)Centaur.Graft.Host[QuadrupedSkeleton.NearFrontFoot],
         ];
         foreach (var hoof in hooves)
         {
@@ -395,7 +395,7 @@ public sealed class CharacterTests
     public void FlatWardrobePiecesStayIn2DAndOrderByLayerAlone()
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
-        const int mount = PersonSkeleton.BodyArt;
+        const MountId mount = PersonSkeleton.BodyArt;
         System.Collections.Immutable.ImmutableArray<Attachment>[] flatItems =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount),

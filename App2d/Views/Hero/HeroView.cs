@@ -9,6 +9,7 @@ using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
 using App2d.Views.Combat;
+using App2d.Core.Kinematics;
 
 namespace App2d.Views.Hero;
 
@@ -171,7 +172,7 @@ public sealed class HeroView : IDisposable
     }
 
     /// <summary>The held sword's blade, guard to tip, in the character's own space: along the sword's own axis from the hand.</summary>
-    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, int mount, float reach)
+    private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, MountId mount, float reach)
     {
         var hand = pose.MountFrame(mount);
         return (hand.TransformPoint(new(GuardAlongBlade, 0, 0)), hand.TransformPoint(new(reach, 0, 0)));
@@ -181,7 +182,7 @@ public sealed class HeroView : IDisposable
     /// Whether a clip's first swoosh is a backhand: the blade turning round the body the opposite way to a forehand, which
     /// crosses from the far side toward the viewer. Read from the clip, finely sampled over the swoosh; false when it has none.
     /// </summary>
-    private bool Backhand(SkeletonClip2D clip, int mount)
+    private bool Backhand(SkeletonClip2D clip, MountId mount)
     {
         // Measured in a method of its own: its query captures a local, and here that would allocate on every frame of a swing.
         if (!_backhands.TryGetValue(clip, out var known))
@@ -192,7 +193,7 @@ public sealed class HeroView : IDisposable
         return known;
     }
 
-    private bool MeasureBackhand(SkeletonClip2D clip, int mount)
+    private bool MeasureBackhand(SkeletonClip2D clip, MountId mount)
     {
         var yaw = 0f;
         if (clip.Marker(ClipMarkers.Swoosh) is { } start)

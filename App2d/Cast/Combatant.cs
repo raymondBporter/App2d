@@ -18,17 +18,17 @@ public sealed record Strike(int Damage = 1, string? Sound = null, bool Sword = f
 /// upright on a joint, or on a mount, turning with it. <see cref="Offset"/> is in the axes of whichever it is on. A mount
 /// turned out of the plane carries its collider flattened into the plane: play stays 2D.
 /// </summary>
-public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Shape, int Joint = Skeleton2D.NoParent, int Mount = Skeleton2D.NoParent, Vector2f Offset = default)
+public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Shape, JointId Joint = JointId.None, MountId Mount = MountId.None, Vector2f Offset = default)
 {
     /// <summary>Fixed to the character: feet at the origin, +X the way it faces.</summary>
     public static CharacterCollider OnBody(string name, ColliderUse use, Shape2D shape, Vector2f offset = default) => new(name, use, shape, Offset: offset);
     /// <summary>Follows a joint without turning.</summary>
-    public static CharacterCollider OnJoint(string name, ColliderUse use, Shape2D shape, int joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
+    public static CharacterCollider OnJoint(string name, ColliderUse use, Shape2D shape, JointId joint, Vector2f offset = default) => new(name, use, shape, Joint: joint, Offset: offset);
     /// <summary>Follows a mount and turns with it; <paramref name="point"/> is a point on what the mount holds, such as a club's head.</summary>
-    public static CharacterCollider OnMount(string name, ColliderUse use, Shape2D shape, int mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
+    public static CharacterCollider OnMount(string name, ColliderUse use, Shape2D shape, MountId mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
 
     /// <summary>Binds every functional collider carried by <paramref name="part"/> (including pieces tagged directly as colliders) onto <paramref name="mount"/>.</summary>
-    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, int mount, float scale = 1f)
+    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, MountId mount, float scale = 1f)
     {
         Ensure.NotNull(part);
         Ensure.Positive(scale);
@@ -46,9 +46,9 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
     public Similarity2D Place(CharacterPose pose, float scale = 1)
     {
         Similarity2D local;
-        if (Mount == Skeleton2D.NoParent)
+        if (Mount == MountId.None)
         {
-            var at = Joint == Skeleton2D.NoParent ? Offset : pose.World[Joint].Translation + Offset;
+            var at = Joint == JointId.None ? Offset : pose.World[(int)Joint].Translation + Offset;
             local = Similarity2D.FromTranslation(at);
         }
         else

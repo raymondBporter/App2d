@@ -196,10 +196,10 @@ public sealed class LayeredMeshShapeTests
     public void JointPathGradientsInterpolateAlongThePosedSkeleton()
     {
         var skeleton = new Skeleton2D(new Joint2D("base", Skeleton2D.NoParent, default),
-            new Joint2D("bend", 0, new(new(1, 2))), new Joint2D("tip", 1, new(new(-1, 2))));
+            new Joint2D("bend", 0, new(new(1, 2))), new Joint2D("tip", (JointId)1, new(new(-1, 2))));
         var pose = CharacterPose.Rest(skeleton);
         RenderMaterial2D material = new() { Fill = "#ff0000", GradientEnd = "#0000ff", StrokeWidth = .5f };
-        JointPath[] paths = [new("straight", [0, 2], material), new("bent", [0, 1, 2], material)];
+        JointPath[] paths = [new("straight", [0, (JointId)2], material), new("bent", [0, (JointId)1, (JointId)2], material)];
         foreach (var path in paths)
         {
             var mesh = new LayeredMesh(128);

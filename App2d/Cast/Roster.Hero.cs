@@ -129,7 +129,7 @@ public static partial class Roster
                 attack.Shape.Transform(placed.WithTranslation(Vector2f.Zero)), placed.Translation);
         }
 
-        static CharacterCollider Fist(SkeletonClip2D clip, int hand)
+        static CharacterCollider Fist(SkeletonClip2D clip, MountId hand)
         {
             var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, clip, clip.Marker("strike")!.Value);
             return CharacterCollider.OnBody(clip.Name, ColliderUse.Attack, Rectangle2D.FromSize(.36f, .32f), pose.MountPoint(hand, default));

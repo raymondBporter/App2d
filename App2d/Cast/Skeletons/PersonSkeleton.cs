@@ -10,24 +10,24 @@ namespace App2d.Cast.Skeletons;
 /// </summary>
 public static class PersonSkeleton
 {
-    public const int Hips = 0, Chest = 1, Head = 2;
-    public const int LeftShoulder = 3, LeftUpperArm = 4, LeftElbow = 5, LeftHand = 6;
-    public const int LeftHip = 7, LeftKnee = 8, LeftFoot = 9;
-    public const int RightShoulder = 10, RightUpperArm = 11, RightElbow = 12, RightHand = 13;
-    public const int RightHip = 14, RightKnee = 15, RightFoot = 16;
+    public const JointId Hips = (JointId)0, Chest = (JointId)1, Head = (JointId)2;
+    public const JointId LeftShoulder = (JointId)3, LeftUpperArm = (JointId)4, LeftElbow = (JointId)5, LeftHand = (JointId)6;
+    public const JointId LeftHip = (JointId)7, LeftKnee = (JointId)8, LeftFoot = (JointId)9;
+    public const JointId RightShoulder = (JointId)10, RightUpperArm = (JointId)11, RightElbow = (JointId)12, RightHand = (JointId)13;
+    public const JointId RightHip = (JointId)14, RightKnee = (JointId)15, RightFoot = (JointId)16;
 
     /// <summary>Indices into the skeleton's limbs. An arm's target rides on its shoulder; a leg's stays with the ground.</summary>
-    public const int LeftArm = 0, LeftLeg = 1, RightArm = 2, RightLeg = 3;
+    public const LimbId LeftArm = (LimbId)0, LeftLeg = (LimbId)1, RightArm = (LimbId)2, RightLeg = (LimbId)3;
 
     /// <summary>
     /// Indices into the skeleton's mounts. A grip sits in a hand and turns with the chest; a held sword or gun sits in the right
     /// hand and turns with the shoulder; the art mounts aim along the limb they dress, and the head's stays upright.
     /// </summary>
-    public const int RightGrip = 0, LeftGrip = 1, Back = 2, BackView = 3, SwordHand = 4, GunHand = 5, HeadArt = 6, BodyArt = 7;
-    public const int LeftHandArt = 8, RightHandArt = 9, LeftFootArt = 10, RightFootArt = 11, LeftShinArt = 12, RightShinArt = 13;
-    public const int HipsArt = 14, NeckArt = 15, LeftThighArt = 16, RightThighArt = 17;
-    public const int LeftShoulderArt = 18, RightShoulderArt = 19, LeftUpperArmArt = 20, RightUpperArmArt = 21, LeftForearmArt = 22, RightForearmArt = 23;
-    public const int Holster = 24, SpearSling = 25, SpearSlingBackView = 26, LeftWeaponHand = 27;
+    public const MountId RightGrip = (MountId)0, LeftGrip = (MountId)1, Back = (MountId)2, BackView = (MountId)3, SwordHand = (MountId)4, GunHand = (MountId)5, HeadArt = (MountId)6, BodyArt = (MountId)7;
+    public const MountId LeftHandArt = (MountId)8, RightHandArt = (MountId)9, LeftFootArt = (MountId)10, RightFootArt = (MountId)11, LeftShinArt = (MountId)12, RightShinArt = (MountId)13;
+    public const MountId HipsArt = (MountId)14, NeckArt = (MountId)15, LeftThighArt = (MountId)16, RightThighArt = (MountId)17;
+    public const MountId LeftShoulderArt = (MountId)18, RightShoulderArt = (MountId)19, LeftUpperArmArt = (MountId)20, RightUpperArmArt = (MountId)21, LeftForearmArt = (MountId)22, RightForearmArt = (MountId)23;
+    public const MountId Holster = (MountId)24, SpearSling = (MountId)25, SpearSlingBackView = (MountId)26, LeftWeaponHand = (MountId)27;
 
     /// <summary>What an upper-body action, such as a sword swing, takes over from whatever the legs are doing.</summary>
     public static SkeletonMask2D UpperBody { get; } = new([Chest, Head, LeftShoulder, RightShoulder], [LeftArm, RightArm],

@@ -10,7 +10,7 @@ namespace App2d.Core.Characters;
 /// mount's axes, on a thing that shoots. <see cref="Behind"/> is what is drawn in its place while the character is seen from behind, such as the
 /// back of its hair.
 /// </summary>
-public sealed record Worn(string Name, int Mount, ImmutableArray<Attachment> Pieces, Vector2f? Muzzle = null, ImmutableArray<Attachment> Behind = default)
+public sealed record Worn(string Name, MountId Mount, ImmutableArray<Attachment> Pieces, Vector2f? Muzzle = null, ImmutableArray<Attachment> Behind = default)
 {
     public AnimatedAttachment? Animation { get; init; }
 }

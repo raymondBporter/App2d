@@ -5,11 +5,11 @@ namespace App2d.Cast.Stalker;
 /// <summary>A three-legged stalker seen from the side, facing +X: a body, and three legs that IK places on the ground.</summary>
 public static class StalkerSkeleton
 {
-    public const int Body = 0, Hip0 = 1, Knee0 = 2, Foot0 = 3, Hip1 = 4, Knee1 = 5, Foot1 = 6, Hip2 = 7, Knee2 = 8, Foot2 = 9;
+    public const JointId Body = (JointId)0, Hip0 = (JointId)1, Knee0 = (JointId)2, Foot0 = (JointId)3, Hip1 = (JointId)4, Knee1 = (JointId)5, Foot1 = (JointId)6, Hip2 = (JointId)7, Knee2 = (JointId)8, Foot2 = (JointId)9;
     /// <summary>Indices into the skeleton's limbs.</summary>
-    public const int Foot0Chain = 0, Foot1Chain = 1, Foot2Chain = 2;
+    public const LimbId Foot0Chain = (LimbId)0, Foot1Chain = (LimbId)1, Foot2Chain = (LimbId)2;
     /// <summary>Indices into the skeleton's mounts.</summary>
-    public const int Stinger = 0, BodyUpright = 1;
+    public const MountId Stinger = (MountId)0, BodyUpright = (MountId)1;
 
     /// <summary>The stalker at rest on its three legs.</summary>
     public static Skeleton2D Skeleton { get; } = new(

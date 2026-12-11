@@ -5,6 +5,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
+using App2d.Core.Kinematics;
 
 namespace App2d.Simulation.Player;
 
@@ -188,7 +189,7 @@ public sealed partial class Arsenal
         return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
     }
 
-    private HeldShield? EquipShield(WeaponId weapon, int grip) =>
+    private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>
         WeaponCatalog.Get(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero, _hardLandingSpeed) : null;
 
     private void SyncShield(float deltaSeconds, float facing)

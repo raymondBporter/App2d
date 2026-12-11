@@ -5,7 +5,7 @@ namespace App2d.Tests.Kinematics;
 
 public sealed class Skeleton2DTests
 {
-    private const int Body = 0, Shoulder = 1, Elbow = 2, Hand = 3, Hip = 4;
+    private const JointId Body = (JointId)0, Shoulder = (JointId)1, Elbow = (JointId)2, Hand = (JointId)3, Hip = (JointId)4;
 
     // An arm of lengths 3 and 2 hanging from a body at (1, 2), plus a hip the arm must never disturb.
     private static Skeleton2D Figure() => new(
@@ -28,11 +28,11 @@ public sealed class Skeleton2DTests
         var skeleton = Figure();
         var world = World(skeleton, skeleton.RestPose());
 
-        AssertClose(new(1, 2), world[Body].Translation);
-        AssertClose(new(1, 3), world[Shoulder].Translation);
-        AssertClose(new(4, 3), world[Elbow].Translation);
-        AssertClose(new(6, 3), world[Hand].Translation);
-        AssertClose(new(1, 1), world[skeleton.IndexOf("hip")].Translation);
+        AssertClose(new(1, 2), world[(int)Body].Translation);
+        AssertClose(new(1, 3), world[(int)Shoulder].Translation);
+        AssertClose(new(4, 3), world[(int)Elbow].Translation);
+        AssertClose(new(6, 3), world[(int)Hand].Translation);
+        AssertClose(new(1, 1), world[(int)skeleton.IndexOf("hip")].Translation);
     }
 
     [Fact]
@@ -40,13 +40,13 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Shoulder] = local[Shoulder] with { Rotation = MathF.PI / 2 };
+        local[(int)Shoulder] = local[(int)Shoulder] with { Rotation = MathF.PI / 2 };
         var world = World(skeleton, local);
 
-        AssertClose(new(1, 6), world[Elbow].Translation);
-        AssertClose(new(1, 8), world[Hand].Translation);
-        Assert.Equal(MathF.PI / 2, world[Hand].Rotation, 5);
-        AssertClose(new(1, 1), world[Hip].Translation);
+        AssertClose(new(1, 6), world[(int)Elbow].Translation);
+        AssertClose(new(1, 8), world[(int)Hand].Translation);
+        Assert.Equal(MathF.PI / 2, world[(int)Hand].Rotation, 5);
+        AssertClose(new(1, 1), world[(int)Hip].Translation);
     }
 
     [Fact]
@@ -54,22 +54,22 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Body] = new(new(-2, 5), .7f);
-        local[Shoulder] = local[Shoulder] with { Rotation = -1.3f };
-        local[Elbow] = local[Elbow] with { Rotation = .4f };
+        local[(int)Body] = new(new(-2, 5), .7f);
+        local[(int)Shoulder] = local[(int)Shoulder] with { Rotation = -1.3f };
+        local[(int)Elbow] = local[(int)Elbow] with { Rotation = .4f };
         var world = World(skeleton, local);
 
         for (var i = 0; i < skeleton.Count; i++)
         {
-            AssertClose(world[i].Translation, skeleton.WorldOf(local, i).Translation);
-            Assert.Equal(world[i].Rotation, skeleton.WorldOf(local, i).Rotation, 5);
+            AssertClose(world[i].Translation, skeleton.WorldOf(local, (JointId)i).Translation);
+            Assert.Equal(world[i].Rotation, skeleton.WorldOf(local, (JointId)i).Rotation, 5);
         }
     }
 
     [Fact]
     public void JointsMustFollowTheirParentsAndHaveDistinctNames()
     {
-        Assert.ThrowsAny<ArgumentException>(() => new Skeleton2D(new Joint2D("child", 1, default), new Joint2D("parent", Skeleton2D.NoParent, default)));
+        Assert.ThrowsAny<ArgumentException>(() => new Skeleton2D(new Joint2D("child", (JointId)1, default), new Joint2D("parent", Skeleton2D.NoParent, default)));
         Assert.ThrowsAny<ArgumentException>(() => new Skeleton2D(new Joint2D("a", Skeleton2D.NoParent, default), new Joint2D("a", 0, default)));
     }
 
@@ -86,14 +86,14 @@ public sealed class Skeleton2DTests
         Assert.True(SkeletonIk2D.Reach(skeleton, local, Hand, target, bend));
         var world = World(skeleton, local);
 
-        AssertClose(target, world[Hand].Translation);
-        Assert.Equal(3, Vector2f.Distance(world[Shoulder].Translation, world[Elbow].Translation), 4);
-        Assert.Equal(2, Vector2f.Distance(world[Elbow].Translation, world[Hand].Translation), 4);
-        Assert.Equal(before[Body], local[Body]);
-        Assert.Equal(before[Hand], local[Hand]);
-        Assert.Equal(before[Hip], local[Hip]);
-        Assert.Equal(before[Shoulder].Translation, local[Shoulder].Translation);
-        Assert.Equal(before[Elbow].Translation, local[Elbow].Translation);
+        AssertClose(target, world[(int)Hand].Translation);
+        Assert.Equal(3, Vector2f.Distance(world[(int)Shoulder].Translation, world[(int)Elbow].Translation), 4);
+        Assert.Equal(2, Vector2f.Distance(world[(int)Elbow].Translation, world[(int)Hand].Translation), 4);
+        Assert.Equal(before[(int)Body], local[(int)Body]);
+        Assert.Equal(before[(int)Hand], local[(int)Hand]);
+        Assert.Equal(before[(int)Hip], local[(int)Hip]);
+        Assert.Equal(before[(int)Shoulder].Translation, local[(int)Shoulder].Translation);
+        Assert.Equal(before[(int)Elbow].Translation, local[(int)Elbow].Translation);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class Skeleton2DTests
             var local = skeleton.RestPose();
             SkeletonIk2D.Reach(skeleton, local, Hand, target, bend);
             var world = World(skeleton, local);
-            return Vector2f.Cross(target - world[Shoulder].Translation, world[Elbow].Translation - world[Shoulder].Translation);
+            return Vector2f.Cross(target - world[(int)Shoulder].Translation, world[(int)Elbow].Translation - world[(int)Shoulder].Translation);
         }
 
         Assert.True(Side(1) > .1f);
@@ -118,9 +118,9 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Body] = new(new(-3, .5f), 2.2f);
-        local[Shoulder] = local[Shoulder] with { Rotation = -.9f };
-        local[Elbow] = local[Elbow] with { Rotation = 1.4f };
+        local[(int)Body] = new(new(-3, .5f), 2.2f);
+        local[(int)Shoulder] = local[(int)Shoulder] with { Rotation = -.9f };
+        local[(int)Elbow] = local[(int)Elbow] with { Rotation = 1.4f };
         var shoulder = skeleton.WorldOf(local, Shoulder).Translation;
         var target = shoulder + new Vector2f(-2.5f, 1.5f);
 
@@ -135,7 +135,7 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Body] = new(new(-3, .5f), 2.2f);
+        local[(int)Body] = new(new(-3, .5f), 2.2f);
         var target = new RigidTransform2D(skeleton.WorldOf(local, Shoulder).Translation + new Vector2f(-2.5f, 1.5f), .3f);
 
         Assert.True(SkeletonIk2D.Place(skeleton, local, Hand, target, 1));
@@ -150,11 +150,11 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Shoulder] = local[Shoulder] with { Rotation = 4 * MathF.Tau };
+        local[(int)Shoulder] = local[(int)Shoulder] with { Rotation = 4 * MathF.Tau };
 
         SkeletonIk2D.Reach(skeleton, local, Hand, new(4, 6), 1);
 
-        Assert.InRange(local[Shoulder].Rotation, 4 * MathF.Tau - MathF.PI, 4 * MathF.Tau + MathF.PI);
+        Assert.InRange(local[(int)Shoulder].Rotation, 4 * MathF.Tau - MathF.PI, 4 * MathF.Tau + MathF.PI);
     }
 
     [Fact]
@@ -173,9 +173,9 @@ public sealed class Skeleton2DTests
     {
         var skeleton = Figure();
         var local = skeleton.RestPose();
-        local[Body] = new(new(1, 2), .5f);
-        local[Shoulder] = local[Shoulder] with { Rotation = .25f };
-        local[Elbow] = local[Elbow] with { Rotation = 1 };
+        local[(int)Body] = new(new(1, 2), .5f);
+        local[(int)Shoulder] = local[(int)Shoulder] with { Rotation = .25f };
+        local[(int)Elbow] = local[(int)Elbow] with { Rotation = 1 };
         var world = World(skeleton, local);
         var offset = new RigidTransform2D(new(.5f, 0), .1f);
 
@@ -185,14 +185,14 @@ public sealed class Skeleton2DTests
         var aimed = Mount2D.Aimed("aimed", Hand, Elbow).World(world);
 
         // Each offset is laid out along the angle the mount takes, from the hand.
-        AssertClose(world[Hand].Translation + Vector2f.Rotate(new(.5f, 0), 1.75f), on.Translation);
+        AssertClose(world[(int)Hand].Translation + Vector2f.Rotate(new(.5f, 0), 1.75f), on.Translation);
         Assert.Equal(1.85f, on.Rotation, 5);
-        AssertClose(world[Hand].Translation + Vector2f.Rotate(new(.5f, 0), .5f), turning.Translation);
+        AssertClose(world[(int)Hand].Translation + Vector2f.Rotate(new(.5f, 0), .5f), turning.Translation);
         Assert.Equal(.6f, turning.Rotation, 5);
-        AssertClose(world[Hand].Translation + new Vector2f(.5f, 0), upright.Translation);
+        AssertClose(world[(int)Hand].Translation + new Vector2f(.5f, 0), upright.Translation);
         Assert.Equal(.1f, upright.Rotation, 5);
         // The forearm runs from the elbow to the hand at 1.75, so the hand's +Y aims back along it.
-        AssertClose(world[Hand].Translation, aimed.Translation);
+        AssertClose(world[(int)Hand].Translation, aimed.Translation);
         AssertClose(Vector2f.Rotate(new(0, 1), aimed.Rotation), Vector2f.Rotate(new(-1, 0), 1.75f));
     }
 

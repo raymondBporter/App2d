@@ -2,6 +2,8 @@ using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Validation;
+using SharpDX.DirectWrite;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Simulation.Enemies;
 
@@ -17,9 +19,21 @@ public readonly record struct CharacterEvent(string Name, bool IsCue, string? So
 /// </summary>
 public sealed class CharacterAnimator
 {
-    public const string Idle = "idle", Walk = "walk", Run = "run", Hit = "hit", Death = "death", Attack = "attack", Fire = "fire";
-    public const float RoleBlendSeconds = .1f, ActionBlendSeconds = .06f;
-    internal const string Charge = "charge", ChargeWindup = "charge-windup", ChargeRush = "charge-rush", ChargeBrake = "charge-brake";
+    public const string Idle = "idle";
+    public const string Walk = "walk";
+    public const string Run = "run";
+    public const string Hit = "hit";
+    public const string Death = "death";
+    public const string Attack = "attack";
+    public const string Fire = "fire";
+    public const string Charge = "charge";
+    public const string ChargeWindup = "charge-windup";
+    public const string ChargeRush = "charge-rush";
+    public const string ChargeBrake = "charge-brake";
+
+    public const float RoleBlendSeconds = .1f; 
+    public const float ActionBlendSeconds = .06f;
+
 
     private readonly PlantedLimbs _planted = new();
     private readonly PoseTransition _transition;
@@ -32,7 +46,7 @@ public sealed class CharacterAnimator
         _transition = new(character.Skeleton);
         _attachments = new(character);
         Pose = CharacterPose.Rest(character.Skeleton);
-        _planted.Sample(Pose, Clip(Idle), 0, true, Core.Mathematics.Transforms.Similarity2D.Identity, transition: _transition);
+        _planted.Sample(Pose, Clip(Idle), 0, true, Similarity2D.Identity, transition: _transition);
         _attachments.Sample(Pose);
     }
 
@@ -41,16 +55,21 @@ public sealed class CharacterAnimator
     public double RoleTime { get; private set; }
     public CharacterAction? Action { get; private set; }
     public double ActionTime { get; private set; }
+
     /// <summary>The action's time before the latest step, so a hit shorter than the step is not missed.</summary>
     public double PreviousActionTime { get; private set; }
+    
     /// <summary>Goes up each time an action starts; a hit is counted once per target for each value.</summary>
     public int ActionSequence { get; private set; }
     public int Facing { get; private set; } = 1;
+    
     /// <summary>Time since the character was made, independent of the role or action.</summary>
     public double Clock { get; private set; }
+
     /// <summary>The character as the latest step left it. It is the same pose every step, sampled again in place.</summary>
     public CharacterPose Pose { get; }
     public bool ActionComplete => Action is { } action && ActionTime >= action.Clip.Duration;
+
     /// <summary>Whether the role is playing: no action, or a masked one over it.</summary>
     public bool Locomoting => Action is null || Action.Mask is not null;
 
@@ -109,7 +128,14 @@ public sealed class CharacterAnimator
     /// it moved along the ground this step. <paramref name="hold"/> freezes the role where it is.
     /// <paramref name="attachmentState"/> can override a state selected by the clip.
     /// </summary>
-    public void Step(float dt, Vector2f position, int facing, string role, float groundDistance, bool hold, List<CharacterEvent> events,
+    public void Step(
+        float dt,
+        Vector2f position,
+        int facing,
+        string role,
+        float groundDistance,
+        bool hold,
+        List<CharacterEvent> events,
         (string Slot, string State)? attachmentState = null)
     {
         Facing = facing;

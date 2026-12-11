@@ -3,6 +3,7 @@ using App2d.Core.Characters;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
+using App2d.Core.Kinematics;
 
 namespace App2d.Tests.Game.Views;
 
@@ -21,7 +22,7 @@ public sealed class PersonAnimationDirectorTests
     [InlineData("wooden-club", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     [InlineData("scavenged-shell", HeroCombat.ShieldBash, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
     [InlineData("bow", "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
-    public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, int rightGrip, int leftGrip)
+    public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, MountId rightGrip, MountId leftGrip)
     {
         WeaponId weapon = weaponKey;
         var clip = Moves.Swing(action).Clip;
@@ -36,7 +37,7 @@ public sealed class PersonAnimationDirectorTests
         var rightPose = CharacterPose.Sample(Moves.Skeleton, right.Clip, right.Seconds, overlay: right.Overlay);
         var leftPose = CharacterPose.Sample(Moves.Skeleton, left.Clip, left.Seconds, overlay: left.Overlay);
         Assert.InRange((rightPose.MountPoint(rightGrip, point) - leftPose.MountPoint(leftGrip, point)).Length(), 0, .0001f);
-        Assert.NotEqual(leftPose.World[PersonSkeleton.LeftHand], leftPose.World[PersonSkeleton.RightHand]);
+        Assert.NotEqual(leftPose.World[(int)PersonSkeleton.LeftHand], leftPose.World[(int)PersonSkeleton.RightHand]);
     }
 
     [Fact]

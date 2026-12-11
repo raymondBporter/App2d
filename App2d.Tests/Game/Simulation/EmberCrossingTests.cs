@@ -61,8 +61,8 @@ public sealed class EmberCrossingTests
         var start = centaur.Position;
         world.Player.Reset(new(start.X - 208f, 34f));
         var allCues = new List<string>();
-        var mountedSpear = Centaur.Graft.GuestMounts[PersonSkeleton.RightGrip];
-        var frontHoof = Centaur.Graft.HostJoints[QuadrupedSkeleton.NearFrontFoot];
+        var mountedSpear = Centaur.Graft.Guest[PersonSkeleton.RightGrip];
+        var frontHoof = Centaur.Graft.Host[QuadrupedSkeleton.NearFrontFoot];
         var lowestHoof = float.PositiveInfinity;
         var highestHoof = float.NegativeInfinity;
         var sawSpearDuringGallop = false;
@@ -81,10 +81,10 @@ public sealed class EmberCrossingTests
             if (centaur.ActionName == CharacterAnimator.Charge && centaur.Body.LinearVelocity.X < -240f)
             {
                 var pose = centaur.Pose;
-                var footY = pose.World[frontHoof].Translation.Y;
+                var footY = pose.World[(int)frontHoof].Translation.Y;
                 lowestHoof = MathF.Min(lowestHoof, footY);
                 highestHoof = MathF.Max(highestHoof, footY);
-                sawSpearDuringGallop |= centaur.Colliders.Find("spear-tip")!.Enabled && pose.Turns[mountedSpear].Z < -.7f;
+                sawSpearDuringGallop |= centaur.Colliders.Find("spear-tip")!.Enabled && pose.Turns[(int)mountedSpear].Z < -.7f;
             }
 
             if (tick < 60)

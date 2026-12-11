@@ -25,10 +25,10 @@ internal sealed class LeftWeaponPoses(Skeleton2D skeleton)
             AttachmentStates = clip.AttachmentStates
         };
 
-        JointTrack2D Shoulder(int from, int to)
+        JointTrack2D Shoulder(JointId from, JointId to)
         {
             var source = clip.Joints.FirstOrDefault(t => t.Joint == from);
-            var offset = (skeleton.Joints[from].Rest.Translation - skeleton.Joints[to].Rest.Translation) / skeleton.Joints[to].MoveScale;
+            var offset = (skeleton.Joints[(int)from].Rest.Translation - skeleton.Joints[(int)to].Rest.Translation) / skeleton.Joints[(int)to].MoveScale;
             var move = source.Move is { } track
                 ? new Track<Vector2f>(track.Rule, [.. track.Keys.Select(k => k with { Value = k.Value + offset })])
                 : Track.Constant(offset);
@@ -36,8 +36,8 @@ internal sealed class LeftWeaponPoses(Skeleton2D skeleton)
         }
     }
 
-    private static int SwapArm(int limb) => limb switch { LeftArm => RightArm, RightArm => LeftArm, _ => limb };
-    private static int SwapGrip(int mount) => mount switch
+    private static LimbId SwapArm(LimbId limb) => limb switch { LeftArm => RightArm, RightArm => LeftArm, _ => limb };
+    private static MountId SwapGrip(MountId mount) => mount switch
     {
         SwordHand or GunHand => LeftWeaponHand,
         RightGrip => LeftGrip,

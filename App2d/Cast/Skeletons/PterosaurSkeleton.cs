@@ -5,15 +5,15 @@ namespace App2d.Cast.Skeletons;
 /// <summary>A flying pterosaur seen from the side, facing +X. Every joint is keyed; nothing is placed by IK.</summary>
 public static class PterosaurSkeleton
 {
-    public const int
-        Body = 0, BodyUp = 1, Head = 2, HeadUp = 3, Jaw = 4, JawUp = 5, NearShoulder = 6, NearBend = 7, NearTip = 8, NearLeg = 9, NearFoot = 10,
-        NearToe0 = 11, NearToe1 = 12, NearToe2 = 13, FarShoulder = 14, FarBend = 15, FarTip = 16, FarLeg = 17, FarFoot = 18, FarToe0 = 19,
-        FarToe1 = 20, FarToe2 = 21;
+    public const JointId
+        Body = (JointId)0, BodyUp = (JointId)1, Head = (JointId)2, HeadUp = (JointId)3, Jaw = (JointId)4, JawUp = (JointId)5, NearShoulder = (JointId)6, NearBend = (JointId)7, NearTip = (JointId)8, NearLeg = (JointId)9, NearFoot = (JointId)10,
+        NearToe0 = (JointId)11, NearToe1 = (JointId)12, NearToe2 = (JointId)13, FarShoulder = (JointId)14, FarBend = (JointId)15, FarTip = (JointId)16, FarLeg = (JointId)17, FarFoot = (JointId)18, FarToe0 = (JointId)19,
+        FarToe1 = (JointId)20, FarToe2 = (JointId)21;
     /// <summary>Indices into the skeleton's mounts.</summary>
-    public const int
-        HeadArt = 0, BodyArt = 1, BodyToBodyUp = 2, FarShoulderUpright = 3, FarShoulderToFarBend = 4, FarBendToFarTip = 5, FarTipToFarBend = 6,
-        FarTipUpright = 7, FarBendUpright = 8, NearShoulderUpright = 9, NearShoulderToNearBend = 10, NearBendToNearTip = 11, NearTipToNearBend = 12,
-        NearTipUpright = 13, NearBendUpright = 14, HeadToHeadUp = 15, JawToJawUp = 16;
+    public const MountId
+        HeadArt = (MountId)0, BodyArt = (MountId)1, BodyToBodyUp = (MountId)2, FarShoulderUpright = (MountId)3, FarShoulderToFarBend = (MountId)4, FarBendToFarTip = (MountId)5, FarTipToFarBend = (MountId)6,
+        FarTipUpright = (MountId)7, FarBendUpright = (MountId)8, NearShoulderUpright = (MountId)9, NearShoulderToNearBend = (MountId)10, NearBendToNearTip = (MountId)11, NearTipToNearBend = (MountId)12,
+        NearTipUpright = (MountId)13, NearBendUpright = (MountId)14, HeadToHeadUp = (MountId)15, JawToJawUp = (MountId)16;
 
     /// <summary>The pterosaur at rest, wings spread.</summary>
     public static Skeleton2D Skeleton { get; } = new(

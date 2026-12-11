@@ -2,6 +2,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Simulation.Player;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using App2d.Core.Kinematics;
 
 namespace App2d.Cast;
 
@@ -12,7 +13,7 @@ internal readonly record struct WeaponGuard(ResolvedPartCollider Guard, Resolved
 
 /// <summary>Tip is measured from the grip in model units. Speed is a multiplier on the shared clip.</summary>
 internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
-    int Damage, float Speed, Func<int, ImmutableArray<Attachment>> Art) : IValidatable
+    int Damage, float Speed, Func<MountId, ImmutableArray<Attachment>> Art) : IValidatable
 {
     public string? PartKey { get; init; }
     public CharacterPart? Part { get; init; }

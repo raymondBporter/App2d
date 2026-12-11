@@ -2,6 +2,7 @@ using App2d.Core.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 using System.Runtime.CompilerServices;
+using App2d.Core.Kinematics;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast.Clips;
@@ -466,7 +467,7 @@ public static class HeroClips
     public static SkeletonClip2D LeftPunch { get; } = Punch("player-left-punch", LeftArm, RightArm);
     public static SkeletonClip2D RightPunch { get; } = Punch("player-right-punch", RightArm, LeftArm);
 
-    private static SkeletonClip2D Punch(string name, int strikingArm, int guardArm) => new(name, .24f)
+    private static SkeletonClip2D Punch(string name, LimbId strikingArm, LimbId guardArm) => new(name, .24f)
     {
         Joints = [new(Chest, Move: new(Smooth, new(0, default), new(.09f, new(.10f, 0)), new(.24f, default)))],
         Limbs =

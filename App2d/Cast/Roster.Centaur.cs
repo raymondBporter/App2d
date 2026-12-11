@@ -5,6 +5,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
+using App2d.Core.Kinematics;
 using CentaurRig = App2d.Cast.Skeletons.Centaur;
 
 namespace App2d.Cast;
@@ -27,7 +28,7 @@ public static partial class Roster
         var item = resources.Get<WeaponDefinition>(weapon.Id);
         var archer = item.Style == SwingStyle.Bow;
         var hand = archer ? PersonSkeleton.GunHand : PersonSkeleton.RightGrip;
-        var mount = graft.GuestMounts[hand];
+        var mount = graft.Guest[hand];
         var thrust = CentaurRig.Person(EnemyClips.Thrust);
         var jab = AimThrust(thrust, mount, 1f);
         var chargeThrust = AimThrust(thrust, mount, 2f);
@@ -36,10 +37,10 @@ public static partial class Roster
             [.. resources.Get<CharacterPart>("armor/plate-cuirass").Bind(PersonSkeleton.BodyArt),
                 .. resources.Get<CharacterPart>("armor/plate-pauldron").Bind(PersonSkeleton.RightShoulderArt),
                 .. PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)],
-            graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
+            graft.Guest, CentaurRig.RiderScale);
         var bowAttack = CentaurRig.Person(EnemyClips.BowAttack);
         var held = archer ? PersonWardrobe.WearBow(mount, CentaurRig.RiderScale) :
-            new(item.Id, mount, Attachment.Renumbered(item.Art(hand), graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale));
+            new(item.Id, mount, Attachment.Renumbered(item.Art(hand), graft.Guest, CentaurRig.RiderScale));
         var character = new Combatant
         {
             Name = archer ? CentaurArcherKey : CentaurKey,
@@ -47,7 +48,7 @@ public static partial class Roster
             Body = [.. CentaurRig.Body.Select(PaintCoat), .. riderGear],
             Worn =
             [
-                PersonFace.Wear(graft.GuestMounts[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
+                PersonFace.Wear(graft.Guest[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
                 held,
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
@@ -93,8 +94,8 @@ public static partial class Roster
                     CharacterCollider.OnMount("spear-tip", ColliderUse.Attack, Rectangle2D.FromSize(.58f, .34f), mount, item.Tip * CentaurRig.RiderScale),
                     CharacterCollider.OnBody("hooves", ColliderUse.Attack, Rectangle2D.FromSize(.98f, 1f), new(.76f, .53f))
                 },
-                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(1.82f, .85f), graft.HostJoints[QuadrupedSkeleton.Body]),
-                CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Rectangle2D.FromSize(.62f, 1.2f), graft.GuestJoints[PersonSkeleton.Hips], new(0, .56f)),
+                CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(1.82f, .85f), graft.Host[QuadrupedSkeleton.Body]),
+                CharacterCollider.OnJoint("rider", ColliderUse.Hurt, Rectangle2D.FromSize(.62f, 1.2f), graft.Guest[PersonSkeleton.Hips], new(0, .56f)),
             ],
         };
         return new(archer ? "Centaur archer" : "Centaur", character, archer ? new()
@@ -136,7 +137,7 @@ public static partial class Roster
     };
 
     // Keep the borrowed arm and chest motion. Aim the spear down from the taller rig and stretch the windup for the rush.
-    private static SkeletonClip2D AimThrust(SkeletonClip2D source, int mount, float timeScale) =>
+    private static SkeletonClip2D AimThrust(SkeletonClip2D source, MountId mount, float timeScale) =>
         new(source.Name, source.Duration * timeScale)
         {
             Joints = [.. source.Joints.Select(track => track with { Move = ScaleTime(track.Move, timeScale), Turn = ScaleTime(track.Turn, timeScale) })],
@@ -156,7 +157,7 @@ public static partial class Roster
     private static SkeletonClip2D Collapse()
     {
         var rider = CentaurRig.Person(PersonClips.PersonDeath);
-        var body = CentaurRig.Graft.HostJoints[QuadrupedSkeleton.Body];
+        var body = CentaurRig.Graft.Host[QuadrupedSkeleton.Body];
         return new("centaur-collapse", rider.Duration)
         {
             Joints = [.. rider.Joints, new(body,

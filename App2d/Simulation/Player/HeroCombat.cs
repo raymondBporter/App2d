@@ -45,7 +45,7 @@ public sealed class HeroCombat
     {
         while (!_shapes.ContainsKey(swing.Name))
         {
-            if (swing.Hits is not [var hit] || Character.Colliders[hit.Collider] is not { Joint: Skeleton2D.NoParent, Mount: Skeleton2D.NoParent } collider)
+            if (swing.Hits is not [var hit] || Character.Colliders[hit.Collider] is not { Joint: JointId.None, Mount: MountId.None } collider)
             {
                 throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs exactly one hit whose collider is fixed to the character.");
             }

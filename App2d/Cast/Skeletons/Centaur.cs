@@ -24,12 +24,12 @@ public static class Centaur
     /// <summary>The quadruped's body, then the person's from the waist up.</summary>
     public static ImmutableArray<Attachment> Body { get; } =
     [
-        .. Attachment.Renumbered(QuadrupedBodies.Quadruped, Graft.HostJoints, Graft.HostMounts),
-        .. Attachment.Renumbered(PersonBody.Standard, Graft.GuestJoints, Graft.GuestMounts, RiderScale),
+        .. Attachment.Renumbered(QuadrupedBodies.Quadruped, Graft.Host),
+        .. Attachment.Renumbered(PersonBody.Standard, Graft.Guest, RiderScale),
     ];
 
     /// <summary>What the rider's clip owns: the person's upper body.</summary>
-    public static SkeletonMask2D Rider { get; } = PersonSkeleton.UpperBody.Renumbered(Graft.GuestJoints, Graft.GuestLimbs, Graft.GuestMounts);
+    public static SkeletonMask2D Rider { get; } = PersonSkeleton.UpperBody.Renumbered(Graft.Guest);
 
     /// <summary>The two idle clips share a two-second loop, with the quadruped's ground contacts.</summary>
     public static SkeletonClip2D Idle { get; } = CreateIdle();
@@ -53,7 +53,7 @@ public static class Centaur
     {
         var horse = Horse(QuadrupedClips.QuadrupedIdle);
         var rider = Person(PersonClips.PersonHit);
-        var body = Graft.HostJoints[QuadrupedSkeleton.Body];
+        var body = Graft.Host[QuadrupedSkeleton.Body];
         var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
         return new("centaur-hit", rider.Duration)
         {
@@ -70,10 +70,10 @@ public static class Centaur
     }
 
     /// <summary>A quadruped clip, for the centaur's body and legs.</summary>
-    public static SkeletonClip2D Horse(SkeletonClip2D quadruped) => quadruped.Renumbered(Graft.HostJoints, Graft.HostLimbs, Graft.HostMounts);
+    public static SkeletonClip2D Horse(SkeletonClip2D quadruped) => quadruped.Renumbered(Graft.Host);
 
     /// <summary>A person clip, for the rider. It keeps what it keys from the chest up; the horse owns the ground.</summary>
-    public static SkeletonClip2D Person(SkeletonClip2D person) => person.Renumbered(Graft.GuestJoints, Graft.GuestLimbs, Graft.GuestMounts, rides: true);
+    public static SkeletonClip2D Person(SkeletonClip2D person) => person.Renumbered(Graft.Guest, rides: true);
 
     /// <summary>Poses the centaur: the horse's clip, with the rider's laid over the rider's joints, each at its own time.</summary>
     public static void Pose(SkeletonClip2D horse, float horseTime, SkeletonClip2D rider, float riderTime, Span<RigidTransform2D> local)

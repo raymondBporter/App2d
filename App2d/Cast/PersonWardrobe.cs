@@ -5,6 +5,7 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using App2d.Core.Kinematics;
 using static App2d.Core.Characters.Attachments.Paints;
 
 namespace App2d.Cast;
@@ -428,27 +429,27 @@ public static class PersonWardrobe
         ]) { Tip = WoodenClubTip }, source);
     }
 
-    private static ImmutableArray<Attachment> BindPart(string key, int mount, float layer = 0) =>
+    private static ImmutableArray<Attachment> BindPart(string key, MountId mount, float layer = 0) =>
         GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer);
 
     /// <summary>A short leather boot. The same boot goes on either foot.</summary>
-    public static ImmutableArray<Attachment> Boot(int mount, float layer = 0) => BindPart("gear/boot", mount, layer);
+    public static ImmutableArray<Attachment> Boot(MountId mount, float layer = 0) => BindPart("gear/boot", mount, layer);
 
     /// <summary>A caveman's ragged beard, in a hair colour. The large one is a tenth bigger.</summary>
-    public static ImmutableArray<Attachment> CavemanBeard(int mount, string color, bool large = false, float layer = 0) =>
+    public static ImmutableArray<Attachment> CavemanBeard(MountId mount, string color, bool large = false, float layer = 0) =>
     [
         new MountedShape("caveman-beard", mount, large ? CavemanBeardLarge : CavemanBeardSmall, Paint(color, 0.045f), layer - 0.16f),
     ];
 
     /// <summary>Wild hair in two ragged pieces, one round the head and one on top, in a hair colour. The large one is a tenth bigger.</summary>
-    public static ImmutableArray<Attachment> WildHair(int mount, string color, bool large = false, float layer = 0) =>
+    public static ImmutableArray<Attachment> WildHair(MountId mount, string color, bool large = false, float layer = 0) =>
     [
         new MountedShape("wild-hair/lower", mount, large ? WildHairLowerLarge : WildHairLowerSmall, Paint(color, 0.045f), layer - 0.095f),
         new MountedShape("wild-hair/upper", mount, large ? WildHairUpperLarge : WildHairUpperSmall, Paint(color, 0.045f), layer - 0.15f),
     ];
 
     /// <summary>A ragged hide wrapped round the body, in a hide colour, with a darker belt and two spots. The wide one fits a broad build.</summary>
-    public static ImmutableArray<Attachment> HideWrap(int mount, string color, bool wide = false, float layer = 0)
+    public static ImmutableArray<Attachment> HideWrap(MountId mount, string color, bool wide = false, float layer = 0)
     {
         var wrapLayer = layer - (wide ? 0.18f : 0.13f);
         return
@@ -462,18 +463,18 @@ public static class PersonWardrobe
     }
 
     /// <summary>A copper greave for the left shin; flip it for the right.</summary>
-    public static ImmutableArray<Attachment> CopperGreaves(int mount, float layer = 0) => BindPart("gear/copper-greaves", mount, layer);
-    public static ImmutableArray<Attachment> GloveLeather(int mount, float layer = 0) => BindPart("gear/glove-leather", mount, layer);
-    public static ImmutableArray<Attachment> GloveSteel(int mount, float layer = 0) => BindPart("gear/glove-steel", mount, layer);
-    public static ImmutableArray<Attachment> HairShort(int mount, float layer = 0) => BindPart("gear/hair-short", mount, layer);
-    public static ImmutableArray<Attachment> HairShortBack(int mount, float layer = 0) => BindPart("gear/hair-short-back", mount, layer);
-    public static ImmutableArray<Attachment> Hammer(int mount, float layer = 0) => BindPart("weapons/hammer", mount, layer);
-    public static ImmutableArray<Attachment> Falchion(int mount) => FalchionAssets.Bind(mount);
-    public static ImmutableArray<Attachment> ShortSpear(int mount) => BindPart("weapons/short-spear", mount);
-    public static ImmutableArray<Attachment> Axe(int mount) => BindPart("weapons/axe", mount);
-    public static ImmutableArray<Attachment> Bow(int mount) => Bow(mount, 0, false);
+    public static ImmutableArray<Attachment> CopperGreaves(MountId mount, float layer = 0) => BindPart("gear/copper-greaves", mount, layer);
+    public static ImmutableArray<Attachment> GloveLeather(MountId mount, float layer = 0) => BindPart("gear/glove-leather", mount, layer);
+    public static ImmutableArray<Attachment> GloveSteel(MountId mount, float layer = 0) => BindPart("gear/glove-steel", mount, layer);
+    public static ImmutableArray<Attachment> HairShort(MountId mount, float layer = 0) => BindPart("gear/hair-short", mount, layer);
+    public static ImmutableArray<Attachment> HairShortBack(MountId mount, float layer = 0) => BindPart("gear/hair-short-back", mount, layer);
+    public static ImmutableArray<Attachment> Hammer(MountId mount, float layer = 0) => BindPart("weapons/hammer", mount, layer);
+    public static ImmutableArray<Attachment> Falchion(MountId mount) => FalchionAssets.Bind(mount);
+    public static ImmutableArray<Attachment> ShortSpear(MountId mount) => BindPart("weapons/short-spear", mount);
+    public static ImmutableArray<Attachment> Axe(MountId mount) => BindPart("weapons/axe", mount);
+    public static ImmutableArray<Attachment> Bow(MountId mount) => Bow(mount, 0, false);
 
-    public static Worn WearBow(int mount, float scale = 1)
+    public static Worn WearBow(MountId mount, float scale = 1)
     {
         var states = ImmutableDictionary<string, AttachmentState>.Empty
             .Add("rest", new(Bow(mount, 0, false, scale)))
@@ -486,7 +487,7 @@ public static class PersonWardrobe
         };
     }
 
-    public static ImmutableArray<Attachment> Bow(int mount, float draw, bool nocked, float scale = 1)
+    public static ImmutableArray<Attachment> Bow(MountId mount, float draw, bool nocked, float scale = 1)
     {
         Vector2f upper = new(-.17f, .62f), lower = new(-.17f, -.62f);
         var nock = new Vector2f(-.17f - .42f * draw, ArrowRest.Y);
@@ -506,12 +507,12 @@ public static class PersonWardrobe
         return scale == 1 ? bow : [.. bow.Cast<MountedPath>().Select(path => path with { Points = [.. path.Points.Select(p => p * scale)] })];
     }
 
-    public static ImmutableArray<Attachment> RockThrowerBag(int mount, float layer = 0) => BindPart("props/rock-thrower-bag", mount, layer);
-    public static ImmutableArray<Attachment> Sandal(int mount, float layer = 0) => BindPart("gear/sandal", mount, layer);
-    public static ImmutableArray<Attachment> ScavengedShell(int mount, float layer = 0) => BindPart("shields/scavenged-shell", mount, layer);
-    public static ImmutableArray<Attachment> Sheath(int mount, float layer = 0) => BindPart("props/sheath", mount, layer);
-    public static ImmutableArray<Attachment> Spear(int mount, float layer = 0) => BindPart("weapons/spear", mount, layer);
-    public static ImmutableArray<Attachment> Sword(int mount, float layer = 0) => BindPart("weapons/sword", mount, layer);
-    public static ImmutableArray<Attachment> ThrowingRock(int mount, float layer = 0) => BindPart("weapons/throwing-rock", mount, layer);
-    public static ImmutableArray<Attachment> WoodenClub(int mount, float layer = 0) => BindPart("weapons/wooden-club", mount, layer);
+    public static ImmutableArray<Attachment> RockThrowerBag(MountId mount, float layer = 0) => BindPart("props/rock-thrower-bag", mount, layer);
+    public static ImmutableArray<Attachment> Sandal(MountId mount, float layer = 0) => BindPart("gear/sandal", mount, layer);
+    public static ImmutableArray<Attachment> ScavengedShell(MountId mount, float layer = 0) => BindPart("shields/scavenged-shell", mount, layer);
+    public static ImmutableArray<Attachment> Sheath(MountId mount, float layer = 0) => BindPart("props/sheath", mount, layer);
+    public static ImmutableArray<Attachment> Spear(MountId mount, float layer = 0) => BindPart("weapons/spear", mount, layer);
+    public static ImmutableArray<Attachment> Sword(MountId mount, float layer = 0) => BindPart("weapons/sword", mount, layer);
+    public static ImmutableArray<Attachment> ThrowingRock(MountId mount, float layer = 0) => BindPart("weapons/throwing-rock", mount, layer);
+    public static ImmutableArray<Attachment> WoodenClub(MountId mount, float layer = 0) => BindPart("weapons/wooden-club", mount, layer);
 }

@@ -10,8 +10,8 @@ namespace App2d.Tests.Animation;
 
 public sealed class SkeletonClip2DTests
 {
-    private const int Body = 0, Shoulder = 1, Elbow = 2, Hand = 3, Hip = 4, Knee = 5, Foot = 6;
-    private const int Arm = 0, Leg = 1;
+    private const JointId Body = (JointId)0, Shoulder = (JointId)1, Elbow = (JointId)2, Hand = (JointId)3, Hip = (JointId)4, Knee = (JointId)5, Foot = (JointId)6;
+    private const LimbId Arm = (LimbId)0, Leg = (LimbId)1;
 
     // The body stands at (0, 4). The arm hangs from a shoulder and rides on it; the leg reaches the ground and stays with it.
     private static Skeleton2D Figure() => new(
@@ -78,8 +78,8 @@ public sealed class SkeletonClip2DTests
         var local = new RigidTransform2D[skeleton.Count];
         clip.Sample(skeleton, 1, local, new LimbSample2D[skeleton.Limbs.Length]);
 
-        Assert.Equal(new RigidTransform2D(new(.5f, 3), .5f), local[Body]);
-        Assert.Equal(skeleton.Joints[Shoulder].Rest, local[Shoulder]);
+        Assert.Equal(new RigidTransform2D(new(.5f, 3), .5f), local[(int)Body]);
+        Assert.Equal(skeleton.Joints[(int)Shoulder].Rest, local[(int)Shoulder]);
     }
 
     [Fact]
@@ -89,9 +89,9 @@ public sealed class SkeletonClip2DTests
         var clip = new SkeletonClip2D("lean", 1) { Joints = [new(Body, Move: Track.Constant(new Vector2f(.5f, -.25f)))] };
         var world = Pose(clip, skeleton, 0);
 
-        AssertClose(skeleton.RestWorld[Hand].Translation + new Vector2f(.5f, -.25f), world[Hand].Translation);
-        AssertClose(skeleton.RestWorld[Foot].Translation, world[Foot].Translation);
-        Assert.Equal(0, Angles.WrapSigned(world[Foot].Rotation), 4);
+        AssertClose(skeleton.RestWorld[(int)Hand].Translation + new Vector2f(.5f, -.25f), world[(int)Hand].Translation);
+        AssertClose(skeleton.RestWorld[(int)Foot].Translation, world[(int)Foot].Translation);
+        Assert.Equal(0, Angles.WrapSigned(world[(int)Foot].Rotation), 4);
     }
 
     [Fact]
@@ -107,10 +107,10 @@ public sealed class SkeletonClip2DTests
         var after = Pose(clip, skeleton, 1.5f);
 
         // The hand rests 4 along the shoulder's X; the key moves it to (3, 1) in the shoulder's axes, which now point up.
-        var expected = skeleton.RestWorld[Shoulder].Translation + new Vector2f(-1, 3);
-        AssertClose(expected, before[Hand].Translation);
-        AssertClose(expected, after[Hand].Translation);
-        static float Side(RigidTransform2D[] world) => Vector2f.Cross(world[Hand].Translation - world[Shoulder].Translation, world[Elbow].Translation - world[Shoulder].Translation);
+        var expected = skeleton.RestWorld[(int)Shoulder].Translation + new Vector2f(-1, 3);
+        AssertClose(expected, before[(int)Hand].Translation);
+        AssertClose(expected, after[(int)Hand].Translation);
+        static float Side(RigidTransform2D[] world) => Vector2f.Cross(world[(int)Hand].Translation - world[(int)Shoulder].Translation, world[(int)Elbow].Translation - world[(int)Shoulder].Translation);
         Assert.True(Side(before) > .1f);
         Assert.True(Side(after) < -.1f);
     }
@@ -124,14 +124,14 @@ public sealed class SkeletonClip2DTests
             Travel = Track.Of<Vector2f>(new(0, default), new(2, new(1, 0))),
             Contacts = [new(Leg, 0, 1, new(.25f, 0))],
         };
-        var rest = skeleton.RestWorld[Foot].Translation;
+        var rest = skeleton.RestWorld[(int)Foot].Translation;
 
         // In place the planted point slides back as the character travels forward; adding the travel back holds it still.
-        AssertClose(rest + new Vector2f(.25f, 0), Pose(clip, skeleton, 0)[Foot].Translation);
-        AssertClose(rest + new Vector2f(0, 0), Pose(clip, skeleton, .5f)[Foot].Translation);
-        AssertClose(rest + new Vector2f(.25f, 0), Pose(clip, skeleton, .5f)[Foot].Translation + clip.TravelAt(skeleton, .5f));
+        AssertClose(rest + new Vector2f(.25f, 0), Pose(clip, skeleton, 0)[(int)Foot].Translation);
+        AssertClose(rest + new Vector2f(0, 0), Pose(clip, skeleton, .5f)[(int)Foot].Translation);
+        AssertClose(rest + new Vector2f(.25f, 0), Pose(clip, skeleton, .5f)[(int)Foot].Translation + clip.TravelAt(skeleton, .5f));
         // Released at the finish: back to the leg's own goal.
-        AssertClose(rest, Pose(clip, skeleton, 1)[Foot].Translation);
+        AssertClose(rest, Pose(clip, skeleton, 1)[(int)Foot].Translation);
     }
 
     [Fact]
@@ -157,15 +157,15 @@ public sealed class SkeletonClip2DTests
         SkeletonClip2D.Overlay(local, limbs, over, overLimbs, upper, .5f);
 
         // The body and leg are outside the mask: the walk keeps them. The shoulder and arm are half way to the wave.
-        Assert.Equal(skeleton.Joints[Body].Rest.Translation + new Vector2f(0, -.5f), local[Body].Translation);
-        Assert.Equal(new LimbSample2D(new(.5f, 0), 1), limbs[Leg]);
-        Assert.Equal(.2f, local[Shoulder].Rotation, 5);
-        Assert.Equal(new LimbSample2D(new(-1, 0), -1, null, .5f), limbs[Arm]);
+        Assert.Equal(skeleton.Joints[(int)Body].Rest.Translation + new Vector2f(0, -.5f), local[(int)Body].Translation);
+        Assert.Equal(new LimbSample2D(new(.5f, 0), 1), limbs[(int)Leg]);
+        Assert.Equal(.2f, local[(int)Shoulder].Rotation, 5);
+        Assert.Equal(new LimbSample2D(new(-1, 0), -1, null, .5f), limbs[(int)Arm]);
 
         // The arm's goal is worked out after layering, against the shoulder as the layering left it.
         SkeletonClip2D.Place(skeleton, local, limbs);
         var shoulder = skeleton.WorldOf(local, Shoulder);
-        AssertClose(skeleton.RestWorld[Shoulder].Translation + new Vector2f(0, -.5f), shoulder.Translation);
+        AssertClose(skeleton.RestWorld[(int)Shoulder].Translation + new Vector2f(0, -.5f), shoulder.Translation);
         Assert.Equal(3, Vector2f.Distance(shoulder.Translation, skeleton.WorldOf(local, Hand).Translation), 3);
     }
 
@@ -176,7 +176,7 @@ public sealed class SkeletonClip2DTests
         var stand = new SkeletonClip2D("stand", 1) { Contacts = [new(Leg, 0, 1, new(.25f, 0))] };
         var kick = new SkeletonClip2D("kick", 1) { Limbs = [new(Leg, Target: Track.Constant(new Vector2f(-.25f, .5f)))] };
         var legs = new SkeletonMask2D([], [Leg], []);
-        var rest = skeleton.RestWorld[Foot].Translation;
+        var rest = skeleton.RestWorld[(int)Foot].Translation;
         Vector2f FootAt(float weight)
         {
             RigidTransform2D[] local = new RigidTransform2D[skeleton.Count], over = new RigidTransform2D[skeleton.Count];
@@ -198,8 +198,8 @@ public sealed class SkeletonClip2DTests
     [Fact]
     public void MountKeysTurnAMountOutOfThePlaneAndLayerByTheMask()
     {
-        var swing = new SkeletonClip2D("swing", 2) { Mounts = [new(1, Track.Of<Vector3f>(new(0, default), new(2, new(1, 0, 2))))] };
-        var hold = new SkeletonClip2D("hold", 1) { Mounts = [new(0, Track.Constant(new Vector3f(9, 9, 9))), new(1, Track.Constant(new Vector3f(0, 1, 0)))] };
+        var swing = new SkeletonClip2D("swing", 2) { Mounts = [new((MountId)1, Track.Of<Vector3f>(new(0, default), new(2, new(1, 0, 2))))] };
+        var hold = new SkeletonClip2D("hold", 1) { Mounts = [new(0, Track.Constant(new Vector3f(9, 9, 9))), new((MountId)1, Track.Constant(new Vector3f(0, 1, 0)))] };
         Vector3f[] turns = new Vector3f[2], layer = new Vector3f[2];
 
         swing.SampleMounts(1, turns);
@@ -208,7 +208,7 @@ public sealed class SkeletonClip2DTests
         Assert.Equal(new Vector3f(.5f, 0, 1), turns[1]);
 
         // Only the masked mount moves toward the layer; the other keeps what was underneath.
-        SkeletonClip2D.OverlayMounts(turns, layer, new SkeletonMask2D([], [], [1]), .5f);
+        SkeletonClip2D.OverlayMounts(turns, layer, new SkeletonMask2D([], [], [(MountId)1]), .5f);
         Assert.Equal(default, turns[0]);
         Assert.Equal(new Vector3f(.25f, .5f, .5f), turns[1]);
     }
@@ -217,9 +217,9 @@ public sealed class SkeletonClip2DTests
     public void LayersAddDownTheTreeAndALimbsEndTakesItsFromTheLimbsFrame()
     {
         var joints = Figure().Joints.ToArray();
-        joints[Body] = joints[Body] with { Layer = .1f };
-        joints[Shoulder] = joints[Shoulder] with { Layer = -.3f };
-        joints[Hip] = joints[Hip] with { Layer = .2f };
+        joints[(int)Body] = joints[(int)Body] with { Layer = .1f };
+        joints[(int)Shoulder] = joints[(int)Shoulder] with { Layer = -.3f };
+        joints[(int)Hip] = joints[(int)Hip] with { Layer = .2f };
         var skeleton = new Skeleton2D(joints) { Limbs = Figure().Limbs };
         var clip = new SkeletonClip2D("turn", 1)
         {
@@ -238,8 +238,8 @@ public sealed class SkeletonClip2DTests
         // An overlay moves only the masked joints' keyed layers.
         float[] over = [0, 2, 0, 0, 5, 0, 0];
         SkeletonClip2D.OverlayLayers(keyed, over, new SkeletonMask2D([Shoulder], [], []), .5f);
-        Assert.Equal(1.25f, keyed[Shoulder], 5);
-        Assert.Equal(-1, keyed[Hip], 5);
+        Assert.Equal(1.25f, keyed[(int)Shoulder], 5);
+        Assert.Equal(-1, keyed[(int)Hip], 5);
     }
 
     [Fact]
@@ -247,8 +247,8 @@ public sealed class SkeletonClip2DTests
     {
         var standard = Figure();
         var joints = standard.Joints.ToArray();
-        joints[Body] = joints[Body] with { MoveScale = 2 };
-        var large = new Skeleton2D(joints) { Limbs = [standard.Limbs[Arm] with { TargetScale = 3 }, standard.Limbs[Leg] with { TargetScale = .5f }], TravelScale = 4 };
+        joints[(int)Body] = joints[(int)Body] with { MoveScale = 2 };
+        var large = new Skeleton2D(joints) { Limbs = [standard.Limbs[(int)Arm] with { TargetScale = 3 }, standard.Limbs[(int)Leg] with { TargetScale = .5f }], TravelScale = 4 };
         var clip = new SkeletonClip2D("step", 2)
         {
             Joints = [new(Body, Move: Track.Constant(new Vector2f(.1f, -.2f)), Turn: Track.Constant(.3f))],
@@ -263,13 +263,13 @@ public sealed class SkeletonClip2DTests
         SkeletonClip2D.Goals(large, local, limbs, goals);
 
         // Moves double; turns are angles and do not scale.
-        Assert.Equal(new RigidTransform2D(large.Joints[Body].Rest.Translation + new Vector2f(.2f, -.4f), .3f), local[Body]);
+        Assert.Equal(new RigidTransform2D(large.Joints[(int)Body].Rest.Translation + new Vector2f(.2f, -.4f), .3f), local[(int)Body]);
         // The arm's keyed move triples, in its shoulder's frame, which the body has moved and turned.
         var shoulder = large.WorldOf(local, Shoulder);
-        AssertClose(shoulder.TransformPoint(new Vector2f(4, 0) + new Vector2f(-1.5f, .75f)), goals[Arm].Target.Translation);
+        AssertClose(shoulder.TransformPoint(new Vector2f(4, 0) + new Vector2f(-1.5f, .75f)), goals[(int)Arm].Target.Translation);
         // Travel quadruples, and the planted foot's keyed offset halves.
         Assert.Equal(new Vector2f(2, 0), clip.TravelAt(large, 1));
-        AssertClose(large.RestWorld[Foot].Translation + new Vector2f(.25f, 0) - new Vector2f(2, 0), goals[Leg].Target.Translation);
+        AssertClose(large.RestWorld[(int)Foot].Translation + new Vector2f(.25f, 0) - new Vector2f(2, 0), goals[(int)Leg].Target.Translation);
     }
 
     private static void AssertClose(Vector2f expected, Vector2f actual) =>

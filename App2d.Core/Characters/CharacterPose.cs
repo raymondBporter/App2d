@@ -85,10 +85,10 @@ public sealed class CharacterPose
     public Vector2f ToLocal(Vector2f point) => _transform.InverseTransformPoint(point);
 
     /// <summary>A mount's frame in the character's own space, turned out of the plane as the clip turns it.</summary>
-    public Frame3D MountFrame(int mount) => Posed.MountFrame(mount);
+    public Frame3D MountFrame(MountId mount) => Posed.MountFrame(mount);
 
     /// <summary>A point given in a mount's own axes, such as a blade's tip, in the character's own space. The depth is dropped.</summary>
-    public Vector2f MountPoint(int mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
+    public Vector2f MountPoint(MountId mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
 
     /// <summary>Puts this pose at a transform.</summary>
     public CharacterPose At(Similarity2D transform)
@@ -158,7 +158,7 @@ public sealed class CharacterPose
 
     /// <summary>A new pose sampled from a clip: <see cref="Resample"/> into a pose of its own.</summary>
     public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null) =>
+        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null) =>
         new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed, transition, secondOverlay);
 
     /// <summary>
@@ -173,7 +173,7 @@ public sealed class CharacterPose
     /// <param name="transition">Optional cross-fade state that eases out jumps across clip switches before IK places the limbs.</param>
     /// <param name="secondOverlay">Optional single-limb stance (such as a raised shield arm) applied after <paramref name="overlay"/> before IK.</param>
     public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
+        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
     {
         var skeleton = Skeleton;
         var time = Time(clip, seconds, repeat && clip.Loop);
@@ -199,7 +199,7 @@ public sealed class CharacterPose
             // A limb an overlay has fully taken is not planted any more.
             for (var i = 0; i < limbs.Length; i++)
             {
-                if (limbs[i] is { Planted: { } planted, Release: 0 }) limbs[i] = limbs[i] with { Planted = plant(i, planted) };
+                if (limbs[i] is { Planted: { } planted, Release: 0 }) limbs[i] = limbs[i] with { Planted = plant((LimbId)i, planted) };
             }
         }
         Span<LimbGoal2D> goals = stackalloc LimbGoal2D[skeleton.Limbs.Length];
@@ -238,8 +238,9 @@ public sealed class CharacterPose
         SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, overWeight);
         SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, overWeight);
         SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, overWeight);
-        foreach (var mount in over.Mask.Mounts)
+        foreach (var id in over.Mask.Mounts)
         {
+            var mount = (int)id;
             var target = Frame3D.Rotation(overTurns[mount]);
             mounts[mount] = overWeight >= 1 ? target : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], target, overWeight));
         }

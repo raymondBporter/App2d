@@ -11,10 +11,10 @@ namespace App2d.Core.Kinematics;
 public sealed class Skeleton2D
 {
     /// <summary>The <see cref="Joint2D.Parent"/> of a joint that hangs from nothing.</summary>
-    public const int NoParent = -1;
+    public const JointId NoParent = JointId.None;
 
-    private readonly Dictionary<string, int> _indices = [with(StringComparer.Ordinal)];
-    private readonly Dictionary<string, int> _mountIndices = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, JointId> _indices = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, MountId> _mountIndices = [with(StringComparer.Ordinal)];
     private readonly ImmutableArray<Mount2D> _mounts = [];
 
     /// <summary>Joints in order, every parent before its children.</summary>
@@ -23,11 +23,11 @@ public sealed class Skeleton2D
         for (var i = 0; i < joints.Length; i++)
         {
             var joint = joints[i];
-            if (joint.Parent < NoParent || joint.Parent >= i)
+            if (joint.Parent < NoParent || (int)joint.Parent >= i)
             {
                 Ensure.ThrowInvalid($"Joint '{joint.Name}' must come after its parent.", nameof(joints));
             }
-            if (!_indices.TryAdd(joint.Name, i))
+            if (!_indices.TryAdd(joint.Name, (JointId)i))
             {
                 Ensure.ThrowInvalid($"Joint '{joint.Name}' appears twice.", nameof(joints));
             }
@@ -37,7 +37,7 @@ public sealed class Skeleton2D
         ToWorld(RestPose(), rest);
         RestWorld = [.. rest];
         var layers = new float[Count];
-        for (var i = 0; i < Count; i++) layers[i] = (joints[i].Parent == NoParent ? 0 : layers[joints[i].Parent]) + joints[i].Layer;
+        for (var i = 0; i < Count; i++) layers[i] = (joints[i].Parent == NoParent ? 0 : layers[(int)joints[i].Parent]) + joints[i].Layer;
         RestLayers = [.. layers];
     }
 
@@ -59,32 +59,32 @@ public sealed class Skeleton2D
             for (var i = 0; i < _mounts.Length; i++)
             {
                 var name = _mounts[i].Name;
-                // Mark duplicates negative so grafted skeletons can coexist while ambiguous name lookups fail explicitly.
-                if (!_mountIndices.TryAdd(name, i)) _mountIndices[name] = NoParent;
+                // Mark duplicates as none so grafted skeletons can coexist while ambiguous name lookups fail explicitly.
+                if (!_mountIndices.TryAdd(name, (MountId)i)) _mountIndices[name] = MountId.None;
             }
         }
     }
     /// <summary>Multiplies a clip's travel: a build with a longer stride than the one the clips were made for covers more ground.</summary>
     public float TravelScale { get; init; } = 1;
     public int Count => Joints.Length;
-    public int IndexOf(string name) => _indices[name];
+    public JointId IndexOf(string name) => _indices[name];
 
     /// <summary>The index of the named mount, throwing if missing or ambiguous on a grafted skeleton.</summary>
-    public int MountIndex(string name)
+    public MountId MountIndex(string name)
     {
         Ensure.NotNullOrWhiteSpace(name);
         if (!_mountIndices.TryGetValue(name, out var index))
             throw new KeyNotFoundException($"Mount '{name}' was not found on skeleton.");
-        if (index == NoParent)
+        if (index == MountId.None)
             throw new InvalidOperationException($"Mount '{name}' appears more than once on this skeleton.");
         return index;
     }
 
-    public bool TryGetMountIndex(string name, out int index)
+    public bool TryGetMountIndex(string name, out MountId index)
     {
-        if (!string.IsNullOrWhiteSpace(name) && _mountIndices.TryGetValue(name, out index) && index >= 0)
+        if (!string.IsNullOrWhiteSpace(name) && _mountIndices.TryGetValue(name, out index) && index != MountId.None)
             return true;
-        index = NoParent;
+        index = MountId.None;
         return false;
     }
 
@@ -102,7 +102,7 @@ public sealed class Skeleton2D
         for (var i = 0; i < Count; i++)
         {
             var parent = Joints[i].Parent;
-            world[i] = parent == NoParent ? local[i] : local[i].Then(world[parent]);
+            world[i] = parent == NoParent ? local[i] : local[i].Then(world[(int)parent]);
         }
     }
 
@@ -116,19 +116,20 @@ public sealed class Skeleton2D
         for (var i = 0; i < Count; i++)
         {
             var parent = Joints[i].Parent;
-            layers[i] = (parent == NoParent ? 0 : layers[parent]) + Joints[i].Layer + (keyed.IsEmpty ? 0 : keyed[i]);
+            layers[i] = (parent == NoParent ? 0 : layers[(int)parent]) + Joints[i].Layer + (keyed.IsEmpty ? 0 : keyed[i]);
         }
         foreach (var limb in Limbs)
         {
-            layers[limb.End] = limb.Frame == NoParent ? RestLayers[limb.End] : layers[limb.Frame] + RestLayers[limb.End] - RestLayers[limb.Frame];
+            var end = (int)limb.End;
+            layers[end] = limb.Frame == JointId.None ? RestLayers[end] : layers[(int)limb.Frame] + RestLayers[end] - RestLayers[(int)limb.Frame];
         }
     }
 
     /// <summary>One joint's transform in the skeleton's own space, without computing the rest of the pose.</summary>
-    public RigidTransform2D WorldOf(ReadOnlySpan<RigidTransform2D> local, int joint)
+    public RigidTransform2D WorldOf(ReadOnlySpan<RigidTransform2D> local, JointId joint)
     {
-        var world = local[joint];
-        for (var parent = Joints[joint].Parent; parent != NoParent; parent = Joints[parent].Parent) world = world.Then(local[parent]);
+        var world = local[(int)joint];
+        for (var parent = Joints[(int)joint].Parent; parent != NoParent; parent = Joints[(int)parent].Parent) world = world.Then(local[(int)parent]);
         return world;
     }
 

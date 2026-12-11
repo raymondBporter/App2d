@@ -9,19 +9,19 @@ namespace App2d.Core.Animation;
 /// Keys for one joint, as changes from its rest: a move in its parent's axes, a turn in radians, and a change to its layer
 /// in the drawing order, which brings a far arm in front of the body or sends a near one behind.
 /// </summary>
-public readonly record struct JointTrack2D(int Joint, Track<Vector2f>? Move = null, Track<float>? Turn = null, Track<float>? Layer = null);
+public readonly record struct JointTrack2D(JointId Joint, Track<Vector2f>? Move = null, Track<float>? Turn = null, Track<float>? Layer = null);
 
 /// <summary>
 /// Keys for one limb, by its index in <see cref="Skeleton2D.Limbs"/>: where its end goes, as a move from where the end rests
 /// in the limb's frame, and the side its middle joint folds to. A limb with no keys keeps its end at rest in its frame.
 /// </summary>
-public readonly record struct LimbTrack2D(int Limb, Track<Vector2f>? Target = null, Track<int>? Bend = null);
+public readonly record struct LimbTrack2D(LimbId Limb, Track<Vector2f>? Target = null, Track<int>? Bend = null);
 
 /// <summary>
 /// Plants a limb's end on the ground from <see cref="Start"/> until <see cref="Finish"/>. <see cref="Target"/> is a move from
 /// where the end rests, fixed in the ground at the start of the cycle, so the clip's travel carries the body past it.
 /// </summary>
-public readonly record struct LimbContact2D(int Limb, float Start, float Finish, Vector2f Target);
+public readonly record struct LimbContact2D(LimbId Limb, float Start, float Finish, Vector2f Target);
 
 /// <summary>
 /// One limb as a clip leaves it, before anything is solved: its target's move from rest in the limb's frame, the side it
@@ -35,17 +35,17 @@ public readonly record struct LimbSample2D(Vector2f Move, int Bend, Vector2f? Pl
 /// mount's X, a tilt about its Y and a turn about Z, in radians, applied in that order. This is how a swung sword shows its
 /// flat or its edge. The pose itself stays 2D; only what is drawn on the mount is turned.
 /// </summary>
-public readonly record struct MountTrack2D(int Mount, Track<Vector3f> Turn);
+public readonly record struct MountTrack2D(MountId Mount, Track<Vector3f> Turn);
 
 /// <summary>Keys that select a worn item's state by name. An empty state hides the item.</summary>
 public readonly record struct AttachmentStateTrack(string Slot, Track<string> State);
 
 /// <summary>The joints, limbs and mounts a layered clip takes over, such as the upper body over a walk.</summary>
-public sealed record SkeletonMask2D(ImmutableArray<int> Joints, ImmutableArray<int> Limbs, ImmutableArray<int> Mounts)
+public sealed record SkeletonMask2D(ImmutableArray<JointId> Joints, ImmutableArray<LimbId> Limbs, ImmutableArray<MountId> Mounts)
 {
     /// <summary>This mask for a skeleton that numbers things differently, as a <see cref="SkeletonGraft2D"/> does; what is gone there is left out.</summary>
-    public SkeletonMask2D Renumbered(ImmutableArray<int> joints, ImmutableArray<int> limbs, ImmutableArray<int> mounts) =>
-        new([.. Joints.Select(j => joints[j]).Where(j => j >= 0)], [.. Limbs.Select(l => limbs[l]).Where(l => l >= 0)], [.. Mounts.Select(m => mounts[m]).Where(m => m >= 0)]);
+    public SkeletonMask2D Renumbered(SkeletonMap2D map) =>
+        new([.. Joints.Select(j => map[j]).Where(j => j != JointId.None)], [.. Limbs.Select(l => map[l]).Where(l => l != LimbId.None)], [.. Mounts.Select(m => map[m]).Where(m => m != MountId.None)]);
 }
 
 /// <summary>A named moment in a clip, such as a footstep or a strike.</summary>
@@ -80,26 +80,26 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         ValidateKeys(Travel, static value => Ensure.Finite(value));
         foreach (var joint in Joints)
         {
-            Ensure.NonNegative(joint.Joint);
+            Ensure.NonNegative((int)joint.Joint);
             ValidateKeys(joint.Move, static value => Ensure.Finite(value));
             ValidateKeys(joint.Turn, static value => Ensure.Finite(value));
             ValidateKeys(joint.Layer, static value => Ensure.Finite(value));
         }
         foreach (var limb in Limbs)
         {
-            Ensure.NonNegative(limb.Limb);
+            Ensure.NonNegative((int)limb.Limb);
             ValidateKeys(limb.Target, static value => Ensure.Finite(value));
             ValidateKeys(limb.Bend, static value => Ensure.NonZero(value));
         }
         foreach (var mount in Mounts)
         {
-            Ensure.NonNegative(mount.Mount);
+            Ensure.NonNegative((int)mount.Mount);
             Ensure.NotNull(mount.Turn);
             ValidateKeys(mount.Turn, static value => Ensure.Finite(value));
         }
         foreach (var contact in Contacts)
         {
-            Ensure.NonNegative(contact.Limb);
+            Ensure.NonNegative((int)contact.Limb);
             Ensure.InRange(contact.Start, 0f, Duration);
             Ensure.InRange(contact.Finish, contact.Start, Duration);
             Ensure.Finite(contact.Target);
@@ -148,12 +148,12 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     /// This clip for a skeleton that numbers things differently, as a <see cref="SkeletonGraft2D"/> does. A track or contact
     /// whose joint, limb or mount is gone there is left out. A half that only rides along gives up its travel and contacts.
     /// </summary>
-    public SkeletonClip2D Renumbered(ImmutableArray<int> joints, ImmutableArray<int> limbs, ImmutableArray<int> mounts, bool rides = false) => new(Name, Duration, Loop)
+    public SkeletonClip2D Renumbered(SkeletonMap2D map, bool rides = false) => new(Name, Duration, Loop)
     {
-        Joints = [.. Joints.Where(t => joints[t.Joint] >= 0).Select(t => t with { Joint = joints[t.Joint] })],
-        Limbs = [.. Limbs.Where(t => limbs[t.Limb] >= 0).Select(t => t with { Limb = limbs[t.Limb] })],
-        Mounts = [.. Mounts.Where(t => mounts[t.Mount] >= 0).Select(t => t with { Mount = mounts[t.Mount] })],
-        Contacts = rides ? [] : [.. Contacts.Where(c => limbs[c.Limb] >= 0).Select(c => c with { Limb = limbs[c.Limb] })],
+        Joints = [.. Joints.Where(t => map[t.Joint] != JointId.None).Select(t => t with { Joint = map[t.Joint] })],
+        Limbs = [.. Limbs.Where(t => map[t.Limb] != LimbId.None).Select(t => t with { Limb = map[t.Limb] })],
+        Mounts = [.. Mounts.Where(t => map[t.Mount] != MountId.None).Select(t => t with { Mount = map[t.Mount] })],
+        Contacts = rides ? [] : [.. Contacts.Where(c => map[c.Limb] != LimbId.None).Select(c => c with { Limb = map[c.Limb] })],
         Markers = Markers,
         Travel = rides ? null : Travel,
         AttachmentStates = AttachmentStates,
@@ -172,23 +172,24 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         for (var i = 0; i < skeleton.Count; i++) local[i] = skeleton.Joints[i].Rest;
         foreach (var track in Joints)
         {
-            var rest = local[track.Joint];
-            var move = (track.Move?.Sample(time) ?? default) * skeleton.Joints[track.Joint].MoveScale * side;
-            local[track.Joint] = new(rest.Translation + move, rest.Rotation + (track.Turn?.Sample(time) ?? 0) * side.X);
+            var joint = (int)track.Joint;
+            var rest = local[joint];
+            var move = (track.Move?.Sample(time) ?? default) * skeleton.Joints[joint].MoveScale * side;
+            local[joint] = new(rest.Translation + move, rest.Rotation + (track.Turn?.Sample(time) ?? 0) * side.X);
         }
         for (var i = 0; i < skeleton.Limbs.Length; i++) limbs[i] = new(default, skeleton.Limbs[i].Bend);
         foreach (var track in Limbs)
         {
-            var limb = skeleton.Limbs[track.Limb];
-            limbs[track.Limb] = new((track.Target?.Sample(time) ?? default) * limb.TargetScale * side, track.Bend?.Sample(time) ?? limb.Bend);
+            var limb = skeleton.Limbs[(int)track.Limb];
+            limbs[(int)track.Limb] = new((track.Target?.Sample(time) ?? default) * limb.TargetScale * side, track.Bend?.Sample(time) ?? limb.Bend);
         }
         foreach (var contact in Contacts)
         {
             if (time < contact.Start || time >= contact.Finish && !(time == Duration && contact.Finish == Duration)) continue;
             // The ground does not travel with the character, so in place the planted point slides back by the travel so far.
-            var limb = skeleton.Limbs[contact.Limb];
-            var planted = skeleton.RestWorld[limb.End].Translation + contact.Target * limb.TargetScale * side + TravelAt(skeleton, 0) - TravelAt(skeleton, time);
-            limbs[contact.Limb] = limbs[contact.Limb] with { Planted = planted };
+            var limb = skeleton.Limbs[(int)contact.Limb];
+            var planted = skeleton.RestWorld[(int)limb.End].Translation + contact.Target * limb.TargetScale * side + TravelAt(skeleton, 0) - TravelAt(skeleton, time);
+            limbs[(int)contact.Limb] = limbs[(int)contact.Limb] with { Planted = planted };
         }
     }
 
@@ -201,16 +202,18 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         ReadOnlySpan<LimbSample2D> overLimbs, SkeletonMask2D mask, float weight = 1)
     {
         weight = MathF.Min(weight, 1);
-        foreach (var joint in mask.Joints)
+        foreach (var id in mask.Joints)
         {
+            var joint = (int)id;
             var under = local[joint];
             var over = overLocal[joint];
             local[joint] = weight >= 1
                 ? over
                 : new(Vector2f.Lerp(under.Translation, over.Translation, weight), under.Rotation + Angles.WrapSigned(over.Rotation - under.Rotation) * weight);
         }
-        foreach (var limb in mask.Limbs)
+        foreach (var id in mask.Limbs)
         {
+            var limb = (int)id;
             var under = limbs[limb];
             var over = overLimbs[limb];
             limbs[limb] = new(weight >= 1 ? over.Move : Vector2f.Lerp(under.Move, over.Move, weight), weight >= .5f ? over.Bend : under.Bend,
@@ -228,7 +231,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         foreach (var track in Mounts)
         {
             var turn = track.Turn.Sample(time);
-            turns[track.Mount] = reversed ? new(turn.X, -turn.Y, -turn.Z) : turn;
+            turns[(int)track.Mount] = reversed ? new(turn.X, -turn.Y, -turn.Z) : turn;
         }
     }
 
@@ -236,7 +239,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     public static void OverlayMounts(Span<Vector3f> turns, ReadOnlySpan<Vector3f> overTurns, SkeletonMask2D mask, float weight = 1)
     {
         weight = MathF.Min(weight, 1);
-        foreach (var mount in mask.Mounts) turns[mount] = Vector3f.Lerp(turns[mount], overTurns[mount], weight);
+        foreach (var mount in mask.Mounts) turns[(int)mount] = Vector3f.Lerp(turns[(int)mount], overTurns[(int)mount], weight);
     }
 
     /// <summary>
@@ -248,7 +251,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         keyed.Clear();
         foreach (var track in Joints)
         {
-            if (track.Layer is { } layer) keyed[track.Joint] = layer.Sample(time);
+            if (track.Layer is { } layer) keyed[(int)track.Joint] = layer.Sample(time);
         }
     }
 
@@ -256,7 +259,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     public static void OverlayLayers(Span<float> keyed, ReadOnlySpan<float> overKeyed, SkeletonMask2D mask, float weight = 1)
     {
         weight = MathF.Min(weight, 1);
-        foreach (var joint in mask.Joints) keyed[joint] = float.Lerp(keyed[joint], overKeyed[joint], weight);
+        foreach (var joint in mask.Joints) keyed[(int)joint] = float.Lerp(keyed[(int)joint], overKeyed[(int)joint], weight);
     }
 
     /// <summary>Turns limb samples into goals in the skeleton's own space, against the finished pose of the joints that carry them.</summary>
@@ -272,15 +275,16 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         for (var i = 0; i < skeleton.Limbs.Length; i++)
         {
             var limb = skeleton.Limbs[i];
-            var rest = skeleton.RestWorld[limb.End];
+            var end = (int)limb.End;
+            var rest = skeleton.RestWorld[end];
             // The end holds its resting angle in the skeleton's space, plus whatever its own keys turned it by.
-            var turn = rest.Rotation + local[limb.End].Rotation - skeleton.Joints[limb.End].Rest.Rotation;
-            var inFrame = (limb.Frame == Skeleton2D.NoParent
+            var turn = rest.Rotation + local[end].Rotation - skeleton.Joints[end].Rest.Rotation;
+            var inFrame = (limb.Frame == JointId.None
                 ? rest.Translation
-                : skeleton.RestWorld[limb.Frame].Inverse().TransformPoint(rest.Translation)) + limbs[i].Move;
+                : skeleton.RestWorld[(int)limb.Frame].Inverse().TransformPoint(rest.Translation)) + limbs[i].Move;
             if (limbs[i].Planted is { } planted && limbs[i].Release < 1)
             {
-                var plantedInFrame = limb.Frame == Skeleton2D.NoParent
+                var plantedInFrame = limb.Frame == JointId.None
                     ? planted
                     : skeleton.WorldOf(local, limb.Frame).Inverse().TransformPoint(planted);
                 inFrame = Vector2f.Lerp(plantedInFrame, inFrame, limbs[i].Release);
@@ -295,7 +299,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         for (var i = 0; i < skeleton.Limbs.Length; i++)
         {
             var frame = skeleton.Limbs[i].Frame;
-            if (frame == Skeleton2D.NoParent) continue;
+            if (frame == JointId.None) continue;
             var target = goals[i].Target;
             goals[i] = goals[i] with { Target = target with { Translation = skeleton.WorldOf(local, frame).TransformPoint(target.Translation) } };
         }
