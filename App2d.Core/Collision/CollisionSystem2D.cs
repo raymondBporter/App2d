@@ -1,6 +1,7 @@
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -151,7 +152,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         }
     }
 
-    public bool TryGetContact(Collider2D first, Collider2D second, out Contacts.CollisionContact2D contact)
+    public bool TryGetContact(Collider2D first, Collider2D second, out CollisionContact2D contact)
     {
         RequireOwned(first);
         RequireOwned(second);
@@ -164,7 +165,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         return ContactProvider.TryGetContact(first.Shape, first.Pose, second.Shape, second.Pose, out contact);
     }
 
-    public bool TryGetContact(Shape2D queryShape, Similarity2D queryPose, Collider2D collider, out Contacts.CollisionContact2D contact)
+    public bool TryGetContact(Shape2D queryShape, Similarity2D queryPose, Collider2D collider, out CollisionContact2D contact)
     {
         Ensure.NotNull(queryShape);
         queryPose.Validate();

@@ -1,5 +1,6 @@
+using App2d.Core.Geometry.Intersection;
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 
@@ -17,9 +18,9 @@ public sealed class ShapePlacementTests
         var shape = Circle2D.Create(1);
         var first = Similarity2D.FromTranslation(new(7, -3));
         var second = Similarity2D.FromTranslation(new(7 + separation, -3));
-        Assert.Equal(overlaps, ShapeCollision2D.Overlaps(shape, first, shape, second));
-        Assert.Equal(overlaps, ShapeCollision2D.Overlaps(shape, second, shape, first));
-        Assert.Equal(penetrates, ShapeCollision2D.TryGetContact(shape, first, shape, second, out _));
+        Assert.Equal(overlaps, ShapeIntersection2D.Intersects(shape, first, shape, second));
+        Assert.Equal(overlaps, ShapeIntersection2D.Intersects(shape, second, shape, first));
+        Assert.Equal(penetrates, ShapeContact2D.TryGetContact(shape, first, shape, second, out _));
     }
 
     [Fact]
@@ -30,11 +31,11 @@ public sealed class ShapePlacementTests
         var system = new CollisionSystem2D();
         var first = system.AddCollider(shape, pose);
         var second = system.AddCollider(CompositeShape2D.Create([Circle2D.Create(2, new(4, 4)), Circle2D.Create(1, new(50, 50))]));
-        Assert.True(ShapeCollision2D.Overlaps(shape, pose, second.Shape, second.Pose));
-        Assert.True(ShapeCollision2D.TryGetContact(first, second, out var expected));
-        Assert.True(ShapeCollision2D.TryGetContact(shape, pose, second.Shape, second.Pose, out var actual));
+        Assert.True(ShapeIntersection2D.Intersects(shape, pose, second.Shape, second.Pose));
+        Assert.True(first.TryGetContact(second, out var expected));
+        Assert.True(ShapeContact2D.TryGetContact(shape, pose, second.Shape, second.Pose, out var actual));
         Assert.Equal(expected, actual);
-        Assert.True(ShapeCollision2D.TryGetContact(second.Shape, second.Pose, shape, pose, out var reversed));
+        Assert.True(ShapeContact2D.TryGetContact(second.Shape, second.Pose, shape, pose, out var reversed));
         Assert.Equal(-actual.Normal, reversed.Normal);
         Assert.Equal(actual.PenetrationDepth, reversed.PenetrationDepth);
     }

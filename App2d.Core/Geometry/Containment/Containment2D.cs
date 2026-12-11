@@ -83,7 +83,7 @@ public static class Containment2D
     /// <param name="vertices">The convex perimeter vertices.</param>
     /// <param name="collinearEpsilon">Cross-product magnitude below which the point counts as on an edge; zero is exact.</param>
     /// <returns>True when the point is on the same side of every edge, or within the tolerance of one.</returns>
-    public static bool ConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices, float collinearEpsilon = 0.0001f)
+    public static bool ConvexPolygon(Vector2f point, ReadOnlySpan<Vector2f> vertices, float collinearEpsilon = 0f)
     {
         var winding = 0;
         var query = new Vector2d(point);

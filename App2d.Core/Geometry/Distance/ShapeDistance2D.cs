@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Convex;
+using App2d.Core.Geometry.Intersection;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
@@ -104,25 +105,27 @@ public static class ShapeDistance2D
         firstPose.Validate();
         secondPose.Validate();
 
-        return first switch
-        {
-            ConvexShape2D convexFirst => second switch
-            {
-                ConvexShape2D convexSecond => ShapeConvexQuery2D.Distance(convexFirst, firstPose, convexSecond, secondPose),
-                HalfSpace2D secondPlane => Math.Max(0f, ShapeHalfSpaceQuery2D.Query(convexFirst, firstPose, secondPlane, secondPose).SignedDistance),
-                SimplePolygon2D secondPolygon => Distance(convexFirst, firstPose, secondPolygon.ConvexPieces, secondPose),
-                CompositeShape2D secondComposite => DistanceToComposite(secondComposite, secondPose, convexFirst, firstPose),
-            },
-            HalfSpace2D firstPlane => second switch
-            {
-                ConvexShape2D secondConvex => Math.Max(0f, ShapeHalfSpaceQuery2D.Query(secondConvex, secondPose, firstPlane, firstPose).SignedDistance),
-                HalfSpace2D secondPlane => DistanceBetweenHalfSpaces(firstPlane, firstPose, secondPlane, secondPose),
-                SimplePolygon2D secondPolygon => Distance(firstPlane, firstPose, secondPolygon.ConvexPieces, secondPose),
-                CompositeShape2D secondComposite => DistanceToComposite(secondComposite, secondPose, firstPlane, firstPose),
-            },
-            SimplePolygon2D firstPolygon => Distance(firstPolygon.ConvexPieces, firstPose, second, secondPose),
-            CompositeShape2D firstComposite => DistanceToComposite(firstComposite, firstPose, second, secondPose),
-        };
+        return ShapePairQuery2D.Query<DistanceQuery, float>(first, firstPose, second, secondPose);
+    }
+
+    // The nearest part decides, so parts cannot be rejected on bounds; a part that touches ends the search.
+    private readonly struct DistanceQuery : IShapePairQuery2D<float>
+    {
+        public static float None => float.PositiveInfinity;
+        public static bool RejectsOnBounds => false;
+
+        public static float Convex(ConvexShape2D first, Similarity2D firstPose, ConvexShape2D second, Similarity2D secondPose) =>
+            ShapeConvexQuery2D.Distance(first, firstPose, second, secondPose);
+
+        public static float ConvexHalfSpace(ConvexShape2D convex, Similarity2D convexPose, HalfSpace2D halfSpace, Similarity2D halfSpacePose) =>
+            Math.Max(0f, ShapeHalfSpaceQuery2D.Query(convex, convexPose, halfSpace, halfSpacePose).SignedDistance);
+
+        public static float HalfSpaces(HalfSpace2D first, Similarity2D firstPose, HalfSpace2D second, Similarity2D secondPose) =>
+            DistanceBetweenHalfSpaces(first, firstPose, second, secondPose);
+
+        public static int Compare(float candidate, float best) => best.CompareTo(candidate);
+
+        public static bool IsFinal(float result) => result == 0f;
     }
 
     private static float DistancePointToComposite(Vector2f point, CompositeShape2D composite)
@@ -135,18 +138,7 @@ public static class ShapeDistance2D
         return distance;
     }
 
-    private static float DistanceToComposite(CompositeShape2D composite, Similarity2D compositePose, Shape2D other, Similarity2D otherPose)
-    {
-        var distance = float.PositiveInfinity;
-        foreach (var part in composite.Parts)
-        {
-            distance = Math.Min(distance, Distance(part, compositePose, other, otherPose));
-            if (distance == 0f) break;
-        }
-        return distance;
-    }
-
-    private static float DistanceBetweenHalfSpaces(HalfSpace2D first, Similarity2D firstPose, HalfSpace2D second, Similarity2D secondPose)
+    internal static float DistanceBetweenHalfSpaces(HalfSpace2D first, Similarity2D firstPose, HalfSpace2D second, Similarity2D secondPose)
     {
         var (n1, d1) = ShapeTransforms2D.HalfSpace(first, firstPose);
         var (n2, d2) = ShapeTransforms2D.HalfSpace(second, secondPose);

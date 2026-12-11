@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Containment;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Meshes.Tessellation;
@@ -81,7 +81,7 @@ public sealed class EllipseDistanceTests
             var circlePose = Similarity2D.FromTranslation(ellipsePose.Translation + new Vector2f(random.NextFloat(-4f, 4f), random.NextFloat(-4f, 4f)));
             var signed = ShapeDistance2D.SignedDistance(circle, circlePose, ellipse, ellipsePose);
             Assert.Equal(signed, ShapeDistance2D.SignedDistance(ellipse, ellipsePose, circle, circlePose), 5);
-            var hit = ShapeCollision2D.TryGetContact(circle, circlePose, ellipse, ellipsePose, out var contact);
+            var hit = ShapeContact2D.TryGetContact(circle, circlePose, ellipse, ellipsePose, out var contact);
             Assert.Equal(signed < 0f, hit);
             if (!hit)
             {
@@ -90,13 +90,13 @@ public sealed class EllipseDistanceTests
 
             contacts++;
             Assert.Equal(-signed, contact.PenetrationDepth, 4);
-            Assert.True(ShapeCollision2D.TryGetContact(ellipse, ellipsePose, circle, circlePose, out var reverse));
+            Assert.True(ShapeContact2D.TryGetContact(ellipse, ellipsePose, circle, circlePose, out var reverse));
             Assert.Equal(contact.PenetrationDepth, reverse.PenetrationDepth, 4);
             Assert.True(Vector2f.Distance(contact.Normal, -reverse.Normal) < 1e-4f);
             Assert.InRange(contact.Normal.Length(), .9999f, 1.0001f);
             // Moving the circle out along the normal by the depth separates it (within float noise).
             circlePose = circlePose.Translated(contact.Normal * (contact.PenetrationDepth + 1e-3f));
-            Assert.False(ShapeCollision2D.TryGetContact(circle, circlePose, ellipse, ellipsePose, out _));
+            Assert.False(ShapeContact2D.TryGetContact(circle, circlePose, ellipse, ellipsePose, out _));
         }
         Assert.True(contacts > 20);
     }
@@ -107,7 +107,7 @@ public sealed class EllipseDistanceTests
         var ellipse = Ellipse2D.Create(new(4, 1));
         var circle = Circle2D.Create(.25f);
         var circlePose = Similarity2D.FromTranslation(new(1, .2f));
-        Assert.True(ShapeCollision2D.TryGetContact(circle, circlePose, ellipse, Similarity2D.Identity, out var contact));
+        Assert.True(ShapeContact2D.TryGetContact(circle, circlePose, ellipse, Similarity2D.Identity, out var contact));
         Assert.True(contact.Normal.Y > .9f, $"Expected an upward escape, got {contact.Normal}.");
         Assert.InRange(contact.PenetrationDepth, .25f + .7f, .25f + .85f);
     }

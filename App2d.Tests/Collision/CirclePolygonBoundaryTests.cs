@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
@@ -19,7 +19,7 @@ public sealed class CirclePolygonBoundaryTests
         foreach (var x in new[] { -2.01f, -2f, -1.99f, 0f, 1.99f, 2f, 2.01f })
         {
             var pose = Similarity2D.FromTranslation(new(x, 0.75f));
-            Assert.True(ShapeCollision2D.TryGetContact(wheel, pose, polygon, Similarity2D.Identity, out var contact));
+            Assert.True(ShapeContact2D.TryGetContact(wheel, pose, polygon, Similarity2D.Identity, out var contact));
             Assert.InRange(Vector2f.Distance(Vector2f.UnitY, contact.Normal), 0f, 0.00001f);
             Assert.Equal(0.25f, contact.PenetrationDepth, 4);
             Assert.Equal(0f, contact.Point.Y, 4);
@@ -31,8 +31,8 @@ public sealed class CirclePolygonBoundaryTests
     {
         var polygon = SimplePolygon2D.Create([new(-10, 4), new(0, 0), new(10, 4), new(10, -10), new(-10, -10)]);
         var wheel = Circle2D.Create(0.5f);
-        Assert.False(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 3)), polygon, Similarity2D.Identity, out _));
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 0.25f)), polygon, Similarity2D.Identity, out var contact));
+        Assert.False(ShapeContact2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 3)), polygon, Similarity2D.Identity, out _));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 0.25f)), polygon, Similarity2D.Identity, out var contact));
         Assert.True(contact.Normal.Y > 0.9f);
     }
 
@@ -41,11 +41,11 @@ public sealed class CirclePolygonBoundaryTests
     {
         var polygon = SimplePolygon2D.Create([new(-10, 0), new(10, 0), new(10, -10), new(-10, -10)]);
         var wheel = Circle2D.Create(1f);
-        Assert.False(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 1)), polygon, Similarity2D.Identity, out _));
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, -0.5f)), polygon, Similarity2D.Identity, out var contact));
+        Assert.False(ShapeContact2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, 1)), polygon, Similarity2D.Identity, out _));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(0, -0.5f)), polygon, Similarity2D.Identity, out var contact));
         Assert.Equal(Vector2f.UnitY, contact.Normal);
         Assert.Equal(1.5f, contact.PenetrationDepth, 4);
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, Similarity2D.Identity, polygon, Similarity2D.Identity, out var onEdge));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, Similarity2D.Identity, polygon, Similarity2D.Identity, out var onEdge));
         Assert.Equal(Vector2f.UnitY, onEdge.Normal);
         Assert.Equal(1f, onEdge.PenetrationDepth, 4);
     }
@@ -60,10 +60,10 @@ public sealed class CirclePolygonBoundaryTests
         var wheel = Circle2D.Create(0.5f, new(2, 3));
         var worldCenter = polygonPose.TransformPoint(new(1f, 0.375f));
         var wheelPose = Similarity2D.FromTranslation(worldCenter - wheel.Center);
-        Assert.False(ShapeCollision2D.TryGetContact(wheel, wheelPose, polygon, polygonPose, out _));
+        Assert.False(ShapeContact2D.TryGetContact(wheel, wheelPose, polygon, polygonPose, out _));
         wheelPose = wheelPose.Translated(-polygonPose.YAxis * 0.25f);
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, wheelPose, polygon, polygonPose, out var forward));
-        Assert.True(ShapeCollision2D.TryGetContact(polygon, polygonPose, wheel, wheelPose, out var reverse));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, wheelPose, polygon, polygonPose, out var forward));
+        Assert.True(ShapeContact2D.TryGetContact(polygon, polygonPose, wheel, wheelPose, out var reverse));
         Assert.InRange(Vector2f.Distance(Vector2f.Normalize(polygonPose.YAxis), forward.Normal), 0f, 0.00001f);
         Assert.Equal(0.25f, forward.PenetrationDepth, 4);
         Assert.Equal(forward.PenetrationDepth, reverse.PenetrationDepth);

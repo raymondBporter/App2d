@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Meshes;
@@ -105,8 +105,8 @@ public sealed class TriangleMesh2DTests
         var notch = Circle2D.Create(.1f, new(1.5f, 1.5f));
 
         Assert.Equal(mesh.Area, shape.Area, 5);
-        Assert.True(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, solidPoint, Similarity2D.Identity, out _));
-        Assert.False(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, notch, Similarity2D.Identity, out _));
+        Assert.True(ShapeContact2D.TryGetContact(shape, Similarity2D.Identity, solidPoint, Similarity2D.Identity, out _));
+        Assert.False(ShapeContact2D.TryGetContact(shape, Similarity2D.Identity, notch, Similarity2D.Identity, out _));
     }
 
     [Theory]

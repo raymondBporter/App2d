@@ -1,5 +1,5 @@
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -21,7 +21,7 @@ public sealed class HalfSpaceConstraint2DTests
             Rectangle2D.FromSize(2, 2),
             Similarity2D.FromTranslation(new(3, 8)).WithScale(2).WithMirrored(true));
 
-        Assert.True(ShapeCollision2D.TryGetContact(box, wall, out var expected));
+        Assert.True(box.TryGetContact(wall, out var expected));
         Assert.True(HalfSpaceConstraint2D.ConstrainOutside(box, wall, out CollisionContact2D contact));
         Assert.Equal(expected, contact);
         Assert.Equal(1, contact.PenetrationDepth, 5);

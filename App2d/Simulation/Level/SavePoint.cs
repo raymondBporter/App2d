@@ -1,5 +1,6 @@
+using App2d.Core.Geometry.Intersection;
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
@@ -45,7 +46,7 @@ public sealed class SavePoint : IDisposable
         Ensure.NotNull(playerCollider);
         var isInside = Collider.IsEnabled &&
             Collider.WorldBounds.Intersects(playerCollider.WorldBounds) &&
-            ShapeCollision2D.Overlaps(playerCollider.Shape, playerCollider.Pose, Collider.Shape, Collider.Pose);
+            ShapeIntersection2D.Intersects(playerCollider.Shape, playerCollider.Pose, Collider.Shape, Collider.Pose);
         return SetTouching(isInside);
     }
 

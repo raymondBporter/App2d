@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Measurements;
@@ -99,8 +99,8 @@ public sealed class Rectangle2DTests
         var polygon = ConvexPolygon2D.Create(corners.ToArray());
         // Centered 0.2 outside the long edge in the box's own frame, so a 0.5 radius overlaps by 0.3.
         var probe = Circle2D.Create(.5f, Tilted.Frame.FromFrame(new(2.5f, 1.2f)));
-        var hitBox = ShapeCollision2D.TryGetContact(Tilted, Similarity2D.Identity, probe, Similarity2D.Identity, out var boxContact);
-        var hitPolygon = ShapeCollision2D.TryGetContact(polygon, Similarity2D.Identity, probe, Similarity2D.Identity, out var polygonContact);
+        var hitBox = ShapeContact2D.TryGetContact(Tilted, Similarity2D.Identity, probe, Similarity2D.Identity, out var boxContact);
+        var hitPolygon = ShapeContact2D.TryGetContact(polygon, Similarity2D.Identity, probe, Similarity2D.Identity, out var polygonContact);
         Assert.True(hitPolygon);
         Assert.Equal(hitPolygon, hitBox);
         Assert.Equal(polygonContact.PenetrationDepth, boxContact.PenetrationDepth, 4);

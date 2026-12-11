@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Serialization;
@@ -36,7 +36,7 @@ public sealed class RegularHexagonTests
         Assert.Equal(1f, ShapeDistance2D.SignedDistance(new Vector2f(3, 0), hexagon), 5);
         Assert.Equal(6, hexagon.GetOutlineVertCount());
         var circle = Circle2D.Create(.5f, new(0, 2));
-        Assert.True(ShapeCollision2D.TryGetContact(hexagon, Similarity2D.Identity, circle, Similarity2D.Identity, out _));
+        Assert.True(ShapeContact2D.TryGetContact(hexagon, Similarity2D.Identity, circle, Similarity2D.Identity, out _));
 
         var restored = Assert.IsType<ConvexPolygon2D>(GeometryJson2D.ShapeFromJson(hexagon.ToJson<Shape2D>()));
         Assert.Equal(hexagon.Vertices.ToArray(), restored.Vertices.ToArray());

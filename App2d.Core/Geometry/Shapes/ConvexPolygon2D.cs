@@ -77,7 +77,7 @@ public sealed record ConvexPolygon2D : ConvexShape2D, ITransformable2D<ConvexPol
     public override float Diameter => Diameter2D.Polygon(_vertices);
 
     /// <inheritdoc/>
-    public override bool ContainsPoint(Vector2f localPoint) => Containment2D.ConvexPolygon(localPoint, _vertices, Epsilon);
+    public override bool ContainsPoint(Vector2f localPoint) => Containment2D.ConvexPolygon(localPoint, _vertices, 0f);
 
     /// <inheritdoc/>
     public override Vector2f GetSupportPoint(Vector2f localDirection) => SupportPoint2D.Polygon(localDirection, _vertices);

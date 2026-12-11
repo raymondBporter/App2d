@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 
@@ -20,11 +20,11 @@ public sealed class CompositeCollisionIndexTests
         var pose = Similarity2D.FromAxis(new(x, y), new(0.8f, 0.6f), mirror: mirrored, scale: 2f);
         var wheel = Circle2D.Create(0.75f);
         var wheelPose = Similarity2D.FromTranslation(pose.TransformPoint(Vector2f.Zero));
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, wheelPose, small, pose, out var expected));
-        Assert.True(ShapeCollision2D.TryGetContact(wheel, wheelPose, large, pose, out var actual));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, wheelPose, small, pose, out var expected));
+        Assert.True(ShapeContact2D.TryGetContact(wheel, wheelPose, large, pose, out var actual));
         Assert.Equal(expected.PenetrationDepth, actual.PenetrationDepth, 5);
         Assert.InRange(Vector2f.Distance(expected.Normal, actual.Normal), 0f, 0.00001f);
         Assert.InRange(Vector2f.Distance(expected.Point, actual.Point), 0f, 0.00001f);
-        Assert.False(ShapeCollision2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(-1000f, -1000f)), large, pose, out _));
+        Assert.False(ShapeContact2D.TryGetContact(wheel, Similarity2D.FromTranslation(new(-1000f, -1000f)), large, pose, out _));
     }
 }

@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
@@ -39,7 +39,7 @@ public sealed class DistanceContactConsistencyTests
                 var distance = ShapeDistance2D.SignedDistance(firstShape, firstPose, secondShape, secondPose);
                 var reversed = ShapeDistance2D.SignedDistance(secondShape, secondPose, firstShape, firstPose);
                 Assert.True(MathF.Abs(distance - reversed) < .0001f, $"Asymmetric distance: {distance}, {reversed}");
-                var hasContact = ShapeCollision2D.TryGetContact(firstShape, firstPose, secondShape, secondPose, out var contact);
+                var hasContact = ShapeContact2D.TryGetContact(firstShape, firstPose, secondShape, secondPose, out var contact);
                 Assert.Equal(distance < 0f, hasContact);
                 if (hasContact)
                 {

@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Intersection.Raycast;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
@@ -145,6 +146,10 @@ public sealed class Collider2D
 
     public bool ContainsWorldPoint(Vector2f worldPoint) =>
         Shape.ContainsPoint(_pose.InverseTransformPoint(worldPoint));
+
+    /// <summary>Finds the deepest penetrating contact with another collider, ignoring layers and enabled state.</summary>
+    public bool TryGetContact(Collider2D other, out CollisionContact2D contact) =>
+        ShapeContact2D.TryGetContact(Shape, _pose, Ensure.RequireNotNull(other).Shape, other._pose, out contact);
 
     public bool TryRaycast(Ray2D ray, float maxDistance, out RayHit2D hit) =>
         ShapeRaycast2D.TryIntersect(ray, Shape, _pose, maxDistance, out hit, WorldBounds);

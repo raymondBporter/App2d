@@ -1,5 +1,5 @@
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 
@@ -47,8 +47,8 @@ public sealed class PolygonContactTests
         var partnerShape = CreatePartner(shapeName);
         var polygon = At(Diamond(1.5f), Vector2f.Zero, .3f);
         var partner = At(partnerShape, new(1.2f, .1f));
-        Assert.True(ShapeCollision2D.TryGetContact(polygon, partner, out var forward), partnerShape.GetType().Name);
-        Assert.True(ShapeCollision2D.TryGetContact(partner, polygon, out var reverse), partnerShape.GetType().Name);
+        Assert.True(polygon.TryGetContact(partner, out var forward), partnerShape.GetType().Name);
+        Assert.True(partner.TryGetContact(polygon, out var reverse), partnerShape.GetType().Name);
         Assert.True(forward.PenetrationDepth > 0f);
         Assert.Equal(forward.PenetrationDepth, reverse.PenetrationDepth, 4);
         Assert.True(Vector2f.Distance(forward.Normal, -reverse.Normal) < 1e-4f);
@@ -59,18 +59,18 @@ public sealed class PolygonContactTests
     public void SeparatedPolygonsProduceNoContactAndTouchingBoxesResolveAlongTheBoxEdge()
     {
         var diamond = At(Diamond(1), Vector2f.Zero);
-        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Diamond(1), new(2.01f, 0)), out _));
-        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Rectangle2D.FromSize(2, 2), new(2.01f, 0)), out _));
-        Assert.False(ShapeCollision2D.TryGetContact(diamond, At(Capsule2.Create(new(0, -1), new(0, 1), .5f), new(1.51f, 0)), out _));
+        Assert.False(diamond.TryGetContact(At(Diamond(1), new(2.01f, 0)), out _));
+        Assert.False(diamond.TryGetContact(At(Rectangle2D.FromSize(2, 2), new(2.01f, 0)), out _));
+        Assert.False(diamond.TryGetContact(At(Capsule2.Create(new(0, -1), new(0, 1), .5f), new(1.51f, 0)), out _));
 
         // A box edge normal is the shortest escape when a diamond tip pokes into a box.
         var box = At(Rectangle2D.FromSize(2, 2), Vector2f.Zero);
-        Assert.True(ShapeCollision2D.TryGetContact(box, At(Diamond(1), new(1.9f, 0)), out var contact));
+        Assert.True(box.TryGetContact(At(Diamond(1), new(1.9f, 0)), out var contact));
         Assert.Equal(.1f, contact.PenetrationDepth, 4);
         Assert.Equal(-Vector2f.UnitX, contact.Normal);
 
         // Tip to tip, the diamonds escape along a diagonal edge normal, which is shorter than the axis overlap.
-        Assert.True(ShapeCollision2D.TryGetContact(diamond, At(Diamond(1), new(1.9f, 0)), out var tips));
+        Assert.True(diamond.TryGetContact(At(Diamond(1), new(1.9f, 0)), out var tips));
         Assert.Equal(.1f / MathF.Sqrt(2), tips.PenetrationDepth, 4);
     }
 }

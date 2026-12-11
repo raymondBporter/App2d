@@ -1,6 +1,7 @@
+using App2d.Core.Geometry.Intersection;
 using App2d.Core;
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -221,7 +222,7 @@ public sealed partial class Level : IDisposable
         _physics.CollisionSystem.QueryBounds(playerCollider.WorldBounds, _triggerCandidates, Layers.Trigger, includeSensors: true);
         foreach (var candidate in _triggerCandidates)
         {
-            if (!ShapeCollision2D.Overlaps(playerCollider.Shape, playerCollider.Pose, candidate.Shape, candidate.Pose))
+            if (!ShapeIntersection2D.Intersects(playerCollider.Shape, playerCollider.Pose, candidate.Shape, candidate.Pose))
             {
                 continue;
             }

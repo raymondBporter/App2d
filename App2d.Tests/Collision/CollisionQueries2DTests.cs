@@ -1,5 +1,5 @@
 using App2d.Core.Collision;
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
@@ -15,7 +15,7 @@ public sealed class CollisionQueries2DTests
     public void OverlappingCirclesReturnTheirPenetration()
     {
         var circle = Circle2D.Create(10f);
-        var intersects = ShapeCollision2D.TryGetContact(
+        var intersects = ShapeContact2D.TryGetContact(
             circle, Similarity2D.Identity,
             circle, Similarity2D.FromTranslation(new Vector2f(15f, 0f)),
             out var contact);

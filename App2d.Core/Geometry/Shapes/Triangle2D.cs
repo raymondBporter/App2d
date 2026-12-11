@@ -13,7 +13,6 @@ namespace App2d.Core.Geometry.Shapes;
 [JsonConverter(typeof(GeometryJsonConverterFactory))]
 public sealed record Triangle2D : ConvexShape2D, ITriangle<Triangle2D, Vector2f>, ITransformable2D<Triangle2D>
 {
-    private const double EdgeTolerance = 0.0001;
     private bool CounterClockwise => this.SignedAreaTwice() > 0;
 
     public override GeometryKind Kind => GeometryKind.Triangle;
@@ -66,7 +65,7 @@ public sealed record Triangle2D : ConvexShape2D, ITriangle<Triangle2D, Vector2f>
 
     /// <inheritdoc/>
     public override bool ContainsPoint(Vector2f localPoint) =>
-        TriangleMath2D.Contains(this, localPoint, EdgeTolerance, CounterClockwise ? 1 : -1);
+        TriangleMath2D.Contains(this, localPoint, 0d, CounterClockwise ? 1 : -1);
 
     /// <inheritdoc/>
     public override Vector2f GetSupportPoint(Vector2f localDirection)

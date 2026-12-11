@@ -1,4 +1,4 @@
-using App2d.Core.Collision.Contacts;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Distance;
 using App2d.Core.Geometry.Intersection.Raycast;
@@ -94,8 +94,8 @@ public sealed class Triangle2DTests
         ];
         foreach (var shape in others)
         {
-            Assert.True(ShapeCollision2D.TryGetContact(triangle, Similarity2D.Identity, shape, Similarity2D.Identity, out var forward), shape.GetType().Name);
-            Assert.True(ShapeCollision2D.TryGetContact(shape, Similarity2D.Identity, triangle, Similarity2D.Identity, out var reverse), shape.GetType().Name);
+            Assert.True(ShapeContact2D.TryGetContact(triangle, Similarity2D.Identity, shape, Similarity2D.Identity, out var forward), shape.GetType().Name);
+            Assert.True(ShapeContact2D.TryGetContact(shape, Similarity2D.Identity, triangle, Similarity2D.Identity, out var reverse), shape.GetType().Name);
             Assert.True(forward.PenetrationDepth > 0f, shape.GetType().Name);
             Assert.Equal(forward.PenetrationDepth, reverse.PenetrationDepth, 4);
             Assert.True(Vector2f.Distance(-forward.Normal, reverse.Normal) < .0001f, shape.GetType().Name);
