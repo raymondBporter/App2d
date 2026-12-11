@@ -25,7 +25,7 @@ public sealed record EnemyCue(EntityId2D EnemyId, Vector2f Position, string Cue)
 
 public enum AttackKind
 {
-    Melee, Downward, Shot, Punch
+    Melee, Downward, Shot, Punch, Throw
 }
 
 /// <summary>Something the player's sword, bow or spells did.</summary>
@@ -35,6 +35,8 @@ public sealed record ChargeCancelled(Vector2f Position, float Progress) : Weapon
 public sealed record ArrowFired(Vector2f Position) : WeaponEvent(Position);
 public sealed record BulletImpact(Vector2f Position, EntityId2D ProjectileId) : WeaponEvent(Position);
 public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record RockThrown(Vector2f Position) : WeaponEvent(Position);
+public sealed record RockImpact(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position);

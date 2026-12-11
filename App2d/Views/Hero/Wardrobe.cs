@@ -84,13 +84,18 @@ internal sealed class Wardrobe
             SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
+        // What a weapon comes in (the bag its rocks are in) is worn the whole time the weapon is equipped: with the weapon
+        // when that is in a hand, and in place of the weapon slung on the back when it is not.
+        var carrier = item.Carrier is { } worn ? worn.Part.Bind(worn.Mount) : [];
+        ImmutableArray<Attachment> Held(MountId mount) => item.Art(mount).AddRange(carrier);
+        ImmutableArray<Attachment> Stowed(MountId mount) => carrier.IsEmpty ? item.Art(mount) : carrier;
         // On the far (right) arm, tuck a resting shield behind the torso/legs at the hero's side, and bring it forward
         // in front of the torso, far arm, and both legs (behind the near arm) whenever raised in guard or bashing.
-        var rightAtSide = item.Art(grip);
+        var rightAtSide = Held(grip);
         var rightPieces = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
             ? shieldPart.Bind(grip, layerOffset: -0.242f)
             : rightAtSide;
-        var art = new WeaponArt(item.Kind, rightPieces, item.Art(leftGrip), item.Art(behind))
+        var art = new WeaponArt(item.Kind, rightPieces, Held(leftGrip), Stowed(behind))
         {
             RightHandAtSide = rightAtSide
         };
@@ -99,7 +104,7 @@ internal sealed class Wardrobe
             art = art with { DrawRight = DrawFrames(grip), DrawLeft = DrawFrames(leftGrip) };
         }
         var slot = item.Style == SwingStyle.Bow ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
-        return new(item.Id, item.Name, slot, item.Art(stowed), item.Art(0)) { Weapon = art };
+        return new(item.Id, item.Name, slot, Stowed(stowed), item.Carrier?.Part.Bind(0) ?? item.Art(0)) { Weapon = art };
 
         static ImmutableArray<ImmutableArray<Attachment>> DrawFrames(MountId mount) =>
             [.. Enumerable.Range(0, 9).Select(i => PersonWardrobe.Bow(mount, i / 8f, true))];
@@ -186,8 +191,13 @@ internal sealed class Wardrobe
             if (item.Weapon is { } weapon)
             {
                 var style = WeaponCatalog.Get(weapon.Kind).Style;
-                var inHand = style == SwingStyle.Shield ||
-                    (weapon.Kind == gear && (style != SwingStyle.Slash || clip.SwordInHand(seconds)));
+                var inHand = style == SwingStyle.Shield || (weapon.Kind == gear && style switch
+                {
+                    SwingStyle.Slash => clip.SwordInHand(seconds),
+                    // A rock is in the hand from the bag until the throw lets it go.
+                    SwingStyle.Throw => clip.Marker("grab") <= seconds && seconds < clip.Marker("release"),
+                    _ => true
+                });
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));

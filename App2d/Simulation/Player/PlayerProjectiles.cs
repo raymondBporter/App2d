@@ -10,7 +10,7 @@ namespace App2d.Simulation.Player;
 /// <summary>One kind of thing the player shoots: what a shot is, the barrel it leaves by and the name each one flies under.</summary>
 internal sealed class PlayerProjectiles
 {
-    internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage, float Gravity = 0);
+    internal readonly record struct Shot(Vector2f Size, float Speed, float Lifetime, int Damage, float Gravity = 0, float Loft = 0);
     private readonly Shot _shot;
     private readonly CollisionSystem2D _collision;
     private readonly CollisionMask _worldLayer;
@@ -28,6 +28,9 @@ internal sealed class PlayerProjectiles
         _impact = impact;
         _bullets = new(collision, owner, Faction.Player, static (bullet, _) => new(bullet.Velocity.X < 0 ? -450f : 450f, 140f), (bullet, _) => _impact(bullet.Position, bullet.Id));
     }
+
+    /// <summary>The shots in flight, oldest first.</summary>
+    public IReadOnlyList<Bullet> Flying => _bullets.Flying;
 
     /// <summary>The shots in flight, for drawing them. Asked every tick, so with none in flight it allocates nothing.</summary>
     public ImmutableArray<BulletState> Capture()
@@ -69,7 +72,7 @@ internal sealed class PlayerProjectiles
             return;
         }
 
-        _bullets.Launch(origin + new Vector2f(direction * _shot.Size.X * 0.5f, 0f), new Vector2f(direction * _shot.Speed, 0f), _shot.Size, _shot.Lifetime, _shot.Damage, _shot.Gravity, origin, _projectileIds.Next());
+        _bullets.Launch(origin + new Vector2f(direction * _shot.Size.X * 0.5f, 0f), new Vector2f(direction * _shot.Speed, _shot.Loft), _shot.Size, _shot.Lifetime, _shot.Damage, _shot.Gravity, origin, _projectileIds.Next());
     }
 
     public void Reset() => _bullets.Clear();

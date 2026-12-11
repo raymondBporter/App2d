@@ -449,7 +449,7 @@ public sealed class Enemy : ICombatant
         var gravity = shot.Gravity * Scale;
         var velocity = shot.FlightSeconds > 0
             ? (_attackTarget - muzzle) / shot.FlightSeconds + new Vector2f(0, gravity * shot.FlightSeconds / 2)
-            : axis * shot.Speed * Scale;
+            : (axis * shot.Speed + new Vector2f(0, shot.Loft)) * Scale;
         _shots.Launch(muzzle, velocity, shot.Size * Scale, shot.Lifetime, shot.Strike.Damage, gravity, isArrow: shot.IsArrow);
     }
 

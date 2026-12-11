@@ -24,6 +24,7 @@ public sealed class HeroCombat
     public const string SpearThrust = "spear-thrust";
     public const string ShieldBash = "shield-bash";
     public const string EnergyBlast = "energy-blast";
+    public const string Throw = "throw";
     public const string LeftPunch = "left-punch", RightPunch = "right-punch";
     private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
     private readonly float _halfHeight;
@@ -118,14 +119,28 @@ public sealed class HeroCombat
 
     /// <summary>The projectile for a hero action, in world units.</summary>
     internal PlayerProjectiles.Shot Projectile(string action) => Character.Action(action)?.Projectile is { } shot
-        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage, shot.Gravity * WorldUnitsPerModelUnit)
+        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage, shot.Gravity * WorldUnitsPerModelUnit, shot.Loft * WorldUnitsPerModelUnit)
         : throw new InvalidDataException($"'{Character.Name}' has no '{action}' action with a projectile.");
 
-    internal Vector2f BlastOrigin()
+    internal Vector2f BlastOrigin() => FirePoint(EnergyBlast, PersonSkeleton.RightGrip, default);
+
+    /// <summary>Where a thrown rock leaves the hand.</summary>
+    internal Vector2f ThrowOrigin() => FirePoint(Throw, PersonSkeleton.SwordHand, PersonWardrobe.ThrowingRockMuzzle);
+
+    /// <summary>How long a throw with a weapon lasts and when what it throws leaves the hand: the throw's clip and fire cue at the weapon's speed.</summary>
+    internal (float Duration, float Release) ThrowTiming(WeaponId weapon)
     {
-        var action = Character.Action(EnergyBlast)!;
+        var action = Swing(Throw);
+        var speed = WeaponCatalog.Get(weapon).Speed;
+        return (action.Clip.Duration / speed, action.Cue(Fire)!.Seconds / speed);
+    }
+
+    /// <summary>A point on what a hand holds, at the moment an action fires.</summary>
+    private Vector2f FirePoint(string name, MountId mount, Vector2f point)
+    {
+        var action = Swing(name);
         var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds);
-        return ToWorld(pose.MountPoint(PersonSkeleton.RightGrip, default));
+        return ToWorld(pose.MountPoint(mount, point));
     }
 
     /// <summary>Where a shot leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>

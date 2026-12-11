@@ -138,6 +138,42 @@ public sealed class CharacterTests
         Assert.All(bowFrames[^1], piece => Assert.Contains(piece, drawn));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheRockBagIsWornWhileEquippedAndARockIsInTheHandOnlyFromTheBagToTheThrow(bool leftHand)
+    {
+        var slot = leftHand ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon;
+        var moves = new HeroMoves(Roster.Hero);
+        var wardrobe = new Wardrobe(moves);
+        var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "rock-bag");
+        var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
+        var art = Assert.IsType<WeaponArt>(item.Weapon);
+        var bag = item.Worn;
+        var rock = Assert.Single(slot == WardrobeSlot.LeftWeapon ? art.LeftHand : art.RightHand, piece => !bag.Contains(piece));
+        Assert.Equal(["rock-thrower-bag/pouch", "rock-thrower-bag/strap"], bag.Select(piece => piece.Name));
+        Assert.Equal(bag.Select(piece => piece.Name), item.Icon.Select(piece => piece.Name));
+        Assert.Equal("throwing-rock", rock.Name);
+
+        var idle = moves[HeroMoves.Idle];
+        var toss = moves.Swing(HeroCombat.Throw).Clip;
+        var drawn = new List<Attachment>();
+        wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, idle, .5), idle, .5f, WeaponId.None);
+        Assert.All(bag, piece => Assert.DoesNotContain(piece, drawn));
+
+        Assert.True(wardrobe.Equip(cell, slot));
+        bool RockInHand(Core.Animation.SkeletonClip2D clip, float seconds, WeaponId gear)
+        {
+            wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, clip, seconds), clip, seconds, gear);
+            Assert.All(bag, piece => Assert.Contains(piece, drawn));
+            return drawn.Contains(rock);
+        }
+        Assert.False(RockInHand(idle, .5f, WeaponId.None));
+        Assert.False(RockInHand(toss, toss.Marker("search")!.Value, WeaponId.RockBag));
+        Assert.True(RockInHand(toss, toss.Marker("aim")!.Value, WeaponId.RockBag));
+        Assert.False(RockInHand(toss, toss.Marker("release")!.Value, WeaponId.RockBag));
+    }
+
     [Fact]
     public void CollidersTurnRoundWithTheCharacter()
     {

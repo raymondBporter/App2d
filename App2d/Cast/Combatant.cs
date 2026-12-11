@@ -81,8 +81,11 @@ public sealed record HitWindow(string Group, float Start, float Finish, int Coll
 /// <summary>Something that happens at a moment of an action: a sound, a shot leaving the barrel, a guard opening.</summary>
 public sealed record ActionCue(string Name, float Seconds, string? Sound = null);
 
-/// <summary>What an action shoots or throws. With a flight time it is lobbed to land on its target after that long.</summary>
-public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool IsArrow = false);
+/// <summary>
+/// What an action shoots or throws. With a flight time it is lobbed to land on its target after that long; otherwise it
+/// leaves at its speed, rising by its loft.
+/// </summary>
+public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool IsArrow = false, float Loft = 0);
 
 /// <summary>
 /// Something a character does: a clip, the hits it opens and the things that happen along the way. With a
@@ -131,6 +134,7 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
 public sealed class Combatant : Character
 {
     public ImmutableArray<CharacterAction> Actions { get; init; } = [];
+
     /// <summary>The shape it moves through the world as: feet at the origin.</summary>
     public required ConvexShape2D Movement { get; init; }
     public ImmutableArray<CharacterCollider> Colliders { get; init; } = [];
@@ -153,7 +157,6 @@ public sealed class Combatant : Character
         var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing that shoots.");
         var flat = pose.MountFrame(weapon.Mount).XAxis.XY;
         var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
-        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)),
-            Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
+        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)), Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
     }
 }

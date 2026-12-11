@@ -22,11 +22,12 @@ public sealed class PersonAnimationDirectorTests
     [InlineData("wooden-club", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     [InlineData("scavenged-shell", HeroCombat.ShieldBash, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
     [InlineData("bow", "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("rock-bag", HeroCombat.Throw, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, MountId rightGrip, MountId leftGrip)
     {
         WeaponId weapon = weaponKey;
         var clip = Moves.Swing(action).Clip;
-        var kind = weapon == WeaponId.Bow ? AttackKind.Shot : AttackKind.Melee;
+        var kind = weapon == WeaponId.Bow ? AttackKind.Shot : action == HeroCombat.Throw ? AttackKind.Throw : AttackKind.Melee;
         var elapsed = clip.Duration * .55f;
         var state = Standing with { Action = new(kind, elapsed, clip.Duration, action, weapon) };
         var right = new Driver().Step(state with { Weapons = new(WeaponId.None, weapon) });

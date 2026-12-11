@@ -24,6 +24,8 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
                 case ArrowFired fired: sounds.PlayAt(SoundEffect.BowRelease, fired.Position); break;
                 case BulletImpact impact: sounds.PlayAt(SoundEffect.ArrowImpact, impact.Position); break;
                 case SwordImpact impact: sounds.PlayAt(SoundEffect.SwordHit, impact.Position); break;
+                case RockThrown thrown: sounds.PlayAt(SoundEffect.SwordSwing, thrown.Position); break;
+                case RockImpact impact: sounds.PlayAt(SoundEffect.HammerImpact, impact.Position); break;
             }
         }
         if (state.IsCharging)

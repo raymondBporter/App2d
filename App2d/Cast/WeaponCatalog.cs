@@ -1,3 +1,4 @@
+using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Simulation.Player;
 using App2d.Core.Validation;
@@ -6,10 +7,16 @@ using App2d.Core.Kinematics;
 
 namespace App2d.Cast;
 
-internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow, Shield }
+internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow, Shield, Throw }
 
 /// <summary>The authored guard, and the attack geometry of a weapon that can bash with it.</summary>
 internal readonly record struct WeaponGuard(ResolvedPartCollider Guard, ResolvedPartCollider? Bash);
+
+/// <summary>
+/// What a weapon comes in and where that is worn: the bag a thrower's rocks are in, on the body. It is worn the whole time
+/// the weapon is equipped, and the weapon is put away in it rather than slung on the back.
+/// </summary>
+internal readonly record struct WeaponCarrier(CharacterPart Part, MountId Mount);
 
 /// <summary>Tip is measured from the grip in model units. Speed is a multiplier on the shared clip.</summary>
 internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
@@ -17,6 +24,7 @@ internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, S
 {
     public string? PartKey { get; init; }
     public CharacterPart? Part { get; init; }
+    public WeaponCarrier? Carrier { get; init; }
     public WeaponGuard? Shield { get; private set; }
 
     public void Validate()
@@ -47,18 +55,22 @@ internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, S
 
 internal static class WeaponCatalog
 {
-    private static readonly (WeaponId Kind, string Id, string Name, SwingStyle Style, int Damage, float Speed, string? PartKey)[] Specs =
+    /// <summary>A weapon as the catalog lists it. Parts are named by their keys; the carrier's is worn on its mount.</summary>
+    private sealed record Spec(WeaponId Kind, string Id, string Name, SwingStyle Style, int Damage, float Speed, string? PartKey, (string PartKey, MountId Mount)? Carrier = null);
+
+    private static readonly Spec[] Specs =
     [
-        (WeaponId.None, "punch", "Punch", SwingStyle.Punch, 1, 1f, null),
-        (WeaponId.Sword, "sword", "Sword", SwingStyle.Slash, 2, 1f, "weapons/sword"),
-        (WeaponId.Falchion, "falchion", "Falchion", SwingStyle.Slash, 3, .8f, FalchionAssets.Key),
-        (WeaponId.Spear, "spear", "Spear", SwingStyle.Thrust, 2, 1f, "weapons/spear"),
-        (WeaponId.ShortSpear, "short-spear", "Short spear", SwingStyle.Thrust, 2, 1.4f, "weapons/short-spear"),
-        (WeaponId.Axe, "axe", "Bearded axe", SwingStyle.Overhead, 3, 2.2f, "weapons/axe"),
-        (WeaponId.Hammer, "hammer", "War hammer", SwingStyle.Overhead, 5, 1.45f, "weapons/hammer"),
-        (WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null),
-        (WeaponId.WoodenClub, "wooden-club", "Wooden club", SwingStyle.Overhead, 3, 1.55f, "weapons/wooden-club"),
-        (WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1f, "shields/scavenged-shell"),
+        new(WeaponId.None, "punch", "Punch", SwingStyle.Punch, 1, 1f, null),
+        new(WeaponId.Sword, "sword", "Sword", SwingStyle.Slash, 2, 1f, "weapons/sword"),
+        new(WeaponId.Falchion, "falchion", "Falchion", SwingStyle.Slash, 3, .8f, FalchionAssets.Key),
+        new(WeaponId.Spear, "spear", "Spear", SwingStyle.Thrust, 2, 1f, "weapons/spear"),
+        new(WeaponId.ShortSpear, "short-spear", "Short spear", SwingStyle.Thrust, 2, 1.4f, "weapons/short-spear"),
+        new(WeaponId.Axe, "axe", "Bearded axe", SwingStyle.Overhead, 3, 2.2f, "weapons/axe"),
+        new(WeaponId.Hammer, "hammer", "War hammer", SwingStyle.Overhead, 5, 1.45f, "weapons/hammer"),
+        new(WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null),
+        new(WeaponId.WoodenClub, "wooden-club", "Wooden club", SwingStyle.Overhead, 3, 1.55f, "weapons/wooden-club"),
+        new(WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1f, "shields/scavenged-shell"),
+        new(WeaponId.RockBag, "rock-bag", "Rock bag", SwingStyle.Throw, 2, 2.2f, "weapons/throwing-rock", ("props/rock-thrower-bag", PersonSkeleton.BodyArt)),
     ];
 
     private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =
@@ -68,7 +80,7 @@ internal static class WeaponCatalog
     {
         foreach (var spec in Specs)
         {
-            var (kind, id, name, style, damage, speed, partKey) = spec;
+            var (kind, id, name, style, damage, speed, partKey, carrier) = spec;
             resources.Register(id, () =>
             {
                 if (partKey is not null)
@@ -77,7 +89,8 @@ internal static class WeaponCatalog
                     return new WeaponDefinition(kind, id, name, style, part.EffectiveTip, damage, speed, m => part.Bind(m))
                     {
                         PartKey = partKey,
-                        Part = part
+                        Part = part,
+                        Carrier = carrier is { } worn ? new(resources.Get<CharacterPart>(worn.PartKey), worn.Mount) : null
                     };
                 }
                 return kind == WeaponId.Bow

@@ -190,7 +190,7 @@ public static class EnemyClips
                     new(1.85f, new(0.0138f, 0.0317f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1.85f, new(-0.112f, 0f)), new(RightLeg, 0f, 1.85f, new(0.112f, 0f))],
-        Markers = [new("search", 0.15f), new("lift", 0.55f), new("aim", 0.8f), new("release", 1.14f), new("recover", 1.3f)],
+        Markers = [new("search", 0.15f), new("grab", 0.35f), new("lift", 0.55f), new("aim", 0.8f), new("release", 1.14f), new("recover", 1.3f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(1.14f, "angry")))],
     };
 

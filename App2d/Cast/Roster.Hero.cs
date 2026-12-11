@@ -89,6 +89,11 @@ public static partial class Roster
                 new("shoot", HeroClips.BowShot) { Cues = [Cue("fire", HeroClips.BowShot, "fire", "shot")], Projectile = arrow },
                 new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("fire", HeroClips.EnergyBlast, "fire", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
                 new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("fire", HeroClips.BowWallShot, "fire", "shot")], Projectile = arrow },
+                new(HeroCombat.Throw, EnemyClips.RockThrowerThrow)
+                {
+                    Cues = [Cue("fire", EnemyClips.RockThrowerThrow, "release", "rock-throw")],
+                    Projectile = new(new(.36f, .36f), new(resources.Get<WeaponDefinition>("rock-bag").Damage), Speed: 9, Gravity: 15, Loft: 5)
+                },
             ],
             Movement = Rectangle2D.FromSize(.55f, 1.705f, new(0, .8525f)),
             Colliders =

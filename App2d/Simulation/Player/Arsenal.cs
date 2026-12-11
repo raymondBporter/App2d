@@ -17,6 +17,8 @@ public sealed partial class Arsenal
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
     private readonly HeroCombat _hero;
+    private readonly PlayerProjectiles _rocks;
+    private readonly Vector2f _throwOrigin;
     private readonly Func<PlayerState>? _playerState;
     private readonly float _hardLandingSpeed;
     internal HeldShield? Shield { get; private set; }
@@ -43,7 +45,10 @@ public sealed partial class Arsenal
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
             duration => { Shield?.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
             duration => { Shield?.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
-            hero);
+            hero, ThrowRock);
+        _rocks = new(ids, collision, ownerBody.EntityId, worldLayer,
+            hero.Projectile(HeroCombat.Throw), (position, _) => Publish(new RockImpact(position)));
+        _throwOrigin = hero.ThrowOrigin();
         var arrows = new PlayerProjectiles(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
         _bow = new(arrows, muzzle, _spellPosition,
@@ -58,6 +63,8 @@ public sealed partial class Arsenal
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
     public BowState CaptureWeaponState() => _bow.CaptureState();
+    /// <summary>The rocks the player has thrown that are still in flight.</summary>
+    public IReadOnlyList<Bullet> Rocks => _rocks.Flying;
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public Collider2D? ActiveGuard { get; private set; }
     public bool IsGuarding { get; private set; }
@@ -113,6 +120,7 @@ public sealed partial class Arsenal
         _melee.AppendActiveHitboxes(_hitboxes);
         _bow.AppendActiveHitboxes(_hitboxes);
         _blasts.AppendActiveHitboxes(_hitboxes);
+        _rocks.AppendActiveHitboxes(_hitboxes);
         return _hitboxes;
     }
 
@@ -139,6 +147,7 @@ public sealed partial class Arsenal
     internal void AdvanceWeapons(float deltaSeconds, float facing)
     {
         RechargeEnergy(deltaSeconds);
+        _rocks.Update(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _bow.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
@@ -151,6 +160,7 @@ public sealed partial class Arsenal
         _melee.Reset();
         _bow.Reset();
         _blasts.Reset();
+        _rocks.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
@@ -187,6 +197,14 @@ public sealed partial class Arsenal
         var weapon = Weapons[hand];
         if (weapon == WeaponId.Bow) return _bow.Use(facing);
         return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
+    }
+
+    private void ThrowRock(float facing)
+    {
+        var owner = _ownerBody.Position;
+        var origin = owner + new Vector2f(facing * _throwOrigin.X, _throwOrigin.Y);
+        Publish(new RockThrown(origin));
+        _rocks.Launch(owner, origin, facing);
     }
 
     private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>

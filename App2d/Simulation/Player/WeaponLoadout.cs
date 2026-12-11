@@ -37,6 +37,7 @@ public readonly record struct WeaponId : IEquatable<WeaponId>
     public static readonly WeaponId Hammer = new("hammer");
     public static readonly WeaponId WoodenClub = new("wooden-club");
     public static readonly WeaponId ScavengedShell = new("scavenged-shell");
+    public static readonly WeaponId RockBag = new("rock-bag");
 
     public static implicit operator WeaponId(string id) => new(id);
 }

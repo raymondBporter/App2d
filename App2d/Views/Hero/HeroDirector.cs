@@ -212,7 +212,8 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         HeroFrame Play(string id, double seconds, PoseOverlay? overlay = null) => new(id, moves[id], seconds, moves[id].Loop, overlay, gear);
         double Scaled(string id) => Reald.Clamp01((s.Action.ElapsedSeconds + _sinceState) / s.Action.DurationSeconds) * moves[id].Duration;
 
-        var melee = s.Action.IsActive && s.Action.Kind is AttackKind.Melee or AttackKind.Downward or AttackKind.Punch;
+        // A throw plays like a swing: the hero action gameplay names, over the legs' gait once the body moves.
+        var melee = s.Action.IsActive && s.Action.Kind is AttackKind.Melee or AttackKind.Downward or AttackKind.Punch or AttackKind.Throw;
         if (_meleeActive && !melee)
         {
             _pendingRecovery = _swingRecovery;

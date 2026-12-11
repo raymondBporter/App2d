@@ -15,10 +15,13 @@ internal sealed class PlayerMelee(
     Action<WeaponEvent> publish,
     Action<float> downAttackStarted,
     Func<Rect2f, bool> overlapsSpikes,
-    HeroCombat authored)
+    HeroCombat authored,
+    Action<float> thrown)
     : MeleeWeapon(collision, ownerBody, authored.Shape(), authored.Profile(null), knockback: new Vector2f(520f, 285f), ownerFaction, attackStarted, publish, authored)
 {
     private readonly DownwardSwing _downAttack = new(collision, ownerBody, ownerFaction, downAttackStarted, publish, overlapsSpikes);
+    // A throw is a hand's action like a swing, with something let go where a swing has a hit box.
+    private readonly HeroThrow _throw = new(authored, attackStarted, thrown);
 
     public bool ConsumeBounce() => _downAttack.ConsumeBounce();
     public override AttackState CaptureActionState() => _downAttack.IsAttackActive
@@ -26,9 +29,9 @@ internal sealed class PlayerMelee(
         {
             Kind = AttackKind.Downward
         }
-        : base.CaptureActionState();
+        : _throw.IsActive ? _throw.CaptureActionState() : base.CaptureActionState();
 
-    public override bool IsAttackActive => base.IsAttackActive || _downAttack.IsAttackActive;
+    public override bool IsAttackActive => base.IsAttackActive || _downAttack.IsAttackActive || _throw.IsActive;
 
     /// <summary>Adds the hit boxes showing now: the swing's and the downward swing's.</summary>
     public void AppendActiveHitboxes(List<Collider2D> hitboxes)
@@ -48,6 +51,12 @@ internal sealed class PlayerMelee(
     {
         if (_downAttack.IsAttackActive) return facing;
         var style = WeaponCatalog.Get(weapon).Style;
+        if (style == SwingStyle.Throw)
+        {
+            if (!base.IsAttackActive) _throw.Use(weapon);
+            return facing;
+        }
+        if (_throw.IsActive) return facing;
         if (downward && style == SwingStyle.Slash)
         {
             if (base.IsAttackActive) return facing;
@@ -70,12 +79,14 @@ internal sealed class PlayerMelee(
     {
         base.UpdateAfterPhysics(deltaSeconds, facing);
         _downAttack.UpdateAfterPhysics(deltaSeconds, facing);
+        _throw.Update(deltaSeconds, facing);
     }
 
     public override void Reset()
     {
         base.Reset();
         _downAttack.Reset();
+        _throw.Cancel();
     }
 
     private sealed class DownwardSwing(CollisionSystem2D collision, RigidBody2D body, Faction faction, Action<float> started, Action<WeaponEvent> emit, Func<Rect2f, bool> spikeOverlap)
