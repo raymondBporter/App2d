@@ -16,7 +16,7 @@ internal sealed class PlayerMelee(
     Action<float> downAttackStarted,
     Func<Rect2f, bool> overlapsSpikes,
     HeroCombat authored,
-    Action<float> thrown)
+    Action<WeaponId, float> thrown)
     : MeleeWeapon(collision, ownerBody, authored.Shape(), authored.Profile(null), knockback: new Vector2f(520f, 285f), ownerFaction, attackStarted, publish, authored)
 {
     private readonly DownwardSwing _downAttack = new(collision, ownerBody, ownerFaction, downAttackStarted, publish, overlapsSpikes);

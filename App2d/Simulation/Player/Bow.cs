@@ -1,9 +1,7 @@
-using App2d.Core.Collision;
-
 namespace App2d.Simulation.Player;
 
-/// <summary>Hold to charge one shot, fired automatically as soon as charging completes.</summary>
-internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleOffset, Func<Vector2f> ownerPosition,
+/// <summary>Hold to draw one arrow, let go as soon as the draw completes. <paramref name="shoot"/> launches it from a point, the way the player faces.</summary>
+internal sealed class Bow(Action<Vector2f, float> shoot, Func<float, Vector2f> launchOffset, Func<Vector2f> ownerPosition,
     float chargeSeconds, float recoverySeconds, Func<bool> spendEnergy, Action shotStarted, Action<WeaponEvent> publish)
 {
     private float _chargeTime;
@@ -13,14 +11,13 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
     private bool _canCharge;
     private bool _needsRelease;
 
-    public BowState CaptureState() => new(IsCharging, ChargeProgress, MuzzlePosition, bolts.Capture());
+    public BowState CaptureState() => new(IsCharging, ChargeProgress, LaunchPoint);
 
     public AttackState CaptureActionState() => _secondsSinceShot is { } elapsed
         ? new(AttackKind.Shot, elapsed, recoverySeconds, null, WeaponId.Bow) : default;
 
     public bool IsCharging { get; private set; }
     public float ChargeProgress => Realf.Clamp01(_chargeTime / chargeSeconds);
-    public void AppendActiveHitboxes(List<Collider2D> hitboxes) => bolts.AppendActiveHitboxes(hitboxes);
 
     public void SetInput(bool held, bool canCharge)
     {
@@ -53,7 +50,7 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
         _chargeTime = 0f;
         IsCharging = true;
         _secondsSinceShot = null;
-        publish(new ChargeStarted(MuzzlePosition));
+        publish(new ChargeStarted(LaunchPoint));
         return facing;
     }
 
@@ -74,20 +71,19 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
             _direction = facing;
         }
 
-        bolts.Update(deltaSeconds);
         if (IsCharging)
         {
             _chargeTime += deltaSeconds;
             if (_chargeTime + 0.000001f >= chargeSeconds)
             {
-                Fire();
+                Release();
             }
         }
     }
 
-    private Vector2f MuzzlePosition => ownerPosition() + muzzleOffset(_direction);
+    private Vector2f LaunchPoint => ownerPosition() + launchOffset(_direction);
 
-    private void Fire()
+    private void Release()
     {
         if (!spendEnergy())
         {
@@ -96,12 +92,12 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
         }
         IsCharging = false;
         _chargeTime = 0f;
-        var muzzle = MuzzlePosition;
+        var from = LaunchPoint;
         _recoverySeconds = recoverySeconds;
         _secondsSinceShot = 0f;
         shotStarted();
-        publish(new ArrowFired(muzzle));
-        bolts.Launch(ownerPosition(), muzzle, _direction);
+        publish(new ArrowShot(from));
+        shoot(from, _direction);
     }
 
     public void CancelCharge()
@@ -115,7 +111,7 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
         var progress = ChargeProgress;
         IsCharging = false;
         _chargeTime = 0f;
-        publish(new ChargeCancelled(MuzzlePosition, progress));
+        publish(new ChargeCancelled(LaunchPoint, progress));
     }
 
     public void Reset()
@@ -124,6 +120,5 @@ internal sealed class Bow(PlayerProjectiles bolts, Func<float, Vector2f> muzzleO
         _recoverySeconds = 0f;
         _secondsSinceShot = null;
         _needsRelease = true;
-        bolts.Reset();
     }
 }

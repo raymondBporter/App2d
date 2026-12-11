@@ -51,7 +51,7 @@ public sealed class SpellCastingTests
         Assert.Equal(side, MathF.Sign(orb.Velocity.X));
         Assert.False(released.IsCastingBlast);
         Assert.Equal(90 - released.BlastCost, released.Energy);
-        Assert.Empty(world.Arsenal.CaptureWeaponState().Projectiles);
+        Assert.Empty(world.Arsenal.Shots);
 
         var impacts = 0;
         for (var i = 0; i < 65; i++)

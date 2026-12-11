@@ -78,14 +78,19 @@ public sealed record HitWindow(string Group, float Start, float Finish, int Coll
     public bool Active(double previous, double now) => previous < Finish && now >= Start;
 }
 
-/// <summary>Something that happens at a moment of an action: a sound, a shot leaving the barrel, a guard opening.</summary>
+/// <summary>Something that happens at a moment of an action: a sound, a shot leaving the hand, a guard opening.</summary>
 public sealed record ActionCue(string Name, float Seconds, string? Sound = null);
 
 /// <summary>
-/// What an action shoots or throws. With a flight time it is lobbed to land on its target after that long; otherwise it
-/// leaves at its speed, rising by its loft.
+/// What a weapon or an action launches: an arrow, a rock, a spear, a spell. With a flight time it is lobbed to land on its
+/// target after that long; otherwise it leaves at its speed, rising by its loft. One that is <see cref="Pointed"/> flies
+/// point first, turned the way it goes.
 /// </summary>
-public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool IsArrow = false, float Loft = 0);
+public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool Pointed = false, float Loft = 0)
+{
+    /// <summary>The thing itself, drawn as it flies: the rock or spear that was in the hand. Without one, whoever shows the shot draws it.</summary>
+    public CharacterPart? Part { get; init; }
+}
 
 /// <summary>
 /// Something a character does: a clip, the hits it opens and the things that happen along the way. With a
@@ -148,15 +153,15 @@ public sealed class Combatant : Character
         return null;
     }
 
-    /// <summary>The first thing held that shoots.</summary>
-    private Worn? RangedWeapon => Worn.FirstOrDefault(w => w.Muzzle is not null);
+    /// <summary>The first thing held that shoots or is thrown.</summary>
+    private Worn? RangedWeapon => Worn.FirstOrDefault(w => w.LaunchPoint is not null);
 
     /// <summary>The launch point and aim of the ranged weapon in world space. An aim directly toward the viewer falls back to forward.</summary>
-    public (Vector2f Point, Vector2f Axis) Muzzle(CharacterPose pose)
+    public (Vector2f Point, Vector2f Axis) LaunchPoint(CharacterPose pose)
     {
-        var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing that shoots.");
+        var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing to shoot or throw.");
         var flat = pose.MountFrame(weapon.Mount).XAxis.XY;
         var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
-        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)), Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
+        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.LaunchPoint!.Value)), Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
     }
 }

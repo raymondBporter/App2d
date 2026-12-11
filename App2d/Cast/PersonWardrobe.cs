@@ -197,12 +197,21 @@ public static class PersonWardrobe
         }
         return IndexedMesh3D.Create(vertices, indices);
     }
+    // The sheath is cut to the sword's blade, a little wider and longer, so the blade put away in it is covered.
     private static readonly SimplePolygon2D SheathShape1 = Polygon(
-        new(0.075f, -0.056f), new(0.68f, -0.043f), new(0.85f, 0f), new(0.68f, 0.043f), new(0.075f, 0.056f));
+        new(0.075f, -0.095f), new(0.9f, -0.095f), new(1.07f, 0.03f), new(0.97f, 0.095f), new(0.075f, 0.095f));
     private static readonly SimplePolygon2D SheathShape2 = Polygon(
-        new(0.078f, -0.065f), new(0.104f, -0.065f), new(0.112f, -0.057f), new(0.112f, 0.057f), new(0.104f, 0.065f),
-        new(0.078f, 0.065f), new(0.07f, 0.057f), new(0.07f, -0.057f));
-    private static readonly SimplePolygon2D SheathShape3 = Polygon(new(0.71f, -0.036f), new(0.85f, 0f), new(0.71f, 0.036f));
+        new(0.078f, -0.105f), new(0.104f, -0.105f), new(0.112f, -0.097f), new(0.112f, 0.097f), new(0.104f, 0.105f),
+        new(0.078f, 0.105f), new(0.07f, 0.097f), new(0.07f, -0.097f));
+    private static readonly SimplePolygon2D SheathShape3 = Polygon(new(0.93f, -0.073f), new(1.07f, 0.03f), new(0.97f, 0.095f));
+
+    // A quiver is slung on the back, in the body's axes: its foot at the waist and its mouth leaning back past the shoulder,
+    // so what stands in it shows behind the head.
+    private static readonly Vector2f QuiverFoot = new(-.2f, .12f), QuiverAlong = Vector2f.Normalize(new(-.24f, .6f));
+    private static readonly Vector2f SpearQuiverFoot = new(-.16f, -.04f), SpearQuiverAlong = Vector2f.Normalize(new(-.34f, .6f));
+
+    /// <summary>A point of something slung along a line: <paramref name="x"/> along it from its foot and <paramref name="y"/> across it.</summary>
+    private static Vector2f Slung(Vector2f foot, Vector2f along, float x, float y = 0) => foot + along * x + new Vector2f(along.Y, -along.X) * y;
 
     private static readonly IndexedMesh3D SpearMesh1 = IndexedMesh3D.Create([
         new(-0.5f, -0.024f, -0.0195f), new(1.12f, -0.021f, -0.0195f), new(1.12f, 0.021f, -0.0195f), new(-0.5f, 0.024f, -0.0195f),
@@ -242,12 +251,12 @@ public static class PersonWardrobe
 
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
     public static readonly Vector2f ArrowRest = new(.02f, .045f);
-    public static readonly Vector2f SheathTip = new(0.85f, 0f);
+    public static readonly Vector2f SheathTip = new(1.07f, 0.03f);
     public static readonly Vector2f SpearTip = new(1.38f, 0f);
     public static readonly Vector2f SpearSecondGrip = new(-0.3f, 0f);
     public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
+    /// <summary>The middle of the rock: where it reaches, and where it leaves the hand from.</summary>
     public static readonly Vector2f ThrowingRockTip = new(0f, 0.17f);
-    public static readonly Vector2f ThrowingRockMuzzle = new(0f, 0.17f);
     public static readonly Vector2f WoodenClubTip = new(0.98f, 0f);
 
     internal static void Register(GameResources resources)
@@ -273,6 +282,10 @@ public static class PersonWardrobe
             ("shields/shell-rim", static () => Paint("#4b6653", 0.03f, "#303b32")),
             ("shields/shell-dome", static () => Paint("#91a276", 0.03f, "#303b32")),
             ("shields/shell-scute", static () => Paint("#738e65", 0.03f, "#303b32")),
+            ("props/quiver-leather", static () => Paint("#7b5537", 0.02f, "#30373a")),
+            ("props/quiver-rim", static () => Paint("#c5a26b", 0.02f, "#30373a")),
+            ("props/arrow-shaft", static () => Paint("#dbc69d", 0.012f, stroke: 0.022f)),
+            ("props/arrow-fletch", static () => Paint("#b9503f", 0.012f, stroke: 0.05f)),
             ("props/sheath-body", static () => Paint("#344b53", 0.012f)),
             ("props/sheath-brass", static () => Paint("#c5a26b", 0.012f)),
             ("weapons/sword-guard", static () => Paint("#465963", 0.02f)),
@@ -348,6 +361,40 @@ public static class PersonWardrobe
             new PartShape("rock-thrower-bag/strap", RockThrowerStrap, Mat("props/teal-strap"), 0.116f),
         ]), source);
 
+        // The bow's quiver: a tube on the back with three arrows standing out of its mouth, behind the body like the bag.
+        resources.Register("props/quiver", () =>
+        {
+            Vector2f At(float x, float y = 0) => Slung(QuiverFoot, QuiverAlong, x, y);
+            var pieces = ImmutableArray.CreateBuilder<PartPiece>();
+            pieces.Add(new PartShape("quiver/body", Polygon(At(0, -.06f), At(0, .06f), At(.62f, .075f), At(.62f, -.075f)), Mat("props/quiver-leather"), 0.12f));
+            pieces.Add(new PartShape("quiver/rim", Polygon(At(.56f, -.082f), At(.56f, .082f), At(.63f, .082f), At(.63f, -.082f)), Mat("props/quiver-rim"), 0.119f));
+            pieces.Add(new PartShape("quiver/strap", RockThrowerStrap, Mat("props/quiver-leather"), 0.116f));
+            for (var i = 0; i < 3; i++)
+            {
+                float across = (i - 1) * .04f, end = .84f + i * .03f;
+                pieces.Add(new PartPath($"quiver/arrow-{i}", [At(.5f, across), At(end, across)], Mat("props/arrow-shaft"), 0.122f));
+                pieces.Add(new PartPath($"quiver/fletching-{i}", [At(end - .13f, across), At(end - .02f, across)], Mat("props/arrow-fletch"), 0.1215f));
+            }
+            return new CharacterPart("props/quiver", pieces.ToImmutable());
+        }, source);
+
+        // The thrower's quiver: a wider tube with two more short spears standing in it, points up.
+        resources.Register("props/spear-quiver", () =>
+        {
+            Vector2f At(float x, float y = 0) => Slung(SpearQuiverFoot, SpearQuiverAlong, x, y);
+            var pieces = ImmutableArray.CreateBuilder<PartPiece>();
+            pieces.Add(new PartShape("spear-quiver/body", Polygon(At(0, -.08f), At(0, .08f), At(.5f, .095f), At(.5f, -.095f)), Mat("props/quiver-leather"), 0.12f));
+            pieces.Add(new PartShape("spear-quiver/rim", Polygon(At(.44f, -.102f), At(.44f, .102f), At(.51f, .102f), At(.51f, -.102f)), Mat("props/quiver-rim"), 0.119f));
+            pieces.Add(new PartShape("spear-quiver/strap", RockThrowerStrap, Mat("props/quiver-leather"), 0.116f));
+            for (var i = 0; i < 2; i++)
+            {
+                float across = i == 0 ? -.04f : .045f, neck = .94f - i * .14f;
+                pieces.Add(new PartPath($"spear-quiver/shaft-{i}", [At(.08f, across), At(neck + .05f, across)], Mat("weapons/short-spear-shaft"), 0.123f));
+                pieces.Add(new PartShape($"spear-quiver/head-{i}", Polygon(At(neck, across), At(neck + .07f, across - .09f), At(neck + .29f, across), At(neck + .07f, across + .09f)), Mat("weapons/short-spear-head"), 0.122f));
+            }
+            return new CharacterPart("props/spear-quiver", pieces.ToImmutable());
+        }, source);
+
         resources.Register("shields/scavenged-shell", () => new CharacterPart("shields/scavenged-shell",
         [
             new PartSolid("scavenged-shell/back", ScavengedShellBackSolid, Mat("gear/boot-sole"), -0.06f),
@@ -421,7 +468,7 @@ public static class PersonWardrobe
         resources.Register("weapons/throwing-rock", () => new CharacterPart("weapons/throwing-rock",
         [
             new PartShape("throwing-rock", ThrowingRockShape, Mat("weapons/flint-rock"), -0.31f),
-        ]) { Tip = ThrowingRockTip, Muzzle = ThrowingRockMuzzle }, source);
+        ]) { Tip = ThrowingRockTip, LaunchPoint = ThrowingRockTip }, source);
 
         resources.Register("weapons/wooden-club", () => new CharacterPart("weapons/wooden-club",
         [

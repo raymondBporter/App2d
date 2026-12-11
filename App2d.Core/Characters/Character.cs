@@ -6,11 +6,11 @@ using System.Collections.Immutable;
 namespace App2d.Core.Characters;
 
 /// <summary>
-/// A thing worn or held: its drawn pieces on a mount. <see cref="Muzzle"/> is the point a shot leaves it from, in that
-/// mount's axes, on a thing that shoots. <see cref="Behind"/> is what is drawn in its place while the character is seen from behind, such as the
+/// A thing worn or held: its drawn pieces on a mount. <see cref="LaunchPoint"/> is the point what it shoots or throws leaves it from, in that
+/// mount's axes. <see cref="Behind"/> is what is drawn in its place while the character is seen from behind, such as the
 /// back of its hair.
 /// </summary>
-public sealed record Worn(string Name, MountId Mount, ImmutableArray<Attachment> Pieces, Vector2f? Muzzle = null, ImmutableArray<Attachment> Behind = default)
+public sealed record Worn(string Name, MountId Mount, ImmutableArray<Attachment> Pieces, Vector2f? LaunchPoint = null, ImmutableArray<Attachment> Behind = default)
 {
     public AnimatedAttachment? Animation { get; init; }
 }

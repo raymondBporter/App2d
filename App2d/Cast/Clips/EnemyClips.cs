@@ -123,7 +123,7 @@ public static class EnemyClips
             new(LeftArm, Target: Track.Of<Vector2f>(new(0, new(.02f, .12f)), new(.24f, new(.47f, .56f)),
                 new(.66f, new(.04f, .64f)), new(.73f, new(-.08f, .64f)), new(1.1f, new(.02f, .12f))))
         ],
-        Markers = [new("fire", BowReleaseTime)],
+        Markers = [new("release", BowReleaseTime)],
         AttachmentStates =
         [
             PersonFace.State(Track.Constant("focused")),

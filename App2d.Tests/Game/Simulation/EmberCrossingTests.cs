@@ -48,7 +48,7 @@ public sealed class EmberCrossingTests
         for (var tick = 0; tick < 215 && world.Player.Health.Current == world.Player.Health.Maximum; tick++)
         {
             world.Step(default);
-            fired |= archer.Bolts.Any(bolt => bolt.IsArrow && Math.Sign(bolt.Velocity.X) == side);
+            fired |= archer.Shots.Any(arrow => arrow.Pointed && Math.Sign(arrow.Velocity.X) == side);
         }
         Assert.True(fired);
         Assert.Equal(world.Player.Health.Maximum - 3, world.Player.Health.Current);

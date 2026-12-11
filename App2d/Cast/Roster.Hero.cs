@@ -24,8 +24,6 @@ public static partial class Roster
         var skeleton = resources.Get<Skeleton2D>("person");
         var idle = resources.Get<SkeletonClip2D>("hero/idle");
         var blade = new Strike(resources.Get<WeaponDefinition>("sword").Damage, Sword: true);
-        var arrow = new Projectile(new(.75f, .14f), new(resources.Get<WeaponDefinition>("bow").Damage),
-            Speed: 24, Lifetime: 1.5f, Gravity: 5, IsArrow: true);
         var thrust = EnemyClips.Thrust;
         var extended = CharacterPose.Sample(skeleton, thrust, thrust.Marker("recover")!.Value);
         var grip = extended.MountPoint(PersonSkeleton.RightGrip, default);
@@ -39,7 +37,7 @@ public static partial class Roster
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 resources.Get<CharacterPart>("weapons/sword").Wear(PersonSkeleton.SwordHand, "sword"),
-                new("bow", PersonSkeleton.GunHand, PersonWardrobe.Bow(PersonSkeleton.GunHand), PersonWardrobe.ArrowRest),
+                new("bow", PersonSkeleton.BowHand, PersonWardrobe.Bow(PersonSkeleton.BowHand), PersonWardrobe.ArrowRest),
                 new("hair-short", PersonSkeleton.HeadArt, resources.Get<CharacterPart>("gear/hair-short").Bind(PersonSkeleton.HeadArt),
                     Behind: resources.Get<CharacterPart>("gear/hair-short-back").Bind(PersonSkeleton.HeadArt)),
             ],
@@ -86,14 +84,11 @@ public static partial class Roster
                 },
                 new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", 4, new(1))] },
                 new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", 5, new(1))] },
-                new("shoot", HeroClips.BowShot) { Cues = [Cue("fire", HeroClips.BowShot, "fire", "shot")], Projectile = arrow },
-                new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("fire", HeroClips.EnergyBlast, "fire", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
-                new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("fire", HeroClips.BowWallShot, "fire", "shot")], Projectile = arrow },
-                new(HeroCombat.Throw, EnemyClips.RockThrowerThrow)
-                {
-                    Cues = [Cue("fire", EnemyClips.RockThrowerThrow, "release", "rock-throw")],
-                    Projectile = new(new(.36f, .36f), new(resources.Get<WeaponDefinition>("rock-bag").Damage), Speed: 9, Gravity: 15, Loft: 5)
-                },
+                new("shoot", HeroClips.BowShot) { Cues = [Cue("launch", HeroClips.BowShot, "release", "shot")] },
+                new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("launch", HeroClips.EnergyBlast, "release", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
+                new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("launch", HeroClips.BowWallShot, "release", "shot")] },
+                // What the bow shoots and what a throw throws belong to the weapon: see the ranged rows of WeaponCatalog.
+                new(HeroCombat.Throw, EnemyClips.RockThrowerThrow) { Cues = [Cue("launch", EnemyClips.RockThrowerThrow, "release", "throw")] },
             ],
             Movement = Rectangle2D.FromSize(.55f, 1.705f, new(0, .8525f)),
             Colliders =

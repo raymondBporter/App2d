@@ -174,6 +174,32 @@ public sealed class CharacterTests
         Assert.False(RockInHand(toss, toss.Marker("release")!.Value, WeaponId.RockBag));
     }
 
+    [Theory]
+    [InlineData("sword", "sheath/mesh-1", false)]
+    [InlineData("bow", "quiver/body", false)]
+    [InlineData("rock-bag", "rock-thrower-bag/pouch", true)]
+    [InlineData("throwing-spears", "spear-quiver/body", true)]
+    public void WhatAWeaponComesWithIsWornInHandAndPutAwayAndHidesTheWeaponOnlyWhenItSays(string weaponKey, string comesWith, bool hides)
+    {
+        var wardrobe = new Wardrobe(new HeroMoves(Roster.Hero));
+        var item = Assert.Single(wardrobe.Items, entry => entry.Id == weaponKey);
+        var art = Assert.IsType<WeaponArt>(item.Weapon);
+        var weapon = WeaponCatalog.Get(weaponKey);
+        var own = weapon.Art(0).Select(piece => piece.Name).ToHashSet();
+        bool Carried(IEnumerable<Attachment> pieces) => pieces.Any(piece => piece.Name == comesWith);
+        bool Weapon(IEnumerable<Attachment> pieces) => pieces.Any(piece => own.Contains(piece.Name));
+
+        // In either hand the weapon is drawn and what it comes with stays on.
+        Assert.All(new[] { art.RightHand, art.LeftHand }, held => Assert.True(Carried(held) && Weapon(held)));
+        // Put away, from the side and from behind, what it comes with is there, and the weapon unless that hides it.
+        Assert.All(new[] { item.Worn, art.StowedFromBehind }, put => Assert.Equal((true, !hides), (Carried(put), Weapon(put))));
+        // The icon is what is seen of it put away.
+        Assert.Equal((hides, !hides), (Carried(item.Icon), Weapon(item.Icon)));
+        // A sheath rides where the weapon is put away; the others have their own place on the body.
+        var worn = weapon.Carrier!.Value;
+        Assert.All(worn.Part.Bind(worn.Mount ?? PersonSkeleton.Back), piece => Assert.Contains(piece, item.Worn));
+    }
+
     [Fact]
     public void CollidersTurnRoundWithTheCharacter()
     {

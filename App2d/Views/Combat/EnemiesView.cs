@@ -77,20 +77,20 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     /// <summary>One enemy's drawing. Nothing here samples animation: the pose comes from the enemy.</summary>
     private sealed class View : IDisposable
     {
-        private static readonly Func<Worn, bool> NotThrown = static worn => worn.Muzzle is null;
+        private static readonly Func<Worn, bool> NotThrown = static worn => worn.LaunchPoint is null;
         private readonly Scene2D _scene;
         private readonly CharacterVisual2D _visual;
-        private readonly BoltViews _bolts;
+        private readonly ShotViews _shots;
         private readonly Combatant _character;
-        // What it throws is in its hand only while it winds up, and leaves at the cue that fires it.
+        // What it throws is in its hand only while it winds up, and leaves at the cue that launches it.
         private readonly CharacterAction? _throw;
 
         public View(Scene2D scene, TextureCache2D textures, Combatant character)
         {
             _character = character;
             _scene = scene;
-            _bolts = new(scene, textures);
-            _throw = character.Actions.FirstOrDefault(a => a.Projectile is { Gravity: > 0, IsArrow: false });
+            _shots = new(scene, textures);
+            _throw = character.Actions.FirstOrDefault(a => a.Projectile?.Part is not null);
             _visual = new() { Scale = WorldUnits.WorldUnitsPerAuthoredUnit };
             scene.Add(_visual, DrawLayers.Enemies);
         }
@@ -98,9 +98,9 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         public void Update(Enemy enemy, CharacterPose pose)
         {
             _visual.IsVisible = enemy.IsEnabled;
-            _bolts.Update(enemy.Bolts, enemy.IsEnabled);
+            _shots.Update(enemy.Shots, enemy.IsEnabled);
             if (!enemy.IsEnabled) return;
-            var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Fire)!.Seconds;
+            var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Launch)!.Seconds;
             _visual.Pose = pose;
             _visual.Drawn.Clear();
             // What it throws is left out once it has left the hand.
@@ -110,7 +110,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         public void Dispose()
         {
             _scene.Remove(_visual);
-            _bolts.Dispose();
+            _shots.Dispose();
         }
     }
 }

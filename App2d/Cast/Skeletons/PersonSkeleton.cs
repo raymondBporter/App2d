@@ -20,10 +20,10 @@ public static class PersonSkeleton
     public const LimbId LeftArm = (LimbId)0, LeftLeg = (LimbId)1, RightArm = (LimbId)2, RightLeg = (LimbId)3;
 
     /// <summary>
-    /// Indices into the skeleton's mounts. A grip sits in a hand and turns with the chest; a held sword or gun sits in the right
+    /// Indices into the skeleton's mounts. A grip sits in a hand and turns with the chest; a held sword or bow sits in the right
     /// hand and turns with the shoulder; the art mounts aim along the limb they dress, and the head's stays upright.
     /// </summary>
-    public const MountId RightGrip = (MountId)0, LeftGrip = (MountId)1, Back = (MountId)2, BackView = (MountId)3, SwordHand = (MountId)4, GunHand = (MountId)5, HeadArt = (MountId)6, BodyArt = (MountId)7;
+    public const MountId RightGrip = (MountId)0, LeftGrip = (MountId)1, Back = (MountId)2, BackView = (MountId)3, SwordHand = (MountId)4, BowHand = (MountId)5, HeadArt = (MountId)6, BodyArt = (MountId)7;
     public const MountId LeftHandArt = (MountId)8, RightHandArt = (MountId)9, LeftFootArt = (MountId)10, RightFootArt = (MountId)11, LeftShinArt = (MountId)12, RightShinArt = (MountId)13;
     public const MountId HipsArt = (MountId)14, NeckArt = (MountId)15, LeftThighArt = (MountId)16, RightThighArt = (MountId)17;
     public const MountId LeftShoulderArt = (MountId)18, RightShoulderArt = (MountId)19, LeftUpperArmArt = (MountId)20, RightUpperArmArt = (MountId)21, LeftForearmArt = (MountId)22, RightForearmArt = (MountId)23;
@@ -31,7 +31,7 @@ public static class PersonSkeleton
 
     /// <summary>What an upper-body action, such as a sword swing, takes over from whatever the legs are doing.</summary>
     public static SkeletonMask2D UpperBody { get; } = new([Chest, Head, LeftShoulder, RightShoulder], [LeftArm, RightArm],
-        [RightGrip, LeftGrip, Back, BackView, SwordHand, GunHand, LeftWeaponHand, HeadArt, LeftHandArt, RightHandArt, NeckArt,
+        [RightGrip, LeftGrip, Back, BackView, SwordHand, BowHand, LeftWeaponHand, HeadArt, LeftHandArt, RightHandArt, NeckArt,
             LeftShoulderArt, RightShoulderArt, LeftUpperArmArt, RightUpperArmArt, LeftForearmArt, RightForearmArt]);
     /// <summary>The hips and legs: what a gait owns underneath an upper-body action.</summary>
     public static SkeletonMask2D LowerBody { get; } = new([Hips, LeftHip, RightHip], [LeftLeg, RightLeg],
@@ -88,7 +88,7 @@ public static class PersonSkeleton
             [
                 Mount2D.Turning("right-grip", RightHand, Chest, new(default, 0.12f)), Mount2D.Turning("left-grip", LeftHand, Chest, new(default, 0.12f)),
                 Mount2D.On("back", Chest, new(new(-0.1f, -0.08f), -1.6908f), 0.2f), Mount2D.On("back-view", Chest, new(new(-0.13f, 0.12f), -1.0208f), -0.2f),
-                Mount2D.Turning("sword-hand", RightHand, RightShoulder), Mount2D.Turning("gun-hand", RightHand, RightShoulder),
+                Mount2D.Turning("sword-hand", RightHand, RightShoulder), Mount2D.Turning("bow-hand", RightHand, RightShoulder),
                 Mount2D.Upright("head-art", Head), Mount2D.Aimed("body-art", Hips, Chest),
                 Mount2D.Aimed("left-hand-art", LeftHand, LeftElbow), Mount2D.Aimed("right-hand-art", RightHand, RightElbow),
                 Mount2D.Aimed("left-foot-art", LeftFoot, LeftKnee), Mount2D.Aimed("right-foot-art", RightFoot, RightKnee),

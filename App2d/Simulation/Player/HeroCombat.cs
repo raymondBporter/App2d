@@ -11,11 +11,14 @@ using App2d.Simulation.Combat;
 
 namespace App2d.Simulation.Player;
 
+/// <summary>A throw with a weapon: how long it lasts, when what is thrown leaves the hand, and where from as an offset from the player's centre, facing right.</summary>
+internal readonly record struct ThrowProfile(float Duration, float Release, Vector2f LaunchPoint);
+
 /// <summary>
 /// The player's action timing and geometry, read from its <see cref="Character"/>. The sword swings are the "attack" action
 /// and the actions its <see cref="CharacterAction.Next"/> chain reaches: each takes its length and its hit's times from its
 /// clip, and hits with a box fixed to the player. A press chains to the next swing while one runs or its recovery clip still
-/// holds the sword out. The arrow's origin comes from the same pose the player is drawn in. Sizes are scaled by the collider's
+/// holds the sword out. Where an arrow, a blast or a thrown thing leaves from comes from the same pose the player is drawn in. Sizes are scaled by the collider's
 /// height over the character's drawn height; positions are offsets from the collider's centre, Y up.
 /// </summary>
 public sealed class HeroCombat
@@ -26,9 +29,10 @@ public sealed class HeroCombat
     public const string EnergyBlast = "energy-blast";
     public const string Throw = "throw";
     public const string LeftPunch = "left-punch", RightPunch = "right-punch";
-    private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Fire = "fire";
+    private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Launch = "launch";
     private readonly float _halfHeight;
-    private Vector2f? _standingMuzzle, _wallMuzzle;
+    private Vector2f? _standingBow, _wallBow;
+    private readonly Dictionary<WeaponId, ThrowProfile> _throws = [];
     private readonly Dictionary<string, Shape2D> _shapes = [with(StringComparer.Ordinal)];
 
     private readonly Dictionary<(string, WeaponId), MeleeAttackProfile> _profiles = [];
@@ -117,45 +121,46 @@ public sealed class HeroCombat
         return sinceEnd <= window ? next : Attack;
     }
 
-    /// <summary>The projectile for a hero action, in world units.</summary>
-    internal PlayerProjectiles.Shot Projectile(string action) => Character.Action(action)?.Projectile is { } shot
-        ? new(shot.Size * WorldUnitsPerModelUnit, shot.Speed * WorldUnitsPerModelUnit, shot.Lifetime, shot.Strike.Damage, shot.Gravity * WorldUnitsPerModelUnit, shot.Loft * WorldUnitsPerModelUnit)
-        : throw new InvalidDataException($"'{Character.Name}' has no '{action}' action with a projectile.");
+    /// <summary>What the energy blast launches.</summary>
+    internal Projectile BlastProjectile => Swing(EnergyBlast).Projectile ?? throw new InvalidDataException($"'{Character.Name}' action '{EnergyBlast}' launches nothing.");
 
-    internal Vector2f BlastOrigin() => FirePoint(EnergyBlast, PersonSkeleton.RightGrip, default);
+    /// <summary>Where the energy blast leaves the hand.</summary>
+    internal Vector2f BlastLaunchPoint() => LaunchPointOf(EnergyBlast, PersonSkeleton.RightGrip, default);
 
-    /// <summary>Where a thrown rock leaves the hand.</summary>
-    internal Vector2f ThrowOrigin() => FirePoint(Throw, PersonSkeleton.SwordHand, PersonWardrobe.ThrowingRockMuzzle);
-
-    /// <summary>How long a throw with a weapon lasts and when what it throws leaves the hand: the throw's clip and fire cue at the weapon's speed.</summary>
-    internal (float Duration, float Release) ThrowTiming(WeaponId weapon)
+    /// <summary>
+    /// A throw with a weapon: the throw's clip and launch cue at the weapon's speed, and the point of the weapon that is in
+    /// the hand at that cue. It is worked out once for each weapon.
+    /// </summary>
+    internal ThrowProfile ThrowProfile(WeaponId weapon)
     {
+        if (_throws.TryGetValue(weapon, out var profile)) return profile;
         var action = Swing(Throw);
-        var speed = WeaponCatalog.Get(weapon).Speed;
-        return (action.Clip.Duration / speed, action.Cue(Fire)!.Seconds / speed);
+        var item = WeaponCatalog.Get(weapon);
+        var held = item.Part is { } part ? part.LaunchPoint ?? part.Bounds().Center : default;
+        return _throws[weapon] = new(action.Clip.Duration / item.Speed, action.Cue(Launch)!.Seconds / item.Speed, LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
     }
 
-    /// <summary>A point on what a hand holds, at the moment an action fires.</summary>
-    private Vector2f FirePoint(string name, MountId mount, Vector2f point)
+    /// <summary>A point on what a hand holds, at the moment an action launches.</summary>
+    private Vector2f LaunchPointOf(string name, MountId mount, Vector2f point)
     {
         var action = Swing(name);
-        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds);
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Launch)!.Seconds);
         return ToWorld(pose.MountPoint(mount, point));
     }
 
-    /// <summary>Where a shot leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>
-    public Vector2f Muzzle(float facing, bool wallGrip)
+    /// <summary>Where an arrow leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>
+    public Vector2f BowLaunchPoint(float facing, bool wallGrip)
     {
-        ref var cached = ref (wallGrip ? ref _wallMuzzle : ref _standingMuzzle);
-        var offset = cached ??= SampleMuzzle(wallGrip);
+        ref var cached = ref (wallGrip ? ref _wallBow : ref _standingBow);
+        var offset = cached ??= SampleBowLaunchPoint(wallGrip);
         return facing < 0 ? Similarity2D.FlipX.TransformPoint(offset) : offset;
     }
 
-    private Vector2f SampleMuzzle(bool wallGrip)
+    private Vector2f SampleBowLaunchPoint(bool wallGrip)
     {
         var action = (wallGrip ? Character.Action(WallShot) : null) ?? Character.Action(Shoot) ?? throw new InvalidOperationException($"'{Character.Name}' has no shoot action.");
-        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Fire)!.Seconds);
-        return ToWorld(Character.Muzzle(pose).Point);
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Launch)!.Seconds);
+        return ToWorld(Character.LaunchPoint(pose).Point);
     }
 
     private Vector2f ToWorld(Vector2f units) => units * WorldUnitsPerModelUnit - new Vector2f(0, _halfHeight);

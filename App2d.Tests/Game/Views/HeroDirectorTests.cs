@@ -21,8 +21,9 @@ public sealed class PersonAnimationDirectorTests
     [InlineData("hammer", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     [InlineData("wooden-club", HeroCombat.Overhead, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
     [InlineData("scavenged-shell", HeroCombat.ShieldBash, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
-    [InlineData("bow", "shoot", PersonSkeleton.GunHand, PersonSkeleton.LeftWeaponHand)]
-    [InlineData("rock-bag", HeroCombat.Throw, PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("bow", "shoot", PersonSkeleton.BowHand, PersonSkeleton.LeftWeaponHand)]
+    [InlineData("rock-bag", HeroCombat.Throw, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
+    [InlineData("throwing-spears", HeroCombat.Throw, PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip)]
     public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, MountId rightGrip, MountId leftGrip)
     {
         WeaponId weapon = weaponKey;

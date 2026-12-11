@@ -17,8 +17,7 @@ public sealed partial class Arsenal
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
     private readonly HeroCombat _hero;
-    private readonly PlayerProjectiles _rocks;
-    private readonly Vector2f _throwOrigin;
+    private readonly PlayerShots _shots;
     private readonly Func<PlayerState>? _playerState;
     private readonly float _hardLandingSpeed;
     internal HeldShield? Shield { get; private set; }
@@ -26,7 +25,7 @@ public sealed partial class Arsenal
     private bool _shieldHeld;
     private readonly List<Collider2D> _hitboxes = [];
 
-    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
+    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> bowLaunchPoint, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
     {
         Ensure.NotNull(ids);
         Ensure.NotNull(ownerBody);
@@ -45,26 +44,24 @@ public sealed partial class Arsenal
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
             duration => { Shield?.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
             duration => { Shield?.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
-            hero, ThrowRock);
-        _rocks = new(ids, collision, ownerBody.EntityId, worldLayer,
-            hero.Projectile(HeroCombat.Throw), (position, _) => Publish(new RockImpact(position)));
-        _throwOrigin = hero.ThrowOrigin();
-        var arrows = new PlayerProjectiles(ids, collision, ownerBody.EntityId, worldLayer,
-            hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
-        _bow = new(arrows, muzzle, _spellPosition,
+            hero, Throw);
+        // Arrows and what is thrown fly together; each launch says what it is.
+        _shots = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+            (position, pointed) => Publish(new ShotLanded(position, pointed)));
+        _bow = new((from, facing) => _shots.Launch(Launched(WeaponId.Bow), ownerBody.Position, from, facing), bowLaunchPoint, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
             () => { Shield?.ResetContact(); ShotStarted?.Invoke(); }, Publish);
-        _blasts = new(ids, collision, ownerBody.EntityId, worldLayer,
-            hero.Projectile(HeroCombat.EnergyBlast), (position, _) => Publish(new EnergyBlastImpact(position)));
-        _blastOrigin = hero.BlastOrigin();
+        _blasts = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+            (position, _) => Publish(new EnergyBlastImpact(position)));
+        _blastLaunchPoint = hero.BlastLaunchPoint();
         Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
     }
 
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
     public BowState CaptureWeaponState() => _bow.CaptureState();
-    /// <summary>The rocks the player has thrown that are still in flight.</summary>
-    public IReadOnlyList<Bullet> Rocks => _rocks.Flying;
+    /// <summary>The arrows the player has shot and the things it has thrown that are still in flight.</summary>
+    public IReadOnlyList<Shot> Shots => _shots.Flying;
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public Collider2D? ActiveGuard { get; private set; }
     public bool IsGuarding { get; private set; }
@@ -111,16 +108,15 @@ public sealed partial class Arsenal
     public bool IsMeleeAttackActive => _melee.IsAttackActive;
 
     /// <summary>
-    /// Every hit box showing now: the swing's, the arrows' and the blasts'. This and <see cref="GetActiveSwordHitboxes"/> fill
+    /// Every hit box showing now: the swing's, the shots' and the blasts'. This and <see cref="GetActiveSwordHitboxes"/> fill
     /// the one list the arsenal keeps, so what either returns holds until the next call to either.
     /// </summary>
     public IReadOnlyList<Collider2D> GetActiveAttackHitboxes()
     {
         _hitboxes.Clear();
         _melee.AppendActiveHitboxes(_hitboxes);
-        _bow.AppendActiveHitboxes(_hitboxes);
+        _shots.AppendActiveHitboxes(_hitboxes);
         _blasts.AppendActiveHitboxes(_hitboxes);
-        _rocks.AppendActiveHitboxes(_hitboxes);
         return _hitboxes;
     }
 
@@ -147,7 +143,7 @@ public sealed partial class Arsenal
     internal void AdvanceWeapons(float deltaSeconds, float facing)
     {
         RechargeEnergy(deltaSeconds);
-        _rocks.Update(deltaSeconds);
+        _shots.Update(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _bow.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
@@ -159,8 +155,8 @@ public sealed partial class Arsenal
     {
         _melee.Reset();
         _bow.Reset();
+        _shots.Reset();
         _blasts.Reset();
-        _rocks.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
@@ -199,12 +195,16 @@ public sealed partial class Arsenal
         return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
     }
 
-    private void ThrowRock(float facing)
+    /// <summary>What a ranged weapon launches.</summary>
+    private static Projectile Launched(WeaponId weapon) => WeaponCatalog.Get(weapon).Projectile ?? throw new InvalidDataException($"Weapon '{weapon}' launches nothing.");
+
+    private void Throw(WeaponId weapon, float facing)
     {
         var owner = _ownerBody.Position;
-        var origin = owner + new Vector2f(facing * _throwOrigin.X, _throwOrigin.Y);
-        Publish(new RockThrown(origin));
-        _rocks.Launch(owner, origin, facing);
+        var point = _hero.ThrowProfile(weapon).LaunchPoint;
+        var from = owner + new Vector2f(facing * point.X, point.Y);
+        Publish(new WeaponThrown(from));
+        _shots.Launch(Launched(weapon), owner, from, facing);
     }
 
     private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>

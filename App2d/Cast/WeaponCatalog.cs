@@ -13,10 +13,11 @@ internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow, Shield, Throw }
 internal readonly record struct WeaponGuard(ResolvedPartCollider Guard, ResolvedPartCollider? Bash);
 
 /// <summary>
-/// What a weapon comes in and where that is worn: the bag a thrower's rocks are in, on the body. It is worn the whole time
-/// the weapon is equipped, and the weapon is put away in it rather than slung on the back.
+/// What a weapon comes with, worn the whole time the weapon is equipped: a sword's sheath, a bow's quiver, the bag a
+/// thrower's rocks are in. With no <see cref="Mount"/> it rides wherever the weapon is put away, as a sheath does. One that
+/// <see cref="HidesWeapon"/> has the weapon inside it, out of sight until it is in a hand.
 /// </summary>
-internal readonly record struct WeaponCarrier(CharacterPart Part, MountId Mount);
+internal readonly record struct WeaponCarrier(CharacterPart Part, MountId? Mount = null, bool HidesWeapon = false);
 
 /// <summary>Tip is measured from the grip in model units. Speed is a multiplier on the shared clip.</summary>
 internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
@@ -25,11 +26,14 @@ internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, S
     public string? PartKey { get; init; }
     public CharacterPart? Part { get; init; }
     public WeaponCarrier? Carrier { get; init; }
+    /// <summary>What a ranged weapon launches: a bow its arrow, a thrown weapon itself.</summary>
+    public Projectile? Projectile { get; init; }
     public WeaponGuard? Shield { get; private set; }
 
     public void Validate()
     {
         Shield = null;
+        if (Style is SwingStyle.Bow or SwingStyle.Throw && Projectile is null) throw new InvalidDataException($"Ranged weapon '{Id}' needs a projectile.");
         if (Part is null)
         {
             if (Style == SwingStyle.Shield) throw new InvalidDataException($"Shield weapon '{Id}' needs a character part.");
@@ -55,22 +59,44 @@ internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, S
 
 internal static class WeaponCatalog
 {
-    /// <summary>A weapon as the catalog lists it. Parts are named by their keys; the carrier's is worn on its mount.</summary>
-    private sealed record Spec(WeaponId Kind, string Id, string Name, SwingStyle Style, int Damage, float Speed, string? PartKey, (string PartKey, MountId Mount)? Carrier = null);
+    /// <summary>A weapon as the catalog lists it. Parts are named by their keys.</summary>
+    private sealed record Spec(WeaponId Kind, string Id, string Name, SwingStyle Style, int Damage, float Speed, string? PartKey)
+    {
+        public Comes? With { get; init; }
+        /// <summary>What a ranged weapon launches, given the hit it lands.</summary>
+        public Func<Strike, Projectile>? Launches { get; init; }
+    }
+
+    /// <summary>What a weapon comes with: see <see cref="WeaponCarrier"/>.</summary>
+    private sealed record Comes(string PartKey, MountId? Mount = null, bool HidesWeapon = false);
 
     private static readonly Spec[] Specs =
     [
         new(WeaponId.None, "punch", "Punch", SwingStyle.Punch, 1, 1f, null),
-        new(WeaponId.Sword, "sword", "Sword", SwingStyle.Slash, 2, 1f, "weapons/sword"),
+        new(WeaponId.Sword, "sword", "Sword", SwingStyle.Slash, 2, 1f, "weapons/sword") { With = new("props/sheath") },
         new(WeaponId.Falchion, "falchion", "Falchion", SwingStyle.Slash, 3, .8f, FalchionAssets.Key),
         new(WeaponId.Spear, "spear", "Spear", SwingStyle.Thrust, 2, 1f, "weapons/spear"),
         new(WeaponId.ShortSpear, "short-spear", "Short spear", SwingStyle.Thrust, 2, 1.4f, "weapons/short-spear"),
         new(WeaponId.Axe, "axe", "Bearded axe", SwingStyle.Overhead, 3, 2.2f, "weapons/axe"),
         new(WeaponId.Hammer, "hammer", "War hammer", SwingStyle.Overhead, 5, 1.45f, "weapons/hammer"),
-        new(WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null),
         new(WeaponId.WoodenClub, "wooden-club", "Wooden club", SwingStyle.Overhead, 3, 1.55f, "weapons/wooden-club"),
         new(WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1f, "shields/scavenged-shell"),
-        new(WeaponId.RockBag, "rock-bag", "Rock bag", SwingStyle.Throw, 2, 2.2f, "weapons/throwing-rock", ("props/rock-thrower-bag", PersonSkeleton.BodyArt)),
+        // The ranged weapons. Each says what it launches and what it comes with.
+        new(WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null)
+        {
+            With = new("props/quiver", PersonSkeleton.BodyArt),
+            Launches = hit => new(new(.75f, .14f), hit, Speed: 24, Lifetime: 1.5f, Gravity: 5, Pointed: true)
+        },
+        new(WeaponId.RockBag, "rock-bag", "Rock bag", SwingStyle.Throw, 2, 2.2f, "weapons/throwing-rock")
+        {
+            With = new("props/rock-thrower-bag", PersonSkeleton.BodyArt, HidesWeapon: true),
+            Launches = hit => new(new(.36f, .36f), hit, Speed: 9, Gravity: 15, Loft: 5)
+        },
+        new(WeaponId.ThrowingSpears, "throwing-spears", "Throwing spears", SwingStyle.Throw, 3, 1.8f, "weapons/short-spear")
+        {
+            With = new("props/spear-quiver", PersonSkeleton.BodyArt, HidesWeapon: true),
+            Launches = hit => new(new(.9f, .16f), hit, Speed: 17, Gravity: 9, Loft: 2.5f, Pointed: true)
+        },
     ];
 
     private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =
@@ -80,22 +106,21 @@ internal static class WeaponCatalog
     {
         foreach (var spec in Specs)
         {
-            var (kind, id, name, style, damage, speed, partKey, carrier) = spec;
+            var (kind, id, name, style, damage, speed, partKey) = spec;
             resources.Register(id, () =>
             {
-                if (partKey is not null)
+                var part = partKey is null ? null : resources.Get<CharacterPart>(partKey);
+                var bow = kind == WeaponId.Bow;
+                Func<MountId, ImmutableArray<Attachment>> art = part is not null ? mount => part.Bind(mount) : bow ? PersonWardrobe.Bow : _ => [];
+                var projectile = spec.Launches?.Invoke(new(damage));
+                return new WeaponDefinition(kind, id, name, style, part?.EffectiveTip ?? (bow ? PersonWardrobe.ArrowRest : default), damage, speed, art)
                 {
-                    var part = resources.Get<CharacterPart>(partKey);
-                    return new WeaponDefinition(kind, id, name, style, part.EffectiveTip, damage, speed, m => part.Bind(m))
-                    {
-                        PartKey = partKey,
-                        Part = part,
-                        Carrier = carrier is { } worn ? new(resources.Get<CharacterPart>(worn.PartKey), worn.Mount) : null
-                    };
-                }
-                return kind == WeaponId.Bow
-                    ? new WeaponDefinition(kind, id, name, style, PersonWardrobe.ArrowRest, damage, speed, PersonWardrobe.Bow)
-                    : new WeaponDefinition(kind, id, name, style, default, damage, speed, _ => []);
+                    PartKey = partKey,
+                    Part = part,
+                    Carrier = spec.With is { } with ? new(resources.Get<CharacterPart>(with.PartKey), with.Mount, with.HidesWeapon) : null,
+                    // What is thrown is the weapon itself: it flies as the part that was in the hand.
+                    Projectile = style == SwingStyle.Throw && projectile is not null ? projectile with { Part = part } : projectile
+                };
             }, nameof(WeaponCatalog));
         }
     }

@@ -122,10 +122,10 @@ public sealed class World : IDisposable
         combatants.Register(Player);
         Combat = new(collision, combatants);
         Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
-        // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
+        // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
-            bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells,
+            bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.BowLaunchPoint(facing, Player.IsWallGripping), Player.Health, setup.Spells,
             Player.CaptureState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
 

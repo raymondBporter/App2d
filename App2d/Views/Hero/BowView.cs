@@ -1,16 +1,12 @@
 using App2d.Core.Audio;
-using App2d.Core.Geometry.Shapes;
-using App2d.Core.Rendering;
-using App2d.Core.Rendering.Textures;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 
 namespace App2d.Views.Hero;
 
-/// <summary>Shows arrows in flight and plays draw, release and impact sounds once per event.</summary>
-public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect> sounds) : IDisposable
+/// <summary>Plays the sounds of the player's weapons once per event: the bow's draw and release, a throw, and what lands.</summary>
+public sealed class BowView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposable
 {
-    private readonly List<WorldObject2D> _arrows = [];
     private SoundEffectVoice2D _drawVoice;
     private bool _drawing;
 
@@ -21,17 +17,16 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
             switch (occurrences[i])
             {
                 case ChargeCancelled cancelled: sounds.PlayAt(SoundEffect.BowRelax, cancelled.Position); break;
-                case ArrowFired fired: sounds.PlayAt(SoundEffect.BowRelease, fired.Position); break;
-                case BulletImpact impact: sounds.PlayAt(SoundEffect.ArrowImpact, impact.Position); break;
+                case ArrowShot shot: sounds.PlayAt(SoundEffect.BowRelease, shot.Position); break;
+                case WeaponThrown thrown: sounds.PlayAt(SoundEffect.SwordSwing, thrown.Position); break;
+                case ShotLanded landed: sounds.PlayAt(landed.Pointed ? SoundEffect.ArrowImpact : SoundEffect.HammerImpact, landed.Position); break;
                 case SwordImpact impact: sounds.PlayAt(SoundEffect.SwordHit, impact.Position); break;
-                case RockThrown thrown: sounds.PlayAt(SoundEffect.SwordSwing, thrown.Position); break;
-                case RockImpact impact: sounds.PlayAt(SoundEffect.HammerImpact, impact.Position); break;
             }
         }
         if (state.IsCharging)
         {
-            if (!_drawing) _drawVoice = sounds.BeginAt(SoundEffect.BowDraw, state.MuzzlePosition);
-            _drawVoice.SetPosition(state.MuzzlePosition);
+            if (!_drawing) _drawVoice = sounds.BeginAt(SoundEffect.BowDraw, state.LaunchPoint);
+            _drawVoice.SetPosition(state.LaunchPoint);
         }
         else if (_drawing)
         {
@@ -39,23 +34,6 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
         }
 
         _drawing = state.IsCharging;
-
-        var count = state.Projectiles.IsDefault ? 0 : state.Projectiles.Length;
-        for (var i = 0; i < count; i++)
-        {
-            if (i == _arrows.Count)
-            {
-                var arrow = ArrowVisual.Create(textures, new(30f, 7f));
-                scene.Add(arrow, DrawLayers.Shots);
-                _arrows.Add(arrow);
-            }
-            var projectile = state.Projectiles[i];
-            var visual = _arrows[i];
-            visual.IsVisible = true;
-            visual.Position = projectile.Position;
-            visual.Rotation = projectile.Velocity.AngleRadians;
-        }
-        for (var i = count; i < _arrows.Count; i++) _arrows[i].IsVisible = false;
     }
 
     public void Suspend()
@@ -65,22 +43,7 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
         _drawing = false;
     }
 
-    public void Reset()
-    {
-        Suspend();
-        foreach (var arrow in _arrows) arrow.IsVisible = false;
-    }
+    public void Reset() => Suspend();
 
-    public void Dispose()
-    {
-        Reset();
-        foreach (var arrow in _arrows) scene.Remove(arrow);
-        _arrows.Clear();
-    }
-}
-
-internal static class ArrowVisual
-{
-    public static WorldObject2D Create(TextureCache2D textures, Vector2f size) =>
-        new(AxisAlignedRectangle2D.FromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png")));
+    public void Dispose() => Suspend();
 }

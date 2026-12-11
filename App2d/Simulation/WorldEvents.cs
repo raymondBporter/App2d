@@ -28,15 +28,16 @@ public enum AttackKind
     Melee, Downward, Shot, Punch, Throw
 }
 
-/// <summary>Something the player's sword, bow or spells did.</summary>
+/// <summary>Something the player's sword, bow, throw or spells did.</summary>
 public abstract record WeaponEvent(Vector2f Position) : WorldEvent;
 public sealed record ChargeStarted(Vector2f Position) : WeaponEvent(Position);
 public sealed record ChargeCancelled(Vector2f Position, float Progress) : WeaponEvent(Position);
-public sealed record ArrowFired(Vector2f Position) : WeaponEvent(Position);
-public sealed record BulletImpact(Vector2f Position, EntityId2D ProjectileId) : WeaponEvent(Position);
+public sealed record ArrowShot(Vector2f Position) : WeaponEvent(Position);
+/// <summary>Something thrown left the hand.</summary>
+public sealed record WeaponThrown(Vector2f Position) : WeaponEvent(Position);
+/// <summary>An arrow or something thrown ended its flight; a pointed one sticks, another knocks.</summary>
+public sealed record ShotLanded(Vector2f Position, bool Pointed) : WeaponEvent(Position);
 public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position);
-public sealed record RockThrown(Vector2f Position) : WeaponEvent(Position);
-public sealed record RockImpact(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position);

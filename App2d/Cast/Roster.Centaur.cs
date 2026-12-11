@@ -27,7 +27,7 @@ public static partial class Roster
         var graft = CentaurRig.Graft;
         var item = resources.Get<WeaponDefinition>(weapon.Id);
         var archer = item.Style == SwingStyle.Bow;
-        var hand = archer ? PersonSkeleton.GunHand : PersonSkeleton.RightGrip;
+        var hand = archer ? PersonSkeleton.BowHand : PersonSkeleton.RightGrip;
         var mount = graft.Guest[hand];
         var thrust = CentaurRig.Person(EnemyClips.Thrust);
         var jab = AimThrust(thrust, mount, 1f);
@@ -66,8 +66,8 @@ public static partial class Roster
                 new(CharacterAnimator.Attack, bowAttack)
                 {
                     Mask = CentaurRig.Rider, BlendIn = .12f, BlendOut = .16f,
-                    Cues = [Cue("fire", bowAttack, "fire", "shot")],
-                    Projectile = new(new(.72f, .14f), new(3), Gravity: 5, FlightSeconds: .68f, IsArrow: true)
+                    Cues = [Cue("launch", bowAttack, "release", "shot")],
+                    Projectile = new(new(.72f, .14f), new(3), Gravity: 5, FlightSeconds: .68f, Pointed: true)
                 }
             ] :
             [

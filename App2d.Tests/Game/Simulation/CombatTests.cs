@@ -327,8 +327,8 @@ public sealed class CombatTests
         arena.Hurt(near, default);
         arena.Hurt(far, default);
         arena.Wall(new(37, 0), new(4, 40));
-        var ended = new List<(Bullet Shot, AttackLanding Landing)>();
-        var shots = new Bullets(arena.Collision, player.Id, Faction.Player, (_, _) => new(450, 140), (shot, landing) => ended.Add((shot, landing)));
+        var ended = new List<(Shot Shot, AttackLanding Landing)>();
+        var shots = new Shots(arena.Collision, player.Id, Faction.Player, (_, _) => new(450, 140), (shot, landing) => ended.Add((shot, landing)));
         var arrow = shots.Launch(new(10, 0), new(600, 0), new(12, 4), lifetime: 1, damage: 3);
 
         var ticks = 0;
@@ -355,8 +355,8 @@ public sealed class CombatTests
         var player = new Fighter(arena, Faction.Player, new(200, 0));
         arena.Wall(new(60, 0), new(8, 80));
         var ended = new List<AttackLanding>();
-        var shots = new Bullets(arena.Collision, enemy.Id, Faction.Enemy, (shot, target) => Attack.Away(target, shot.Position.X), (_, landing) => ended.Add(landing));
-        shots.Launch(new(10, 0), new(300, 0), new(8, 4), lifetime: 2, damage: 1, isArrow: true);
+        var shots = new Shots(arena.Collision, enemy.Id, Faction.Enemy, (shot, target) => Attack.Away(target, shot.Position.X), (_, landing) => ended.Add(landing));
+        shots.Launch(new(10, 0), new(300, 0), new(8, 4), lifetime: 2, damage: 1, pointed: true);
         shots.Launch(new(10, 0), new(-300, 0), new(8, 4), lifetime: .25f, damage: 1);
 
         for (var tick = 0; tick < 60; tick++)
@@ -381,7 +381,7 @@ public sealed class CombatTests
         arena.Hurt(enemy, default);
         arena.Guard(enemy, new(-8, 0));
         var ended = new List<AttackLanding>();
-        var shots = new Bullets(arena.Collision, player.Id, Faction.Player, (_, _) => new(450, 140), (_, landing) => ended.Add(landing));
+        var shots = new Shots(arena.Collision, player.Id, Faction.Player, (_, _) => new(450, 140), (_, landing) => ended.Add(landing));
         shots.Launch(new(10, 0), new(600, 0), new(12, 4), lifetime: 1, damage: 3);
 
         for (var tick = 0; tick < 30 && ended.Count == 0; tick++)

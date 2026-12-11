@@ -5,7 +5,7 @@ using static App2d.Cast.Skeletons.PersonSkeleton;
 namespace App2d.Views.Hero;
 
 /// <summary>Plays the authored weapon motion with the near arm. Both shoulders trade places in the plane so the
-/// grip, blade tip and muzzle follow the same path the simulation uses. Each arm keeps its own depth.</summary>
+/// grip, blade tip and launch point follow the same path the simulation uses. Each arm keeps its own depth.</summary>
 internal sealed class LeftWeaponPoses(Skeleton2D skeleton)
 {
     private readonly Dictionary<SkeletonClip2D, SkeletonClip2D> _clips = [];
@@ -39,7 +39,7 @@ internal sealed class LeftWeaponPoses(Skeleton2D skeleton)
     private static LimbId SwapArm(LimbId limb) => limb switch { LeftArm => RightArm, RightArm => LeftArm, _ => limb };
     private static MountId SwapGrip(MountId mount) => mount switch
     {
-        SwordHand or GunHand => LeftWeaponHand,
+        SwordHand or BowHand => LeftWeaponHand,
         RightGrip => LeftGrip,
         LeftGrip => RightGrip,
         _ => mount

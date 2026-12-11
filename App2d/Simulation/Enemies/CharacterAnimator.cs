@@ -25,7 +25,7 @@ public sealed class CharacterAnimator
     public const string Hit = "hit";
     public const string Death = "death";
     public const string Attack = "attack";
-    public const string Fire = "fire";
+    public const string Launch = "launch";
     public const string Charge = "charge";
     public const string ChargeWindup = "charge-windup";
     public const string ChargeRush = "charge-rush";

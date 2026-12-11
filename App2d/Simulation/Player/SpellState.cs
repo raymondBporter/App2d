@@ -9,5 +9,5 @@ public readonly record struct SpellState(int Energy, int MaximumEnergy, int Shot
     public int BlastCost { get; init; }
     public bool IsCastingBlast { get; init; }
     public float BlastProgress { get; init; }
-    public ImmutableArray<BulletState> Blasts { get; init; } = [];
+    public ImmutableArray<ShotState> Blasts { get; init; } = [];
 }

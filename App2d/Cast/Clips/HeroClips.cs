@@ -503,10 +503,10 @@ public static class HeroClips
         ],
         Mounts =
         [
-            new(GunHand, Track.Of<Vector3f>(
+            new(BowHand, Track.Of<Vector3f>(
                 new(0f, new(-0.2094f, 0.1745f, 0f)), new(0.03f, new(-0.4538f, 0.2443f, 0f)), new(0.2f, new(-0.2094f, 0.1745f, 0f)))),
         ],
-        Markers = [new("fire", 0f)],
+        Markers = [new("release", 0f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.14f, "focused")))],
     };
 
@@ -537,10 +537,10 @@ public static class HeroClips
         ],
         Mounts =
         [
-            new(GunHand, Track.Of<Vector3f>(
+            new(BowHand, Track.Of<Vector3f>(
                 new(0f, new(-0.2094f, 0.1745f, 0f)), new(0.03f, new(-0.4538f, 0.2443f, 0f)), new(0.3f, new(-0.2094f, 0.1745f, 0f)))),
         ],
-        Markers = [new("fire", 0f)],
+        Markers = [new("release", 0f)],
         AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
@@ -557,7 +557,7 @@ public static class HeroClips
             new(RightArm, Target: new(Smooth, new(0f, new(.10f, .23f)), new(.42f, new(.10f, .46f)), new(.6f, new(.64f, .54f)))),
         ],
         Contacts = [new(LeftLeg, 0f, .6f, new(-.052f, 0f)), new(RightLeg, 0f, .6f, new(.052f, 0f))],
-        Markers = [new("fire", .6f)],
+        Markers = [new("release", .6f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(.49f, "determined")))],
     };
 

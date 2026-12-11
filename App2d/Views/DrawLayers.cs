@@ -16,7 +16,7 @@ public static class DrawLayers
     public const int Props = 4;
     public const int Hero = 5;
     public const int Enemies = 6;
-    /// <summary>Arrows, bolts and thrown rocks in flight.</summary>
+    /// <summary>Arrows, rocks and spears in flight.</summary>
     public const int Shots = 7;
     /// <summary>Hit sparks and the puff of an air jump.</summary>
     public const int Effects = 8;

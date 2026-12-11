@@ -22,8 +22,8 @@ namespace App2d.Simulation.Enemies;
 /// <see cref="CharacterAnimator"/> produces one pose per tick; its hurt, attack and guard colliders follow that pose and the
 /// view draws the same pose. The body does the moving and the gait follows the ground the body actually covered. The
 /// colliders are synchronized at the end of every <see cref="SyncAfterPhysics"/> and on the tick it takes damage, before
-/// <see cref="Combat"/> reads what touches what. An action's "fire" cue launches its projectile from the muzzle of what the
-/// enemy holds, unless terrain crosses the barrel.
+/// <see cref="Combat"/> reads what touches what. An action's "release" cue launches its projectile from the launch point of what the
+/// enemy holds, unless terrain is in the way.
 /// </summary>
 public sealed class Enemy : ICombatant
 {
@@ -31,7 +31,7 @@ public sealed class Enemy : ICombatant
     private readonly CharacterAnimator _animator;
     private readonly List<EnemyCue> _events = [];
     private readonly List<CharacterEvent> _scratch = [];
-    private readonly Bullets _shots;
+    private readonly Shots _shots;
     private readonly List<CollisionOverlap2D> _overlaps = [];
     private readonly List<Collider2D> _queryColliders = [];
     private readonly List<HitWindow> _openHits = [];
@@ -66,7 +66,7 @@ public sealed class Enemy : ICombatant
         _animator = new(type.Character);
         _canStandOn = CanStandOn;
         _recoveryAltitude = RecoveryAltitude;
-        _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.IsArrow == true;
+        _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.Pointed == true;
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
         _physics = physics;
@@ -92,7 +92,7 @@ public sealed class Enemy : ICombatant
             };
         });
         _shots = new(physics.CollisionSystem, id, Faction.Enemy, (shot, target) => Attack.Away(target, shot.Position.X),
-            (shot, landing) => _events.Add(new EnemyCue(Id, shot.Position, landing.Target is not null ? "hit" : shot.IsArrow ? "arrow-impact" : "rock-impact")));
+            (shot, landing) => _events.Add(new EnemyCue(Id, shot.Position, landing.Target is not null ? "hit" : shot.Pointed ? "arrow-impact" : "rock-impact")));
         _rootBefore = Root;
         Evaluate(0, true);
     }
@@ -117,7 +117,7 @@ public sealed class Enemy : ICombatant
     public double ActionSeconds => _animator.Action is null ? _animator.RoleTime : _animator.ActionTime;
     public bool IsAttacking => _animator.Action?.Name == CharacterAnimator.Attack || IsChargeAction;
     /// <summary>What it has shot or thrown that is still in flight. They keep flying after it falls.</summary>
-    public IReadOnlyList<Bullet> Bolts => _shots.Flying;
+    public IReadOnlyList<Shot> Shots => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
     private Vector2f Root => Body.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
     private (string Slot, string State)? AttachmentReaction => !IsAlive ? (PersonFace.Slot, "knocked-out") : _hurt > 0 ? (PersonFace.Slot, "hurt") : null;
@@ -266,7 +266,7 @@ public sealed class Enemy : ICombatant
     private bool AttackPathBlocked(Vector2f target)
     {
         // A mounted archer can see a target below its ledge. Melee needs a clear path at the target's height.
-        if (!_shootsArrows) return BarrelBlocked(target);
+        if (!_shootsArrows) return LaunchBlocked(target);
         var aim = target - Body.Position;
         return aim.LengthSquared() > 0 && _physics.Raycast(Ray2D.Create(Body.Position, aim), aim.Length(), out _, _worldLayer, includeSensors: false);
     }
@@ -363,9 +363,9 @@ public sealed class Enemy : ICombatant
                 _events.Add(new EnemyCue(Id, Root, sound));
             }
 
-            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Fire && _animator.Action?.Projectile is { } shot)
+            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && _animator.Action?.Projectile is { } shot)
             {
-                Fire(shot);
+                Launch(shot);
             }
         }
         if (_animator.ActionComplete)
@@ -437,38 +437,37 @@ public sealed class Enemy : ICombatant
 
     private bool CanStandOn(RigidBody2D other) => other.MotionType != BodyMotionType2D.Dynamic && !other.IsSensor && _physics.CanCollide(Body, other);
 
-    private void Fire(Projectile shot)
+    private void Launch(Projectile projectile)
     {
-        var (point, axis) = Character.Muzzle(Pose);
-        var muzzle = point * Scale;
-        if (BarrelBlocked(muzzle))
+        var (point, axis) = Character.LaunchPoint(Pose);
+        var from = point * Scale;
+        if (LaunchBlocked(from))
         {
-            _events.Add(new EnemyCue(Id, muzzle, "blocked"));
+            _events.Add(new EnemyCue(Id, from, "blocked"));
             return;
         }
-        var gravity = shot.Gravity * Scale;
-        var velocity = shot.FlightSeconds > 0
-            ? (_attackTarget - muzzle) / shot.FlightSeconds + new Vector2f(0, gravity * shot.FlightSeconds / 2)
-            : (axis * shot.Speed + new Vector2f(0, shot.Loft)) * Scale;
-        _shots.Launch(muzzle, velocity, shot.Size * Scale, shot.Lifetime, shot.Strike.Damage, gravity, isArrow: shot.IsArrow);
+        var velocity = projectile.FlightSeconds > 0
+            ? (_attackTarget - from) / projectile.FlightSeconds + new Vector2f(0, projectile.Gravity * Scale * projectile.FlightSeconds / 2)
+            : (axis * projectile.Speed + new Vector2f(0, projectile.Loft)) * Scale;
+        _shots.Launch(projectile, Scale, from, velocity);
     }
 
-    /// <summary>Terrain between the body's centre line and the muzzle: a gun poked through a wall never fires beyond it.</summary>
-    private bool BarrelBlocked(Vector2f muzzle)
+    /// <summary>Terrain between the body's centre line and a point: nothing held through a wall is launched beyond it.</summary>
+    private bool LaunchBlocked(Vector2f point)
     {
         const float halfProbe = 2f;
-        var min = new Vector2f(MathF.Min(Body.Position.X, muzzle.X) - halfProbe, muzzle.Y - halfProbe);
-        var max = new Vector2f(MathF.Max(Body.Position.X, muzzle.X) + halfProbe, muzzle.Y + halfProbe);
+        var min = new Vector2f(MathF.Min(Body.Position.X, point.X) - halfProbe, point.Y - halfProbe);
+        var max = new Vector2f(MathF.Max(Body.Position.X, point.X) + halfProbe, point.Y + halfProbe);
         if (_collision.QueryBounds(Rect2f.Create(min, max), _queryColliders, _worldLayer, includeSensors: false) == 0)
         {
             return false;
         }
 
-        Span<Vector2f> barrelHull = stackalloc Vector2f[4];
-        VertexGenerator2D.WriteRectangle(barrelHull, min, max);
+        Span<Vector2f> hull = stackalloc Vector2f[4];
+        VertexGenerator2D.WriteRectangle(hull, min, max);
         foreach (var collider in _queryColliders)
         {
-            if (PenetratesConvexHull(barrelHull, min, max, collider))
+            if (PenetratesConvexHull(hull, min, max, collider))
             {
                 return true;
             }

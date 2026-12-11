@@ -206,7 +206,7 @@ internal sealed class ResourceBrowserUi(GameResources resources)
                 var bounds = part.Bounds();
                 ImGui.TextUnformatted($"Pieces: {part.Pieces.Length}   Bounds: ({bounds.Size.X:0.###} x {bounds.Size.Y:0.###})");
                 if (part.Tip is { } tip) ImGui.TextUnformatted($"Tip: ({tip.X:0.###}, {tip.Y:0.###})");
-                if (part.Muzzle is { } muzzle) ImGui.TextUnformatted($"Muzzle: ({muzzle.X:0.###}, {muzzle.Y:0.###})");
+                if (part.LaunchPoint is { } launchPoint) ImGui.TextUnformatted($"Launch point: ({launchPoint.X:0.###}, {launchPoint.Y:0.###})");
                 var effectiveColliders = part.EffectiveColliders();
                 if (effectiveColliders.Length > 0)
                 {

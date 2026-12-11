@@ -29,7 +29,7 @@ internal sealed class LevelSession : IDisposable
     private readonly LevelView _level;
     private readonly HeroView _hero;
     private readonly BowView _weapons;
-    private readonly BoltViews _rocks;
+    private readonly ShotViews _shots;
     private readonly SpellView _spells;
     private readonly EnemiesView _enemies;
     private readonly ContactView _contacts;
@@ -63,9 +63,9 @@ internal sealed class LevelSession : IDisposable
         _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
-        _weapons = new(scene, textures, _worldSounds);
+        _weapons = new(_worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
-        _rocks = new(scene, textures);
+        _shots = new(scene, textures);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
@@ -128,7 +128,7 @@ internal sealed class LevelSession : IDisposable
         TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 120;
         _player = World.Player.CaptureState();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
-        _rocks.Update(World.Arsenal.Rocks, true);
+        _shots.Update(World.Arsenal.Shots, true);
         _spells.Apply(_player, World.Events);
         for (var i = 0; i < World.Events.Count; i++)
         {
@@ -332,7 +332,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Dispose();
         _jumpCloud.Dispose();
         _weapons.Dispose();
-        _rocks.Dispose();
+        _shots.Dispose();
         _spells.Dispose();
         _scene.Remove(_spellPass);
         _scene.Remove(_saveFeedbackPass);

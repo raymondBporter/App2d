@@ -9,8 +9,8 @@ public sealed partial class Arsenal
     private readonly Health _spellHealth;
     private readonly SpellTuning _spellTuning;
     private readonly Func<Vector2f> _spellPosition;
-    private readonly PlayerProjectiles _blasts;
-    private readonly Vector2f _blastOrigin;
+    private readonly PlayerShots _blasts;
+    private readonly Vector2f _blastLaunchPoint;
     private int _energy;
     private double _energyRecharge;
     private Cast _cast;
@@ -105,9 +105,9 @@ public sealed partial class Arsenal
         }
         else
         {
-            var origin = owner + new Vector2f(facing * _blastOrigin.X, _blastOrigin.Y);
-            Publish(new EnergyBlastFired(origin));
-            _blasts.Launch(owner, origin, facing);
+            var from = owner + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y);
+            Publish(new EnergyBlastFired(from));
+            _blasts.Launch(_hero.BlastProjectile, owner, from, facing);
         }
     }
 }

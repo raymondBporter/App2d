@@ -80,15 +80,15 @@ internal sealed class Wardrobe
         var (grip, leftGrip, stowed, behind) = item.Style switch
         {
             SwingStyle.Thrust => (RightGrip, LeftGrip, SpearSling, SpearSlingBackView),
-            SwingStyle.Bow => (GunHand, LeftWeaponHand, SpearSling, SpearSlingBackView),
-            SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
+            SwingStyle.Bow => (BowHand, LeftWeaponHand, SpearSling, SpearSlingBackView),
+            SwingStyle.Shield or SwingStyle.Throw => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
-        // What a weapon comes in (the bag its rocks are in) is worn the whole time the weapon is equipped: with the weapon
-        // when that is in a hand, and in place of the weapon slung on the back when it is not.
-        var carrier = item.Carrier is { } worn ? worn.Part.Bind(worn.Mount) : [];
-        ImmutableArray<Attachment> Held(MountId mount) => item.Art(mount).AddRange(carrier);
-        ImmutableArray<Attachment> Stowed(MountId mount) => carrier.IsEmpty ? item.Art(mount) : carrier;
+        // What a weapon comes with (a sheath, a quiver, a bag) is worn the whole time the weapon is equipped: where it says,
+        // or wherever the weapon is put away. A weapon put away inside one that hides it is not drawn.
+        ImmutableArray<Attachment> Carrier(MountId put) => item.Carrier is { } worn ? worn.Part.Bind(worn.Mount ?? put) : [];
+        ImmutableArray<Attachment> Held(MountId hand) => item.Art(hand).AddRange(Carrier(stowed));
+        ImmutableArray<Attachment> Stowed(MountId put) => item.Carrier is { HidesWeapon: true } ? Carrier(put) : item.Art(put).AddRange(Carrier(put));
         // On the far (right) arm, tuck a resting shield behind the torso/legs at the hero's side, and bring it forward
         // in front of the torso, far arm, and both legs (behind the near arm) whenever raised in guard or bashing.
         var rightAtSide = Held(grip);
@@ -104,10 +104,12 @@ internal sealed class Wardrobe
             art = art with { DrawRight = DrawFrames(grip), DrawLeft = DrawFrames(leftGrip) };
         }
         var slot = item.Style == SwingStyle.Bow ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
-        return new(item.Id, item.Name, slot, Stowed(stowed), item.Carrier?.Part.Bind(0) ?? item.Art(0)) { Weapon = art };
+        // Its icon is what is seen of it put away: the weapon, or what hides it.
+        var icon = item.Carrier is { HidesWeapon: true } hides ? hides.Part.Bind(0) : item.Art(0);
+        return new(item.Id, item.Name, slot, Stowed(stowed), icon) { Weapon = art };
 
-        static ImmutableArray<ImmutableArray<Attachment>> DrawFrames(MountId mount) =>
-            [.. Enumerable.Range(0, 9).Select(i => PersonWardrobe.Bow(mount, i / 8f, true))];
+        ImmutableArray<ImmutableArray<Attachment>> DrawFrames(MountId mount) =>
+            [.. Enumerable.Range(0, 9).Select(i => PersonWardrobe.Bow(mount, i / 8f, true).AddRange(Carrier(stowed)))];
     }
 
     private static WardrobeItem PlateItem(string name, WardrobeSlot slot, Func<MountId, ImmutableArray<Attachment>> make, MountId mount, MountId? otherMount = null)
@@ -182,8 +184,8 @@ internal sealed class Wardrobe
         var helmetOn = Equipped(WardrobeSlot.Head) is not null;
         drawn.Clear();
         Moves.Hero.AppendDrawn(drawn, pose, helmetOn
-            ? static worn => worn.Mount is not (SwordHand or GunHand or HeadArt)
-            : static worn => worn.Mount is not (SwordHand or GunHand));
+            ? static worn => worn.Mount is not (SwordHand or BowHand or HeadArt)
+            : static worn => worn.Mount is not (SwordHand or BowHand));
         foreach (var item in _equipped)
         {
             if (item is null) continue;
@@ -194,7 +196,7 @@ internal sealed class Wardrobe
                 var inHand = style == SwingStyle.Shield || (weapon.Kind == gear && style switch
                 {
                     SwingStyle.Slash => clip.SwordInHand(seconds),
-                    // A rock is in the hand from the bag until the throw lets it go.
+                    // What is thrown is in the hand from where it is carried until the throw lets it go.
                     SwingStyle.Throw => clip.Marker("grab") <= seconds && seconds < clip.Marker("release"),
                     _ => true
                 });

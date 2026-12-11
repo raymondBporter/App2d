@@ -1,9 +1,14 @@
 using App2d.Core;
 using App2d.Core.Audio;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
+using App2d.Simulation;
 using App2d.Simulation.Player;
+using App2d.Tests.Game.Simulation;
 using App2d.Views.Audio;
+using App2d.Views.Combat;
 using App2d.Views.Hero;
 
 namespace App2d.Tests.Game.Views;
@@ -13,65 +18,68 @@ public sealed class WeaponPresentationTests
     [Fact]
     public void AttachingAndSuspendingAViewManagesChargeVoiceFromState()
     {
-        using var textures = new TextureCache2D(TestAssetPath.Root);
-        var scene = new Scene2D();
         var sounds = new RecordingSink();
-        using var view = new BowView(scene, textures, sounds);
-        var charging = new BowState(true, 0.5f, new Vector2f(40f, 5f), []);
+        using var view = new BowView(sounds);
+        var charging = new BowState(true, 0.5f, new Vector2f(40f, 5f));
         view.ApplyState(charging, []);
         var voice = Assert.Single(sounds.Voices);
         Assert.True(voice.IsPlaying);
-        Assert.Equal(charging.MuzzlePosition, voice.Position);
+        Assert.Equal(charging.LaunchPoint, voice.Position);
         view.ApplyState(charging with
         {
-            MuzzlePosition = new Vector2f(80f, 5f)
+            LaunchPoint = new Vector2f(80f, 5f)
         }, []);
         Assert.Single(sounds.Voices);
         Assert.Equal(new Vector2f(80f, 5f), voice.Position);
         view.Suspend();
         Assert.False(voice.IsPlaying);
-        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
         view.ApplyState(BowState.Empty, []);
         Assert.Single(sounds.Voices);
-        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
     }
 
     [Fact]
-    public void ArrowsReuseTheirVisualAndImmediateImpactsStillPlay()
+    public void WhatIsShotThrownAndLandedIsHeardOnceEach()
     {
+        var sounds = new RecordingSink();
+        using var view = new BowView(sounds);
+        view.ApplyState(BowState.Empty, [new ArrowShot(Vector2f.Zero), new WeaponThrown(new(5, 0)),
+            new ShotLanded(new(40, 0), Pointed: true), new ShotLanded(new(60, 0), Pointed: false)]);
+        Assert.Equal([(SoundEffect.BowRelease, Vector2f.Zero), (SoundEffect.SwordSwing, new(5, 0)),
+            (SoundEffect.ArrowImpact, new(40, 0)), (SoundEffect.HammerImpact, new(60, 0))], sounds.Played);
+        view.ApplyState(BowState.Empty, []);
+        Assert.Equal(4, sounds.Played.Count);
+    }
+
+    [Theory]
+    [InlineData("rock-bag")]
+    [InlineData("throwing-spears")]
+    public void WhatIsThrownFliesAsThePartThatWasInTheHand(string weaponKey)
+    {
+        WeaponId weapon = weaponKey;
         using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
-        var sounds = new RecordingSink();
-        var view = new BowView(scene, textures, sounds);
-        var first = new BulletState(EntityId2D.Create(), new Vector2f(100f, 0f), new Vector2f(1250f, 0f), Vector2f.Zero);
-        var boltTexture = textures.Load("effects/bow/arrow.png");
-        var state = new BowState(false, 0f, Vector2f.Zero, [first]);
-        view.ApplyState(state, []);
-        var visual = Assert.Single(scene.WorldObjects, item => item.IsVisible);
-        var second = first with
-        {
-            Id = EntityId2D.Create(),
-            Position = new Vector2f(20f, 0f)
-        };
-        view.ApplyState(state with
-        {
-            Projectiles = [second]
-        }, [new BulletImpact(first.Position, first.Id)]);
-        Assert.Same(visual, Assert.Single(scene.WorldObjects, item => item.IsVisible));
-        Assert.Equal(second.Position, visual.Position);
-        Assert.Single(scene.WorldObjects, item => item.IsVisible && ((SpriteShader2D)item.Shader).Texture == boltTexture);
-        view.ApplyState(state with
-        {
-            Projectiles = [second]
-        }, []);
-        Assert.Single(scene.WorldObjects, item => item.IsVisible);
-        view.ApplyState(BowState.Empty, [new ArrowFired(Vector2f.Zero),
-            new BulletImpact(new Vector2f(40f, 0f), EntityId2D.Create())]);
-        Assert.Equal(2, sounds.Played.Count(p => p.Effect == SoundEffect.ArrowImpact));
-        Assert.Contains((SoundEffect.BowRelease, Vector2f.Zero), sounds.Played);
-        view.ApplyState(BowState.Empty, []);
-        Assert.DoesNotContain(scene.WorldObjects, item => item.IsVisible);
-        view.Dispose();
+        using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
+        var views = new ShotViews(scene, textures);
+        var arsenal = world.Arsenal;
+        arsenal.EquipWeapons(new(weapon, WeaponId.None));
+        arsenal.UseWeapon(WeaponHand.Left, 1);
+        arsenal.UpdateAfterPhysics(arsenal.CaptureActionState().DurationSeconds, 1);
+        var shot = Assert.Single(arsenal.Shots);
+        views.Update(arsenal.Shots, true);
+
+        var part = WeaponCatalog.Get(weapon).Part!;
+        var visual = Assert.IsType<CharacterVisual2D>(Assert.Single(scene));
+        Assert.True(visual.IsVisible);
+        Assert.Equal(part.Bind(0).Select(piece => piece.Name), visual.Drawn.Select(piece => piece.Name));
+        // Its middle is where the shot is, and a pointed one is turned the way it flies.
+        var placed = visual.LocalToWorld;
+        Assert.InRange((placed.TransformPoint(part.Bounds().Center) - shot.Position).Length(), 0, .01f);
+        var along = shot.Pointed ? Vector2f.Normalize(shot.Velocity) : Vector2f.UnitX;
+        Assert.InRange((Vector2f.Normalize(placed.TransformDirection(Vector2f.UnitX)) - along).Length(), 0, .001f);
+
+        views.Update(arsenal.Shots, false);
+        Assert.False(visual.IsVisible);
+        views.Dispose();
         Assert.Empty(scene);
     }
 

@@ -176,7 +176,7 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
     /// <summary>Optional weapon reach tip in mount-local coordinates.</summary>
     public Vector2f? Tip { get; init; }
     /// <summary>Optional projectile launch point in mount-local coordinates.</summary>
-    public Vector2f? Muzzle { get; init; }
+    public Vector2f? LaunchPoint { get; init; }
     /// <summary>Additional or secondary-role colliders (beyond pieces tagged directly with <see cref="PartPiece.Collider"/>).</summary>
     public ImmutableArray<PartCollider> Colliders { get; init; } = [];
 
@@ -242,7 +242,7 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
     }
 
     public Worn Wear(MountId mount, string? slot = null, float layerOffset = 0, bool mirror = false) =>
-        new(slot ?? Name, mount, Bind(mount, layerOffset, mirror), Muzzle);
+        new(slot ?? Name, mount, Bind(mount, layerOffset, mirror), LaunchPoint);
 
     public ImmutableArray<Attachment> Bind(Skeleton2D skeleton, string mountName, float layerOffset = 0, bool mirror = false)
     {
@@ -271,6 +271,6 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
             _ = ResolveCollider(collider);
         }
         if (Tip is { } tip) Ensure.Finite(tip);
-        if (Muzzle is { } muzzle) Ensure.Finite(muzzle);
+        if (LaunchPoint is { } launchPoint) Ensure.Finite(launchPoint);
     }
 }
