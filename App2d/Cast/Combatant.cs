@@ -45,19 +45,25 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
     /// <summary>Where the shape is in the world for a pose, with every length multiplied by <paramref name="scale"/>.</summary>
     public Similarity2D Place(CharacterPose pose, float scale = 1)
     {
+        Similarity2D local;
         if (Mount == Skeleton2D.NoParent)
         {
             var at = Joint == Skeleton2D.NoParent ? Offset : pose.World[Joint].Translation + Offset;
-            return Similarity2D.FromAxis(pose.Place(at) * scale, new(pose.Facing, 0), mirror: pose.Facing < 0, scale);
+            local = Similarity2D.FromTranslation(at);
         }
-        // The mount's X axis as seen in the plane; pointing straight at the viewer it has no direction there, and faces forward.
-        var frame = pose.MountFrame(Mount);
-        var flat = frame.XAxis.XY;
-        var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
-        var up = frame.YAxis.XY;
-        var flipped = axis.X * up.Y < axis.Y * up.X;
-        var origin = frame.TransformPoint(new(Offset, 0)).XY;
-        return Similarity2D.FromAxis(pose.Place(origin) * scale, new(axis.X * pose.Facing, axis.Y), mirror: flipped != pose.Facing < 0, scale);
+        else
+        {
+            // The mount's X axis as seen in the plane; pointing straight at the viewer it has no direction there, and faces forward.
+            var frame = pose.MountFrame(Mount);
+            var flat = frame.XAxis.XY;
+            var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
+            var up = frame.YAxis.XY;
+            var flipped = axis.X * up.Y < axis.Y * up.X;
+            var origin = frame.TransformPoint(new(Offset, 0)).XY;
+            local = Similarity2D.FromAxis(origin, axis, mirror: flipped);
+        }
+        var world = local.Then(pose.Transform);
+        return scale == 1f ? world : world.ScaledBy(scale);
     }
 }
 
@@ -147,6 +153,7 @@ public sealed class Combatant : Character
         var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing that shoots.");
         var flat = pose.MountFrame(weapon.Mount).XAxis.XY;
         var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
-        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)), new(axis.X * pose.Facing, axis.Y));
+        return (pose.Place(pose.MountPoint(weapon.Mount, weapon.Muzzle!.Value)),
+            Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
     }
 }

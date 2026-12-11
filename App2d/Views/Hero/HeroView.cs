@@ -167,7 +167,6 @@ public sealed class HeroView : IDisposable
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);
         RecordSwoosh(frame, seconds, pose);
-        _visual.Position = Feet(s);
         _visual.IsVisible = _enabled && Visible();
     }
 

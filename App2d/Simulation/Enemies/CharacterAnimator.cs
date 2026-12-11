@@ -32,7 +32,7 @@ public sealed class CharacterAnimator
         _transition = new(character.Skeleton);
         _attachments = new(character);
         Pose = CharacterPose.Rest(character.Skeleton);
-        _planted.Sample(Pose, Clip(Idle), 0, true, Vector2f.Zero, 1, transition: _transition);
+        _planted.Sample(Pose, Clip(Idle), 0, true, Core.Mathematics.Transforms.Similarity2D.Identity, transition: _transition);
         _attachments.Sample(Pose);
     }
 
@@ -153,11 +153,11 @@ public sealed class CharacterAnimator
         _transition.Advance(dt);
         if (Action is { Mask: null } whole)
         {
-            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing, transition: _transition);
+            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing < 0, transition: _transition);
         }
         else
         {
-            _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing,
+            _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing < 0,
                 Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null,
                 _reversed, transition: _transition);
         }

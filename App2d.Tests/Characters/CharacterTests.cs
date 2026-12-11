@@ -146,7 +146,7 @@ public sealed class CharacterTests
             var position = new Vector2f(4, 1);
             foreach (var collider in character.Colliders)
             {
-                var (right, left) = (collider.Place(pose.At(position, 1), 10), collider.Place(pose.At(position, -1), 10));
+                var (right, left) = (collider.Place(pose.At(position, false), 10), collider.Place(pose.At(position, true), 10));
                 // Facing the other way, a collider is the same distance from the feet on the other side, and flipped.
                 Assert.Equal(right.Translation.X - position.X * 10, -(left.Translation.X - position.X * 10), 3);
                 Assert.Equal(right.Translation.Y, left.Translation.Y, 3);
@@ -193,15 +193,15 @@ public sealed class CharacterTests
         var time = (contact.Start + contact.Finish) / 2;
         var foot = skeleton.Limbs[contact.Limb].End;
         var planted = new PlantedLimbs();
-        var first = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, Vector2f.Zero, 1);
-        var moved = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), 1);
-        var free = CharacterPose.Sample(skeleton, walk, time, true).At(new(.08f, 0), 1);
+        var first = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, Vector2f.Zero, false);
+        var moved = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), false);
+        var free = CharacterPose.Sample(skeleton, walk, time, true).At(new(.08f, 0), false);
 
         Vector2f Foot(CharacterPose pose) => pose.Place(pose.World[foot].Translation);
         Assert.True(Vector2f.Distance(Foot(first), Foot(moved)) < 1e-3f, $"The planted foot moved from {Foot(first)} to {Foot(moved)}.");
         Assert.True(Vector2f.Distance(Foot(first), Foot(free)) > .05f);
         planted.Clear();
-        Assert.True(Vector2f.Distance(Foot(planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), 1)), Foot(free)) < 1e-4f);
+        Assert.True(Vector2f.Distance(Foot(planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), false)), Foot(free)) < 1e-4f);
     }
 
     [Fact]
@@ -352,8 +352,8 @@ public sealed class CharacterTests
         var hit = centaur.Clip(CharacterAnimator.Hit)!;
         Assert.Equal(4, hit.Contacts.Length);
         var planted = new PlantedLimbs();
-        var start = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, 0, false, Vector2f.Zero, 1).World.ToArray();
-        var moved = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, .05, false, new(.06f, 0), 1);
+        var start = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, 0, false, Vector2f.Zero, false).World.ToArray();
+        var moved = planted.Sample(CharacterPose.Rest(centaur.Skeleton), hit, .05, false, new(.06f, 0), false);
         int[] hooves =
         [
             Centaur.Graft.HostJoints[QuadrupedSkeleton.FarHindFoot],

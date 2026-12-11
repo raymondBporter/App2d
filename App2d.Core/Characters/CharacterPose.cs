@@ -12,8 +12,8 @@ public readonly record struct PoseOverlay(SkeletonClip2D Clip, double Seconds, S
 
 /// <summary>
 /// A character in one pose, placed in the world. The joints are in the character's own space: facing +X, feet at the origin,
-/// in the skeleton's units. <see cref="Position"/> and <see cref="Facing"/> say where that space is. Drawing, mounts and
-/// colliders all read this one pose, so they cannot disagree.
+/// in the skeleton's units. <see cref="Transform"/> says where that space is (including any mirror, rotation, or scale).
+/// Drawing, mounts and colliders all read this one pose, so they cannot disagree.
 /// <para>
 /// A pose keeps its own storage. Whoever plays a character makes one pose and samples into it again every step with
 /// <see cref="Resample"/>, which allocates nothing; everything holding that pose then sees the new one. <see cref="Copy"/>
@@ -26,6 +26,7 @@ public sealed class CharacterPose
     private readonly float[] _layers;
     private readonly Vector3f[] _turns;
     private readonly Quaternion[] _mountRotations;
+    private Similarity2D _transform = Similarity2D.Identity;
     // Most poses select no state and play no attachment clip, so these are made when first needed.
     private Dictionary<string, string>? _states;
     private Dictionary<string, ImmutableArray<Attachment>>? _pieces;
@@ -54,10 +55,22 @@ public sealed class CharacterPose
     public ReadOnlySpan<Vector3f> Turns => _turns;
     /// <summary>Each mount's out-of-plane rotation as a unit quaternion.</summary>
     public ReadOnlySpan<Quaternion> MountRotations => _mountRotations;
+    /// <summary>Places the character's own space in the world (in the skeleton's units), including mirror, rotation, and scale.</summary>
+    public Similarity2D Transform
+    {
+        get => _transform;
+        set
+        {
+            value.Validate();
+            _transform = value;
+        }
+    }
     /// <summary>Where the feet are, in the skeleton's units.</summary>
-    public Vector2f Position { get; set; }
-    /// <summary>1 facing +X, -1 facing -X.</summary>
-    public int Facing { get; set; } = 1;
+    public Vector2f Position
+    {
+        get => _transform.Translation;
+        set => Transform = _transform.WithTranslation(value);
+    }
     /// <summary>The character's own clock when the pose was made, for independently timed attachments.</summary>
     public double Clock { get; set; }
     /// <summary>Whether the clip shows the character from behind at this moment.</summary>
@@ -66,10 +79,10 @@ public sealed class CharacterPose
     public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _turns, _mountRotations);
 
     /// <summary>A point of the character's own space, in the world.</summary>
-    public Vector2f Place(Vector2f point) => Position + new Vector2f(point.X * Facing, point.Y);
+    public Vector2f Place(Vector2f point) => _transform.TransformPoint(point);
 
     /// <summary>A point of the world, in the character's own space.</summary>
-    public Vector2f ToLocal(Vector2f point) => new((point.X - Position.X) * Facing, point.Y - Position.Y);
+    public Vector2f ToLocal(Vector2f point) => _transform.InverseTransformPoint(point);
 
     /// <summary>A mount's frame in the character's own space, turned out of the plane as the clip turns it.</summary>
     public Frame3D MountFrame(int mount) => Posed.MountFrame(mount);
@@ -77,13 +90,15 @@ public sealed class CharacterPose
     /// <summary>A point given in a mount's own axes, such as a blade's tip, in the character's own space. The depth is dropped.</summary>
     public Vector2f MountPoint(int mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
 
-    /// <summary>Puts this pose somewhere else.</summary>
-    public CharacterPose At(Vector2f position, int facing)
+    /// <summary>Puts this pose at a transform.</summary>
+    public CharacterPose At(Similarity2D transform)
     {
-        Position = position;
-        Facing = facing;
+        Transform = transform;
         return this;
     }
+
+    /// <summary>Puts this pose at a position, mirrored across X when <paramref name="mirror"/> is true.</summary>
+    public CharacterPose At(Vector2f position, bool mirror) => At(Similarity2D.FromTranslation(position, mirror));
 
     /// <summary>The state selected for a worn slot, or null when none is. An empty state hides its item.</summary>
     public string? AttachmentState(string slot) => _states?.GetValueOrDefault(slot);
@@ -129,7 +144,7 @@ public sealed class CharacterPose
     /// <summary>A pose of its own that stays as this one is now, whatever is sampled into this one later.</summary>
     public CharacterPose Copy()
     {
-        var copy = new CharacterPose(Skeleton) { Position = Position, Facing = Facing, SeenFromBehind = SeenFromBehind };
+        var copy = new CharacterPose(Skeleton) { _transform = _transform, SeenFromBehind = SeenFromBehind };
         _local.CopyTo(copy._local, 0);
         _world.CopyTo(copy._world, 0);
         _layers.CopyTo(copy._layers, 0);

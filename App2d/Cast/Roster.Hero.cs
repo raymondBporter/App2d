@@ -124,7 +124,7 @@ public static partial class Roster
             var pose = CharacterPose.Sample(rig, clip, clip.Marker("strike")!.Value);
             var attack = shield.EffectiveColliders().First(c => c.Use == ColliderUse.Attack);
             var placed = CharacterCollider.OnMount(attack.Name, ColliderUse.Attack, attack.Shape, PersonSkeleton.LeftGrip, attack.Offset)
-                .Place(pose.At(Vector2f.Zero, 1));
+                .Place(pose);
             return CharacterCollider.OnBody("shield-bash-front", ColliderUse.Attack,
                 attack.Shape.Transform(placed.WithTranslation(Vector2f.Zero)), placed.Translation);
         }

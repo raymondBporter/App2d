@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Combat;
 
 namespace App2d.Simulation.Player;
@@ -132,7 +133,7 @@ public sealed class HeroCombat
     {
         ref var cached = ref (wallGrip ? ref _wallMuzzle : ref _standingMuzzle);
         var offset = cached ??= SampleMuzzle(wallGrip);
-        return facing < 0 ? new(-offset.X, offset.Y) : offset;
+        return facing < 0 ? Similarity2D.FlipX.TransformPoint(offset) : offset;
     }
 
     private Vector2f SampleMuzzle(bool wallGrip)

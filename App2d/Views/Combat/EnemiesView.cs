@@ -171,7 +171,6 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             _visual.Drawn.Clear();
             // What it throws is left out once it has left the hand.
             _character.AppendDrawn(_visual.Drawn, pose, _throw is null || holding ? null : NotThrown);
-            _visual.Position = WorldUnits.AuthoredToWorld(pose.Position);
         }
 
         public void Dispose()

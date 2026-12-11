@@ -1,4 +1,5 @@
 using App2d.Core.Audio;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Rendering;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
@@ -60,7 +61,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _healVoice.SetPosition(Center);
     }
 
-    private Vector2f Center => _state.Position + new Vector2f(_state.Facing * 7, 8);
+    private Vector2f Center => _state.Pose.TransformPoint(new(7, 8));
 
     public void Advance(float dt)
     {
@@ -85,8 +86,8 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         if (spells.IsCastingBlast)
         {
             var progress = spells.BlastProgress;
-            var center = Center + new Vector2f(_state.Facing * 9 * progress, 0);
-            DrawLightningOrb(renderer, center, 3 + 5 * progress, _state.Facing);
+            var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
+            DrawLightningOrb(renderer, Similarity2D.FromTranslation(center, _state.Facing < 0).WithScale(3 + 5 * progress));
             renderer.DrawWorldCircle(center, 16 - 7 * progress, new Color4b(132, 125, 255, 170), 1);
         }
         if (!spells.Blasts.IsDefaultOrEmpty)
@@ -96,7 +97,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
                 var direction = MathF.Sign(blast.Velocity.X);
                 var tail = blast.Position - new Vector2f(direction * 17, 0);
                 renderer.DrawWorldSegment(tail, blast.Position, new Color4b(114, 110, 255, 140), 4);
-                DrawLightningOrb(renderer, blast.Position, 7, direction);
+                DrawLightningOrb(renderer, Similarity2D.FromTranslation(blast.Position, direction < 0).WithScale(7));
             }
         }
         if (_blastImpact > 0)
@@ -129,12 +130,14 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         }
     }
 
-    private static void DrawLightningOrb(Renderer2D renderer, Vector2f center, float radius, float facing)
+    private static void DrawLightningOrb(Renderer2D renderer, Similarity2D orb)
     {
+        var center = orb.Translation;
+        var radius = orb.Scale;
         renderer.DrawWorldCircle(center, radius + 1.5f, new Color4b(103, 102, 255, 120), 4);
         renderer.DrawWorldCircle(center, radius, new Color4b(131, 226, 255), 2);
         var white = new Color4b(243, 252, 255);
-        Vector2f Point(float x, float y) => center + new Vector2f(x * facing, y) * radius;
+        Vector2f Point(float x, float y) => orb.TransformPoint(new(x, y));
         var corner = Point(-.36f, -.08f);
         var kink = Point(.32f, .12f);
         renderer.DrawWorldSegment(Point(.28f, .78f), corner, white, 2);

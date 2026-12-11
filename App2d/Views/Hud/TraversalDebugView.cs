@@ -1,3 +1,5 @@
+using App2d.Core.Geometry.Transforms;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using App2d.Rendering;
@@ -18,14 +20,9 @@ public sealed class TraversalDebugView(Traversal traversal)
         Ensure.NotNull(renderer);
         Span<Vector2f> runningArc = stackalloc Vector2f[_runningJumpArc.Length];
         Span<Vector2f> standingArc = stackalloc Vector2f[_standingJumpArc.Length];
-        for (var i = 0; i < runningArc.Length; i++)
-        {
-            runningArc[i] = playerPosition + new Vector2f(_runningJumpArc[i].X * facing, _runningJumpArc[i].Y);
-        }
-        for (var i = 0; i < standingArc.Length; i++)
-        {
-            standingArc[i] = playerPosition + new Vector2f(_standingJumpArc[i].X * facing, _standingJumpArc[i].Y);
-        }
+        var matrix = Similarity2D.FromTranslation(playerPosition, facing < 0f).ToMatrix();
+        VertexTransforms2D.Transform(_runningJumpArc, runningArc, matrix);
+        VertexTransforms2D.Transform(_standingJumpArc, standingArc, matrix);
 
         renderer.DrawWorldPolyline(runningArc, DebugTheme.RunningJump, 3f);
         renderer.DrawWorldPolyline(standingArc, DebugTheme.StandingJump, 2f);

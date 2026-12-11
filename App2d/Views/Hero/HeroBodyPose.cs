@@ -45,7 +45,7 @@ internal sealed class HeroBodyPose(Skeleton2D skeleton)
         _overlay = frame.Overlay?.Clip;
         _stance = stance?.Clip;
         Frame = frame;
-        _planted.Sample(Pose, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, feet, facing < 0 ? -1 : 1,
+        _planted.Sample(Pose, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, feet, facing < 0,
             frame.Overlay, hold: frame.Planted, transition: blend ? _transition : null, secondOverlay: stance);
     }
 }

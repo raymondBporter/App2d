@@ -71,13 +71,14 @@ public readonly record struct Similarity2D : ITransform<Vector2f>
         return new(new(amount, 0), new(0, amount), translation, MathF.Abs(amount));
     }
 
-    /// <summary>A pose with unit scale and no rotation, placed at a finite position.</summary>
+    /// <summary>A pose with unit scale and no rotation, placed at a finite position and optionally mirrored across its local Y axis.</summary>
     /// <param name="translation">Where the local origin lands.</param>
-    /// <returns>A translation-only pose.</returns>
-    public static Similarity2D FromTranslation(Vector2f translation)
+    /// <param name="mirror">Flip the handedness so local +X points toward world -X while local +Y stays world +Y.</param>
+    /// <returns>A placed pose.</returns>
+    public static Similarity2D FromTranslation(Vector2f translation, bool mirror = false)
     {
         Ensure.Finite(translation);
-        return new Similarity2D(Vector2f.UnitX, Vector2f.UnitY, translation, 1f);
+        return new Similarity2D(mirror ? -Vector2f.UnitX : Vector2f.UnitX, Vector2f.UnitY, translation, 1f);
     }
 
     /// <summary>Rotates counter-clockwise by an angle in radians about a fixed point.</summary>

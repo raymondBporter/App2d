@@ -125,8 +125,7 @@ internal abstract class MeleeWeapon
                 _hitboxes.Add(_attack.Shape, live);
             }
 
-            live.Position = _attack.Position;
-            live.IsMirrored = _attackDirection < 0f;
+            live.Pose = _attack.Pose;
             _strike.Sequence = _attack.AttackId;
             _strike.Group = _authored?.HitGroup(_swing) ?? "";
             _strike.Damage = WeaponCatalog.Get(_weapon).Damage;

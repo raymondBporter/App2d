@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Simulation.Player;
 
@@ -28,6 +29,9 @@ public readonly record struct PlayerState(
     public WeaponLoadout Weapons { get; init; }
     public SpellState Spells { get; init; }
     public bool IsGuarding { get; init; }
+
+    /// <summary>The person's world placement and horizontal mirror as a similarity transform.</summary>
+    public Similarity2D Pose => Similarity2D.FromTranslation(Position, Facing < 0f);
 
     /// <summary>The velocity of the ground under the person, in pixels per second: a moving platform's, else zero.</summary>
     public Vector2f GroundVelocity { get; init; }

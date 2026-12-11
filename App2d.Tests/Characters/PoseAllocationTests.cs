@@ -93,7 +93,7 @@ public sealed class PoseAllocationTests
     {
         var skeleton = PersonSkeleton.Skeleton;
         var walk = PersonClips.PersonWalk;
-        var pose = CharacterPose.Sample(skeleton, walk, 0).At(new(3, 0), -1);
+        var pose = CharacterPose.Sample(skeleton, walk, 0).At(new(3, 0), mirror: true);
         var kept = pose.Copy();
         var before = pose.World.ToArray();
 
@@ -102,7 +102,7 @@ public sealed class PoseAllocationTests
         Assert.NotEqual(before, pose.World.ToArray());
         Assert.Equal(before, kept.World.ToArray());
         Assert.Equal(new Vector2f(3, 0), pose.Position);
-        Assert.Equal(-1, pose.Facing);
+        Assert.True(pose.Transform.IsMirrored);
         Assert.Equal(CharacterPose.Sample(skeleton, walk, walk.Duration / 3).World.ToArray(), pose.World.ToArray());
     }
 }

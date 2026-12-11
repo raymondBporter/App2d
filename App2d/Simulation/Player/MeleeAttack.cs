@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Player;
@@ -19,8 +20,8 @@ internal sealed class MeleeAttack(Shape2D shape, MeleeAttackProfile profile)
 
     /// <summary>The hit box shape; a profile with its own <see cref="MeleeAttackProfile.Shape"/> swaps it in when its swing starts.</summary>
     public Shape2D Shape { get; private set; } = Ensure.RequireNotNull(shape);
-    /// <summary>World position of the hit box.</summary>
-    public Vector2f Position { get; private set; }
+    /// <summary>World pose of the hit box, including horizontal mirror.</summary>
+    public Similarity2D Pose { get; private set; } = Similarity2D.Identity;
     /// <summary>Which swing this is: one more each time one starts.</summary>
     public int AttackId { get; private set; }
     public float DurationSeconds => Profile.DurationSeconds;
@@ -110,8 +111,11 @@ internal sealed class MeleeAttack(Shape2D shape, MeleeAttackProfile profile)
         }
     }
 
-    private void PositionHitbox(Vector2f ownerPosition, float facing) =>
-        Position = ownerPosition + new Vector2f(facing * Profile.ForwardOffset, Profile.VerticalOffset);
+    private void PositionHitbox(Vector2f ownerPosition, float facing)
+    {
+        var owner = Similarity2D.FromTranslation(ownerPosition, facing < 0f);
+        Pose = owner.WithTranslation(owner.TransformPoint(new(Profile.ForwardOffset, Profile.VerticalOffset)));
+    }
 }
 
 internal readonly record struct MeleeAttackProfile

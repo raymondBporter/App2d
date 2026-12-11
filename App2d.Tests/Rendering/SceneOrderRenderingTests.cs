@@ -82,8 +82,8 @@ public sealed class SceneOrderRenderingTests
         using var graphics = new GraphicsTestContext(DepthFormat.Depth24);
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var character = Roster.ClubCaveman.Character;
-        var pose = CharacterPose.Sample(character.Skeleton, character.Action("attack")!.Clip, 0).At(Vector2f.Zero, 1);
-        var figure = new CharacterVisual2D { Pose = pose, Scale = 30, Position = new(0, -30) };
+        var pose = CharacterPose.Sample(character.Skeleton, character.Action("attack")!.Clip, 0).At(new(0, -1), false);
+        var figure = new CharacterVisual2D { Pose = pose, Scale = 30 };
         character.AppendDrawn(figure.Drawn, pose);
 
         var alone = Render(graphics, renderer, [figure]);

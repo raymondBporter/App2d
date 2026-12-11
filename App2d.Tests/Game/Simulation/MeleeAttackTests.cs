@@ -24,7 +24,7 @@ public sealed class MeleeAttack2DTests
             {
                 var action = hero.Action(wallGrip ? "wall-shot" : "shoot")!;
                 var pose = CharacterPose.Sample(hero.Skeleton, action.Clip, action.Cue("fire")!.Seconds);
-                var muzzle = hero.Muzzle(pose.At(Vector2f.Zero, facing)).Point;
+                var muzzle = hero.Muzzle(pose.At(Vector2f.Zero, facing < 0)).Point;
                 var expected = muzzle * combat.WorldUnitsPerModelUnit - new Vector2f(0, colliderSize.Y / 2);
                 Assert.Equal(expected, combat.Muzzle(facing, wallGrip));
             }

@@ -198,7 +198,7 @@ public sealed class HeroShieldTests
                 foreach (var vertex in piece.Solid.Vertices)
                 {
                     var model = frame.TransformPoint(vertex + localOffset).XY;
-                    projected.Add(visual.Position + new Vector2f(model.X * facing, model.Y) * visual.Scale);
+                    projected.Add(visual.LocalToWorld.TransformPoint(model));
                 }
             }
             var renderedBounds = Rect2f.FromPoints(projected);

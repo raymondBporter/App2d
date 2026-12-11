@@ -66,7 +66,7 @@ public sealed class HeroHitstop(ReactionTimeCurve curve)
     }
 }
 
-/// <summary>Samples the contacted enemy's reaction at a delayed time, retaining its live root and facing.</summary>
+/// <summary>Samples the contacted enemy's reaction at a delayed time, retaining its live root transform.</summary>
 public sealed class EnemyHitstop(ReactionTimeCurve curve)
 {
     private readonly Dictionary<EntityId2D, Reaction> _reactions = [];
@@ -102,9 +102,9 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
             return live;
         }
 
-        reaction.Reverse ??= reaction.Direction * live.Facing > 0;
+        reaction.Reverse ??= live.Transform.InverseTransformDirection(new(reaction.Direction, 0)).X > 0;
         var delayed = reaction.Pose ??= CharacterPose.Rest(enemy.Character.Skeleton);
-        reaction.Planted.Sample(delayed, clip, curve.Sample(seconds), false, live.Position, live.Facing, reversed: reaction.Reverse.Value);
+        reaction.Planted.Sample(delayed, clip, curve.Sample(seconds), false, live.Transform, reversed: reaction.Reverse.Value);
         return delayed.CopyAttachmentsFrom(live)
             .SetAttachmentState(PersonFace.Slot, reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt");
     }
