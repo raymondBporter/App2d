@@ -79,10 +79,10 @@ public static partial class Roster
                     Hits = [Hit("head", EnemyClips.HammerSlam, "strike", "recover", 9, new(resources.Get<WeaponDefinition>("hammer").Damage))],
                     Cues = [Cue("swing", EnemyClips.HammerSlam, "strike", "swing")]
                 },
-                new(HeroCombat.ShieldBash, EnemyClips.ShieldDefenderBash)
+                new(HeroCombat.ShieldBash, HeroClips.ShieldBash)
                 {
-                    Hits = [Hit("shield", EnemyClips.ShieldDefenderBash, "strike", "recover", 10, new(resources.Get<WeaponDefinition>("scavenged-shell").Damage))],
-                    Cues = [Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")]
+                    Hits = [Hit("shield", HeroClips.ShieldBash, "strike", "recover", 10, new(resources.Get<WeaponDefinition>("scavenged-shell").Damage))],
+                    Cues = [Cue("bash", HeroClips.ShieldBash, "strike", "shield-bash")]
                 },
                 new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", 4, new(1))] },
                 new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", 5, new(1))] },
@@ -120,7 +120,7 @@ public static partial class Roster
 
         static CharacterCollider ShieldBashCollider(Skeleton2D rig, CharacterPart shield)
         {
-            var clip = EnemyClips.ShieldDefenderBash;
+            var clip = HeroClips.ShieldBash;
             var pose = CharacterPose.Sample(rig, clip, clip.Marker("strike")!.Value);
             var attack = shield.EffectiveColliders().First(c => c.Use == ColliderUse.Attack);
             var placed = CharacterCollider.OnMount(attack.Name, ColliderUse.Attack, attack.Shape, PersonSkeleton.LeftGrip, attack.Offset)

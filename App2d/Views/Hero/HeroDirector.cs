@@ -367,7 +367,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         }
         if (speed > WalkSpeedThreshold)
         {
-            var run = speed > RunThreshold;
+            var run = !s.IsGuarding && speed > RunThreshold;
             return Gait(run ? HeroMoves.Run : HeroMoves.Walk, recovery);
         }
         if (_pendingRecovery is { } rest)

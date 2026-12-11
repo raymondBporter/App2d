@@ -1168,4 +1168,36 @@ public static class HeroClips
         ],
         AttachmentStates = [PersonFace.State(Track.Constant("strained"))],
     };
+
+    public static SkeletonClip2D ShieldBash { get; } = new("player-shield-bash", 0.38f)
+    {
+        Joints =
+        [
+            new(Hips,
+                Move: new(Smooth,
+                    new(0f, new(-0.008f, 0.0096f)), new(0.05f, new(-0.028f, -0.024f)),
+                    new(0.1f, new(0.092f, -0.048f), Straight), new(0.24f, new(0.092f, -0.048f)),
+                    new(0.38f, new(0f, 0f)))),
+            new(Chest,
+                Turn: new(SmoothTurn,
+                    new(0f, -0.02f), new(0.05f, 0.07f),
+                    new(0.1f, -0.18f, StraightTurn), new(0.24f, -0.18f),
+                    new(0.38f, 0f))),
+        ],
+        Limbs =
+        [
+            new(LeftArm,
+                Target: new(Smooth,
+                    new(0f, new(0.038f, 0.052f)), new(0.05f, new(-0.02f, 0.09f)),
+                    new(0.1f, new(0.86f, 0.18f), Straight), new(0.24f, new(0.86f, 0.18f)),
+                    new(0.38f, new(0.5f, 0.12f)))),
+            new(RightArm,
+                Target: new(Smooth,
+                    new(0f, new(0.068f, 0.068f)), new(0.1f, new(-0.12f, 0.12f)),
+                    new(0.24f, new(-0.12f, 0.12f)), new(0.38f, new(0.068f, 0.068f)))),
+        ],
+        Contacts = [new(LeftLeg, 0f, 0.38f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.38f, new(0.052f, 0f))],
+        Markers = [new("pullback", 0.04f), new("strike", 0.1f), new("recover", 0.24f)],
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.1f, "angry"), new(0.26f, "focused")))],
+    };
 }

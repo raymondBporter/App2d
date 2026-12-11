@@ -21,6 +21,7 @@ public sealed class Traversal
     public Vector2f PlayerColliderSize { get; internal init; }
     public float PlayerColliderCenterOffsetX { get; internal init; }
     public float RunSpeed { get; init; } = 430f;
+    public float GuardSpeedMultiplier { get; init; } = 0.45f;
     public float LadderClimbSpeed { get; init; } = 180f;
     public float LadderGrabGrace { get; init; } = DesignUnit;
     public float LadderAlignSpeed { get; init; } = 120f;

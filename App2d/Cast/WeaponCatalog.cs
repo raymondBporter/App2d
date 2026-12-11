@@ -57,7 +57,7 @@ internal static class WeaponCatalog
         (WeaponId.Hammer, "hammer", "War hammer", SwingStyle.Overhead, 5, 1.45f, "weapons/hammer"),
         (WeaponId.Bow, "bow", "Bow", SwingStyle.Bow, 2, 1f, null),
         (WeaponId.WoodenClub, "wooden-club", "Wooden club", SwingStyle.Overhead, 3, 1.55f, "weapons/wooden-club"),
-        (WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1.25f, "shields/scavenged-shell"),
+        (WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", SwingStyle.Shield, 2, 1f, "shields/scavenged-shell"),
     ];
 
     private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =

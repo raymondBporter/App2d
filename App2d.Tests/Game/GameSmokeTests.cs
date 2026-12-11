@@ -288,7 +288,7 @@ public sealed class GameSmokeTests : IDisposable
         Pad(GamepadButton2D.A);
         Pad(GamepadButton2D.DPadRight);
         Pad(GamepadButton2D.A);
-        Assert.Equal(new WeaponLoadout(WeaponId.Bow, WeaponId.Spear), wardrobe.Weapons);
+        Assert.Equal(new WeaponLoadout(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Weapons);
         Pad(GamepadButton2D.A);
         Pad(GamepadButton2D.DPadLeft);
         Pad(GamepadButton2D.A);

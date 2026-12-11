@@ -10,6 +10,7 @@ public sealed record PlayerTuning : IValidatable
 {
     public int MaximumHealth { get; init; } = Roster.HeroHealth;
     public float RunSpeed { get; init; } = 430f;
+    public float GuardSpeedMultiplier { get; init; } = .45f;
     public float LadderClimbSpeed { get; init; } = 180f;
     public float GroundAcceleration { get; init; } = 3_600f;
     public float AirAcceleration { get; init; } = 1_450f;
@@ -32,6 +33,7 @@ public sealed record PlayerTuning : IValidatable
             PlayerColliderSize = colliderSize,
             PlayerColliderCenterOffsetX = colliderCenterOffsetX,
             RunSpeed = RunSpeed,
+            GuardSpeedMultiplier = GuardSpeedMultiplier,
             LadderClimbSpeed = LadderClimbSpeed,
             GroundAcceleration = GroundAcceleration,
             AirAcceleration = AirAcceleration,
@@ -53,6 +55,7 @@ public sealed record PlayerTuning : IValidatable
     {
         Ensure.Positive(MaximumHealth);
         Ensure.Positive(RunSpeed);
+        Ensure.InRange(GuardSpeedMultiplier, .1f, 1f);
         Ensure.NonNegative(GroundAcceleration);
         Ensure.NonNegative(AirAcceleration);
         Ensure.NonNegative(CoyoteDuration);

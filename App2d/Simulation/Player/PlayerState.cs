@@ -27,6 +27,7 @@ public readonly record struct PlayerState(
     public AttackState Action { get; init; }
     public WeaponLoadout Weapons { get; init; }
     public SpellState Spells { get; init; }
+    public bool IsGuarding { get; init; }
 
     /// <summary>The velocity of the ground under the person, in pixels per second: a moving platform's, else zero.</summary>
     public Vector2f GroundVelocity { get; init; }

@@ -157,16 +157,19 @@ public sealed class CombatTests
     {
         using var world = Duel(Roster.ClubCaveman, new(-20, 28));
         world.Arsenal.EquipWeapons(new(WeaponId.ScavengedShell, WeaponId.Sword));
-        Assert.NotNull(world.Arsenal.ActiveGuard);
+        // At rest (no button held), the shield hangs at the hero's side with no active guard.
+        Assert.Null(world.Arsenal.ActiveGuard);
 
         var blocks = 0;
         world.Player.Blocked += _ => blocks++;
-        // Let the caveman run into range and slam his wooden club against the hero's raised shell shield.
+        // Hold the shield button to push out and hold guard up against the caveman's club slam.
+        var holdGuard = new PlayerCommand { LeftWeaponHeld = true };
         for (var tick = 0; tick < 240 && blocks == 0; tick++)
         {
-            world.Step(default);
+            world.Step(holdGuard);
         }
 
+        Assert.NotNull(world.Arsenal.ActiveGuard);
         Assert.True(blocks > 0);
         Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
     }

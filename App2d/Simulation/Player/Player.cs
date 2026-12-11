@@ -100,7 +100,8 @@ public sealed class Player : ICombatant
         Action = _actions?.CaptureActionState() ?? default,
         Weapons = _actions?.Weapons ?? default,
         GroundVelocity = _motor.GroundVelocity,
-        Spells = _actions?.CaptureSpellState() ?? default
+        Spells = _actions?.CaptureSpellState() ?? default,
+        IsGuarding = _actions?.IsGuarding == true
     };
 
     public event Action? JumpStarted;
@@ -150,9 +151,15 @@ public sealed class Player : ICombatant
         var leftPressed = command.LeftWeaponHeld && !previous.LeftWeaponHeld;
         var rightPressed = command.RightWeaponHeld && !previous.RightWeaponHeld;
 
-        if (MathF.Abs(command.MoveX) > 0.01f)
+        _actions?.SetShieldInput(command, !IsDashing && !IsClimbingLadder && !_motor.IsWallGripping && !command.DashHeld);
+        var holdingShield = _actions?.IsHoldingShield == true;
+        if (MathF.Abs(command.MoveX) > 0.01f && (!holdingShield || leftPressed || rightPressed))
         {
             Face(command.MoveX);
+        }
+        if (holdingShield)
+        {
+            intent = intent with { MoveX = intent.MoveX * _motor.Metrics.GuardSpeedMultiplier };
         }
 
         var previousWallDirection = _motor.IsWallGripping ? _motor.WallDirection : 0f;
@@ -173,6 +180,7 @@ public sealed class Player : ICombatant
                 !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
             Face(_actions.UseWeapon(leftPressed ? WeaponHand.Left : WeaponHand.Right, attackFacing, isDownAttack));
         }
+        _actions?.SetShieldInput(command, !IsDashing && !IsClimbingLadder && !_motor.IsWallGripping && !command.DashHeld);
         if (_actions?.IsDrawingBow == true)
         {
             var wallDirection = _motor.IsWallGripping ? _motor.WallDirection : previousWallDirection;

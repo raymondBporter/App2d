@@ -60,6 +60,7 @@ public sealed class MeleeAttack2DTests
     {
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(),
             [new(1, ThingKind.PlayerSpawn, "Start", true, Vector2f.Zero)]));
+        world.Arsenal.EquipWeapons(new(WeaponId.Sword, WeaponId.Bow));
         var right = new PlayerCommand { RightWeaponHeld = true };
         world.Step(right);
         Assert.True(world.Arsenal.IsDrawingBow);

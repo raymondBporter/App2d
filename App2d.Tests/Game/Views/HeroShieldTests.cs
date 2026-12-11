@@ -30,9 +30,8 @@ public sealed class HeroShieldTests
         using var view = new HeroView(scene, new(Roster.Hero), traversal) { Arsenal = world.Arsenal };
         var visual = Assert.Single(scene.OfType<CharacterVisual2D>());
         var wardrobe = view.Wardrobe;
+        // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
         if (left) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
-        var shieldCell = wardrobe.Inventory.ToList().FindIndex(item => item?.Weapon?.Kind == WeaponId.ScavengedShell);
-        Assert.True(wardrobe.Equip(shieldCell, left ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon));
         world.Player.Face(facing);
         world.Arsenal.EquipWeapons(wardrobe.Weapons);
 
@@ -40,70 +39,98 @@ public sealed class HeroShieldTests
         var colliders = part.EffectiveColliders();
         var guard = colliders.Single(c => c.Use == ColliderUse.Guard);
         var bash = colliders.Single(c => c.Use == ColliderUse.Attack);
-        var shieldHand = left ? WeaponHand.Left : WeaponHand.Right;
-        var swordHand = left ? WeaponHand.Right : WeaponHand.Left;
         var guardMount = left ? PersonSkeleton.LeftGrip : PersonSkeleton.RightGrip;
+        var holdShield = left ? new PlayerCommand { LeftWeaponHeld = true } : new PlayerCommand { RightWeaponHeld = true };
+        var holdShieldAndSwingSword = new PlayerCommand { LeftWeaponHeld = true, RightWeaponHeld = true };
 
-        view.ApplyState(world.Player.CaptureState(), world.Tick);
-        AssertRim(world.Arsenal.ActiveGuard!, guard);
-        for (var tick = 0; tick < 8; tick++) Step();
-        AssertRim(world.Arsenal.ActiveGuard!, guard);
+        // At rest (no button down), the shield rests at the hero's side with no active guard collider.
+        Step();
+        Assert.Null(world.Arsenal.ActiveGuard);
+        Assert.False(world.Player.CaptureState().IsGuarding);
+        for (var tick = 0; tick < 20; tick++) Step(new PlayerCommand { MoveX = facing });
+        var fullRunSpeed = MathF.Abs(world.Player.Body.LinearVelocity.X);
+        Assert.True(fullRunSpeed > 350f);
+        for (var tick = 0; tick < 25; tick++) Step();
 
-        // Once the idle pose and history have warmed up, sampling a carried shield reuses their storage.
-        for (var tick = 0; tick < 160; tick++) Step();
+        // Pressing and holding the shield button shoves the shield out in a punch, then holds it out in front as a blocker.
+        var liveBashTicks = 0;
+        Step(holdShield);
+        do
+        {
+            if (world.Arsenal.GetActiveAttackHitboxes().SingleOrDefault() is { } hitbox)
+            {
+                AssertRim(hitbox, bash, mustFaceFront: true);
+                AssertRim(world.Arsenal.ActiveGuard!, guard, mustFaceFront: true);
+                liveBashTicks++;
+            }
+            Step(holdShield);
+        } while (world.Arsenal.IsMeleeAttackActive);
+        Assert.True(liveBashTicks > 1);
+        Assert.True(world.Player.CaptureState().IsGuarding);
+        AssertRim(world.Arsenal.ActiveGuard!, guard, mustFaceFront: true);
+
+        // Once the held-guard pose and history have warmed up, sampling allocates nothing.
+        for (var tick = 0; tick < 160; tick++) Step(holdShield);
         var quiet = 0;
         for (var tick = 0; tick < 120; tick++)
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
-            Step();
+            Step(holdShield);
             if (before == GC.GetAllocatedBytesForCurrentThread()) quiet++;
         }
         Assert.True(quiet >= 102, $"Only {quiet} of 120 quiet shield ticks and frames allocated nothing.");
 
-        // Walking keeps the shield raised on the front side of the body in either hand.
-        for (var tick = 0; tick < 20; tick++) Step(new PlayerCommand { MoveX = facing });
+        // Holding guard slows movement and strafe-locks facing even while backpedaling away from an enemy.
+        for (var tick = 0; tick < 25; tick++) Step(holdShield with { MoveX = -facing });
+        var guardedSpeed = MathF.Abs(world.Player.Body.LinearVelocity.X);
+        Assert.Equal(facing, (int)world.Player.Facing);
+        Assert.InRange(guardedSpeed, 100f, fullRunSpeed * 0.55f);
         AssertRim(world.Arsenal.ActiveGuard!, guard, mustFaceFront: true);
 
-        world.Arsenal.UseWeapon(swordHand, facing);
+        // Swinging the other hand's sword while holding guard keeps the shield raised in front.
+        Step(holdShieldAndSwingSword);
         do
         {
-            Step();
             AssertRim(world.Arsenal.ActiveGuard!, guard, mustFaceFront: true);
+            Step(holdShield);
         } while (world.Arsenal.IsMeleeAttackActive);
 
-        // Chaining or starting an attack clears any active shield-pose hitstop from an earlier blow.
+        // Chaining a second sword swing clears any active shield-pose hitstop from an earlier blow.
         world.Arsenal.Shield!.PresentContact(
             new(new(999), App2d.Simulation.Combat.Faction.Enemy, world.Player.Position, false)
             {
                 Contact = new(world.Player.Id, 1, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
             },
             world.Player.Id);
-        world.Arsenal.UseWeapon(swordHand, facing);
-        Step();
+        Step(holdShieldAndSwingSword);
         Assert.Equal("player-sword-backhand", world.Arsenal.Shield.Body.Frame.PropClip.Name);
-        do { Step(); } while (world.Arsenal.IsMeleeAttackActive);
+        do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
 
-        world.Arsenal.UseWeapon(shieldHand, facing);
-        var liveTicks = 0;
+        // Releasing the shield button immediately drops guard and returns the shield to rest.
+        Step();
+        Assert.Null(world.Arsenal.ActiveGuard);
+        Assert.False(world.Player.CaptureState().IsGuarding);
+
+        // A quick tap pushes out to bash and drops guard again once the push finishes.
+        Step(holdShield);
+        var tapBashTicks = 0;
         do
         {
             Step();
-            if (!world.Arsenal.IsMeleeAttackActive) break;
-            Assert.Null(world.Arsenal.ActiveGuard);
-            // Throughout the entire bash (brace, punch, and settle), the shield stays out in front of the body.
-            var bashRim = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Name == guard.Name);
-            Assert.True(visual.Pose!.MountPoint(bashRim.Mount, default).X > 0.1f);
             if (world.Arsenal.GetActiveAttackHitboxes().SingleOrDefault() is { } hitbox)
             {
                 AssertRim(hitbox, bash, mustFaceFront: true);
-                liveTicks++;
+                tapBashTicks++;
             }
         } while (world.Arsenal.IsMeleeAttackActive);
-        Assert.True(liveTicks > 1);
-        AssertRim(world.Arsenal.ActiveGuard!, guard);
+        Assert.True(tapBashTicks > 1);
+        Assert.Null(world.Arsenal.ActiveGuard);
 
-        // Drop the cached guard even when health changes before the next equipment tick.
+        // Re-hold guard, then verify health depletion drops the cached guard immediately.
+        Step(holdShield);
+        do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
         var raised = world.Arsenal.ActiveGuard!;
+        Assert.NotNull(raised);
         if (left)
         {
             Assert.True(world.Player.TakeDamage(world.Player.Health.Current, default));

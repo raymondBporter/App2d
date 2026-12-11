@@ -53,19 +53,22 @@ public sealed class CharacterTests
         foreach (var slot in Enum.GetValues<WardrobeSlot>())
         {
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
-            Assert.All(item.Worn, piece => Assert.Contains(piece, dressed));
+            var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Style == SwingStyle.Shield
+                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHand)
+                : item.Worn;
+            Assert.All(expectedAtIdle, piece => Assert.Contains(piece, dressed));
 
             mesh.Clear();
             AttachmentPainter.Paint(mesh, iconPose.Posed, item.Icon);
             Assert.True(mesh.Count > 0, $"{item.Name} has no icon geometry.");
             mesh.Clear();
-            AttachmentPainter.Paint(mesh, pose.Posed, item.Worn);
+            AttachmentPainter.Paint(mesh, pose.Posed, expectedAtIdle);
             Assert.True(mesh.Count > 0, $"{item.Name} has no worn geometry.");
 
             Assert.True(wardrobe.Unequip(slot));
             var bareSlot = new List<Attachment>();
             wardrobe.Dress(bareSlot, pose, idle, .5f, WeaponId.None);
-            Assert.All(item.Worn, piece => Assert.DoesNotContain(piece, bareSlot));
+            Assert.All(expectedAtIdle, piece => Assert.DoesNotContain(piece, bareSlot));
             if (slot == WardrobeSlot.Head)
             {
                 var head = moves.Hero.Worn.Where(item => item.Mount == PersonSkeleton.HeadArt).SelectMany(item => item.Pieces);
@@ -95,11 +98,11 @@ public sealed class CharacterTests
         var wardrobe = new Wardrobe(new(Roster.Hero));
         Assert.Equal(WeaponLoadout.Starting, wardrobe.Weapons);
         Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
-        Assert.Equal(new(WeaponId.Bow, WeaponId.Sword), wardrobe.Weapons);
+        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Sword), wardrobe.Weapons);
         Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
         var spear = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), cell => wardrobe.Inventory[cell]?.Id == "spear");
         Assert.True(wardrobe.Equip(spear));
-        Assert.Equal(new(WeaponId.Bow, WeaponId.Spear), wardrobe.Weapons);
+        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Weapons);
         Assert.False(wardrobe.SwapEquipped(WardrobeSlot.RightWeapon, WardrobeSlot.Head));
         var carried = wardrobe.Inventory.Concat(Enum.GetValues<WardrobeSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
         Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
@@ -112,18 +115,18 @@ public sealed class CharacterTests
     {
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
-        if (!shieldOnLeft) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
+        if (shieldOnLeft) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
         var shieldSlot = shieldOnLeft ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon;
         var bowSlot = shieldOnLeft ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
-        var sword = wardrobe.Equipped(shieldSlot);
-        var bow = Assert.IsType<WardrobeItem>(wardrobe.Equipped(bowSlot));
-        var shieldCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "scavenged-shell");
+        var sword = wardrobe.Equipped(bowSlot);
+        var shieldItem = Assert.IsType<WardrobeItem>(wardrobe.Equipped(shieldSlot));
+        var bowCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "bow");
 
-        Assert.True(wardrobe.Equip(shieldCell, shieldSlot));
-        Assert.Same(sword, wardrobe.Inventory[shieldCell]);
-        Assert.Same(bow, wardrobe.Equipped(bowSlot));
+        Assert.True(wardrobe.Equip(bowCell, bowSlot));
+        Assert.Same(sword, wardrobe.Inventory[bowCell]);
+        Assert.Same(shieldItem, wardrobe.Equipped(shieldSlot));
         var shield = Assert.IsType<WeaponArt>(wardrobe.Equipped(shieldSlot)?.Weapon);
-        var bowArt = Assert.IsType<WeaponArt>(bow.Weapon);
+        var bowArt = Assert.IsType<WeaponArt>(wardrobe.Equipped(bowSlot)?.Weapon);
         var clip = moves[HeroMoves.BowDraw];
         var time = EnemyClips.BowReleaseTime;
         var drawn = new List<Attachment>();

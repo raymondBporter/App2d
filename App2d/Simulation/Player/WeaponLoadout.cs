@@ -54,7 +54,7 @@ public enum WeaponHand { Left, Right }
 
 public readonly record struct WeaponLoadout(WeaponId Left, WeaponId Right)
 {
-    public static WeaponLoadout Starting => new(WeaponId.Sword, WeaponId.Bow);
+    public static WeaponLoadout Starting => new(WeaponId.Sword, WeaponId.ScavengedShell);
 
     public WeaponId this[WeaponHand hand] => hand switch
     {

@@ -20,6 +20,7 @@ public sealed partial class Arsenal
     private readonly float _hardLandingSpeed;
     internal HeldShield? Shield { get; private set; }
     private Collider2D? _guard;
+    private bool _shieldHeld;
     private readonly List<Collider2D> _hitboxes = [];
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
@@ -50,6 +51,7 @@ public sealed partial class Arsenal
         _blasts = new(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile(HeroCombat.EnergyBlast), (position, _) => Publish(new EnergyBlastImpact(position)));
         _blastOrigin = hero.BlastOrigin();
+        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
     }
 
     public event Action<WeaponEvent>? WeaponOccurred;
@@ -57,6 +59,8 @@ public sealed partial class Arsenal
     public BowState CaptureWeaponState() => _bow.CaptureState();
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public Collider2D? ActiveGuard { get; private set; }
+    public bool IsGuarding { get; private set; }
+    public bool IsHoldingShield => _shieldHeld;
     public void EquipWeapons(WeaponLoadout weapons)
     {
         if (Weapons == weapons) return;
@@ -68,6 +72,8 @@ public sealed partial class Arsenal
 
         _melee.Reset();
         _bow.CancelCharge();
+        _shieldHeld = false;
+        IsGuarding = false;
         Weapons = weapons;
         if (_guard is not null) _collision.RemoveCollider(_guard);
         _guard = ActiveGuard = null;
@@ -87,6 +93,9 @@ public sealed partial class Arsenal
     {
         _bow.CancelCharge();
         _melee.Reset();
+        _shieldHeld = false;
+        IsGuarding = false;
+        DisableGuard();
         CancelCast();
         _healNeedsRelease = true;
     }
@@ -141,12 +150,28 @@ public sealed partial class Arsenal
         _melee.Reset();
         _bow.Reset();
         _blasts.Reset();
+        _shieldHeld = false;
+        IsGuarding = false;
         DisableGuard();
         Shield?.Reset();
         CancelCast();
         _healNeedsRelease = true;
         _energy = _spellTuning.StartingEnergy;
         _energyRecharge = 0;
+    }
+
+    public void SetShieldInput(PlayerCommand command, bool canGuard)
+    {
+        if (Shield is not { } shield || !canGuard || _cast != Cast.None || IsDrawingBow || !_spellHealth.IsAlive)
+        {
+            _shieldHeld = false;
+            IsGuarding = false;
+            return;
+        }
+        _shieldHeld = (Weapons.Left == shield.Weapon && command.LeftWeaponHeld) ||
+            (Weapons.Right == shield.Weapon && command.RightWeaponHeld);
+        var swingingShield = _melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield.Weapon;
+        IsGuarding = _shieldHeld && !swingingShield;
     }
 
     public void SetBowInput(PlayerCommand command, bool canShoot)
@@ -174,19 +199,23 @@ public sealed partial class Arsenal
             DisableGuard();
             return;
         }
+        var swingingGuardWeapon = _melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield.Weapon;
+        IsGuarding = _shieldHeld && !swingingGuardWeapon;
         var state = _playerState?.Invoke() ?? new PlayerState
         {
             Position = _ownerBody.Position, LinearVelocity = _ownerBody.LinearVelocity, IsGrounded = true,
             HitPoints = _spellHealth.Current, MaximumHitPoints = _spellHealth.Maximum,
-            IsDrawingBow = IsDrawingBow, Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
+            IsDrawingBow = IsDrawingBow, IsGuarding = IsGuarding,
+            Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
         };
-        shield.Sample(state with { Facing = facing }, deltaSeconds);
+        shield.Sample(state with { Facing = facing, IsGuarding = IsGuarding }, deltaSeconds);
         var pose = shield.Body.Pose;
         var scale = _hero.WorldUnitsPerModelUnit;
-        var swingingGuardWeapon = _melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield.Weapon;
-        if (swingingGuardWeapon && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)
+        var bashLive = swingingGuardWeapon && _melee.ActiveHitbox is not null;
+        if (bashLive && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)
             hitbox.Pose = bash.Place(pose, scale);
-        if (!swingingGuardWeapon)
+        var guardActive = bashLive || (_shieldHeld && (!swingingGuardWeapon || _melee.CaptureActionState().ElapsedSeconds >= _hero.Profile(HeroCombat.ShieldBash, shield.Weapon).DamageEndSeconds));
+        if (guardActive)
         {
             var guard = shield.Guard;
             if (_guard is null)

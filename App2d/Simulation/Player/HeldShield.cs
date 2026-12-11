@@ -78,7 +78,7 @@ internal sealed class HeldShield
 
     private bool IsGuardRaised(PlayerState state, HeroFrame frame)
     {
-        if (!state.IsAlive || state.IsDrawingBow || frame.Gear == Weapon || frame.Gear == WeaponId.Bow) return false;
+        if (!state.IsAlive || !state.IsGuarding || state.IsDrawingBow || frame.Gear == Weapon || frame.Gear == WeaponId.Bow) return false;
         return frame.Key is not (HeroMoves.Hit or HeroMoves.Death or HeroMoves.Celebrate or HeroMoves.Dash
             or HeroMoves.ClimbOn or HeroMoves.Climb or HeroMoves.ClimbOff or HeroMoves.WallGrip
             or HeroMoves.HealGather or HeroCombat.EnergyBlast or HeroMoves.DownAttack
