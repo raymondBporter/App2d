@@ -12,7 +12,7 @@ public static class ShapePainter2D
     public static void Paint(LayeredMesh mesh, Shape2D shape, RenderMaterial2D material, Frame2D placement,
         ImmutableArray<RenderEffect2D> effects = default, float time = 0)
     {
-        var segments = Segments(shape, mesh.PixelsPerUnit);
+        var segments = Segments(shape, mesh.PixelsPerUnit, new(placement.XAxis, 0), new(placement.YAxis, 0));
         if (!effects.IsDefaultOrEmpty)
         {
             PaintSurface(mesh, shape, material, effects, Frame3D.FromPlanar(placement), time, segments);
@@ -30,7 +30,7 @@ public static class ShapePainter2D
     public static void Paint(LayeredMesh mesh, Shape2D shape, RenderMaterial2D material, Frame3D placement,
         ImmutableArray<RenderEffect2D> effects = default, float time = 0)
     {
-        var segments = Segments(shape, mesh.PixelsPerUnit);
+        var segments = Segments(shape, mesh.PixelsPerUnit, placement.XAxis, placement.YAxis);
         if (!effects.IsDefaultOrEmpty)
         {
             PaintSurface(mesh, shape, material, effects, placement, time, segments);
@@ -47,10 +47,12 @@ public static class ShapePainter2D
 
     internal const int RoundSegments = 48;
 
-    private static int Segments(Shape2D shape, float pixelsPerUnit) =>
-        pixelsPerUnit > 0 && shape is Circle2D or Ellipse2D or Capsule2
-            ? Math.Min(RoundSegments, shape.RoundSegmentsFor(Matrix3x2.CreateScale(pixelsPerUnit)))
-            : RoundSegments;
+    private static int Segments(Shape2D shape, float pixelsPerUnit, Vector3f xAxis, Vector3f yAxis)
+    {
+        if (pixelsPerUnit == 0 || shape is not (Circle2D or Ellipse2D or Capsule2)) return RoundSegments;
+        var scale = MathF.Sqrt(MathF.Max(xAxis.LengthSquared(), yAxis.LengthSquared()));
+        return Math.Min(RoundSegments, shape.RoundSegmentsFor(Matrix3x2.CreateScale(pixelsPerUnit * scale)));
+    }
 
     private static void PaintSurface(LayeredMesh mesh, Shape2D shape, RenderMaterial2D material,
         ImmutableArray<RenderEffect2D> effects, Frame3D placement, float time, int segments)

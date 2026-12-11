@@ -10,6 +10,7 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
@@ -139,6 +140,38 @@ public sealed class GameResourcesTests : IDisposable
             Assert.Same(piece.Material, left.Single(item => item.Name == piece.Name).Material);
         }
         Assert.Equal("#c4dcde", right.Single(piece => piece.Name == "falchion/blade").Material.Fill);
+    }
+
+    [Fact]
+    public void WornLaunchPointAndColliderFollowTheSamePartTransform()
+    {
+        var muzzle = Circle2D.Create(.5f, new(1, 0));
+        var part = new CharacterPart("launcher", [new PartShape("muzzle", muzzle, new())])
+        {
+            Colliders = [PartCollider.FromPiece("trigger", ColliderUse.Trigger, "muzzle", new(2, 1))],
+            LaunchPoint = new(3, 1)
+        };
+        var skeleton = new Skeleton2D(new Joint2D("body", Skeleton2D.NoParent, default))
+        {
+            Mounts = [Mount2D.On("grip", 0, new(new(10, 20), MathF.PI / 2))]
+        };
+        var local = Similarity2D.FromAxis(new(4, 2), Vector2f.UnitY, mirror: true, scale: 2);
+        var character = new Combatant
+        {
+            Name = "shooter", Skeleton = skeleton, Movement = muzzle, Roles = new Dictionary<string, SkeletonClip2D>(),
+            Worn = [part.Wear(skeleton, "grip", localTransform: local)]
+        };
+        var pose = CharacterPose.Rest(skeleton).At(new(100, 50), mirror: true);
+        var (point, axis) = character.LaunchPoint(pose);
+        var collider = Assert.Single(CharacterCollider.FromPart(part, skeleton.MountIndex("grip"), local));
+        var circle = Assert.IsType<Circle2D>(collider.Shape);
+
+        // Both centers start at (3,1), become (6,8) on the grip, then (2,26) on the character.
+        var expected = new Vector2f(98, 76);
+        Assert.InRange(Vector2f.Distance(expected, point), 0f, .0001f);
+        Assert.InRange(Vector2f.Distance(Vector2f.UnitX, axis), 0f, .0001f);
+        Assert.InRange(Vector2f.Distance(expected, collider.Place(pose).TransformPoint(circle.Center)), 0f, .0001f);
+        Assert.Equal(1f, circle.Radius);
     }
 
     [Fact]

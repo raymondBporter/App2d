@@ -4,8 +4,8 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Curves;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using App2d.Core.Kinematics;
@@ -148,13 +148,14 @@ public static class PersonFace
 
     public static Worn Wear(MountId mount, float size = 1, string state = Default)
     {
+        var placement = Similarity2D.FromScale(size, Origin);
         var states = Looks.ToImmutableDictionary(look => look.Name, look =>
         {
             var geometry = look.Shows.ToDictionary(entry => entry.Piece, entry => entry.Geometry);
             var shown = ImmutableArray.CreateBuilder<Attachment>(geometry.Count);
             foreach (var piece in Pieces)
             {
-                if (geometry.TryGetValue(piece.Name, out var value)) shown.Add(Place(piece, value, look.Blinks, mount, size));
+                if (geometry.TryGetValue(piece.Name, out var value)) shown.Add(Bind(piece, value, look.Blinks, mount).Transformed(placement));
             }
             return new AttachmentState(shown.MoveToImmutable(), look.Blinks ? AmbientBlink : null);
         });
@@ -169,11 +170,11 @@ public static class PersonFace
         return new(Slot, mount, states[state].Pieces, Behind: []) { Animation = new(state, states, clips) };
     }
 
-    private static Attachment Place(Piece piece, IGeometryValue2D geometry, bool blinks, MountId mount, float size)
+    private static MountedAttachment Bind(Piece piece, IGeometryValue2D geometry, bool blinks, MountId mount)
     {
         var name = Name(piece.Name);
         var layer = Layer + piece.Layer;
-        switch (geometry.Scale(size, Origin))
+        switch (geometry)
         {
             case Ellipse2D ellipse when blinks && IsPupil(piece.Name):
                 return new MountedShape(name, mount, ellipse with { Radii = ellipse.Radii * new Vector2f(1, .8f) }, piece.Material, layer);

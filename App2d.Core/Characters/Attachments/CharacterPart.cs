@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
@@ -47,7 +48,7 @@ public abstract record PartPiece(string Name, RenderMaterial2D Material, float L
     /// <summary>When set, this visual piece also acts as a collider of the given role using its own geometry.</summary>
     public ColliderUse? Collider { get; init; }
 
-    public abstract Attachment Bind(MountId mount, float layerOffset = 0);
+    public abstract MountedAttachment Bind(MountId mount, float layerOffset = 0, Similarity2D? localTransform = null);
     public abstract Rect2f LocalBounds();
     public abstract Shape2D CollisionShape();
 
@@ -75,9 +76,10 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
     /// <summary>The shared extruded mesh when <see cref="Thickness"/> is positive, or null when flat.</summary>
     public IndexedMesh3D? ExtrudedSolid => Thickness > 0 ? _extruded ??= MeshGenerators3D.Extrude(Shape, Thickness) : null;
 
-    public override Attachment Bind(MountId mount, float layerOffset = 0) =>
-        new MountedShape(Name, mount, Shape, Material, Layer + layerOffset)
+    public override MountedShape Bind(MountId mount, float layerOffset = 0, Similarity2D? localTransform = null) =>
+        new(Name, mount, Shape, Material, Layer + layerOffset)
         {
+            LocalTransform = localTransform ?? Similarity2D.Identity,
             Thickness = Thickness,
             Effects = Effects,
             ExtrudedSolid = ExtrudedSolid
@@ -119,8 +121,8 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
 /// <summary>A stroked path of straight segments in mount-local axes.</summary>
 public sealed record PartPath(string Name, ImmutableArray<Vector2f> Points, RenderMaterial2D Material, float Layer = 0) : PartPiece(Name, Material, Layer)
 {
-    public override Attachment Bind(MountId mount, float layerOffset = 0) =>
-        new MountedPath(Name, mount, Points, Material, Layer + layerOffset);
+    public override MountedPath Bind(MountId mount, float layerOffset = 0, Similarity2D? localTransform = null) =>
+        new(Name, mount, Points, Material, Layer + layerOffset) { LocalTransform = localTransform ?? Similarity2D.Identity };
 
     public override Rect2f LocalBounds() =>
         Rect2f.FromPoints(Points.AsSpan(), (Material.StrokeWidth ?? 0f) * .5f);
@@ -148,8 +150,8 @@ public sealed record PartSolid(string Name, IndexedMesh3D Solid, RenderMaterial2
     /// <summary>Optional exact 2D silhouette for collision (such as a spearhead's <see cref="Triangle2D"/>).</summary>
     public Shape2D? Silhouette { get; init; }
 
-    public override Attachment Bind(MountId mount, float layerOffset = 0) =>
-        new MountedSolid(Name, mount, Solid, Material, Layer + layerOffset);
+    public override MountedSolid Bind(MountId mount, float layerOffset = 0, Similarity2D? localTransform = null) =>
+        new(Name, mount, Solid, Material, Layer + layerOffset) { LocalTransform = localTransform ?? Similarity2D.Identity };
 
     public override Rect2f LocalBounds() =>
         Rect2f.FromProjectedXY(Solid.Vertices);
@@ -231,31 +233,36 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
         return (Rectangle2D.FromSize(MathF.Max(b.Size.X, .05f), MathF.Max(b.Size.Y, .05f)), b.Center + collider.Offset);
     }
 
-    public ImmutableArray<Attachment> Bind(MountId mount, float layerOffset = 0, bool mirror = false)
+    public ImmutableArray<Attachment> Bind(MountId mount, float layerOffset = 0, Similarity2D? localTransform = null)
     {
         Ensure.NonNegative((int)mount);
         var bound = ImmutableArray.CreateBuilder<Attachment>(Pieces.Length);
         foreach (var piece in Pieces)
         {
-            var attachment = piece.Bind(mount, layerOffset);
-            bound.Add(mirror ? attachment.Mirrored() : attachment);
+            bound.Add(piece.Bind(mount, layerOffset, localTransform));
         }
         return bound.MoveToImmutable();
     }
 
-    public Worn Wear(MountId mount, string? slot = null, float layerOffset = 0, bool mirror = false) =>
-        new(slot ?? Name, mount, Bind(mount, layerOffset, mirror), LaunchPoint);
-
-    public ImmutableArray<Attachment> Bind(Skeleton2D skeleton, string mountName, float layerOffset = 0, bool mirror = false)
+    public Worn Wear(MountId mount, string? slot = null, float layerOffset = 0, Similarity2D? localTransform = null)
     {
-        Ensure.NotNull(skeleton);
-        return Bind(skeleton.MountIndex(mountName), layerOffset, mirror);
+        var transform = localTransform ?? Similarity2D.Identity;
+        return new(slot ?? Name, mount, Bind(mount, layerOffset, transform), LaunchPoint is { } p ? transform.TransformPoint(p) : null)
+        {
+            LaunchDirection = transform.XAxis / transform.Scale
+        };
     }
 
-    public Worn Wear(Skeleton2D skeleton, string mountName, string? slot = null, float layerOffset = 0, bool mirror = false)
+    public ImmutableArray<Attachment> Bind(Skeleton2D skeleton, string mountName, float layerOffset = 0, Similarity2D? localTransform = null)
     {
         Ensure.NotNull(skeleton);
-        return Wear(skeleton.MountIndex(mountName), slot, layerOffset, mirror);
+        return Bind(skeleton.MountIndex(mountName), layerOffset, localTransform);
+    }
+
+    public Worn Wear(Skeleton2D skeleton, string mountName, string? slot = null, float layerOffset = 0, Similarity2D? localTransform = null)
+    {
+        Ensure.NotNull(skeleton);
+        return Wear(skeleton.MountIndex(mountName), slot, layerOffset, localTransform);
     }
 
     public void Validate()

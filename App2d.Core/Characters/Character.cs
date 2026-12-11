@@ -12,6 +12,8 @@ namespace App2d.Core.Characters;
 /// </summary>
 public sealed record Worn(string Name, MountId Mount, ImmutableArray<Attachment> Pieces, Vector2f? LaunchPoint = null, ImmutableArray<Attachment> Behind = default)
 {
+    /// <summary>Forward at the launch point, in the mount's axes.</summary>
+    public Vector2f LaunchDirection { get; init; } = Vector2f.UnitX;
     public AnimatedAttachment? Animation { get; init; }
 }
 

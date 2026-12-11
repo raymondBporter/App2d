@@ -3,6 +3,7 @@ using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using App2d.Core.Kinematics;
@@ -476,8 +477,8 @@ public static class PersonWardrobe
         ]) { Tip = WoodenClubTip }, source);
     }
 
-    private static ImmutableArray<Attachment> BindPart(string key, MountId mount, float layer = 0) =>
-        GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer);
+    private static ImmutableArray<Attachment> BindPart(string key, MountId mount, float layer = 0, Similarity2D? localTransform = null) =>
+        GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer, localTransform);
 
     /// <summary>A short leather boot. The same boot goes on either foot.</summary>
     public static ImmutableArray<Attachment> Boot(MountId mount, float layer = 0) => BindPart("gear/boot", mount, layer);
@@ -510,7 +511,8 @@ public static class PersonWardrobe
     }
 
     /// <summary>A copper greave for the left shin; flip it for the right.</summary>
-    public static ImmutableArray<Attachment> CopperGreaves(MountId mount, float layer = 0) => BindPart("gear/copper-greaves", mount, layer);
+    public static ImmutableArray<Attachment> CopperGreaves(MountId mount, float layer = 0, Similarity2D? localTransform = null) =>
+        BindPart("gear/copper-greaves", mount, layer, localTransform);
     public static ImmutableArray<Attachment> GloveLeather(MountId mount, float layer = 0) => BindPart("gear/glove-leather", mount, layer);
     public static ImmutableArray<Attachment> GloveSteel(MountId mount, float layer = 0) => BindPart("gear/glove-steel", mount, layer);
     public static ImmutableArray<Attachment> HairShort(MountId mount, float layer = 0) => BindPart("gear/hair-short", mount, layer);
@@ -536,22 +538,26 @@ public static class PersonWardrobe
 
     public static ImmutableArray<Attachment> Bow(MountId mount, float draw, bool nocked, float scale = 1)
     {
+        var placement = Similarity2D.FromScale(scale);
+        MountedPath Path(string name, ImmutableArray<Vector2f> points, RenderMaterial2D material) =>
+            new(name, mount, points, material) { LocalTransform = placement };
+
         Vector2f upper = new(-.17f, .62f), lower = new(-.17f, -.62f);
         var nock = new Vector2f(-.17f - .42f * draw, ArrowRest.Y);
         ImmutableArray<Attachment> bow =
         [
-            new MountedPath("bow/string", mount, [upper, nock, lower], Paint("#ece3cd", .008f, stroke: .014f)),
-            new MountedPath("bow/limbs", mount, [lower, new(-.04f, -.46f), new(.035f, -.21f), default,
+            Path("bow/string", [upper, nock, lower], Paint("#ece3cd", .008f, stroke: .014f)),
+            Path("bow/limbs", [lower, new(-.04f, -.46f), new(.035f, -.21f), default,
                 new(.035f, .21f), new(-.04f, .46f), upper], Paint("#c18b53", .014f, stroke: .055f)),
-            new MountedPath("bow/grip", mount, [new(0, -.1f), new(0, .1f)], Paint("#634539", .016f, stroke: .075f))
+            Path("bow/grip", [new(0, -.1f), new(0, .1f)], Paint("#634539", .016f, stroke: .075f))
         ];
         if (nocked)
         {
-            bow = bow.Add(new MountedPath("bow/nocked-arrow", mount, [nock, nock + new Vector2f(.8f, 0)],
+            bow = bow.Add(Path("bow/nocked-arrow", [nock, nock + new Vector2f(.8f, 0)],
                 Paint("#dbc69d", .018f, stroke: .026f)));
         }
 
-        return scale == 1 ? bow : [.. bow.Cast<MountedPath>().Select(path => path with { Points = [.. path.Points.Select(p => p * scale)] })];
+        return bow;
     }
 
     public static ImmutableArray<Attachment> RockThrowerBag(MountId mount, float layer = 0) => BindPart("props/rock-thrower-bag", mount, layer);

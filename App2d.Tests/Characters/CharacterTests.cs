@@ -3,6 +3,7 @@ using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
 using App2d.Simulation.Enemies;
@@ -288,22 +289,80 @@ public sealed class CharacterTests
     }
 
     [Fact]
-    public void MountedShapesMirrorAndScaleTheirGeometryAndPaintTogether()
+    public void MountedPlacementMovesSharedGeometryMarkingsAndTraceTogether()
     {
-        var circle = Circle2D.Create(2, new(3, 4));
-        var piece = new MountedShape("mark", 0, circle, new())
+        var outline = Triangle2D.Create(new(0, 0), new(4, 0), new(0, 4));
+        var marking = Triangle2D.Create(new(1, 1), new(2, 1), new(1, 2));
+        var artwork = new PartShape("patch", outline, new() { Fill = "#0000ff" })
         {
-            Effects = [new ClippedMarkingsEffect([new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])])]
+            Effects = [new ClippedMarkingsEffect([new("#ff0000", marking)])]
         };
-        var mirrored = Assert.IsType<MountedShape>(piece.Mirrored());
-        var map = new SkeletonMap2D([], [], [(MountId)7]);
-        var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered(map, 2));
-        Assert.Equal((MountId)7, scaled.Mount);
-        Assert.Equal(Circle2D.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
-        var markings = Assert.IsType<ClippedMarkingsEffect>(Assert.Single(scaled.Effects));
-        var polygon = Assert.IsType<ConvexPolygon2D>(Assert.Single(markings.Markings).Shape);
-        Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], polygon.Vertices.ToArray());
-        Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered(map)).Shape);
+        var part = new CharacterPart("shirt", [artwork]);
+        var bound = Assert.IsType<MountedShape>(Assert.Single(part.Bind(0)));
+        var flipped = Assert.IsType<MountedShape>(Assert.Single(part.Bind(0, localTransform: Similarity2D.FlipX)));
+        var rotated = flipped.Transformed(Similarity2D.FromRotation(MathF.PI / 2).Translated(new(3, 4)));
+        var placed = Assert.IsType<MountedShape>(rotated.Renumbered(new([], [], [(MountId)1]), 2));
+        Assert.Equal((MountId)1, placed.Mount);
+        Assert.Equal(Similarity2D.Identity, bound.LocalTransform);
+        Assert.Same(outline, placed.Shape);
+        Assert.Same(artwork.Material, placed.Material);
+        Assert.True(artwork.Effects == placed.Effects);
+
+        var skeleton = new Skeleton2D(new Joint2D("body", Skeleton2D.NoParent, default))
+        {
+            Mounts = [Mount2D.On("origin", 0), Mount2D.On("shoulder", 0, new(new(12, -8), MathF.PI / 2))]
+        };
+        var pose = CharacterPose.Rest(skeleton);
+        var mesh = new LayeredMesh();
+        placed.Paint(mesh, pose.Posed);
+        var vertices = mesh.Vertices.ToArray();
+        // Flip X, turn a quarter turn, offset, double for the graft, then turn and offset at the shoulder.
+        static Vector2f Expected(Vector2f p) => new(4 + 2 * p.X, -2 - 2 * p.Y);
+        List<Vector2f> traced = [];
+        placed.Trace(skeleton, pose.World, traced);
+        foreach (var point in new[] { outline.A, outline.B, outline.C })
+        {
+            Assert.Contains(traced, p => Vector2f.Distance(p, Expected(point)) < .00001f);
+            Assert.Contains(vertices, v => v.Color == Color4b.Blue && Vector2f.Distance(v.Position.XY, Expected(point)) < .00001f);
+        }
+        foreach (var point in new[] { marking.A, marking.B, marking.C })
+            Assert.Contains(vertices, v => v.Color == Color4b.Red && Vector2f.Distance(v.Position.XY, Expected(point)) < .00001f);
+    }
+
+    [Fact]
+    public void ExtrudedBindingsReuseTheSolidAndScaleItsDepthBeforeTheMountTilts()
+    {
+        var shape = Triangle2D.Create(new(0, 0), new(3, 0), new(1, 2));
+        var artwork = new PartShape("plate", shape, new() { Fill = "#ffffff" }) { Thickness = .5f };
+        var part = new CharacterPart("armor", [artwork]);
+        var plain = Assert.IsType<MountedShape>(Assert.Single(part.Bind(0)));
+        var placed = Assert.IsType<MountedShape>(plain.Transformed(Similarity2D.FlipX)
+            .Transformed(Similarity2D.FromScale(3).Translated(new(1, 2))));
+        var solid = Assert.IsType<Core.Geometry.Meshes.IndexedMesh3D>(artwork.ExtrudedSolid);
+        Assert.Same(solid, plain.ExtrudedSolid);
+        Assert.Same(solid, placed.ExtrudedSolid);
+
+        var skeleton = new Skeleton2D(new Joint2D("arm", Skeleton2D.NoParent, new(new(3, 4)))) { Mounts = [Mount2D.On("armor", 0)] };
+        var posed = new PosedSkeleton2D(skeleton, CharacterPose.Rest(skeleton).World,
+            mountRotations: [Frame3D.Rotation(new(MathF.PI / 2, 0, 0))]);
+        var mesh = new LayeredMesh();
+        placed.Paint(mesh, posed);
+        var vertices = mesh.Vertices.ToArray();
+        foreach (var point in solid.Vertices)
+        {
+            // Tipping local Y and Z around the arm's X axis brings the plate's thickness into screen Y.
+            var expected = new Vector3f(4 - 3 * point.X, 4 - 3 * point.Z, 2 + 3 * point.Y);
+            Assert.Contains(vertices, v => Vector3f.Distance(v.Position, expected) < .00001f);
+        }
+
+        // Build the same reflected prism from its actual mount-local outline. Its faces wind outward again.
+        Vector2f[] bakedOutline = [new(1, 2), new(-8, 2), new(-2, 8)];
+        var baked = MountedSolid.Extruded("plate", 0, bakedOutline.AsSpan(), 1.5f, artwork.Material);
+        var reference = new LayeredMesh();
+        baked.Paint(reference, posed);
+        Assert.Equal(reference.Count, vertices.Length);
+        foreach (var vertex in reference.Vertices)
+            Assert.Contains(vertices, v => v.Color == vertex.Color && Vector3f.Distance(v.Position, vertex.Position) < .00001f);
     }
 
     [Fact]
@@ -319,13 +378,11 @@ public sealed class CharacterTests
         ];
         foreach (var pieces in things)
         {
-            LayeredMesh once = new(), twice = new(), plain = new();
+            LayeredMesh twice = new(), plain = new();
             AttachmentPainter.Paint(plain, pose.Posed, pieces);
-            AttachmentPainter.Paint(once, pose.Posed, [.. pieces.Select(p => p.Mirrored())]);
-            AttachmentPainter.Paint(twice, pose.Posed, [.. pieces.Select(p => p.Mirrored().Mirrored())]);
-            Assert.Equal(plain.Count, once.Count);
-            // Flipped, it reaches as far to the other side of its mount; flipped back, it covers what it did.
-            Assert.True((plain.Min - twice.Min).Length() < 1e-4f && (plain.Max - twice.Max).Length() < 1e-4f);
+            AttachmentPainter.Paint(twice, pose.Posed, [.. pieces.Cast<MountedAttachment>()
+                .Select(p => p.Transformed(Similarity2D.FlipX).Transformed(Similarity2D.FlipX))]);
+            Assert.Equal(plain.Vertices.ToArray(), twice.Vertices.ToArray());
         }
     }
 

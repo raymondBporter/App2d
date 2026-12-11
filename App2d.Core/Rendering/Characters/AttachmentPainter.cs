@@ -31,16 +31,16 @@ public static partial class AttachmentPainter
                 if (shape.ExtrudedSolid is { } extrusion)
                 {
                     Ensure.ThrowIf(!shape.Effects.IsDefaultOrEmpty, "Render effects require a flat surface.");
-                    PaintSolid(mesh, extrusion, pose.MountFrame(shape.Mount), shape.Material);
+                    PaintSolid(mesh, extrusion, shape.Place(pose.MountFrame(shape.Mount)), shape.Material);
                 }
                 else if (pose.IsMountPlanar(shape.Mount))
-                    ShapePainter2D.Paint(mesh, shape.Shape, shape.Material, pose.MountFrame2D(shape.Mount), shape.Effects, time);
+                    ShapePainter2D.Paint(mesh, shape.Shape, shape.Material, shape.Place(pose.MountFrame2D(shape.Mount)), shape.Effects, time);
                 else
-                    ShapePainter2D.Paint(mesh, shape.Shape, shape.Material, pose.MountFrame(shape.Mount), shape.Effects, time);
+                    ShapePainter2D.Paint(mesh, shape.Shape, shape.Material, shape.Place(pose.MountFrame(shape.Mount)), shape.Effects, time);
                 break;
             case MountedSolid solid:
                 mesh.Layer = pose.MountLayer(solid.Mount) + solid.Layer;
-                PaintSolid(mesh, solid.Solid, pose.MountFrame(solid.Mount), solid.Material);
+                PaintSolid(mesh, solid.Solid, solid.Place(pose.MountFrame(solid.Mount)), solid.Material);
                 break;
             case MountedPath path:
                 PaintMountedPath(mesh, path, pose);

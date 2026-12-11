@@ -216,10 +216,10 @@ public sealed class LayeredMeshShapeTests
     {
         var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, default)) { Mounts = [Mount2D.On("item", 0)] };
         var toe = new MountedShape("toe", 0, Circle2D.Create(.03f), new() { Fill = "#ffffff", Outline = new() { Color = "#000000", Width = .012f } });
-        LayeredMesh Painted(float pixelsPerUnit)
+        LayeredMesh Painted(float pixelsPerUnit, MountedShape? piece = null)
         {
             var mesh = new LayeredMesh(64) { PixelsPerUnit = pixelsPerUnit };
-            toe.Paint(mesh, CharacterPose.Rest(skeleton).Posed);
+            (piece ?? toe).Paint(mesh, CharacterPose.Rest(skeleton).Posed);
             return mesh;
         }
 
@@ -236,6 +236,12 @@ public sealed class LayeredMeshShapeTests
         Assert.Equal(full.Min.X, small.Min.X, 3);
         Assert.Equal(full.Max.Y, small.Max.Y, 3);
         Assert.Equal(Measure(full, Color4b.White, _ => true).Area, Measure(small, Color4b.White, _ => true).Area, 3);
+
+        // Scaling the binding must give the same curve detail and ink width as authoring the larger circle.
+        var enlarged = Painted(1_000, toe with { LocalTransform = Similarity2D.FromScale(4) });
+        var authored = Painted(1_000, toe with { Shape = Circle2D.Create(.12f) });
+        Assert.Equal(authored.Count, enlarged.Count);
+        Assert.Equal(authored.Max.X, enlarged.Max.X, 5);
     }
 
     [Fact]

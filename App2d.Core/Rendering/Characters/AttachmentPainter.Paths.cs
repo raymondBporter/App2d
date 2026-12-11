@@ -53,13 +53,13 @@ public static partial class AttachmentPainter
         mesh.Layer = pose.MountLayer(path.Mount) + path.Layer;
         if (pose.IsMountPlanar(path.Mount))
         {
-            var flat = pose.MountFrame2D(path.Mount);
+            var flat = path.Place(pose.MountFrame2D(path.Mount));
             Span<Vector2f> flatPlaced = path.Points.Length <= 64 ? stackalloc Vector2f[64] : new Vector2f[path.Points.Length];
             for (var i = 0; i < path.Points.Length; i++) flatPlaced[i] = flat.TransformPoint(path.Points[i]);
             Stroke(mesh, flatPlaced[..path.Points.Length], path.Material, flat.YAxis);
             return;
         }
-        var place = pose.MountFrame(path.Mount);
+        var place = path.Place(pose.MountFrame(path.Mount));
         Span<Vector3f> placed = path.Points.Length <= 64 ? stackalloc Vector3f[64] : new Vector3f[path.Points.Length];
         for (var i = 0; i < path.Points.Length; i++) placed[i] = place.TransformPoint(new(path.Points[i], 0));
         Stroke(mesh, placed[..path.Points.Length], path.Material, place.YAxis);

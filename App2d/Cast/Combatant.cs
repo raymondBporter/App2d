@@ -28,19 +28,24 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
     public static CharacterCollider OnMount(string name, ColliderUse use, Shape2D shape, MountId mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
 
     /// <summary>Binds every functional collider carried by <paramref name="part"/> (including pieces tagged directly as colliders) onto <paramref name="mount"/>.</summary>
-    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, MountId mount, float scale = 1f)
+    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, MountId mount, Similarity2D? localTransform = null)
     {
         Ensure.NotNull(part);
-        Ensure.Positive(scale);
+        var transform = localTransform ?? Similarity2D.Identity;
+        transform.Validate();
+        var linear = transform.WithTranslation(Vector2f.Zero);
         var effective = part.EffectiveColliders();
         var result = ImmutableArray.CreateBuilder<CharacterCollider>(effective.Length);
         foreach (var item in effective)
         {
-            var scaled = scale == 1f ? item.Shape : item.Shape.Scale(scale);
-            result.Add(OnMount(item.Name, item.Use, scaled, mount, item.Offset * scale));
+            var shape = linear == Similarity2D.Identity ? item.Shape : item.Shape.Transform(linear);
+            result.Add(OnMount(item.Name, item.Use, shape, mount, transform.TransformPoint(item.Offset)));
         }
         return result.MoveToImmutable();
     }
+
+    public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, MountId mount, float scale) =>
+        FromPart(part, mount, Similarity2D.FromScale(Ensure.Positive(scale)));
 
     /// <summary>Where the shape is in the world for a pose, with every length multiplied by <paramref name="scale"/>.</summary>
     public Similarity2D Place(CharacterPose pose, float scale = 1)
@@ -160,7 +165,7 @@ public sealed class Combatant : Character
     public (Vector2f Point, Vector2f Axis) LaunchPoint(CharacterPose pose)
     {
         var weapon = RangedWeapon ?? throw new InvalidOperationException($"'{Name}' holds nothing to shoot or throw.");
-        var flat = pose.MountFrame(weapon.Mount).XAxis.XY;
+        var flat = pose.MountFrame(weapon.Mount).TransformDirection(new(weapon.LaunchDirection, 0)).XY;
         var axis = flat.LengthSquared() > 1e-8f ? Vector2f.Normalize(flat) : Vector2f.UnitX;
         return (pose.Place(pose.MountPoint(weapon.Mount, weapon.LaunchPoint!.Value)), Vector2f.Normalize(pose.Transform.TransformDirection(axis)));
     }

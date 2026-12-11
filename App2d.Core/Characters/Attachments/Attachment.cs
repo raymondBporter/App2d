@@ -19,12 +19,6 @@ namespace App2d.Core.Characters.Attachments;
 public abstract record Attachment(string Name, RenderMaterial2D Material, float Layer)
 {
     /// <summary>
-    /// This piece flipped left to right in its mount's own axes, for the other side of a pair: the right glove from the left.
-    /// A piece drawn through joints has no side and returns itself.
-    /// </summary>
-    public virtual Attachment Mirrored() => this;
-
-    /// <summary>
     /// This piece for a skeleton that numbers its joints and mounts differently, as a <see cref="SkeletonGraft2D"/> does, at a
     /// size; null when a joint or mount it is drawn on is gone there. A line's width is kept at any size.
     /// </summary>
@@ -35,11 +29,49 @@ public abstract record Attachment(string Name, RenderMaterial2D Material, float 
         [.. pieces.Select(p => p.Renumbered(map, scale)).OfType<Attachment>()];
 }
 
+/// <summary>A piece placed as a whole in one mount's coordinate frame.</summary>
+public abstract record MountedAttachment(string Name, MountId Mount, RenderMaterial2D Material, float Layer) : Attachment(Name, Material, Layer)
+{
+    /// <summary>Maps the authored geometry into the mount's local axes.</summary>
+    public Similarity2D LocalTransform
+    {
+        get;
+        init
+        {
+            value.Validate();
+            field = value;
+        }
+    } = Similarity2D.Identity;
+
+    /// <summary>Applies another placement in mount-local coordinates, after this piece's current placement.</summary>
+    public MountedAttachment Transformed(Similarity2D transform) =>
+        transform == Similarity2D.Identity ? this : this with { LocalTransform = LocalTransform.Then(transform) };
+
+    public sealed override Attachment? Renumbered(SkeletonMap2D map, float scale = 1) =>
+        map[Mount] == MountId.None ? null : this with
+        {
+            Mount = map[Mount],
+            LocalTransform = scale == 1 ? LocalTransform : LocalTransform.Then(Similarity2D.FromScale(scale))
+        };
+
+    public Frame2D Place(Frame2D mountFrame) =>
+        LocalTransform == Similarity2D.Identity ? mountFrame : LocalTransform.ToFrame().Then(mountFrame);
+
+    public Frame3D Place(Frame3D mountFrame)
+    {
+        if (LocalTransform == Similarity2D.Identity) return mountFrame;
+        // Uniform scale includes extrusion depth. Flipping X leaves local Z pointing out of the artwork.
+        var local = new Frame3D(new(LocalTransform.Translation, 0), new(LocalTransform.XAxis, 0),
+            new(LocalTransform.YAxis, 0), Vector3f.UnitZ * LocalTransform.Scale);
+        return local.Then(mountFrame);
+    }
+}
+
 /// <summary>
 /// A shape drawn in a mount's own axes, filled and edged. At zero <see cref="Thickness"/> it stays flat; with a positive
 /// thickness it extrudes into a shaded 3D solid without leaving 2D shape authoring.
 /// </summary>
-public sealed record MountedShape(string Name, MountId Mount, Shape2D Shape, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
+public sealed record MountedShape(string Name, MountId Mount, Shape2D Shape, RenderMaterial2D Material, float Layer = 0) : MountedAttachment(Name, Mount, Material, Layer)
 {
     /// <summary>How many straight pieces a round shape's outline is cut into.</summary>
     public const int RoundSegments = ShapePainter2D.RoundSegments;
@@ -59,26 +91,10 @@ public sealed record MountedShape(string Name, MountId Mount, Shape2D Shape, Ren
         internal init => _extrudedSolid = value;
     }
 
-    public override Attachment? Renumbered(SkeletonMap2D map, float scale = 1)
-    {
-        if (map[Mount] == MountId.None) return null;
-        var piece = this with { Mount = map[Mount] };
-        if (scale == 1) return piece;
-        return piece.Transformed(Similarity2D.FromScale(scale));
-    }
-
-    public override Attachment Mirrored() => Transformed(Similarity2D.FlipX);
-
-    private MountedShape Transformed(Similarity2D transform) => new(Name, Mount, Shape.Transform(transform), Material, Layer)
-    {
-        Thickness = Thickness * transform.Scale,
-        Effects = Effects.IsDefaultOrEmpty ? [] : [.. Effects.Select(effect => effect.Transformed(transform))]
-    };
-
     /// <summary>Adds the shape's outline in the skeleton's own space, for a mount that lies flat.</summary>
     public void Trace(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> world, List<Vector2f> points)
     {
-        var place = skeleton.Mounts[(int)Mount].World(world).ToFrame();
+        var place = Place(skeleton.Mounts[(int)Mount].World(world).ToFrame());
         var count = Shape.GetOutlineVertCount(RoundSegments);
         Span<Vector2f> buffer = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
         foreach (var vertex in Shape.GetOutlineVerts(buffer, RoundSegments)) points.Add(place.TransformPoint(vertex));
@@ -150,20 +166,15 @@ public sealed record JointPath(string Name, ImmutableArray<JointId> Joints, Rend
 }
 
 /// <summary>A line of straight segments drawn in a mount's own axes, such as the wrap on a sword's grip.</summary>
-public sealed record MountedPath(string Name, MountId Mount, ImmutableArray<Vector2f> Points, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
-{
-    public override Attachment Mirrored() => this with { Points = [.. Points.Select(Similarity2D.FlipX.TransformPoint)] };
-
-    public override Attachment? Renumbered(SkeletonMap2D map, float scale = 1) =>
-        map[Mount] == MountId.None ? null : this with { Mount = map[Mount], Points = [.. Points.Select(p => p * scale)] };
-}
+public sealed record MountedPath(string Name, MountId Mount, ImmutableArray<Vector2f> Points, RenderMaterial2D Material, float Layer = 0)
+    : MountedAttachment(Name, Mount, Material, Layer);
 
 /// <summary>
 /// A solid drawn in a mount's own axes: the one kind of piece with real depth. Its faces are shaded by a fixed light and its
 /// silhouette is edged, so a blade or a boot reads as a thing with thickness. X and Y lie in the mount's plane; Z is toward
 /// or away from the viewer.
 /// </summary>
-public sealed record MountedSolid(string Name, MountId Mount, IndexedMesh3D Solid, RenderMaterial2D Material, float Layer = 0) : Attachment(Name, Material, Layer)
+public sealed record MountedSolid(string Name, MountId Mount, IndexedMesh3D Solid, RenderMaterial2D Material, float Layer = 0) : MountedAttachment(Name, Mount, Material, Layer)
 {
     /// <summary>A solid made by pushing a flat 2D outline out to a thickness.</summary>
     public static MountedSolid Extruded(string name, MountId mount, ReadOnlySpan<Vector2f> outline, float thickness, RenderMaterial2D material, float layer = 0) =>
@@ -172,15 +183,4 @@ public sealed record MountedSolid(string Name, MountId Mount, IndexedMesh3D Soli
     /// <summary>A solid made by pushing a flat outline out to a thickness.</summary>
     public static MountedSolid Extruded(string name, MountId mount, IEnumerable<Vector3f> outline, float thickness, RenderMaterial2D material, float layer = 0) =>
         new(name, mount, MeshGenerators3D.Extrude(MeshGenerators3D.CounterClockwise(outline), thickness), material, layer);
-
-    public override Attachment? Renumbered(SkeletonMap2D map, float scale = 1) =>
-        map[Mount] == MountId.None ? null : this with { Mount = map[Mount], Solid = scale == 1 ? Solid : IndexedMesh3D.Create(Solid.Vertices.Select(v => v * scale), Solid.Triangles) };
-
-    /// <summary>Flipping a solid turns every face inside out, so each triangle is wound the other way to face outward again.</summary>
-    public override Attachment Mirrored()
-    {
-        var indices = Solid.Triangles.ToArray();
-        for (var i = 0; i + 2 < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
-        return this with { Solid = IndexedMesh3D.Create(Solid.Vertices.Select(v => new Vector3f(-v.X, v.Y, v.Z)), indices) };
-    }
 }
