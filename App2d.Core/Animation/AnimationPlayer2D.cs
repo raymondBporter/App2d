@@ -30,7 +30,7 @@ public sealed class AnimationPlayer2D<TFrame>
 
     public void Play(AnimationClip2D<TFrame> clip, bool restart = false, PlaybackEndMode? endMode = null)
     {
-        Ensure.ThrowIfNull(clip);
+        Ensure.NotNull(clip);
         var mode = endMode ?? (clip.IsLooping ? PlaybackEndMode.Loop : PlaybackEndMode.Hold);
 
         if (ReferenceEquals(Clip, clip) && !restart && IsPlaying && _clock.EndMode == mode)

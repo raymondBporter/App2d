@@ -29,8 +29,7 @@ public sealed class UniformSequence<TReal> : IReadOnlyList<TReal> where TReal : 
     {
         get
         {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
+            Ensure.Index(index, Count);
             return TReal.FusedMultiplyAdd(TReal.CreateChecked(index), Step, First);
         }
     }

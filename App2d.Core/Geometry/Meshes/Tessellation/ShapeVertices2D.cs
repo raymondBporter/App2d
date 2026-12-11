@@ -34,7 +34,7 @@ public static partial class ShapeVertices2D
     /// <param name="roundSegments">At least three samples around a circle or ellipse; capsules use half per cap.</param>
     public static int GetOutlineVertCount(this Shape2D shape, int roundSegments = 32, int cornerSegments = 8)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         Ensure.GreaterThanOrEqual(roundSegments, 3);
         Ensure.Positive(cornerSegments);
         return shape switch

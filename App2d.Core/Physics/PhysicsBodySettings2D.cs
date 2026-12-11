@@ -28,13 +28,13 @@ public sealed record PhysicsBodySettings2D
 
     public void Validate()
     {
-        Ensure.ThrowIf(!Enum.IsDefined(MotionType), "Unknown body motion type.", nameof(MotionType));
+        Ensure.EnumIsDefined(MotionType, message: "Unknown body motion type.");
         Ensure.Positive(Mass, nameof(Mass));
         Ensure.Positive(MomentOfInertia, nameof(MomentOfInertia));
         Ensure.Finite(GravityScale, nameof(GravityScale));
         Ensure.NonNegative(Friction, nameof(Friction));
         Ensure.InRange(Restitution, 0f, 1f, nameof(Restitution));
-        if (MaterialKey is not null) Ensure.ThrowIfNullOrWhiteSpace(MaterialKey);
+        if (MaterialKey is not null) Ensure.NotNullOrWhiteSpace(MaterialKey);
         Material?.Validate();
     }
 
@@ -45,8 +45,8 @@ public sealed record PhysicsBodySettings2D
     /// <summary>Validates before registering anything. Identity and collision layers belong to the spawning world.</summary>
     public RigidBody2D CreateBody(PhysicsWorld2D world, Shape2D shape, Similarity2D pose)
     {
-        Ensure.ThrowIfNull(world);
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(world);
+        Ensure.NotNull(shape);
         pose.Validate();
         Validate();
         RequireResolvedMaterial();
@@ -58,7 +58,7 @@ public sealed record PhysicsBodySettings2D
     /// <summary>Applies settings to an existing body, including a path-driven kinematic body.</summary>
     public void ApplyTo(RigidBody2D body)
     {
-        Ensure.ThrowIfNull(body);
+        Ensure.NotNull(body);
         Validate();
         RequireResolvedMaterial();
         body.MotionType = MotionType;

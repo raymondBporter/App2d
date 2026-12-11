@@ -132,7 +132,7 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
     /// <summary>The finite XY bounds of a nonempty list of 3D vertices. Z does not affect the rectangle.</summary>
     public static Rect2f FromProjectedXY(IReadOnlyList<Vector3f> vertices)
     {
-        ArgumentNullException.ThrowIfNull(vertices);
+        Ensure.NotNull(vertices);
         var count = vertices.Count;
         if (count == 0) Ensure.ThrowOutOfRange(count, "At least one vertex is required.", nameof(vertices));
         var min = vertices[0].XY;
@@ -149,9 +149,12 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
     /// <summary>The bounding box of a nonempty point sequence, read once without copying it.</summary>
     public static Rect2f FromPoints(IEnumerable<Vector2f> points)
     {
-        Ensure.ThrowIfNull(points);
+        Ensure.NotNull(points);
         using var enumerator = points.GetEnumerator();
-        Ensure.ThrowIf(!enumerator.MoveNext(), "At least one point is required.", nameof(points));
+        if (!enumerator.MoveNext())
+        {
+            Ensure.ThrowInvalid("At least one point is required.", nameof(points));
+        }
         var min = enumerator.Current;
         var max = min;
         while (enumerator.MoveNext())
@@ -165,8 +168,8 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
     /// <summary>Bounds of projected items. A static selector and explicit state avoid iterator and closure allocations.</summary>
     public static Rect2f FromPoints<T, TState>(IReadOnlyList<T> items, TState state, Func<T, TState, Vector2f> pointOf)
     {
-        Ensure.ThrowIfNull(items);
-        Ensure.ThrowIfNull(pointOf);
+        Ensure.NotNull(items);
+        Ensure.NotNull(pointOf);
         Ensure.ThrowIf(items.Count == 0, "At least one point is required.", nameof(items));
         var min = pointOf(items[0], state);
         var max = min;

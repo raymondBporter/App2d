@@ -1,3 +1,5 @@
+using App2d.Core.Validation;
+
 namespace App2d.Core.Geometry.Curves.Spans;
 
 /// <summary>
@@ -75,7 +77,7 @@ public readonly record struct PolynomialSpans2D
             controls[1] = points[index + 1].ToVector2d();
             return new(index / (double)Count, (index + 1) / (double)Count, 2);
         }
-        ArgumentOutOfRangeException.ThrowIfNotEqual(index, 0);
+        Ensure.Equal(index, 0);
         controls[0] = _first;
         controls[1] = _second;
         if (MaximumDegree >= 2) controls[2] = _third;

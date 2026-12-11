@@ -22,8 +22,8 @@ public sealed partial class Renderer2D
     public void Draw(Shape2D shape, Matrix3x2 localToWorld, IShader2D material)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(shape);
-        Ensure.ThrowIfNull(material);
+        Ensure.NotNull(shape);
+        Ensure.NotNull(material);
         Ensure.Finite(localToWorld);
         DrawMaterial(shape, View.LocalToDevice(localToWorld), ShapeBounds2D.Calculate(shape), material);
     }
@@ -54,7 +54,7 @@ public sealed partial class Renderer2D
     public void DrawShape(Shape2D shape, Matrix3x2 localToWorld, Color4b? fillColor = null, Color4b? outlineColor = null, float screenStrokeWidth = 2f)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
         Ensure.Finite(localToWorld);
         var bounds = ShapeBounds2D.Calculate(shape);
@@ -74,7 +74,7 @@ public sealed partial class Renderer2D
         float screenStrokeWidth = 2f)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(item);
+        Ensure.NotNull(item);
         ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
         if (IsCulled(item.WorldBounds))
         {
@@ -90,7 +90,7 @@ public sealed partial class Renderer2D
         float screenStrokeWidth = 2f)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(item);
+        Ensure.NotNull(item);
         ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
         if (IsCulled(item.WorldBounds))
         {
@@ -209,7 +209,7 @@ public sealed partial class Renderer2D
         Color4b? outlineColor = null, float screenStrokeWidth = 2f)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(mesh);
+        Ensure.NotNull(mesh);
         ValidateShapeStyle(fillColor, outlineColor, screenStrokeWidth);
         Ensure.Finite(localToWorld);
         SelectBatch(null, null);

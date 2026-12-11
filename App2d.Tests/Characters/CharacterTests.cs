@@ -54,7 +54,7 @@ public sealed class CharacterTests
         {
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
             var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Style == SwingStyle.Shield
-                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHand)
+                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide)
                 : item.Worn;
             Assert.All(expectedAtIdle, piece => Assert.Contains(piece, dressed));
 
@@ -132,7 +132,7 @@ public sealed class CharacterTests
         var drawn = new List<Attachment>();
         wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, clip, time), clip, time, WeaponId.Bow);
 
-        Assert.All(shieldOnLeft ? shield.LeftHand : shield.RightHand, piece => Assert.Contains(piece, drawn));
+        Assert.All(shieldOnLeft ? shield.LeftHand : shield.RightHandAtSide, piece => Assert.Contains(piece, drawn));
         var bowFrames = shieldOnLeft ? bowArt.DrawRight : bowArt.DrawLeft;
         Assert.All(bowFrames[^1], piece => Assert.Contains(piece, drawn));
     }
@@ -250,7 +250,7 @@ public sealed class CharacterTests
         System.Collections.Immutable.ImmutableArray<Attachment>[] things =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), PersonWardrobe.Sword(mount),
-            PersonWardrobe.Bow(mount), PersonWardrobe.Sheath(mount), PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairRusset, large: true),
+            PersonWardrobe.Bow(mount), PersonWardrobe.Sheath(mount), PersonWardrobe.ScavengedShell(mount), PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairRusset, large: true),
             PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];
         foreach (var pieces in things)
@@ -403,7 +403,7 @@ public sealed class CharacterTests
             PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown, large: true),
             PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
             PersonWardrobe.HairShort(mount), PersonWardrobe.HairShortBack(mount),
-            PersonWardrobe.RockThrowerBag(mount), PersonWardrobe.ScavengedShell(mount),
+            PersonWardrobe.RockThrowerBag(mount),
             PersonWardrobe.ThrowingRock(mount),
         ];
         var mesh = new LayeredMesh();
@@ -415,5 +415,13 @@ public sealed class CharacterTests
             Assert.Equal(0, mesh.Min.Z);
             Assert.Equal(0, mesh.Max.Z);
         }
+
+        var shell = PersonWardrobe.ScavengedShell(PersonSkeleton.LeftGrip);
+        Assert.Equal(6, shell.Length);
+        Assert.All(shell, piece => Assert.IsType<MountedSolid>(piece));
+        mesh.Clear();
+        AttachmentPainter.Paint(mesh, pose.Posed, shell);
+        Assert.True(mesh.Min.Z < -0.2f);
+        Assert.True(mesh.Max.Z > 0.03f);
     }
 }

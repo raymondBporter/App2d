@@ -10,8 +10,8 @@ public sealed class InterpolationChannel<TValue, TChannel>
 
     public InterpolationChannel(Func<TValue, TChannel> read, Func<TValue, TChannel, TValue> replace)
     {
-        Ensure.ThrowIfNull(read);
-        Ensure.ThrowIfNull(replace);
+        Ensure.NotNull(read);
+        Ensure.NotNull(replace);
         _read = read;
         _replace = replace;
     }

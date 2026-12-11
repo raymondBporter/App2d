@@ -15,7 +15,7 @@ public static class TileGroundHeights2D
 {
     public static int[] Derive(ISolidTileMap2D map)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
 
         var heights = new int[map.Width];
         for (var x = 0; x < map.Width; x++)
@@ -28,7 +28,7 @@ public static class TileGroundHeights2D
 
     public static int AtColumn(ISolidTileMap2D map, int x)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
         Ensure.Index(x, map.Width);
 
         var y = 0;

@@ -136,7 +136,11 @@ public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferent
 
     public int ControlPointCount => Points.Length;
     public Vector2f GetControlPoint(int index) => Points[index];
-    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == Points.Length ? this with { Points = points } : throw new InvalidDataException("Curve point count must match its definition.");
+    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { Points = points };
+    }
 
     /// <summary>Zero on the straight parts; in a corner, the fillet's constant second derivative scaled to this parameter.</summary>
     public Vector2f SecondDerivative(float amount)
@@ -171,8 +175,7 @@ public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferent
 
     private void ValidateValueCount(ReadOnlySpan<float> values)
     {
-        if (values.Length != Points.Length)
-            throw new ArgumentException("Provide one value per control point.", nameof(values));
+        Ensure.SameCount(values.Length, Points.Length, "Provide one value per control point.", nameof(values));
     }
 
     /// <summary>Uniform base samples plus exact span/fillet boundaries and corner midpoints.</summary>
@@ -361,7 +364,7 @@ public readonly record struct RoundedPolylineCurve2D : ICurve2D, ITwiceDifferent
         /// <summary>A point of the curve and a caller-supplied scalar, such as a layer, interpolated with the same fillet weights.</summary>
         internal (Vector2f Position, float Value) EvaluateWithAttribute(ReadOnlySpan<float> values, float amount)
         {
-            if (values.Length != _points.Length) throw new ArgumentException("Provide one value per control point.", nameof(values));
+            Ensure.SameCount(values.Length, _points.Length, "Provide one value per control point.", nameof(values));
             var sample = LocateSample(amount);
             return (Evaluate(sample), Interpolate(values, sample));
         }

@@ -119,7 +119,7 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
     /// <summary>Seeds every tile from <paramref name="source"/> without raising per-tile change events.</summary>
     public void Fill(Func<int, int, TileKind2D> source)
     {
-        Ensure.ThrowIfNull(source);
+        Ensure.NotNull(source);
         for (var y = 0; y < Height; y++)
         {
             var row = _tiles.GetRowSpan(y);
@@ -258,7 +258,7 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
         for (var index = 0; index < tilesetIds.Count; index++)
         {
             var id = tilesetIds[index];
-            Ensure.ThrowIfNullOrWhiteSpace(id);
+            Ensure.NotNullOrWhiteSpace(id);
             if (!seen.Add(id))
             {
                 Ensure.ThrowInvalid($"Tileset ID '{id}' is duplicated.", nameof(tilesetIds));

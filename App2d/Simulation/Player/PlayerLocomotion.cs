@@ -41,10 +41,10 @@ public sealed partial class PlayerLocomotion
         Traversal metrics,
         IChunkedTileMap2D? tileMap = null)
     {
-        Ensure.ThrowIfNull(collision);
-        Ensure.ThrowIfNull(physics);
-        Ensure.ThrowIfNull(body);
-        Ensure.ThrowIfNull(metrics);
+        Ensure.NotNull(collision);
+        Ensure.NotNull(physics);
+        Ensure.NotNull(body);
+        Ensure.NotNull(metrics);
 
         _collision = collision;
         _physics = physics;

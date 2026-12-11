@@ -1,3 +1,4 @@
+using App2d.Core.Validation;
 using System.Collections.Immutable;
 
 namespace App2d.Core.Assets;
@@ -26,7 +27,7 @@ public sealed class ResourceManager2D : IDisposable
     public bool IsRegistered(string key)
     {
         ThrowIfDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        Ensure.NotNullOrWhiteSpace(key);
         return _entries.ContainsKey(key);
     }
 
@@ -38,8 +39,8 @@ public sealed class ResourceManager2D : IDisposable
         where T : class
     {
         ThrowIfDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
-        ArgumentNullException.ThrowIfNull(loader);
+        Ensure.NotNullOrWhiteSpace(key);
+        Ensure.NotNull(loader);
         if (!_entries.TryAdd(key, new Entry(typeof(T), () => loader(), source, ownsResource)))
         {
             throw new ArgumentException($"Resource '{key}' is already registered.", nameof(key));
@@ -103,7 +104,7 @@ public sealed class ResourceManager2D : IDisposable
     public void ForgetOwner(string owner)
     {
         ThrowIfDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        Ensure.NotNullOrWhiteSpace(owner);
         foreach (var entry in _entries.Values)
         {
             entry.Owners.Remove(owner);
@@ -114,7 +115,7 @@ public sealed class ResourceManager2D : IDisposable
     public bool Remove(string key)
     {
         ThrowIfDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        Ensure.NotNullOrWhiteSpace(key);
         if (!_entries.Remove(key, out var entry))
         {
             return false;
@@ -160,7 +161,7 @@ public sealed class ResourceManager2D : IDisposable
     private Entry Require<T>(string key) where T : class
     {
         ThrowIfDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        Ensure.NotNullOrWhiteSpace(key);
         if (!_entries.TryGetValue(key, out var entry))
         {
             throw new KeyNotFoundException($"Resource '{key}' is not registered.");
@@ -179,7 +180,7 @@ public sealed class ResourceManager2D : IDisposable
     {
         if (owner is not null)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+            Ensure.NotNullOrWhiteSpace(owner);
         }
     }
 

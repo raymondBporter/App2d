@@ -17,8 +17,8 @@ public static class TileRectangleMesher2D
     {
         Ensure.Positive(width);
         Ensure.Positive(height);
-        Ensure.ThrowIfNull(getKind);
-        Ensure.ThrowIfNull(results);
+        Ensure.NotNull(getKind);
+        Ensure.NotNull(results);
 
         var consumed = new bool[width * height];
         for (var y = 0; y < height; y++)

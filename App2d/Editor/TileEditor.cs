@@ -300,7 +300,7 @@ internal sealed class TileEditor : IDisposable
 
     internal void ApplyPositionDefinition(long? definitionId, string typeKey, ThingDefinitionProperties properties, string? asset = null)
     {
-        Ensure.ThrowIfNull(properties);
+        Ensure.NotNull(properties);
         var descriptor = ThingTypes.Require(typeKey);
         Ensure.ThrowIf(descriptor.WorldKind is null && !descriptor.IsObject, $"Thing type '{typeKey}' is not position-only.");
         if (descriptor.IsObject && !string.IsNullOrWhiteSpace(asset))
@@ -343,7 +343,7 @@ internal sealed class TileEditor : IDisposable
 
     internal void ApplyPositionThing(long thingId, PlacedThingProperties properties)
     {
-        Ensure.ThrowIfNull(properties);
+        Ensure.NotNull(properties);
         var old = _positionThings.SingleOrDefault(item => item.ThingId == thingId) ??
             throw new InvalidOperationException($"Position thing {thingId} is not loaded.");
         var updated = old with

@@ -16,7 +16,7 @@ public static class RaycastQueries2D
     internal static bool Raycast<T, TState>(IEnumerable<T> items, Ray2D ray, float maxDistance,
         out RaycastHit2D<T> hit, TState state, Func<T, TState, Collider2D?> select) where T : class
     {
-        Ensure.ThrowIfNull(items);
+        Ensure.NotNull(items);
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
 
@@ -50,7 +50,7 @@ public static class RaycastQueries2D
     internal static int RaycastAll<T, TState>(IEnumerable<T> items, Ray2D ray, float maxDistance,
         Span<RaycastHit2D<T>> hits, TState state, Func<T, TState, Collider2D?> select) where T : class
     {
-        Ensure.ThrowIfNull(items);
+        Ensure.NotNull(items);
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
         if (hits.IsEmpty)

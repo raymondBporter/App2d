@@ -19,7 +19,7 @@ internal sealed class BroadPhaseProxies2D<T> where T : class
 
     public int Add(T item, Rect2f bounds)
     {
-        Ensure.ThrowIfNull(item);
+        Ensure.NotNull(item);
         if (!_free.TryPop(out var proxy))
         {
             proxy = Limit++;

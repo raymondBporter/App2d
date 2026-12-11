@@ -10,7 +10,7 @@ public sealed partial class Renderer2D
     public void Draw(ParallaxBackground2D background)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(background);
+        Ensure.NotNull(background);
         foreach (var layer in background.GetDrawOrder())
         {
             Draw(layer);
@@ -20,7 +20,7 @@ public sealed partial class Renderer2D
     public void Draw(ParallaxLayer2D layer)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(layer);
+        Ensure.NotNull(layer);
         var gameView = View;
         var view = layer.GetView(_camera);
         var position = view.Position;

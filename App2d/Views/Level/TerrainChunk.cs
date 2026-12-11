@@ -69,7 +69,7 @@ public sealed class TerrainChunk : IChunkedTileMap2D
 
     public static TerrainChunk Capture(IChunkedTileMap2D map, TileChunk2D chunk, long revision)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
         var cells = ImmutableArray.CreateBuilder<byte>(checked((map.ChunkSize + 2) * (map.ChunkSize + 2)));
         for (var y = -1; y <= map.ChunkSize; y++)
         {

@@ -15,7 +15,7 @@ public static class Curve2D
     /// <summary>Returns a unit tangent, or zero when the curve is locally degenerate.</summary>
     public static Vector2f Tangent<TCurve>(TCurve curve, float amount) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         amount = Realf.Clamp01(amount);
         var derivative = curve.Derivative(amount);
         // Where the curve is at rest, or nearly, its direction is the second derivative's: with it when leaving the
@@ -65,7 +65,7 @@ public static class Curve2D
     /// </summary>
     public static PolylineCurve2D ToPolyline<TCurve>(TCurve curve, float maximumSegmentLength = 12f, float maximumDeviation = 0.05f) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         if (typeof(TCurve) == typeof(BSpline2D))
             return ToPolyline(Unsafe.As<TCurve, BSpline2D>(ref curve), maximumSegmentLength, maximumDeviation);
         if (typeof(TCurve) == typeof(PolylineCurve2D))
@@ -92,7 +92,7 @@ public static class Curve2D
     /// </summary>
     public static PolylineCurve2D ToPolyline<TCurve>(TCurve curve, int segments, float maximumSegmentLength, float maximumDeviation) where TCurve : ICurve<Vector2f, float>
     {
-        if (!typeof(TCurve).IsValueType) Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         return SamplePolyline(curve, ValidateSampling(segments, maximumSegmentLength, maximumDeviation), maximumSegmentLength, maximumDeviation, default);
     }
 

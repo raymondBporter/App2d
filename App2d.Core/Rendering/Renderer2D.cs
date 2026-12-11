@@ -277,7 +277,7 @@ public sealed partial class Renderer2D : IDisposable
 
     public void DrawScreenLabel(string text, Vector2f topLeft)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(text);
+        Ensure.NotNullOrWhiteSpace(text);
         DrawScreenRoundedRectangle(new(topLeft.X, topLeft.Y, topLeft.X + _font.Measure(text) + 28f, topLeft.Y + _font.LineHeight + 18f),
             9f, DebugTheme.LabelBackground);
         DrawScreenText(text, topLeft + new Vector2f(14, 9 + _font.Ascent), DebugTheme.LabelText);
@@ -286,7 +286,7 @@ public sealed partial class Renderer2D : IDisposable
     /// <summary>Measures the widest line in device pixels at the requested atlas scale.</summary>
     public float MeasureScreenText(string text, float scale = 1f)
     {
-        Ensure.ThrowIfNull(text);
+        Ensure.NotNull(text);
         Ensure.Positive(scale);
         return _font.Measure(text) * scale;
     }
@@ -300,7 +300,7 @@ public sealed partial class Renderer2D : IDisposable
     /// </summary>
     public string WrapScreenText(string text, float width, float scale = 1f, int maxLines = int.MaxValue)
     {
-        Ensure.ThrowIfNull(text);
+        Ensure.NotNull(text);
         Ensure.Positive(width);
         Ensure.Positive(scale);
         Ensure.Positive(maxLines);
@@ -320,7 +320,7 @@ public sealed partial class Renderer2D : IDisposable
     public void DrawScreenText(string text, Vector2f baseline, Color4b color, float scale)
     {
         RequireFrame();
-        Ensure.ThrowIfNullOrWhiteSpace(text);
+        Ensure.NotNullOrWhiteSpace(text);
         Ensure.Positive(scale);
         SelectTexture(_font.Texture, new(TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureFilter.Linear));
         var cursor = baseline - new Vector2f(4, _font.Ascent + 4) * scale;
@@ -341,7 +341,7 @@ public sealed partial class Renderer2D : IDisposable
     public void DrawScreenTexture(Texture2D texture, ScreenRectangle2D bounds)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(texture);
+        Ensure.NotNull(texture);
         SelectTexture(texture, new(TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureFilter.Linear));
         TexturedQuad(bounds, new(0, 0, texture.Width, texture.Height), texture.Width, texture.Height, Color4b.White);
     }

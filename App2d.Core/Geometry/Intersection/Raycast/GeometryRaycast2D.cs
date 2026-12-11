@@ -42,7 +42,7 @@ public static class GeometryRaycast2D
     /// <summary>Distance is the parameter of the supplied, possibly unnormalized direction.</summary>
     public static bool TryIntersect(Vector2f origin, Vector2f direction, IGeometryValue2D geometry, float maxDistance, out RayHit2D hit)
     {
-        Ensure.ThrowIfNull(geometry);
+        Ensure.NotNull(geometry);
         Raycast2D.ValidateParameters(origin, direction, maxDistance);
         return geometry switch
         {

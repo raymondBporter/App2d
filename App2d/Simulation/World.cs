@@ -66,14 +66,14 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
 
     public WorldSetup Validate()
     {
-        Ensure.ThrowIfNull(Traversal);
-        Ensure.ThrowIfNull(TileMap);
-        Ensure.ThrowIfNull(Things);
-        Ensure.ThrowIfNull(Objects);
+        Ensure.NotNull(Traversal);
+        Ensure.NotNull(TileMap);
+        Ensure.NotNull(Things);
+        Ensure.NotNull(Objects);
         Ensure.ThrowIf(GiantTrees.IsDefault || GiantTrees.Any(tree => tree is null), "Trees must be initialized and non-null.", nameof(GiantTrees));
         Ensure.ThrowIf(Zones.IsDefault || Zones.Any(z => z is null) || Zones.Select(z => z.Id).Distinct(StringComparer.Ordinal).Count() != Zones.Length, "Zones must be initialized and have unique IDs.", nameof(Zones));
         Ensure.Positive(PlayerMaximumHealth);
-        Ensure.ThrowIfNull(Spells);
+        Ensure.NotNull(Spells);
         Spells.Validate();
         Traversal.ValidateScaleContract();
         return this;

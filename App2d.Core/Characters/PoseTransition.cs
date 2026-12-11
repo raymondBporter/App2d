@@ -39,7 +39,7 @@ public sealed class PoseTransition
 
     public PoseTransition(Skeleton2D skeleton)
     {
-        Ensure.ThrowIfNull(skeleton);
+        Ensure.NotNull(skeleton);
         Skeleton = skeleton;
         var joints = skeleton.Count;
         var limbs = skeleton.Limbs.Length;

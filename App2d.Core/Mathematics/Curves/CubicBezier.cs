@@ -1,3 +1,4 @@
+using App2d.Core.Validation;
 using System.Numerics;
 
 namespace App2d.Core.Mathematics.Curves;
@@ -28,14 +29,11 @@ public readonly record struct CubicBezier<TValue, TReal>(TValue Start, TValue Co
     /// </summary>
     public static CubicBezier<TValue, TReal> Fit(ReadOnlySpan<TReal> times, ReadOnlySpan<TValue> values)
     {
-        if (times.Length != values.Length)
-            throw new ArgumentException("Provide one sample value per sample time.", nameof(values));
-        if (times.Length < 2)
-            throw new ArgumentException("Fitting a cubic needs at least two samples.", nameof(times));
+        Ensure.SameCount(values.Length, times.Length, "Provide one sample value per sample time.", nameof(values));
+        Ensure.ThrowIf(times.Length < 2, "Fitting a cubic needs at least two samples.", nameof(times));
         var t0 = times[0];
         var span = times[^1] - t0;
-        if (!(span > TReal.Zero))
-            throw new ArgumentException("Sample times must span a positive interval.", nameof(times));
+        Ensure.ThrowIfNot(span > TReal.Zero, "Sample times must span a positive interval.", nameof(times));
 
         var p0 = values[0];
         var p3 = values[^1];
@@ -105,5 +103,9 @@ public readonly record struct CubicBezier<TValue, TReal>(TValue Start, TValue Co
         return BezierMath.Blend(BezierMath.Blend(a, b, TReal.One - second, second), BezierMath.Blend(b, c, TReal.One - second, second), TReal.One - third, third);
     }
 
-    public CubicBezier<TValue, TReal> WithControlPoints(ReadOnlySpan<TValue> points) => points.Length == 4 ? new(points[0], points[1], points[2], points[3]) : throw new InvalidDataException("Curve point count must match its definition.");
+    public CubicBezier<TValue, TReal> WithControlPoints(ReadOnlySpan<TValue> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return new(points[0], points[1], points[2], points[3]);
+    }
 }

@@ -34,8 +34,10 @@ public static class Easing<TReal> where TReal : IFloatingPointIeee754<TReal>
     public static ProgressMap<TReal> FromCurve(EasingCurve curve, EasingDirection direction = EasingDirection.In)
     {
         if (Presets.TryGetValue((curve, direction), out var map)) return map;
-        if (!Enum.IsDefined(curve)) throw new ArgumentOutOfRangeException(nameof(curve), curve, "Unknown easing curve.");
-        throw new ArgumentOutOfRangeException(nameof(direction), direction, "Unknown easing direction.");
+        Ensure.EnumIsDefined(curve, nameof(curve));
+        Ensure.EnumIsDefined(direction, nameof(direction));
+        // TODO: i dont like this.. 
+        throw new ArgumentOutOfRangeException(nameof(curve), curve, "Preset not found.");
     }
 
     private static Dictionary<(EasingCurve, EasingDirection), ProgressMap<TReal>> CreatePresets()

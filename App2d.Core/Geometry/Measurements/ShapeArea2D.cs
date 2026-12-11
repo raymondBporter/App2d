@@ -50,8 +50,8 @@ public static class ShapeArea2D
     /// <param name="outlineSegments">At least three samples for polygonized curves or custom support mappings.</param>
     public static float Intersection(ConvexShape2D first, ConvexShape2D second, int outlineSegments = DefaultOutlineSegments)
     {
-        ArgumentNullException.ThrowIfNull(first);
-        ArgumentNullException.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         Ensure.GreaterThanOrEqual(outlineSegments, 3);
         if (first is IRect2f firstRect && second is IRect2f secondRect)
         {

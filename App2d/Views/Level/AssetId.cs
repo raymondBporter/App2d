@@ -9,7 +9,7 @@ internal static class AssetId
         string id,
         [CallerArgumentExpression(nameof(id))] string? paramName = null)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(id, paramName);
+        Ensure.NotNullOrWhiteSpace(id, paramName);
         Ensure.ThrowIf(id[0] == '-' ||
             id[^1] == '-' ||
             id.Contains("--", StringComparison.Ordinal) ||

@@ -12,7 +12,7 @@ public sealed class SaveStore
 
     public SaveStore(string path)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(path);
+        Ensure.NotNullOrWhiteSpace(path);
         Path = System.IO.Path.GetFullPath(path);
     }
 
@@ -40,7 +40,7 @@ public sealed class SaveStore
 
     public bool TrySave(PlayerSave save)
     {
-        Ensure.ThrowIfNull(save);
+        Ensure.NotNull(save);
         try
         {
             AtomicFile.WriteAllText(Path, JsonSerializer.Serialize(save, JsonProfiles.CamelCaseInsensitive));

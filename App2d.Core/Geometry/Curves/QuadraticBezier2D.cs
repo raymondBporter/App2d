@@ -58,7 +58,11 @@ public readonly record struct QuadraticBezier2D : ICurve2D, ITwiceDifferentiable
 
     public int ControlPointCount => 3;
     public Vector2f GetControlPoint(int index) => index switch { 0 => Start, 1 => Control, 2 => End, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
-    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == 3 ? this with { Start = points[0], Control = points[1], End = points[2] } : throw new InvalidDataException("Curve point count must match its definition.");
+    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { Start = points[0], Control = points[1], End = points[2] };
+    }
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, Control, End);
 

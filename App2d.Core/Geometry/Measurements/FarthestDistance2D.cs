@@ -44,8 +44,8 @@ internal static class FarthestDistance2D
     /// </summary>
     public static float BetweenConvex(IConvexSupport2D first, IConvexSupport2D second)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         var best = 0d;
         Support Sample(double angle)
         {

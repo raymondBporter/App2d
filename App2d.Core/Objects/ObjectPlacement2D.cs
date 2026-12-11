@@ -39,8 +39,8 @@ public sealed record ObjectPlacement2D(string Id, ObjectAsset2D Asset, Vector2f 
 
     public void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Id);
-        Ensure.ThrowIfNull(Asset);
+        Ensure.NotNullOrWhiteSpace(Id);
+        Ensure.NotNull(Asset);
         Ensure.Finite(Position);
         Ensure.Finite(Rotation);
         Asset.Validate();

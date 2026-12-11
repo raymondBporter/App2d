@@ -84,7 +84,7 @@ public sealed class SweepAndPruneBroadPhase2D<T> : IBroadPhase2D<T> where T : cl
 
     public void Query(Rect2f bounds, List<T> results)
     {
-        Ensure.ThrowIfNull(results);
+        Ensure.NotNull(results);
         PutInOrder();
         var (start, end) = Extent(bounds);
         // Only items starting within the longest item's length before the query can reach into it.
@@ -115,7 +115,7 @@ public sealed class SweepAndPruneBroadPhase2D<T> : IBroadPhase2D<T> where T : cl
 
     public void CollectPairs(List<BroadPhasePair2D<T>> pairs)
     {
-        Ensure.ThrowIfNull(pairs);
+        Ensure.NotNull(pairs);
         PutInOrder();
         for (var i = 0; i < _order.Count; i++)
         {

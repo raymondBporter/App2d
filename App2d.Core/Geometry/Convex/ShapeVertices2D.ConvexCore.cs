@@ -12,7 +12,7 @@ public static partial class ShapeVertices2D
     /// </summary>
     public static int GetVertCount(this Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             Circle2D => 1,

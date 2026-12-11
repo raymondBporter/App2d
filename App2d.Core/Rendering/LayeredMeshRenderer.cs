@@ -80,7 +80,7 @@ public class LayeredMeshRenderer : IDisposable
     public void Draw(LayeredMesh mesh, Matrix projection, Matrix world, Texture2D? texture = null, bool writeDepth = true, int start = 0, int? count = null, bool additive = false)
     {
         ObjectDisposedException.ThrowIf(Disposed, this);
-        ArgumentNullException.ThrowIfNull(mesh);
+        Ensure.NotNull(mesh);
         var vertexCount = count ?? (mesh.Count - start);
         if (start < 0 || start > mesh.Count || vertexCount < 0 || vertexCount > mesh.Count - start
             || start % 3 != 0 || vertexCount % 3 != 0)

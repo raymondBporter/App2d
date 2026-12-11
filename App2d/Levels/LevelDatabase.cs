@@ -24,7 +24,7 @@ public sealed partial class LevelDatabase : IDisposable
     /// <summary>Opens a current level for editing, or creates the current schema in an empty database.</summary>
     public static LevelDatabase Open(string path)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(path);
+        Ensure.NotNullOrWhiteSpace(path);
         var directory = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(directory))
         {
@@ -59,7 +59,7 @@ public sealed partial class LevelDatabase : IDisposable
     /// </summary>
     public static LevelDatabase OpenRead(string path)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(path);
+        Ensure.NotNullOrWhiteSpace(path);
         Ensure.ThrowIf(!File.Exists(path), $"The level file '{path}' does not exist.");
 
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -85,7 +85,7 @@ public sealed partial class LevelDatabase : IDisposable
 
     public void Save(EditableTileMap2D map, ulong sourceSeed)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
 
         using var transaction = _connection.BeginTransaction();
         WriteMeta("width", map.Width);
@@ -129,7 +129,7 @@ public sealed partial class LevelDatabase : IDisposable
     /// </summary>
     public void SaveChunks(EditableTileMap2D map, ReadOnlySpan<TileChunk2D> chunks)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
         var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
         using var transaction = _connection.BeginTransaction();
         WriteTilesetCatalog(map.TilesetIds);

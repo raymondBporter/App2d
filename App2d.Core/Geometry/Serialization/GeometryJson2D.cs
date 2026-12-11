@@ -3,6 +3,7 @@ using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Json;
+using App2d.Core.Validation;
 using System.Text.Json;
 
 namespace App2d.Core.Geometry.Serialization;
@@ -72,7 +73,7 @@ public static class GeometryJson2D
     /// <summary>Writes a kind tag only when the declared geometry type is an interface.</summary>
     public static string ToJson<T>(this T geometry) where T : IGeometryValue2D
     {
-        ArgumentNullException.ThrowIfNull(geometry);
+        Ensure.NotNull(geometry);
         return JsonSerializer.Serialize(geometry, JsonOptions);
     }
     public static IGeometryValue2D FromJson(string json) => JsonSerializer.Deserialize<IGeometryValue2D>(json, JsonOptions) ?? throw new JsonException("Empty geometry.");

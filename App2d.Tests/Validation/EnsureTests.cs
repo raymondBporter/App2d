@@ -150,18 +150,95 @@ public sealed class EnsureTests
     public void NullTextCollectionsAndStateKeepTheirExceptionContracts()
     {
         string? text = null;
-        Assert.Equal(nameof(text), Assert.Throws<ArgumentNullException>(() => Ensure.ThrowIfNull(text)).ParamName);
+        Assert.Equal(nameof(text), Assert.Throws<ArgumentNullException>(() => Ensure.NotNull(text)).ParamName);
         Assert.Throws<ArgumentNullException>(() => Ensure.RequireNotNull(text));
         Assert.Throws<ArgumentNullException>(() => Ensure.RequireNotNullOrWhiteSpace(text));
         text = " ";
         Assert.Equal(nameof(text), Assert.Throws<ArgumentException>(() => Ensure.RequireNotNullOrWhiteSpace(text)).ParamName);
         text = "valid";
-        Ensure.ThrowIfNullOrWhiteSpace(text);
+        Ensure.NotNullOrWhiteSpace(text);
         Assert.Equal(5, text.Length); // The guard preserves nullable flow analysis.
         Assert.Throws<ArgumentException>(() => Ensure.ThrowIfContainsNull(["first", null]));
         Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.ThrowIfTooShort<int>([], 1));
         Assert.Throws<ArgumentException>(() => Ensure.ThrowIfNot(false));
         Assert.NotSame(Ensure.CreateInvalid("bad"), Ensure.CreateInvalid("bad"));
+    }
+
+    [Fact]
+    public void CollectionCountGuardsAcceptEmptyCollectionsAndReportTheArgumentOnFailure()
+    {
+        Ensure.SameCount(0, 0);
+        Ensure.MultipleOf(0, 3);
+        Ensure.SameCount(6, 6);
+        Ensure.MultipleOf(6, 3);
+
+        const int count = 5;
+        var mismatch = Assert.Throws<ArgumentException>(() => Ensure.SameCount(count, 6));
+        Assert.Equal(nameof(count), mismatch.ParamName);
+        var incomplete = Assert.Throws<ArgumentException>(() => Ensure.MultipleOf(count, 2, "Incomplete stereo frame.", paramName: null));
+        Assert.Null(incomplete.ParamName);
+        Assert.Equal("Incomplete stereo frame.", incomplete.Message);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.SameCount(-1, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.SameCount(0, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.MultipleOf(-6, 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.MultipleOf(6, 0));
+    }
+
+    [Fact]
+    public void UndefinedEnumReportsTheCallerAndTheValue()
+    {
+        Ensure.EnumIsDefined(RangeBounds.Open);
+        var bounds = (RangeBounds)42;
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.EnumIsDefined(bounds));
+        Assert.Equal(nameof(bounds), error.ParamName);
+        Assert.Equal(bounds, Assert.IsType<RangeBounds>(error.ActualValue));
+    }
+
+    [Fact]
+    public void NullGuardsRejectEmptyNullableValues()
+    {
+        int? missing = null;
+        var error = Assert.Throws<ArgumentNullException>(() => Ensure.NotNull(missing, message: "A value is required."));
+        Assert.Equal(nameof(missing), error.ParamName);
+        Assert.Contains("A value is required.", error.Message);
+
+        int?[] values = [1, missing, 3];
+        var collectionError = Assert.Throws<ArgumentException>(() => Ensure.ThrowIfContainsNull<int?>(values));
+        Assert.Equal(nameof(values), collectionError.ParamName);
+    }
+
+    [Fact]
+    public void SuccessfulGenericNullGuardsDoNotAllocate()
+    {
+        int[] integers = [1, 2, 3];
+        int?[] optionals = [1, 2, 3];
+        string[] names = ["one", "two", "three"];
+
+        for (var i = 0; i < 100; i++)
+        {
+            Check();
+        }
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++)
+        {
+            Check();
+        }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+
+        void Check()
+        {
+            CheckComparable(integers[0]);
+            CheckComparable(names[0]);
+            CheckUnconstrained(optionals[0]);
+            Ensure.RequireNotNull(names[0]);
+            Ensure.ThrowIfContainsNull<int>(integers);
+            Ensure.ThrowIfContainsNull<int?>(optionals);
+            Ensure.ThrowIfContainsNull<string>(names);
+        }
+
+        static void CheckComparable<T>(T value) where T : IComparable<T> => Ensure.NotNull(value);
+        static void CheckUnconstrained<T>(T value) => Ensure.NotNull(value);
     }
 
     [Theory]

@@ -10,7 +10,7 @@ public static class MeshTopology
     /// <remarks>The span is borrowed, not copied. Vertex-index bounds are the caller's responsibility.</remarks>
     public static TriangleEnumerable Triangles(ReadOnlySpan<int> indices)
     {
-        Ensure.ThrowIf(indices.Length % 3 != 0, "Triangle indices must form complete triples.", nameof(indices));
+        Ensure.MultipleOf(indices.Length, 3, "Triangle indices must form complete triples.", nameof(indices));
         return new(indices, indices.Length / 3, fan: false);
     }
 
@@ -40,7 +40,7 @@ public static class MeshTopology
     /// <summary>A packed triangle buffer: every three consecutive vertices form one triangle.</summary>
     public static IndexedTriangleEnumerable<T> TriangleList<T>(ReadOnlySpan<T> vertices)
     {
-        Ensure.ThrowIf(vertices.Length % 3 != 0, "Triangle vertices must form complete triples.", nameof(vertices));
+        Ensure.MultipleOf(vertices.Length, 3, "Triangle vertices must form complete triples.", nameof(vertices));
         return new(vertices, new(default, vertices.Length / 3, fan: false, list: true));
     }
 

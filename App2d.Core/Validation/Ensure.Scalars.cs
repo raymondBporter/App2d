@@ -42,14 +42,22 @@ public static partial class Ensure
         NumericValidation.IsNonZero(value) ? value : throw CreateOutOfRange(value, "Value must be finite and nonzero.", paramName);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static T Equal<T>(T value, T expected, [CallerArgumentExpression(nameof(value))] string? paramName = null) where T : INumber<T> =>
-        NumericValidation.IsFinite(value) && NumericValidation.IsFinite(expected) && NumericValidation.IsEqual(value, expected)
+    public static T Equal<T>(T value, T expected, [CallerArgumentExpression(nameof(value))] string? paramName = null) where T : INumber<T>
+    {
+        Finite(value, paramName);
+        Finite(expected, nameof(expected));
+        return NumericValidation.IsEqual(value, expected)
             ? value : throw CreateOutOfRange(value, $"Value must equal {expected}.", paramName);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static T NotEqual<T>(T value, T other, [CallerArgumentExpression(nameof(value))] string? paramName = null) where T : INumber<T> =>
-        NumericValidation.IsFinite(value) && NumericValidation.IsFinite(other) && NumericValidation.IsNotEqual(value, other)
+    public static T NotEqual<T>(T value, T other, [CallerArgumentExpression(nameof(value))] string? paramName = null) where T : INumber<T>
+    {
+        Finite(value, paramName);
+        Finite(other, nameof(other));
+        return NumericValidation.IsNotEqual(value, other)
             ? value : throw CreateOutOfRange(value, $"Value must not equal {other}.", paramName);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T LessThan<T>(T value, T maximum, [CallerArgumentExpression(nameof(value))] string? paramName = null,
@@ -134,37 +142,4 @@ public static partial class Ensure
         if (bounds is < RangeBounds.Closed or > RangeBounds.OpenClosed)
             ThrowOutOfRange(bounds, "Unknown range endpoints.");
     }
-}
-
-/// <summary>
-/// Nonthrowing numeric predicates shared by <see cref="Ensure"/> and other callers.
-/// Sign, nonzero, and range checks require finite values by default.
-/// Ordering uses ordinary operators and allows infinity.
-/// </summary>
-public static partial class NumericValidation
-{
-    public static bool IsNumber<T>(T value) where T : INumberBase<T> => !T.IsNaN(value);
-    public static bool IsFinite<T>(T value) where T : INumberBase<T> => T.IsFinite(value);
-    public static bool IsPositive<T>(T value) where T : INumber<T> => IsFinite(value) && value > T.Zero;
-    public static bool IsNegative<T>(T value, bool allowNegativeInfinity = false) where T : INumber<T> =>
-        (allowNegativeInfinity || IsFinite(value)) && value < T.Zero;
-    public static bool IsNonNegative<T>(T value, bool allowInfinity = false) where T : INumber<T> =>
-        (allowInfinity || IsFinite(value)) && value >= T.Zero;
-    public static bool IsNonPositive<T>(T value) where T : INumber<T> => IsFinite(value) && value <= T.Zero;
-    public static bool IsNonZero<T>(T value) where T : INumberBase<T> => IsFinite(value) && value != T.Zero;
-    public static bool IsEqual<T>(T value, T expected) where T : INumberBase<T> => value == expected;
-    public static bool IsNotEqual<T>(T value, T other) where T : INumberBase<T> => value != other;
-    public static bool IsLessThan<T>(T value, T limit) where T : INumber<T> => value < limit;
-    public static bool IsLessThanOrEqual<T>(T value, T limit) where T : INumber<T> => value <= limit;
-    public static bool IsGreaterThan<T>(T value, T limit) where T : INumber<T> => value > limit;
-    public static bool IsGreaterThanOrEqual<T>(T value, T limit) where T : INumber<T> => value >= limit;
-    public static bool IsInRange<T>(T value, T minimum, T maximum, RangeBounds bounds = RangeBounds.Closed) where T : INumber<T> =>
-        IsFinite(value) && (bounds switch
-        {
-            RangeBounds.Closed => value >= minimum && value <= maximum,
-            RangeBounds.Open => value > minimum && value < maximum,
-            RangeBounds.ClosedOpen => value >= minimum && value < maximum,
-            RangeBounds.OpenClosed => value > minimum && value <= maximum,
-            _ => false
-        });
 }

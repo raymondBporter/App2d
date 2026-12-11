@@ -16,7 +16,7 @@ public static class ShapeTessellation2D
     public static IndexedTriangleEnumerable<Vector2f> Triangles(this Shape2D shape, Span<Vector2f> scratch,
         int roundSegments = 32, int cornerSegments = 8, Rect2f? clipBounds = null)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         if (shape is SimplePolygon2D polygon) return polygon.Mesh.Triangles;
         if (shape is HalfSpace2D halfSpace)
         {
@@ -30,7 +30,7 @@ public static class ShapeTessellation2D
     public static SegmentVertexEnumerable<Segment<Vector2f, float>, Vector2f> OutlineSegments(this Shape2D shape, Span<Vector2f> scratch,
         int roundSegments = 32, int cornerSegments = 8, Rect2f? clipBounds = null)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         if (shape is HalfSpace2D halfSpace)
         {
             Ensure.ThrowIfTooShort(scratch, 2);

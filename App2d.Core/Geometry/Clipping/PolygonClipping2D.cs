@@ -89,8 +89,8 @@ public static class PolygonClipping2D
 
     private static List<T> Clip<T>(IReadOnlyList<T> subject, IReadOnlyList<T> clip, Func<T, Vector2f> xy, Func<T, T, float, T> lerp)
     {
-        Ensure.ThrowIfNull(subject);
-        Ensure.ThrowIfNull(clip);
+        Ensure.NotNull(subject);
+        Ensure.NotNull(clip);
         Ensure.ThrowIf(clip.Count < 3, "The clipping polygon needs at least three vertices.", nameof(clip));
         var twiceArea = 0d;
         for (var i = 0; i < clip.Count; i++)

@@ -22,7 +22,7 @@ public sealed class Scene2D : IEnumerable<IRenderable2D>
 
     public void Add(IRenderable2D item, int layer = 0)
     {
-        Ensure.ThrowIfNull(item);
+        Ensure.NotNull(item);
         Ensure.ThrowIf(Contains(item), "The item is already in the scene.", nameof(item));
         // After everything already on its layer, before the first thing on a higher one.
         var index = _entries.Count;

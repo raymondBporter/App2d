@@ -22,6 +22,7 @@ internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, I
 
 internal sealed record WeaponArt(WeaponId Kind, ImmutableArray<Attachment> RightHand, ImmutableArray<Attachment> LeftHand, ImmutableArray<Attachment> StowedFromBehind)
 {
+    public ImmutableArray<Attachment> RightHandAtSide { get; init; } = RightHand;
     public ImmutableArray<ImmutableArray<Attachment>> DrawRight { get; init; } = [];
     public ImmutableArray<ImmutableArray<Attachment>> DrawLeft { get; init; } = [];
 }
@@ -83,11 +84,16 @@ internal sealed class Wardrobe
             SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
-        // On the far (right) arm, bring a held shield in front of the torso, far arm, and both legs while staying behind the near arm.
+        // On the far (right) arm, tuck a resting shield behind the torso/legs at the hero's side, and bring it forward
+        // in front of the torso, far arm, and both legs (behind the near arm) whenever raised in guard or bashing.
+        var rightAtSide = item.Art(grip);
         var rightPieces = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
             ? shieldPart.Bind(grip, layerOffset: -0.242f)
-            : item.Art(grip);
-        var art = new WeaponArt(item.Kind, rightPieces, item.Art(leftGrip), item.Art(behind));
+            : rightAtSide;
+        var art = new WeaponArt(item.Kind, rightPieces, item.Art(leftGrip), item.Art(behind))
+        {
+            RightHandAtSide = rightAtSide
+        };
         if (item.Style == SwingStyle.Bow)
         {
             art = art with { DrawRight = DrawFrames(grip), DrawLeft = DrawFrames(leftGrip) };
@@ -185,7 +191,8 @@ internal sealed class Wardrobe
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
-                    pieces = left ? weapon.LeftHand : weapon.RightHand;
+                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.Turns[RightGrip].Y > -1.08f;
+                    pieces = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
                     if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {
                         var frames = left ? weapon.DrawLeft : weapon.DrawRight;

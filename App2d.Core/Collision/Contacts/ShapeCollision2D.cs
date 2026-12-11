@@ -15,16 +15,16 @@ public static partial class ShapeCollision2D
     /// <summary>Finds the deepest contact between two colliders.</summary>
     public static bool TryGetContact(Collider2D first, Collider2D second, out CollisionContact2D contact)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         return TryGetContact(first.Shape, first.Pose, second.Shape, second.Pose, out contact);
     }
 
     /// <summary>Finds the deepest penetrating contact directly from shapes and their placements, without registering objects.</summary>
     public static bool TryGetContact(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose, out CollisionContact2D contact)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         var result = Dispatch(first, firstPose, second, secondPose);
         contact = result.Contact;
         return result.HasContact;

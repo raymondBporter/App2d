@@ -16,7 +16,7 @@ public sealed record CurveMotionDefinition2D
 
     public CurveMotion2D CreateMotion(Vector2f origin = default, float rotation = 0f)
     {
-        Ensure.ThrowIfNull(Curve);
+        Ensure.NotNull(Curve);
         Curve.Validate();
         var easing = Easingd.FromCurve(Ease, EaseDirection);
         Ensure.ThrowIf(easing.IsContinuous != true, "Motion paths require continuous easing.", nameof(Ease));

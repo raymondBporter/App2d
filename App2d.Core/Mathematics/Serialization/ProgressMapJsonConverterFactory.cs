@@ -1,4 +1,5 @@
 using App2d.Core.Mathematics.Progress;
+using App2d.Core.Validation;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -14,8 +15,8 @@ public sealed class ProgressMapJsonConverterFactory : JsonConverterFactory
 
     public ProgressMapJsonConverterFactory Register<TReal>(string name, ProgressMap<TReal> map) where TReal : IFloatingPointIeee754<TReal>
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(map);
+        Ensure.NotNullOrWhiteSpace(name);
+        Ensure.NotNull(map);
         lock (_gate)
         {
             if (_started) throw new InvalidOperationException("Register progress functions before using the serializer.");

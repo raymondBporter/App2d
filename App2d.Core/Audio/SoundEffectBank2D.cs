@@ -16,8 +16,8 @@ public sealed class SoundEffectBank2D<TEffect> : ISoundEffectSink2D<TEffect>, ID
     /// <summary>Loads every cue's <c>{stem}.wav</c> from the root path.</summary>
     public SoundEffectBank2D(string rootPath, IReadOnlyDictionary<TEffect, SoundCue2D> cues)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(rootPath);
-        Ensure.ThrowIfNull(cues);
+        Ensure.NotNullOrWhiteSpace(rootPath);
+        Ensure.NotNull(cues);
         _mixer = new AudioMixer2D();
         try
         {
@@ -59,7 +59,7 @@ public sealed class SoundEffectBank2D<TEffect> : ISoundEffectSink2D<TEffect>, ID
 
     private LoadedCue Load(string rootPath, SoundCue2D cue)
     {
-        Ensure.ThrowIfNull(cue);
+        Ensure.NotNull(cue);
         Ensure.ThrowIf(cue.Stems.IsDefaultOrEmpty, "A cue needs at least one stem.", nameof(cue));
         Ensure.InRange(cue.Volume, 0f, 1f);
         var clips = new AudioClip2D[cue.Stems.Length];

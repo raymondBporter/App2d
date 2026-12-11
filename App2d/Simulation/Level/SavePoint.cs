@@ -15,9 +15,9 @@ public sealed class SavePoint : IDisposable
 
     public SavePoint(LevelThing spec, float respawnGroundOffset, CollisionSystem2D collision)
     {
-        Ensure.ThrowIfNull(spec);
+        Ensure.NotNull(spec);
         Ensure.Positive(respawnGroundOffset);
-        Ensure.ThrowIfNull(collision);
+        Ensure.NotNull(collision);
         Ensure.ThrowIf(spec.Kind != ThingKind.SavePoint, "A checkpoint requires a save-point thing.");
         Spec = spec;
         _collision = collision;
@@ -42,7 +42,7 @@ public sealed class SavePoint : IDisposable
     public bool Update(float deltaSeconds, Collider2D playerCollider)
     {
         Ensure.NonNegative(deltaSeconds);
-        Ensure.ThrowIfNull(playerCollider);
+        Ensure.NotNull(playerCollider);
         var isInside = Collider.IsEnabled &&
             Collider.WorldBounds.Intersects(playerCollider.WorldBounds) &&
             ShapeCollision2D.Overlaps(playerCollider.Shape, playerCollider.Pose, Collider.Shape, Collider.Pose);

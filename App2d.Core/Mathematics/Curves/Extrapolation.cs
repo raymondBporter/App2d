@@ -1,3 +1,4 @@
+using App2d.Core.Validation;
 using System.Numerics;
 
 namespace App2d.Core.Mathematics.Curves;
@@ -21,9 +22,9 @@ public readonly record struct Extrapolated<TCurve, TValue, TReal>(TCurve Curve, 
 {
     public void Validate()
     {
-        CurveArgument.NotNull(Curve, "curve");
-        if (!Enum.IsDefined(Before)) throw new ArgumentOutOfRangeException("before", Before, "Unknown extrapolation.");
-        if (!Enum.IsDefined(After)) throw new ArgumentOutOfRangeException("after", After, "Unknown extrapolation.");
+        Ensure.NotNull(Curve, nameof(Curve));
+        Ensure.EnumIsDefined(Before, nameof(Before));
+        Ensure.EnumIsDefined(After, nameof(After));
     }
 
     public Extrapolated<TCurve, TValue, TReal> Validated() { Validate(); return this; }
@@ -47,7 +48,7 @@ public readonly record struct Extrapolated<TCurve, TValue, TReal>(TCurve Curve, 
         Extrapolation.None => Curve.Evaluate(t),
         Extrapolation.Clamp => Curve.Evaluate(end),
         Extrapolation.Extend => Curve.Evaluate(end) + Curve.Derivative(end) * (t - end),
-        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown extrapolation.")
+        _ => throw UnknownMode(mode, nameof(mode))
     };
 
     private TValue DerivativeOutside(Extrapolation mode, TReal end, TReal t) => mode switch
@@ -55,6 +56,9 @@ public readonly record struct Extrapolated<TCurve, TValue, TReal>(TCurve Curve, 
         Extrapolation.None => Curve.Derivative(t),
         Extrapolation.Clamp => TValue.AdditiveIdentity,
         Extrapolation.Extend => Curve.Derivative(end),
-        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown extrapolation.")
+        _ => throw UnknownMode(mode, nameof(mode))
     };
+
+    private static ArgumentOutOfRangeException UnknownMode(Extrapolation mode, string paramName) =>
+        Ensure.CreateOutOfRange(mode, "Unknown extrapolation.", paramName);
 }

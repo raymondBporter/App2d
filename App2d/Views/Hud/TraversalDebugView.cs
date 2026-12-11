@@ -15,7 +15,7 @@ public sealed class TraversalDebugView(Traversal traversal)
 
     public void DrawWorldDebug(Renderer2D renderer, Vector2f playerPosition, float facing)
     {
-        Ensure.ThrowIfNull(renderer);
+        Ensure.NotNull(renderer);
         Span<Vector2f> runningArc = stackalloc Vector2f[_runningJumpArc.Length];
         Span<Vector2f> standingArc = stackalloc Vector2f[_standingJumpArc.Length];
         for (var i = 0; i < runningArc.Length; i++)
@@ -33,7 +33,7 @@ public sealed class TraversalDebugView(Traversal traversal)
 
     public void DrawUI(Renderer2D renderer)
     {
-        Ensure.ThrowIfNull(renderer);
+        Ensure.NotNull(renderer);
         renderer.DrawScreenLabel(
             $"GRID {Traversal.DesignUnit:0}u  |  " +
             $"BODY {_traversal.PlayerColliderSize.X / _traversal.TileSize:0.00}t x {_traversal.PlayerColliderSize.Y / _traversal.TileSize:0.00}t  |  " +

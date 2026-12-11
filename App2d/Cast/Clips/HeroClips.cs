@@ -1196,6 +1196,15 @@ public static class HeroClips
                     new(0f, new(0.068f, 0.068f)), new(0.1f, new(-0.12f, 0.12f)),
                     new(0.24f, new(-0.12f, 0.12f)), new(0.38f, new(0.068f, 0.068f)))),
         ],
+        Mounts =
+        [
+            new(LeftGrip, Track.Of<Vector3f>(
+                new(0f, new(0.20f, -0.58f, -0.16f)),
+                new(0.05f, new(0.12f, -0.40f, -0.08f)),
+                new(0.1f, new(0f, -1.25f, 0f)),
+                new(0.24f, new(0f, -1.22f, 0f)),
+                new(0.38f, new(0f, -1.16f, 0f)))),
+        ],
         Contacts = [new(LeftLeg, 0f, 0.38f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.38f, new(0.052f, 0f))],
         Markers = [new("pullback", 0.04f), new("strike", 0.1f), new("recover", 0.24f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.1f, "angry"), new(0.26f, "focused")))],

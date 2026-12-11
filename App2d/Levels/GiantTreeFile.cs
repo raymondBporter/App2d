@@ -14,7 +14,7 @@ public static class GiantTreeFile
 
     public static ImmutableArray<GiantTree> Load(string path, IChunkedTileMap2D map)
     {
-        Ensure.ThrowIfNull(map);
+        Ensure.NotNull(map);
         if (!File.Exists(path))
         {
             return [];

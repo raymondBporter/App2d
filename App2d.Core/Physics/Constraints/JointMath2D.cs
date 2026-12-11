@@ -8,8 +8,8 @@ internal static class JointMath2D
 
     internal static void Validate(RigidBody2D first, RigidBody2D second, Vector2f firstAnchor, Vector2f secondAnchor)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         Ensure.ThrowIfSameReference(first, second, "A joint requires two different bodies.");
         Ensure.Finite(firstAnchor);
         Ensure.Finite(secondAnchor);

@@ -9,7 +9,7 @@ public static class PolygonTriangulation2D
     /// <summary>Ear-clips a simple, unclosed polygon. Indices refer to the input vertices and retain its winding.</summary>
     public static TriangleMesh2D Triangulate(IEnumerable<Vector2f> perimeter, double tolerance = 0)
     {
-        Ensure.ThrowIfNull(perimeter);
+        Ensure.NotNull(perimeter);
         Ensure.NonNegative(tolerance);
         Vector2f[] points = [.. perimeter];
         Ensure.ThrowIf(points.Length < 3, "A polygon needs at least three vertices.", nameof(perimeter));

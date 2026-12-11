@@ -134,7 +134,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     {
         Ensure.Finite(center);
         Ensure.NonNegative(radii);
-        Ensure.ThrowIfNull(place);
+        Ensure.NotNull(place);
         Ensure.GreaterThanOrEqual(segments, 3);
         var placedCenter = place(center);
         for (var index = 0; index < segments; index++)
@@ -259,7 +259,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// <summary>Fills a perimeter visible from its first vertex using a triangle fan.</summary>
     public void TriangleFan(IReadOnlyList<Vector3f> perimeter, TMaterial material)
     {
-        Ensure.ThrowIfNull(perimeter);
+        Ensure.NotNull(perimeter);
         foreach (var (a, b, c) in MeshTopology.TriangleFan(perimeter.Count))
         {
             Triangle(perimeter[a], perimeter[b], perimeter[c], material);
@@ -269,10 +269,10 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// <summary>A polyline with width changing linearly along its distance.</summary>
     public void Path(IReadOnlyList<Vector3f> points, TMaterial material, float startWidth, float? endWidth = null, IReadOnlyList<TMaterial>? pointMaterials = null)
     {
-        Ensure.ThrowIfNull(points);
+        Ensure.NotNull(points);
         Ensure.NonNegative(startWidth);
-        if (pointMaterials is not null && pointMaterials.Count != points.Count)
-            throw new ArgumentException("Provide one material per path point.", nameof(pointMaterials));
+        if (pointMaterials is not null)
+            Ensure.SameCount(pointMaterials.Count, points.Count, "Provide one material per path point.", nameof(pointMaterials));
         if (endWidth is { } end)
         {
             Ensure.NonNegative(end);
@@ -298,10 +298,10 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// <summary>A constant-width ribbon in XY with shared cross-sections and round end caps. Intended for sampled smooth paths.</summary>
     public void Ribbon(IReadOnlyList<Vector3f> points, TMaterial material, float width, IReadOnlyList<TMaterial>? pointMaterials = null)
     {
-        Ensure.RequireNotNull(points);
+        Ensure.NotNull(points);
         Ensure.NonNegative(width);
-        if (pointMaterials is not null && pointMaterials.Count != points.Count)
-            throw new ArgumentException("Provide one material per ribbon point.", nameof(pointMaterials));
+        if (pointMaterials is not null)
+            Ensure.SameCount(pointMaterials.Count, points.Count, "Provide one material per ribbon point.", nameof(pointMaterials));
         if (points.Count == 0 || width == 0) return;
         var radius = width / 2;
         Vector3f Offset(int i)
@@ -331,7 +331,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     public void Shell(Vector3f center, IReadOnlyList<Vector3f> contour, float depth, TMaterial material)
     {
         Ensure.Finite(center);
-        Ensure.ThrowIfNull(contour);
+        Ensure.NotNull(contour);
         Ensure.NonNegative(depth);
         Vector3f At(float radius, int index) => Vector3f.Lerp(center, contour[index], radius) -
             new Vector3f(0f, 0f, depth * MathF.Sqrt(MathF.Max(0f, 1f - radius * radius)));
@@ -351,8 +351,8 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// <summary>Places an indexed 2D mesh on a 3D surface without exposing its index format.</summary>
     public void Add(TriangleMesh2D mesh, Func<Vector2f, Vector3f> place, TMaterial material)
     {
-        Ensure.ThrowIfNull(mesh);
-        Ensure.ThrowIfNull(place);
+        Ensure.NotNull(mesh);
+        Ensure.NotNull(place);
         foreach (var (a, b, c) in mesh.Triangles)
         {
             Triangle(place(a), place(b), place(c), material);

@@ -16,8 +16,8 @@ public sealed record IndexedMesh3D(IReadOnlyList<Vector3f> Vertices, IReadOnlyLi
     /// <summary>Rejects missing faces, indices outside the vertices and degenerate triangles.</summary>
     public void Validate()
     {
-        Ensure.ThrowIfNull(Vertices);
-        Ensure.ThrowIfNull(Triangles);
+        Ensure.NotNull(Vertices);
+        Ensure.NotNull(Triangles);
         if (Vertices.Count < 3 || Triangles.Count < 3 || Triangles.Count % 3 != 0)
             throw new InvalidDataException("A mesh needs indexed triangles.");
         if (Triangles.Any(i => i < 0 || i >= Vertices.Count))
@@ -36,7 +36,7 @@ public static class MeshGenerators3D
     /// <summary>Extrudes a finite 2D shape symmetrically about Z = 0 to the requested thickness.</summary>
     public static IndexedMesh3D Extrude(Shape2D shape, float thickness, int roundSegments = 24, int cornerSegments = 6)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         var count = shape.GetOutlineVertCount(roundSegments, cornerSegments);
         Span<Vector2f> buffer = count <= 128 ? stackalloc Vector2f[count] : new Vector2f[count];
         return Extrude(shape.GetOutlineVerts(buffer, roundSegments, cornerSegments), thickness);

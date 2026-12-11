@@ -15,13 +15,13 @@ public static class CurveBounds2D
 {
     public static Rect2f Calculate(ICurve2D curve)
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         return curve.GetBoundingRect();
     }
 
     public static (Vector2f Center, float Radius) CalculateBoundingCircle(ICurve2D curve)
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         return curve.GetBoundingCircle();
     }
 

@@ -40,14 +40,14 @@ public static class ColorExtensions
     /// <summary>Parses an opaque #RRGGBB color.</summary>
     public static Color4b FromHexRgb(string hex)
     {
-        Ensure.ThrowIfNull(hex);
+        Ensure.NotNull(hex);
         return TryParseRgb(hex, out var color) ? color : throw new FormatException("Expected a #RRGGBB color.");
     }
 
     /// <summary>Parses eight RGBA hexadecimal digits.</summary>
     public static Color4b FromHexRgba(string hex)
     {
-        Ensure.ThrowIfNull(hex);
+        Ensure.NotNull(hex);
         return TryParseRgba(hex, out var color) ? color : throw new FormatException("Expected eight RGBA hexadecimal digits.");
     }
 

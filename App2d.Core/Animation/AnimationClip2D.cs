@@ -16,7 +16,7 @@ public sealed class AnimationClip2D<TFrame>
 
     public AnimationClip2D(IEnumerable<TFrame> frames, float framesPerSecond, bool isLooping = true)
     {
-        Ensure.ThrowIfNull(frames);
+        Ensure.NotNull(frames);
         Ensure.Positive(framesPerSecond);
 
         _frames = [.. frames];
@@ -32,14 +32,14 @@ public sealed class AnimationClip2D<TFrame>
 
     public AnimationClip2D(IEnumerable<TFrame> frames, IEnumerable<float> frameDurations, bool isLooping = true)
     {
-        Ensure.ThrowIfNull(frames);
-        Ensure.ThrowIfNull(frameDurations);
+        Ensure.NotNull(frames);
+        Ensure.NotNull(frameDurations);
 
         _frames = [.. frames];
         float[] durations = [.. frameDurations];
         Ensure.ThrowIfTooShort(_frames.AsSpan(), 1, nameof(frames));
         Ensure.ThrowIfContainsNull(_frames.AsSpan(), nameof(frames));
-        Ensure.ThrowIf(durations.Length != _frames.Length, "Frame durations must contain exactly one value for every frame.", nameof(frameDurations));
+        Ensure.SameCount(durations.Length, _frames.Length, "Frame durations must contain exactly one value for every frame.", nameof(frameDurations));
         for (var index = 0; index < durations.Length; index++)
         {
             if (!NumericValidation.IsPositive(durations[index]))
@@ -72,8 +72,7 @@ public sealed class AnimationClip2D<TFrame>
 
     public float GetFrameDuration(int index)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, FrameCount);
+        Ensure.Index(index, FrameCount);
         return _frameDurations?[index] ?? FrameDuration;
     }
 

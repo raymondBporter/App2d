@@ -15,7 +15,7 @@ public readonly record struct Sliced<TCurve, TValue, TReal>(TCurve Curve, TReal 
 {
     public void Validate()
     {
-        CurveArgument.NotNull(Curve, "curve");
+        Ensure.NotNull(Curve, "curve");
         Ensure.Finite(From, "from");
         Ensure.Finite(To, "to");
     }
@@ -43,8 +43,8 @@ public readonly record struct Reparameterized<TCurve, TMap, TValue, TReal>(TCurv
 {
     public void Validate()
     {
-        CurveArgument.NotNull(Curve, "curve");
-        CurveArgument.NotNull(Map, "map");
+        Ensure.NotNull(Curve, "curve");
+        Ensure.NotNull(Map, "map");
     }
 
     public Reparameterized<TCurve, TMap, TValue, TReal> Validated() { Validate(); return this; }
@@ -69,8 +69,8 @@ public readonly record struct Transformed<TCurve, TTransform, TValue, TReal>(TCu
 {
     public void Validate()
     {
-        CurveArgument.NotNull(Curve, "curve");
-        CurveArgument.NotNull(Transform, "transform");
+        Ensure.NotNull(Curve, "curve");
+        Ensure.NotNull(Transform, "transform");
     }
 
     public Transformed<TCurve, TTransform, TValue, TReal> Validated() { Validate(); return this; }
@@ -92,8 +92,8 @@ public readonly record struct Concatenated<TFirst, TSecond, TValue, TReal>(TFirs
 {
     public void Validate()
     {
-        CurveArgument.NotNull(First, "first");
-        CurveArgument.NotNull(Second, "second");
+        Ensure.NotNull(First, "first");
+        Ensure.NotNull(Second, "second");
         // The second curve is placed by the first one's end and its own beginning, so both domains must be bounded.
         var first = First.Domain;
         var second = Second.Domain;
@@ -133,14 +133,5 @@ public readonly record struct Concatenated<TFirst, TSecond, TValue, TReal>(TFirs
         var second = Second.Domain;
         var end = join + (second.Max - second.Min);
         return t >= end ? second.Max + (t - end) : second.Min + (t - join);
-    }
-}
-
-internal static class CurveArgument
-{
-    // The type test keeps an unoptimized build from boxing a struct just to compare it with null.
-    internal static void NotNull<T>(T value, string name)
-    {
-        if (!typeof(T).IsValueType && value is null) throw new ArgumentNullException(name);
     }
 }

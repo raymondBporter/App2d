@@ -50,9 +50,7 @@ public static class SegmentCcd2D
     public static Vector2d TransformPoint(Vector2f localPoint, RigidTransform2D start, RigidTransform2D end, double time)
     {
         Ensure.Finite(localPoint);
-        Ensure.Finite(time);
-        Ensure.GreaterThanOrEqual(time, 0d);
-        Ensure.LessThanOrEqual(time, 1d);
+        Ensure.InRange(time, 0d, 1d);
         var motion = new Motion(start, end);
         return motion.Position + motion.Displacement * time + Multiply(motion.RotationAt(time), localPoint.ToVector2d());
     }

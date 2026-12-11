@@ -14,10 +14,13 @@ public sealed class Combatants
 
     public void Register(ICombatant combatant)
     {
-        Ensure.ThrowIfNull(combatant);
+        Ensure.NotNull(combatant);
         Ensure.ThrowIf(!combatant.Id.IsValid, "A combatant must have a valid entity ID.");
         Ensure.ThrowIf(combatant.Body.EntityId != combatant.Id, "The body must identify its owning combatant.");
-        Ensure.ThrowIf(!_combatants.TryAdd(combatant.Id, combatant), "The combatant ID is already registered.");
+        if (!_combatants.TryAdd(combatant.Id, combatant))
+        {
+            Ensure.ThrowInvalid("The combatant ID is already registered.");
+        }
     }
 
     internal IEnumerable<EntityId2D> Ids => _combatants.Keys;

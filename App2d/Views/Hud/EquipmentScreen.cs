@@ -353,7 +353,13 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         }
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton)).Resample(idle, _clock, repeat: true).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
+        var leftShield = wardrobe.Equipped(WardrobeSlot.LeftWeapon)?.Weapon is { } lw && WeaponCatalog.Get(lw.Kind).Style == SwingStyle.Shield
+            ? HeldShield.RestOverlay(PersonSkeleton.LeftGrip) : (PoseOverlay?)null;
+        var rightShield = wardrobe.Equipped(WardrobeSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).Style == SwingStyle.Shield
+            ? HeldShield.RestOverlay(PersonSkeleton.RightGrip) : (PoseOverlay?)null;
+        var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton))
+            .Resample(idle, _clock, repeat: true, overlay: leftShield, secondOverlay: rightShield)
+            .SetAttachmentState(PersonFace.Slot, PersonFace.Default);
         pose.Clock = _clock;
         _drawing.Clear();
         wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), WeaponId.None);

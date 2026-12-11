@@ -22,8 +22,15 @@ public sealed class Skeleton2D
     {
         for (var i = 0; i < joints.Length; i++)
         {
-            Ensure.ThrowIf(joints[i].Parent < NoParent || joints[i].Parent >= i, $"Joint '{joints[i].Name}' must come after its parent.", nameof(joints));
-            Ensure.ThrowIf(!_indices.TryAdd(joints[i].Name, i), $"Joint '{joints[i].Name}' appears twice.", nameof(joints));
+            var joint = joints[i];
+            if (joint.Parent < NoParent || joint.Parent >= i)
+            {
+                Ensure.ThrowInvalid($"Joint '{joint.Name}' must come after its parent.", nameof(joints));
+            }
+            if (!_indices.TryAdd(joint.Name, i))
+            {
+                Ensure.ThrowInvalid($"Joint '{joint.Name}' appears twice.", nameof(joints));
+            }
         }
         Joints = [.. joints];
         var rest = new RigidTransform2D[Count];
@@ -65,7 +72,7 @@ public sealed class Skeleton2D
     /// <summary>The index of the named mount, throwing if missing or ambiguous on a grafted skeleton.</summary>
     public int MountIndex(string name)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(name);
+        Ensure.NotNullOrWhiteSpace(name);
         if (!_mountIndices.TryGetValue(name, out var index))
             throw new KeyNotFoundException($"Mount '{name}' was not found on skeleton.");
         if (index == NoParent)

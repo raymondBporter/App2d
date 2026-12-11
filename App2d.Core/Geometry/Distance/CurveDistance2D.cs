@@ -12,7 +12,7 @@ public static class CurveDistance2D
 {
     public static float Distance<TCurve>(Vector2f point, TCurve curve) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         return curve.Distance(point);
     }
 
@@ -32,7 +32,7 @@ public static class CurveDistance2D
     /// <summary>Distance to the part of a curve between two ordered parameters in [0, 1]. Equal parameters measure to that one point.</summary>
     public static float Distance<TCurve>(Vector2f point, TCurve curve, float from, float to) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         Ensure.InRange(from, 0f, 1f);
         Ensure.InRange(to, from, 1f);
         return DistanceOnInterval(point, curve, from, to);
@@ -278,7 +278,7 @@ public static class CurveDistance2D
     /// <summary>Polyline approximation in parameter space; callers can increase segments for tighter results.</summary>
     public static float SampledDistance<TCurve>(Vector2f point, TCurve curve, int segmentCount) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         Ensure.Positive(segmentCount);
         return SampledDistance(point, curve, segmentCount, 0, 1);
     }

@@ -39,8 +39,8 @@ public sealed partial class Renderer2D
     public void DrawMesh(TriangleMesh2D mesh, IShader2D material, Matrix3x2 localToWorld)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(mesh);
-        Ensure.ThrowIfNull(material);
+        Ensure.NotNull(mesh);
+        Ensure.NotNull(material);
         Ensure.Finite(localToWorld);
         SelectMaterial(material);
         DrawMeshCore(mesh, View.LocalToDevice(localToWorld), mesh.Bounds, material);

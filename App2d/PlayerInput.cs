@@ -31,7 +31,7 @@ public sealed class PlayerInput
 
     public PlayerCommand Capture(InputState input)
     {
-        Ensure.ThrowIfNull(input);
+        Ensure.NotNull(input);
         if (input.IsSuppressed)
         {
             Reset();

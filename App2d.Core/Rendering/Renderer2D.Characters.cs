@@ -23,7 +23,7 @@ public sealed partial class Renderer2D
     public void Draw(CharacterVisual2D character)
     {
         RequireFrame();
-        Ensure.ThrowIfNull(character);
+        Ensure.NotNull(character);
         if (!character.IsVisible || character.Pose is not { } pose || !character.WorldBounds.Intersects(View.VisibleWorldBounds))
         {
             return;

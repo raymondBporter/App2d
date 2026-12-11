@@ -17,7 +17,7 @@ public static partial class Interpolation
         where TValue : IInterpolatable<TValue, TReal>
         where TReal : IFloatingPointIeee754<TReal>
     {
-        Ensure.ThrowIfNull(progressMap);
+        Ensure.NotNull(progressMap);
         return TValue.Lerp(start, end, progressMap.Evaluate(time));
     }
 
@@ -25,14 +25,14 @@ public static partial class Interpolation
     public static float Interpolate<TReal>(this float start, float end, ProgressMap<TReal> progressMap, TReal time)
         where TReal : IFloatingPointIeee754<TReal>
     {
-        Ensure.ThrowIfNull(progressMap);
+        Ensure.NotNull(progressMap);
         return Lerp(start, end, float.CreateTruncating(progressMap.Evaluate(time)));
     }
 
     public static double Interpolate<TReal>(this double start, double end, ProgressMap<TReal> progressMap, TReal time)
         where TReal : IFloatingPointIeee754<TReal>
     {
-        Ensure.ThrowIfNull(progressMap);
+        Ensure.NotNull(progressMap);
         return Lerp(start, end, double.CreateTruncating(progressMap.Evaluate(time)));
     }
 

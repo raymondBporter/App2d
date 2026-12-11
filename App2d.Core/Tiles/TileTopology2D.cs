@@ -30,7 +30,7 @@ public static class TileTopology2D
 {
     public static TileSurface2D GetExposedSurfaces(this ISolidTileMap2D tileMap, int x, int y)
     {
-        Ensure.ThrowIfNull(tileMap);
+        Ensure.NotNull(tileMap);
 
         if (!tileMap.IsSolid(x, y))
         {
@@ -63,7 +63,7 @@ public static class TileTopology2D
 
     public static TileCorner2D GetCorners(this ISolidTileMap2D tileMap, int x, int y)
     {
-        Ensure.ThrowIfNull(tileMap);
+        Ensure.NotNull(tileMap);
 
         if (!tileMap.IsSolid(x, y))
         {

@@ -13,8 +13,12 @@ namespace App2d.Simulation.Player;
 /// <summary>The equipped shield's combat and drawing pose, sampled once on the simulation tick.</summary>
 internal sealed class HeldShield
 {
+    private static readonly PoseOverlay LeftRestMount = RestOverlay(PersonSkeleton.LeftGrip);
+    private static readonly PoseOverlay RightRestMount = RestOverlay(PersonSkeleton.RightGrip);
+
     private readonly HeroCombat _hero;
     private readonly PoseOverlay _readyArm;
+    private readonly PoseOverlay _restMount;
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
     private double _clock;
@@ -28,14 +32,34 @@ internal sealed class HeldShield
         Director = new(new(hero.Character), hero.WorldUnitsPerModelUnit) { HardLandingSpeed = hardLandingSpeed };
         Body = new(hero.Character.Skeleton);
 
-        // Carry the shell raised in front while guarding. Only the shield's shoulder and arm take the guard stance.
+        // Carry the shell angled in 3D at the hero's side at rest, and swing it edge-on across the chest while guarding.
         _readyArm = GuardStance(hero.Character.Skeleton, grip);
+        _restMount = RestOverlay(grip);
 
         CharacterCollider Bind(ResolvedPartCollider shape) =>
             CharacterCollider.OnMount(shape.Name, shape.Use, shape.Shape, grip, shape.Offset);
     }
 
-    /// <summary>Builds a single-arm guard overlay that keeps the shield raised in front of the chest regardless of which hand holds it.</summary>
+    internal static Vector3f GuardTurn(int grip) => grip == PersonSkeleton.LeftGrip
+        ? new(0f, -1.16f, 0f)
+        : new(0f, -1.22f, 0f);
+
+    internal static Vector3f RestTurn(int grip) => grip == PersonSkeleton.LeftGrip
+        ? new(0.20f, -0.58f, -0.16f)
+        : new(-0.14f, -0.96f, -0.12f);
+
+    internal static PoseOverlay RestOverlay(int grip)
+    {
+        if (grip == PersonSkeleton.LeftGrip && LeftRestMount.Clip is not null) return LeftRestMount;
+        if (grip == PersonSkeleton.RightGrip && RightRestMount.Clip is not null) return RightRestMount;
+        var clip = new SkeletonClip2D(grip == PersonSkeleton.LeftGrip ? "shield-rest-left" : "shield-rest-right", 1f, loop: true)
+        {
+            Mounts = [new(grip, Track.Constant(RestTurn(grip)))]
+        };
+        return new(clip, 0, new([], [], [grip]));
+    }
+
+    /// <summary>Builds a single-arm guard overlay that keeps the 3D shield raised and angled forward in front of the chest.</summary>
     internal static PoseOverlay GuardStance(Skeleton2D skeleton, int grip)
     {
         var left = grip == PersonSkeleton.LeftGrip;
@@ -49,7 +73,8 @@ internal sealed class HeldShield
         var stance = new SkeletonClip2D(idle.Name, idle.Duration, idle.Loop)
         {
             Joints = [new(shoulder, Move: Track.Constant(Vector2f.Zero))],
-            Limbs = [new(arm, Target: shiftedTarget)]
+            Limbs = [new(arm, Target: shiftedTarget)],
+            Mounts = [new(grip, Track.Constant(GuardTurn(grip)))]
         };
         return new(stance, 0, new([shoulder], [arm], [grip]));
     }
@@ -72,7 +97,10 @@ internal sealed class HeldShield
         _history.Record(_clock, frame);
         frame = _hitstop.Sample(_history, _clock, frame);
         var guardRaised = IsGuardRaised(state, frame);
-        Body.Sample(frame, feet, state.Facing, _clock, stance: guardRaised ? _readyArm with { Seconds = frame.Seconds } : null);
+        PoseOverlay? stance = guardRaised
+            ? _readyArm with { Seconds = frame.Seconds }
+            : frame.Gear == Weapon ? null : _restMount;
+        Body.Sample(frame, feet, state.Facing, _clock, stance: stance);
         HasPose = true;
     }
 

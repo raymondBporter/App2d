@@ -44,14 +44,14 @@ public sealed class AudioMixer2D : IDisposable
 
     public AudioClip2D Load(string path)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(path);
+        Ensure.NotNullOrWhiteSpace(path);
         ObjectDisposedException.ThrowIf(_disposed, this);
         return new AudioClip2D(path, SampleRate);
     }
 
     public void Play(AudioClip2D clip, float volume = 1f, float playbackRate = 1f)
     {
-        Ensure.ThrowIfNull(clip);
+        Ensure.NotNull(clip);
         Ensure.InRange(volume, 0f, 1f);
         Ensure.InRange(playbackRate, 0.5f, 2f);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -68,7 +68,7 @@ public sealed class AudioMixer2D : IDisposable
         float volume = 1f,
         float playbackRate = 1f)
     {
-        Ensure.ThrowIfNull(clip);
+        Ensure.NotNull(clip);
         Ensure.InRange(volume, 0f, 1f);
         Ensure.InRange(playbackRate, 0.5f, 2f);
         ObjectDisposedException.ThrowIf(_disposed, this);

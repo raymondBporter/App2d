@@ -31,7 +31,7 @@ public static class Projection2D
     /// <returns>The [min, max] range of the dot products.</returns>
     public static Interval<float> Polygon(IReadOnlyList<Vector2f> vertices, Vector2f axis, Vector2f offset = default)
     {
-        Ensure.ThrowIfNull(vertices);
+        Ensure.NotNull(vertices);
         Ensure.ThrowIf(vertices.Count == 0, "At least one vertex is required.", nameof(vertices));
         var min = Vector2f.Dot(vertices[0] + offset, axis);
         var max = min;

@@ -14,7 +14,7 @@ public sealed class Enemies
 
     public void Register(Enemy enemy, TileChunk2D homeChunk)
     {
-        Ensure.ThrowIfNull(enemy);
+        Ensure.NotNull(enemy);
         Ensure.ThrowIf(_all.Any(other => other.Id == enemy.Id), "The enemy is already registered.");
         enemy.SetSimulationEnabled(false);
         _all.Add(enemy);

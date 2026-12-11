@@ -214,6 +214,16 @@ public static class EnemyClips
                 Target: new(Smooth, new(0f, new(0f, 0f)), new(0.24f, new(-0.08f, 0.08f)), new(0.34f, new(-0.14f, 0.14f)),
                     new(0.52f, new(-0.14f, 0.14f)), new(0.9f, new(0f, 0f)))),
         ],
+        Mounts =
+        [
+            new(LeftGrip, Track.Of<Vector3f>(
+                new(0f, new(0f, -1.16f, 0f)),
+                new(0.14f, new(0.12f, -0.72f, -0.08f)),
+                new(0.24f, new(0.12f, -0.72f, -0.08f)),
+                new(0.34f, new(0f, -1.25f, 0f)),
+                new(0.52f, new(0f, -1.22f, 0f)),
+                new(0.9f, new(0f, -1.16f, 0f)))),
+        ],
         Contacts = [new(LeftLeg, 0f, 0.9f, new(0f, 0f)), new(RightLeg, 0f, 0.9f, new(0f, 0f))],
         Markers = [new("pullback", 0.12f), new("strike", 0.34f), new("recover", 0.52f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.24f, "determined"), new(0.34f, "angry"), new(0.65f, "focused")))],
@@ -231,6 +241,7 @@ public static class EnemyClips
             new(LeftArm, Target: new(Smooth, new(0f, new(0.5f, 0.12f)), new(2f, new(0.5f, 0.12f)))),
             new(RightArm, Target: new(Smooth, new(0f, new(0f, 0f)), new(1f, new(0.01f, 0.02f)), new(2f, new(0f, 0f)))),
         ],
+        Mounts = [new(LeftGrip, Track.Constant(new Vector3f(0f, -1.16f, 0f)))],
         Contacts = [new(LeftLeg, 0f, 2f, new(0f, 0f)), new(RightLeg, 0f, 2f, new(0f, 0f))],
     };
 
@@ -261,6 +272,7 @@ public static class EnemyClips
                     new(0.9f, new(0f, 0.096f), Cubic(new(0.0666f, 0.0992f), new(0.1334f, -0.0032f))),
                     new(1.2f, new(0.1f, 0f)))),
         ],
+        Mounts = [new(LeftGrip, Track.Constant(new Vector3f(0f, -1.16f, 0f)))],
         Contacts = [new(RightLeg, 0f, 0.6f, new(0.1f, 0f)), new(LeftLeg, 0.6f, 1.2f, new(0.3f, 0f))],
         Travel = Track.Of<Vector2f>(
             new(0f, new(0f, 0f)), new(1.2f, new(0.4f, 0f))),

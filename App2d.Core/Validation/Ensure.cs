@@ -4,38 +4,38 @@ using System.Runtime.CompilerServices;
 namespace App2d.Core.Validation;
 
 /// <summary>
-/// Shared validation for inputs and live values. Numeric rules live in NumericValidation;
-/// checks return the validated value for use in initializers.
+/// Guards for arguments and live values. Numeric guards and Require methods return the validated value.
+/// ThrowIf methods check a condition without returning a value.
 /// </summary>
 public static partial class Ensure
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ThrowIfNull<T>([NotNull] T? value,
+    public static void NotNull<T>([NotNull] T? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null, string? message = null)
     {
-        if (!typeof(T).IsValueType && value is null)
-        {
-            ThrowNullException(paramName, message);
-        }
-        else if (value is not { })
+        if (IsNull(value))
         {
             ThrowNullException(paramName, message);
         }
     }
+
+    // Checking the type's default first avoids boxing a non-nullable struct even in Debug builds.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsNull<T>([NotNullWhen(false)] T? value) => default(T) is null && value is null;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T RequireNotNull<T>([NotNull] T? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null, string? message = null) where T : class
     {
-        ThrowIfNull(value, paramName, message);
+        NotNull(value, paramName, message);
         return value;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ThrowIfNullOrWhiteSpace([NotNull] string? value,
+    public static void NotNullOrWhiteSpace([NotNull] string? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null)
     {
-        ThrowIfNull(value, paramName);
+        NotNull(value, paramName);
         if (string.IsNullOrWhiteSpace(value))
         {
             ThrowInvalid("Value cannot be empty or whitespace.", paramName);
@@ -46,7 +46,7 @@ public static partial class Ensure
     public static string RequireNotNullOrWhiteSpace([NotNull] string? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null)
     {
-        ThrowIfNullOrWhiteSpace(value, paramName);
+        NotNullOrWhiteSpace(value, paramName);
         return value;
     }
 
@@ -61,10 +61,39 @@ public static partial class Ensure
         }
     }
 
+    /// <summary>Requires two collections to have the same number of items.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SameCount(int actual, int expected, string? message = null,
+        [CallerArgumentExpression(nameof(actual))] string? paramName = null)
+    {
+        NonNegative(actual, paramName);
+        NonNegative(expected);
+        if (actual != expected)
+        {
+            ThrowInvalid(message ?? $"Expected {expected} items, received {actual}.", paramName);
+        }
+    }
+
+    /// <summary>Requires a nonnegative item count made up of complete groups of the given size.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void MultipleOf(int count, int groupSize, string? message = null,
+        [CallerArgumentExpression(nameof(count))] string? paramName = null)
+    {
+        Positive(groupSize);
+        NonNegative(count, paramName);
+        if (count % groupSize != 0)
+        {
+            ThrowInvalid(message ?? $"Item count {count} must be a multiple of {groupSize}.", paramName);
+        }
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ThrowIfContainsNull<T>(ReadOnlySpan<T> value,
         [CallerArgumentExpression(nameof(value))] string? paramName = null)
     {
+        // A non-null default means every value of T is present.
+        if (!IsNull(default(T))) return;
+
         foreach (var item in value)
         {
             if (item is null)
@@ -72,6 +101,13 @@ public static partial class Ensure
                 ThrowInvalid("Collection cannot contain null values.", paramName);
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void EnumIsDefined<TEnum>(TEnum value,
+        [CallerArgumentExpression(nameof(value))] string? paramName = null, string? message = null) where TEnum : struct, Enum
+    {
+        if (!Enum.IsDefined(value)) throw CreateOutOfRange(value, message ?? $"Unknown {typeof(TEnum).Name}: {value}", paramName);
     }
 
     /// <summary>For domain-specific argument rules that do not fit a numeric guard.</summary>

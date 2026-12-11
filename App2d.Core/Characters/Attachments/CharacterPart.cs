@@ -26,11 +26,11 @@ public readonly record struct PartCollider(string Name, ColliderUse Use, Shape2D
 
     public void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Name);
-        Ensure.ThrowIf(!Enum.IsDefined(Use), "Unknown collider use.", nameof(Use));
+        Ensure.NotNullOrWhiteSpace(Name);
+        Ensure.EnumIsDefined(Use);// TODO: Warning. Collider could be flags (one day)??? Why cant you take and deal damage and trigger from the same spot?? in which case Enum.IsDefined will throw on combos of flags so would be WRONG!
         Shape?.Validate();
         Ensure.Finite(Offset);
-        if (Piece is not null) Ensure.ThrowIfNullOrWhiteSpace(Piece);
+        if (Piece is not null) Ensure.NotNullOrWhiteSpace(Piece);
     }
 }
 
@@ -53,11 +53,12 @@ public abstract record PartPiece(string Name, RenderMaterial2D Material, float L
 
     public virtual void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Name);
-        Ensure.ThrowIfNull(Material);
+        Ensure.NotNullOrWhiteSpace(Name);
+        Ensure.NotNull(Material);
         Material.Validate();
         Ensure.Finite(Layer);
-        if (Collider is { } use) Ensure.ThrowIf(!Enum.IsDefined(use), "Unknown collider use.", nameof(Collider));
+        if (Collider is { } use)
+            Ensure.EnumIsDefined(use); // TODO: Warning. Collider could be flags (one day)??? Why cant you take and deal damage and trigger from the same spot?? in which case Enum.IsDefined will throw on combos of flags so would be WRONG!
     }
 }
 
@@ -84,12 +85,14 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
     public override Rect2f LocalBounds() => ShapeBounds2D.Calculate(Shape);
 
     /// <summary>Reuses convex shapes directly and decomposes concave polygons into their exact triangle mesh.</summary>
-    public override Shape2D CollisionShape() => _collisionShape ??= Shape switch
+    public override Shape2D CollisionShape() => _collisionShape ??= ToCollisionShape(Shape, LocalBounds());
+
+    internal static Shape2D ToCollisionShape(Shape2D shape, Rect2f bounds) => shape switch
     {
-        ConvexShape2D or CompositeShape2D => Shape,
+        ConvexShape2D or CompositeShape2D => shape,
         SimplePolygon2D { Mesh.TriangleCount: 1 } single => SingleTriangle(single.Mesh),
         SimplePolygon2D polygon => polygon.Mesh.ToCompositeShape(),
-        _ => BoundsRectangle(LocalBounds())
+        _ => BoundsRectangle(bounds)
     };
 
     private static Triangle2D SingleTriangle(TriangleMesh2D mesh)
@@ -104,7 +107,7 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
     public override void Validate()
     {
         base.Validate();
-        Ensure.ThrowIfNull(Shape);
+        Ensure.NotNull(Shape);
         Shape.Validate();
         Ensure.NonNegative(Thickness, nameof(Thickness));
         foreach (var patch in Patches) ColorExtensions.FromHexRgb(patch.Fill);
@@ -138,6 +141,8 @@ public sealed record PartPath(string Name, ImmutableArray<Vector2f> Points, Rend
 /// <summary>A bespoke 3D solid piece in mount-local axes for shapes that are not simple 2D extrusions.</summary>
 public sealed record PartSolid(string Name, IndexedMesh3D Solid, RenderMaterial2D Material, float Layer = 0) : PartPiece(Name, Material, Layer)
 {
+    private Shape2D? _collisionShape;
+
     /// <summary>Optional exact 2D silhouette for collision (such as a spearhead's <see cref="Triangle2D"/>).</summary>
     public Shape2D? Silhouette { get; init; }
 
@@ -147,12 +152,14 @@ public sealed record PartSolid(string Name, IndexedMesh3D Solid, RenderMaterial2
     public override Rect2f LocalBounds() =>
         Rect2f.FromProjectedXY(Solid.Vertices);
 
-    public override Shape2D CollisionShape() => Silhouette ?? PartShape.BoundsRectangle(LocalBounds());
+    public override Shape2D CollisionShape() => _collisionShape ??= Silhouette is { } silhouette
+        ? PartShape.ToCollisionShape(silhouette, LocalBounds())
+        : PartShape.BoundsRectangle(LocalBounds());
 
     public override void Validate()
     {
         base.Validate();
-        Ensure.ThrowIfNull(Solid);
+        Ensure.NotNull(Solid);
         Solid.Validate();
         Silhouette?.Validate();
     }
@@ -239,23 +246,23 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
 
     public ImmutableArray<Attachment> Bind(Skeleton2D skeleton, string mountName, float layerOffset = 0, bool mirror = false)
     {
-        Ensure.ThrowIfNull(skeleton);
+        Ensure.NotNull(skeleton);
         return Bind(skeleton.MountIndex(mountName), layerOffset, mirror);
     }
 
     public Worn Wear(Skeleton2D skeleton, string mountName, string? slot = null, float layerOffset = 0, bool mirror = false)
     {
-        Ensure.ThrowIfNull(skeleton);
+        Ensure.NotNull(skeleton);
         return Wear(skeleton.MountIndex(mountName), slot, layerOffset, mirror);
     }
 
     public void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Name);
+        Ensure.NotNullOrWhiteSpace(Name);
         Ensure.ThrowIf(Pieces.IsDefaultOrEmpty, $"Character part '{Name}' needs at least one piece.");
         foreach (var piece in Pieces)
         {
-            Ensure.ThrowIfNull(piece);
+            Ensure.NotNull(piece);
             piece.Validate();
         }
         foreach (var collider in Colliders)

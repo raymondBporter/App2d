@@ -30,7 +30,7 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
     /// <summary>Binds every functional collider carried by <paramref name="part"/> (including pieces tagged directly as colliders) onto <paramref name="mount"/>.</summary>
     public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, int mount, float scale = 1f)
     {
-        Ensure.ThrowIfNull(part);
+        Ensure.NotNull(part);
         Ensure.Positive(scale);
         var effective = part.EffectiveColliders();
         var result = ImmutableArray.CreateBuilder<CharacterCollider>(effective.Length);

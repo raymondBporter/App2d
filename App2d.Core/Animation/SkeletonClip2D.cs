@@ -73,7 +73,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     /// <summary>Checks the authored channels and key data independently of the rig that will play this clip.</summary>
     public void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Name);
+        Ensure.NotNullOrWhiteSpace(Name);
         Ensure.Positive(Duration);
         Ensure.ThrowIf(Joints.IsDefault || Limbs.IsDefault || Mounts.IsDefault || Contacts.IsDefault ||
             Markers.IsDefault || AttachmentStates.IsDefault, "A clip's channel lists must be present.");
@@ -94,7 +94,7 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         foreach (var mount in Mounts)
         {
             Ensure.NonNegative(mount.Mount);
-            Ensure.ThrowIfNull(mount.Turn);
+            Ensure.NotNull(mount.Turn);
             ValidateKeys(mount.Turn, static value => Ensure.Finite(value));
         }
         foreach (var contact in Contacts)
@@ -106,15 +106,15 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         }
         foreach (var marker in Markers)
         {
-            Ensure.ThrowIfNullOrWhiteSpace(marker.Name);
+            Ensure.NotNullOrWhiteSpace(marker.Name);
             Ensure.InRange(marker.Time, 0f, Duration);
         }
         foreach (var attachment in AttachmentStates)
         {
-            Ensure.ThrowIfNullOrWhiteSpace(attachment.Slot);
-            Ensure.ThrowIfNull(attachment.State);
+            Ensure.NotNullOrWhiteSpace(attachment.Slot);
+            Ensure.NotNull(attachment.State);
             // The empty state deliberately hides the item.
-            ValidateKeys(attachment.State, static value => Ensure.ThrowIfNull(value));
+            ValidateKeys(attachment.State, static value => Ensure.NotNull(value));
         }
     }
 

@@ -17,7 +17,7 @@ public sealed class AttachmentAnimator(Character character)
     public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f)
     {
         Ensure.NonNegative(blendSeconds);
-        if (mode is { } supplied && !Enum.IsDefined(supplied)) throw new ArgumentOutOfRangeException(nameof(mode));
+        if (mode is { } supplied) Ensure.EnumIsDefined(supplied, nameof(mode));
         var started = false;
         var seconds = _pose?.Clock ?? 0;
         foreach (var item in character.Worn)

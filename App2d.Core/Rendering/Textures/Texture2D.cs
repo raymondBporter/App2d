@@ -44,7 +44,7 @@ public sealed class Texture2D : IDisposable
 
     public static Texture2D Load(string path)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(path);
+        Ensure.NotNullOrWhiteSpace(path);
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath))
         {

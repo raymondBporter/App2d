@@ -7,15 +7,14 @@ public static class GeometryValidation2D
 {
     public static T Validated<T>(this T geometry) where T : IValidatable
     {
-        // Skip the null test for structs: boxing them just to test for null allocates in debug builds.
-        if (!typeof(T).IsValueType && geometry is null) throw new ArgumentNullException(nameof(geometry));
+        Ensure.NotNull(geometry);
         geometry.Validate();
         return geometry;
     }
 
     public static T Validated<T>(this T geometry, bool allowUnbounded) where T : IUnboundedValidatable
     {
-        if (!typeof(T).IsValueType && geometry is null) throw new ArgumentNullException(nameof(geometry));
+        Ensure.NotNull(geometry);
         geometry.Validate(allowUnbounded);
         return geometry;
     }

@@ -47,7 +47,7 @@ public sealed class GiantTree
     public GiantTree(Vector2f root, GiantTreeSettings settings, int seed)
     {
         Ensure.Finite(root);
-        Ensure.ThrowIfNull(settings);
+        Ensure.NotNull(settings);
         settings.Validate();
         Root = root;
         Settings = settings;

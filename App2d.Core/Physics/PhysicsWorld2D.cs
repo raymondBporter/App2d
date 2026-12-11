@@ -73,7 +73,7 @@ public sealed class PhysicsWorld2D
 
     public bool RemoveBody(RigidBody2D body)
     {
-        Ensure.ThrowIfNull(body);
+        Ensure.NotNull(body);
         if (!_bodies.Remove(body))
         {
             return false;
@@ -88,8 +88,8 @@ public sealed class PhysicsWorld2D
     /// <summary>Pair eligibility using the same collider and physics filters as detection; contact callbacks run later.</summary>
     public bool CanCollide(RigidBody2D first, RigidBody2D second)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         return !ReferenceEquals(first, second) && first.IsCollider && second.IsCollider &&
             CollisionSystem.PairFilter.ShouldTest(first.Collider, second.Collider) &&
             PairFilter.ShouldTest(first, second);

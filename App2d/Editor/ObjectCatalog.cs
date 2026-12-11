@@ -17,7 +17,7 @@ internal sealed class ObjectCatalog
 
     public ObjectCatalog(string worldRoot)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(worldRoot);
+        Ensure.NotNullOrWhiteSpace(worldRoot);
         _worldRoot = Path.GetFullPath(worldRoot);
         Refresh();
     }
@@ -28,7 +28,7 @@ internal sealed class ObjectCatalog
     /// <summary>A file that fails to load is remembered as failed until <see cref="Refresh"/>: the editor asks every frame.</summary>
     public ObjectAsset2D Load(string relativePath)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(relativePath);
+        Ensure.NotNullOrWhiteSpace(relativePath);
         var resolved = WorldFile.ResolveObjectAssetPath(_worldRoot, relativePath);
         if (_loaded.TryGetValue(resolved, out var asset))
         {

@@ -36,6 +36,21 @@ public sealed class EnsureNumericTypesTests
         Assert.False(NumericValidation.IsNonPositive(new Vector4(-1, -1, -1, float.NaN)));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void EqualityGuardsIdentifyTheNonfiniteOperand(double invalid)
+    {
+        var equal = Assert.Throws<ArgumentOutOfRangeException>(() => { Ensure.Equal(5d, invalid); });
+        Assert.Equal("expected", equal.ParamName);
+        Assert.Equal(invalid, Assert.IsType<double>(equal.ActualValue));
+        var notEqual = Assert.Throws<ArgumentOutOfRangeException>(() => { Ensure.NotEqual(5d, invalid); });
+        Assert.Equal("other", notEqual.ParamName);
+        Assert.Equal(invalid, Assert.IsType<double>(notEqual.ActualValue));
+        Assert.Equal(nameof(invalid), Assert.Throws<ArgumentOutOfRangeException>(() => { Ensure.Equal(invalid, 5d); }).ParamName);
+    }
+
     [Fact]
     public void FloatAndDoubleVectorChecksKeepTheirOriginalPrecision()
     {
@@ -65,6 +80,41 @@ public sealed class EnsureNumericTypesTests
         bad.M34 = float.NaN;
         Assert.False(NumericValidation.IsNumber(bad));
         Assert.Throws<ArgumentOutOfRangeException>(() => { Ensure.Finite(bad); });
+    }
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(-80)]
+    public void FiniteMatrixInversesSurviveExtremeScales(int exponent)
+    {
+        var scale = MathF.ScaleB(1f, exponent);
+        var affine = new Matrix3x2(0, scale, -scale, 0, 6, 4);
+        var spatial = new Matrix4x4(0, scale, 0, 0, -scale, 0, 0, 0, 0, 0, 1, 0, 6, 4, 0, 1);
+
+        Ensure.Invertible(affine, out var affineInverse);
+        Ensure.Invertible(spatial, out var spatialInverse);
+        Assert.Equal(Matrix3x2.Identity, affine * affineInverse);
+        Assert.Equal(Matrix4x4.Identity, spatial * spatialInverse);
+    }
+
+    [Fact]
+    public void OverflowingSpatialDeterminantDoesNotProduceAZeroInverse()
+    {
+        var matrix = Matrix4x4.Identity * MathF.ScaleB(1f, 40);
+        Assert.True(NumericValidation.IsInvertible(matrix, out var inverse));
+        Assert.Equal(Matrix4x4.Identity, matrix * inverse);
+    }
+
+    [Fact]
+    public void MatrixChecksRejectSingularAndUnrepresentableInverses()
+    {
+        var huge = MathF.ScaleB(1f, 80);
+        var singular = new Matrix3x2(huge, huge, huge, huge, 0, 0);
+        var singularSpatial = new Matrix4x4(huge, huge, 0, 0, huge, huge, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+        Assert.False(NumericValidation.IsInvertible(singular));
+        Assert.False(NumericValidation.IsInvertible(singularSpatial));
+        Assert.False(NumericValidation.IsInvertible(Matrix3x2.CreateScale(float.Epsilon)));
+        Assert.False(NumericValidation.IsInvertible(Matrix4x4.CreateScale(float.Epsilon)));
     }
 
     [Fact]

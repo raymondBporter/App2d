@@ -143,7 +143,11 @@ public readonly record struct CubicBezier2D : ICurve2D, ITwiceDifferentiableCurv
 
     public int ControlPointCount => 4;
     public Vector2f GetControlPoint(int index) => index switch { 0 => Start, 1 => Control1, 2 => Control2, 3 => End, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
-    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == 4 ? this with { Start = points[0], Control1 = points[1], Control2 = points[2], End = points[3] } : throw new InvalidDataException("Curve point count must match its definition.");
+    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { Start = points[0], Control1 = points[1], Control2 = points[2], End = points[3] };
+    }
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, Control1, Control2, End);
 

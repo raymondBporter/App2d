@@ -35,7 +35,7 @@ public sealed class AssetLocations(string runtime, string authored)
 
     private static string? FindAncestorDirectory(string start, string relativePath)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(start);
+        Ensure.NotNullOrWhiteSpace(start);
         for (var directory = new DirectoryInfo(Path.GetFullPath(start)); directory is not null; directory = directory.Parent)
         {
             var candidate = FilePaths.ResolveUnderRoot(directory.FullName, relativePath);

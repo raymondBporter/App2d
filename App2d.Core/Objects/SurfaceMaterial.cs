@@ -14,7 +14,7 @@ public sealed record SurfaceMaterial : IValidatable
 
     public void Validate()
     {
-        Ensure.ThrowIfNullOrWhiteSpace(Id);
-        Ensure.ThrowIfNullOrWhiteSpace(Physics);
+        Ensure.NotNullOrWhiteSpace(Id);
+        Ensure.NotNullOrWhiteSpace(Physics);
     }
 }

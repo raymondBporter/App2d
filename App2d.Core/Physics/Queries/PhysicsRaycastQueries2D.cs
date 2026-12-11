@@ -11,7 +11,7 @@ public static class PhysicsRaycastQueries2D
     {
         public bool Raycast(Ray2D ray, float maxDistance, out RaycastHit2D<RigidBody2D> hit, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
-            Ensure.ThrowIfNull(world);
+            Ensure.NotNull(world);
             ray.Validate();
             Ensure.NonNegative(maxDistance, allowInfinity: true);
             var acceptedLayers = layerMask ?? CollisionMask.All;
@@ -38,7 +38,7 @@ public static class PhysicsRaycastQueries2D
 
         public int RaycastAll(Ray2D ray, float maxDistance, Span<RaycastHit2D<RigidBody2D>> hits, CollisionMask? layerMask = null, bool includeSensors = true, RayQueryFilter2D<RigidBody2D>? filter = null)
         {
-            Ensure.ThrowIfNull(world);
+            Ensure.NotNull(world);
             ray.Validate();
             Ensure.NonNegative(maxDistance, allowInfinity: true);
             if (hits.IsEmpty)

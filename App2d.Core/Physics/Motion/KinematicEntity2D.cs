@@ -22,7 +22,7 @@ public sealed class KinematicEntity2D : IDisposable
         Id = id;
         _physics = Ensure.RequireNotNull(physics);
         Motion = Ensure.RequireNotNull(motion);
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         var start = motion.Position(0d);
         Ensure.Finite(start);
         Body = physics.AddBody(shape, Similarity2D.FromTranslation(start), BodyMotionType2D.Kinematic);

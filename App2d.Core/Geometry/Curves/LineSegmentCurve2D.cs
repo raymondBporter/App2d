@@ -67,13 +67,8 @@ public readonly record struct LineSegmentCurve2D :
 
     public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
     {
-        return points.Length == 2
-            ? this with
-            {
-                Start = points[0],
-                End = points[1]
-            }
-            : throw new InvalidDataException("Curve point count must match its definition.");
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { Start = points[0], End = points[1] };
     }
 
     public PolynomialSpans2D GetPolynomialSpans() => new(Start, End);

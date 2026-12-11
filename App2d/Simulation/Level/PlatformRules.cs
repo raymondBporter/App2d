@@ -36,7 +36,7 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
 
     public PlatformSurface Surface(RigidBody2D body)
     {
-        Ensure.ThrowIfNull(body);
+        Ensure.NotNull(body);
         if (!_surfaces.TryGetValue(body, out var surface))
         {
             RequireOwned(body);
@@ -65,7 +65,7 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
 
     public void RemoveIgnoredPlatformsWhere(RigidBody2D actor, Predicate<RigidBody2D> match)
     {
-        Ensure.ThrowIfNull(match);
+        Ensure.NotNull(match);
         if (_ignored.TryGetValue(actor, out var ignored))
         {
             ignored.RemoveWhere(match);
@@ -102,7 +102,7 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
 
     private void RequireOwned(RigidBody2D body)
     {
-        Ensure.ThrowIfNull(body);
+        Ensure.NotNull(body);
         Ensure.ThrowIf(!_world.Bodies.Contains(body), "The body must belong to this platform-rules world.", nameof(body));
     }
 

@@ -96,10 +96,7 @@ public sealed class PlaybackClock
             Ensure.Positive(duration);
         }
 
-        if (!Enum.IsDefined(endMode))
-        {
-            throw new ArgumentOutOfRangeException(nameof(endMode));
-        }
+        Ensure.EnumIsDefined(endMode, nameof(endMode));
 
         if (durationSeconds is null && endMode != PlaybackEndMode.Hold)
         {

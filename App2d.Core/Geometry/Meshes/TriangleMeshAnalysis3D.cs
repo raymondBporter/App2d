@@ -35,8 +35,8 @@ public sealed class IndexedMeshTopology3D
     /// <summary>Edges are kept in the order the faces first use them. A face that names a vertex twice has no edge between the two.</summary>
     public IndexedMeshTopology3D(IReadOnlyList<int> triangleIndices, int vertexCount)
     {
-        Ensure.ThrowIfNull(triangleIndices);
-        Ensure.ThrowIf(triangleIndices.Count % 3 != 0, "Triangle indices must form complete triples.", nameof(triangleIndices));
+        Ensure.NotNull(triangleIndices);
+        Ensure.MultipleOf(triangleIndices.Count, 3, "Triangle indices must form complete triples.", nameof(triangleIndices));
         _triangles = [.. triangleIndices];
         var faces = new Dictionary<IndexedEdge3D, List<int>>();
         void Add(int first, int second, int face)
@@ -129,7 +129,7 @@ public sealed class TriangleMeshAnalysis3D
     /// <param name="handedness">+1 for winding normals or -1 when a reflected placement reverses winding.</param>
     public TriangleMeshAnalysis3D(IReadOnlyList<Vector3f> vertices, IReadOnlyList<int> triangleIndices, int handedness = 1)
     {
-        Ensure.ThrowIfNull(vertices);
+        Ensure.NotNull(vertices);
         foreach (var vertex in vertices)
         {
             Ensure.Finite(vertex, nameof(vertices));

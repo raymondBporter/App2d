@@ -85,10 +85,7 @@ internal sealed class MusicStream2D : IDisposable
 
     public void Read(Span<float> destination)
     {
-        if (destination.Length % 2 != 0)
-        {
-            throw new ArgumentException("Music buffers must contain stereo frames.");
-        }
+        Ensure.MultipleOf(destination.Length, 2, "Music buffers must contain stereo frames.", paramName: null);
 
         destination.Clear();
         var written = 0;

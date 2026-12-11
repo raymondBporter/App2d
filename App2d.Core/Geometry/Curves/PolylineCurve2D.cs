@@ -73,7 +73,11 @@ public readonly record struct PolylineCurve2D : ICurve2D, ITwiceDifferentiableCu
 
     public int ControlPointCount => Points.Length;
     public Vector2f GetControlPoint(int index) => Points[index];
-    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == Points.Length ? this with { Points = points } : throw new InvalidDataException("Curve point count must match its definition.");
+    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { Points = points };
+    }
 
     public PolynomialSpans2D GetPolynomialSpans() => new(_points!);
 

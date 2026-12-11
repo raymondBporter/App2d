@@ -26,7 +26,7 @@ public static class CurveRaycast2D
     /// <summary>Queries a curve with any finite nonzero direction; Distance is the original ray parameter.</summary>
     public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         Raycast2D.ValidateParameters(origin, direction, maxDistance);
         return TryIntersectInterval(origin, direction, curve, 0, 1, maxDistance, out hit);
     }
@@ -34,7 +34,7 @@ public static class CurveRaycast2D
     /// <summary>Queries only the part of a curve between two ordered parameters in [0, 1]. Equal parameters never hit.</summary>
     public static bool TryIntersect<TCurve>(Vector2f origin, Vector2f direction, TCurve curve, float from, float to, float maxDistance, out RayHit2D hit) where TCurve : ICurve2D
     {
-        Ensure.ThrowIfNull(curve);
+        Ensure.NotNull(curve);
         Ensure.InRange(from, 0f, 1f);
         Ensure.InRange(to, from, 1f);
         Raycast2D.ValidateParameters(origin, direction, maxDistance);

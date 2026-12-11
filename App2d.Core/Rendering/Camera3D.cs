@@ -33,8 +33,7 @@ public sealed class Camera3D
     {
         ValidateView(position, target, up);
         Ensure.Positive(aspectRatio);
-        Ensure.GreaterThan(verticalFieldOfView, 0f);
-        Ensure.LessThan(verticalFieldOfView, MathF.PI);
+        Ensure.InRange(verticalFieldOfView, 0f, MathF.PI, bounds: RangeBounds.Open);
         ValidateDepth(near, far);
         return new(Matrix4x4.CreateLookAt(position.ToVector3(), target.ToVector3(), up.ToVector3()),
             Matrix4x4.CreatePerspectiveFieldOfView(verticalFieldOfView, aspectRatio, near, far));

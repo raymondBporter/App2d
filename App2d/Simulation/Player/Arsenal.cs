@@ -25,9 +25,9 @@ public sealed partial class Arsenal
 
     public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
     {
-        Ensure.ThrowIfNull(ids);
-        Ensure.ThrowIfNull(ownerBody);
-        Ensure.ThrowIfNull(collision);
+        Ensure.NotNull(ids);
+        Ensure.NotNull(ownerBody);
+        Ensure.NotNull(collision);
         _collision = collision;
         _ownerBody = ownerBody;
         _ownerFaction = ownerFaction;

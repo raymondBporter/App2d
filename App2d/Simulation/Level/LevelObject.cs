@@ -21,7 +21,7 @@ public sealed class LevelObject : IDisposable
     public LevelObject(EntityId2D id, ObjectPlacement2D placement, PhysicsWorld2D physics, CollisionMask layer, CollisionMask mask)
     {
         Ensure.ThrowIf(!id.IsValid, "An object needs a valid entity id.", nameof(id));
-        Ensure.ThrowIfNull(placement);
+        Ensure.NotNull(placement);
         _physics = Ensure.RequireNotNull(physics);
         Id = id;
         Placement = GameResources.Shared.ResolvePlacement(placement);

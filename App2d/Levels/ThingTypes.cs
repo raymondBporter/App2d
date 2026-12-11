@@ -35,8 +35,8 @@ internal static class ThingTypes
     /// <summary>An object thing becomes a placement whose id is the world-wide thing id, so placements stay unique across maps.</summary>
     public static ObjectPlacement2D ToPlacement(PlacedThing record, ObjectAsset2D asset, long worldThingId)
     {
-        Ensure.ThrowIfNull(record);
-        Ensure.ThrowIfNull(asset);
+        Ensure.NotNull(record);
+        Ensure.NotNull(asset);
         Ensure.ThrowIf(!Require(record.TypeKey).IsObject, $"Thing type '{record.TypeKey}' is not an object.");
         return new ObjectPlacement2D(worldThingId.ToString(CultureInfo.InvariantCulture), asset, new Vector2f(record.X, record.Y))
         {

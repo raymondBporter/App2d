@@ -29,7 +29,7 @@ public sealed record PhysicsMaterial2D : IValidatable
 
     public void ApplyTo(RigidBody2D body)
     {
-        Ensure.ThrowIfNull(body);
+        Ensure.NotNull(body);
         Validate();
         body.Friction = Friction;
         body.Restitution = Restitution;

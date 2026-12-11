@@ -39,7 +39,7 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
 
     public void DefineKind<T>(string folder, bool readsJson = true, Action<T>? validate = null) where T : class
     {
-        Ensure.ThrowIfNullOrWhiteSpace(folder);
+        Ensure.NotNullOrWhiteSpace(folder);
         var trimmed = folder.Trim('/');
         Action<object>? check = validate is null ? null : value => validate((T)value);
         void RegisterDiskFile(string key, string fullPath) => AddJsonSlot<T>(key, fullPath, check);
@@ -53,8 +53,8 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
 
     public void Register<T>(string name, Func<T> create, string source) where T : class
     {
-        ArgumentNullException.ThrowIfNull(create);
-        Ensure.ThrowIfNullOrWhiteSpace(source);
+        Ensure.NotNull(create);
+        Ensure.NotNullOrWhiteSpace(source);
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -145,7 +145,7 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
 
     private object Load(string key, bool verifyDisk)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(key);
+        Ensure.NotNullOrWhiteSpace(key);
         Slot slot;
         lock (_gate)
         {
@@ -295,7 +295,7 @@ public sealed class ResourceCatalog2D(string root) : IDisposable
 
     private static void ValidateName(string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Ensure.NotNullOrWhiteSpace(name);
         foreach (var segment in name.Split('/'))
         {
             if (segment.Length == 0 || segment.EndsWith('.') || segment.EndsWith(' ') ||

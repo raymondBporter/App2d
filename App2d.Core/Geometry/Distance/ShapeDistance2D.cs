@@ -16,7 +16,7 @@ public static class ShapeDistance2D
 {
     public static float SignedDistance(Vector2f point, Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             Circle2D circle => Distance2D.SignedDistanceToCircle(point, circle.Center, circle.Radius),
@@ -36,7 +36,7 @@ public static class ShapeDistance2D
 
     public static float Distance(Vector2f point, Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             CompositeShape2D composite => DistancePointToComposite(point, composite),
@@ -48,7 +48,7 @@ public static class ShapeDistance2D
 
     public static float SignedDistance(Vector2f worldPoint, Shape2D shape, Similarity2D pose)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         pose.Validate();
         return SignedDistance(pose.InverseTransformPoint(worldPoint), shape) * pose.Scale;
     }
@@ -58,7 +58,7 @@ public static class ShapeDistance2D
 
     public static float Distance(Vector2f worldPoint, Shape2D shape, Similarity2D pose)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         pose.Validate();
         return Distance(pose.InverseTransformPoint(worldPoint), shape) * pose.Scale;
     }
@@ -74,8 +74,8 @@ public static class ShapeDistance2D
 
     public static float SignedDistance(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         firstPose.Validate();
         secondPose.Validate();
 
@@ -99,8 +99,8 @@ public static class ShapeDistance2D
 
     public static float Distance(Shape2D first, Similarity2D firstPose, Shape2D second, Similarity2D secondPose)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         firstPose.Validate();
         secondPose.Validate();
 

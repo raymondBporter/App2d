@@ -138,17 +138,64 @@ public static class PersonWardrobe
         new(-0.037f, 0.003f), new(-0.015f, 0.003f), new(0.009f, 0.072f), new(-0.014f, 0.078f));
     private static readonly SimplePolygon2D SandalFrontStrap = Polygon(
         new(0.054f, 0.003f), new(0.079f, 0.003f), new(0.06f, 0.038f), new(0.037f, 0.033f));
-    private static readonly SimplePolygon2D ScavengedShellRim = Polygon(
-        new(-0.12f, -0.7f), new(0.22f, -0.65f), new(0.43f, -0.4f), new(0.48f, -0.05f), new(0.38f, 0.37f), new(0.17f, 0.65f),
-        new(-0.12f, 0.7f), new(-0.38f, 0.45f), new(-0.46f, 0.08f), new(-0.38f, -0.4f));
-    private static readonly SimplePolygon2D ScavengedShellDome = Polygon(
-        new(-0.0984f, -0.595f), new(0.1804f, -0.5525f), new(0.3526f, -0.34f), new(0.3936f, -0.0425f),
-        new(0.3116f, 0.3145f), new(0.1394f, 0.5525f), new(-0.0984f, 0.595f), new(-0.3116f, 0.3825f),
-        new(-0.3772f, 0.068f), new(-0.3116f, -0.34f));
-    private static readonly SimplePolygon2D ScavengedShellLowerScute = Polygon(
-        new(-0.28f, -0.32f), new(-0.12f, -0.05f), new(0.1f, -0.15f), new(0.16f, -0.46f), new(-0.08f, -0.52f));
-    private static readonly SimplePolygon2D ScavengedShellUpperScute = Polygon(
-        new(-0.1f, 0.02f), new(-0.18f, 0.32f), new(0.05f, 0.48f), new(0.27f, 0.26f), new(0.12f, -0.08f));
+    private static readonly Vector2f[] ScavengedShellOutline =
+    [
+        new(-0.10f, -0.62f), new(0.19f, -0.58f), new(0.37f, -0.35f), new(0.41f, -0.04f), new(0.33f, 0.33f),
+        new(0.15f, 0.58f), new(-0.10f, 0.62f), new(-0.33f, 0.40f), new(-0.39f, 0.07f), new(-0.33f, -0.35f),
+    ];
+    private static readonly SimplePolygon2D ScavengedShellGuardSilhouette = Polygon(
+        new(-0.08f, -0.61f), new(0.11f, -0.58f), new(0.23f, -0.32f), new(0.25f, 0.01f), new(0.22f, 0.33f),
+        new(0.10f, 0.58f), new(-0.08f, 0.61f), new(-0.16f, 0.39f), new(-0.18f, 0.06f), new(-0.16f, -0.34f));
+    private static readonly IndexedMesh3D ScavengedShellBackSolid = MeshGenerators3D.Extrude(
+        [.. ScavengedShellOutline.Select(p => new Vector3f(p.X * 0.80f, p.Y * 0.80f, 0.041f))], 0.020f);
+    private static readonly IndexedMesh3D ScavengedShellRimSolid = MeshGenerators3D.Extrude(
+        [.. ScavengedShellOutline.Select(p => new Vector3f(p.X, p.Y, -0.012f))], 0.084f);
+    private static readonly IndexedMesh3D ScavengedShellDomeSolid = BuildScavengedShellDome();
+    private static readonly IndexedMesh3D ScavengedShellLowerScuteSolid = ExtrudeTiltedScute(
+        [new(-0.08f, -0.45f), new(0.09f, -0.44f), new(0.16f, -0.30f), new(0.08f, -0.18f), new(-0.07f, -0.18f), new(-0.14f, -0.31f)],
+        z0: -0.195f, slopeX: -0.04f, slopeY: -0.22f, thickness: 0.056f);
+    private static readonly IndexedMesh3D ScavengedShellMidScuteSolid = ExtrudeTiltedScute(
+        [new(-0.08f, -0.13f), new(0.10f, -0.13f), new(0.18f, 0.01f), new(0.10f, 0.14f), new(-0.08f, 0.14f), new(-0.15f, 0.01f)],
+        z0: -0.194f, slopeX: -0.04f, slopeY: 0f, thickness: 0.060f);
+    private static readonly IndexedMesh3D ScavengedShellUpperScuteSolid = ExtrudeTiltedScute(
+        [new(-0.07f, 0.18f), new(0.08f, 0.18f), new(0.16f, 0.31f), new(0.09f, 0.45f), new(-0.08f, 0.45f), new(-0.14f, 0.31f)],
+        z0: -0.195f, slopeX: -0.04f, slopeY: 0.22f, thickness: 0.056f);
+
+    private static IndexedMesh3D ExtrudeTiltedScute(ReadOnlySpan<Vector2f> xy, float z0, float slopeX, float slopeY, float thickness)
+    {
+        var ring = new Vector3f[xy.Length];
+        for (var i = 0; i < xy.Length; i++)
+        {
+            ring[i] = new(xy[i].X, xy[i].Y, z0 + slopeX * xy[i].X + slopeY * xy[i].Y);
+        }
+        return MeshGenerators3D.Extrude(ring, thickness);
+    }
+
+    private static IndexedMesh3D BuildScavengedShellDome()
+    {
+        var n = ScavengedShellOutline.Length;
+        var vertices = new Vector3f[n * 2 + 1];
+        for (var i = 0; i < n; i++)
+        {
+            var p = ScavengedShellOutline[i];
+            vertices[i] = new(p.X * 0.86f, p.Y * 0.86f, -0.055f);
+            vertices[n + i] = new(p.X * 0.54f + 0.015f, p.Y * 0.54f, -0.152f);
+        }
+        var apex = n * 2;
+        vertices[apex] = new(0.02f, 0.01f, -0.205f);
+
+        var indices = new List<int>((n * 3 + (n - 2)) * 3);
+        for (var i = 0; i < n; i++)
+        {
+            var j = (i + 1) % n;
+            indices.AddRange([j, i, n + j, i, n + i, n + j, n + j, n + i, apex]);
+        }
+        for (var i = 1; i < n - 1; i++)
+        {
+            indices.AddRange([0, i, i + 1]);
+        }
+        return IndexedMesh3D.Create(vertices, indices);
+    }
     private static readonly SimplePolygon2D SheathShape1 = Polygon(
         new(0.075f, -0.056f), new(0.68f, -0.043f), new(0.85f, 0f), new(0.68f, 0.043f), new(0.075f, 0.056f));
     private static readonly SimplePolygon2D SheathShape2 = Polygon(
@@ -302,13 +349,19 @@ public static class PersonWardrobe
 
         resources.Register("shields/scavenged-shell", () => new CharacterPart("shields/scavenged-shell",
         [
-            new PartShape("scavenged-shell/rim", ScavengedShellRim, Mat("shields/shell-rim"), -0.06f) { Collider = ColliderUse.Guard },
-            new PartShape("scavenged-shell/dome", ScavengedShellDome, Mat("shields/shell-dome"), -0.064f),
-            new PartShape("scavenged-shell/lower-scute", ScavengedShellLowerScute, Mat("shields/shell-scute"), -0.068f),
-            new PartShape("scavenged-shell/upper-scute", ScavengedShellUpperScute, Mat("shields/shell-scute"), -0.068f),
+            new PartSolid("scavenged-shell/back", ScavengedShellBackSolid, Mat("gear/boot-sole"), -0.06f),
+            new PartSolid("scavenged-shell/rim", ScavengedShellRimSolid, Mat("shields/shell-rim"), -0.06f)
+            {
+                Collider = ColliderUse.Guard,
+                Silhouette = ScavengedShellGuardSilhouette
+            },
+            new PartSolid("scavenged-shell/dome", ScavengedShellDomeSolid, Mat("shields/shell-dome"), -0.06f),
+            new PartSolid("scavenged-shell/lower-scute", ScavengedShellLowerScuteSolid, Mat("shields/shell-scute"), -0.06f),
+            new PartSolid("scavenged-shell/mid-scute", ScavengedShellMidScuteSolid, Mat("shields/shell-scute"), -0.06f),
+            new PartSolid("scavenged-shell/upper-scute", ScavengedShellUpperScuteSolid, Mat("shields/shell-scute"), -0.06f),
         ])
         {
-            Colliders = [PartCollider.FromPiece("shell-bash", ColliderUse.Attack, "scavenged-shell/rim", new(0.18f, 0f))]
+            Colliders = [PartCollider.FromPiece("shell-bash", ColliderUse.Attack, "scavenged-shell/rim", new(0.28f, 0f))]
         }, source);
 
         resources.Register("props/sheath", () => new CharacterPart("props/sheath",

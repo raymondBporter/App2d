@@ -10,8 +10,8 @@ public static class FilePaths
     /// </summary>
     public static string ResolveUnderRoot(string root, string relativePath)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(root);
-        Ensure.ThrowIfNullOrWhiteSpace(relativePath);
+        Ensure.NotNullOrWhiteSpace(root);
+        Ensure.NotNullOrWhiteSpace(relativePath);
         Ensure.ThrowIf(Path.IsPathRooted(relativePath), "Path must be relative to its root.", nameof(relativePath));
         var fullRoot = Path.GetFullPath(root);
         var fullPath = Path.GetFullPath(Path.Combine(fullRoot, relativePath));

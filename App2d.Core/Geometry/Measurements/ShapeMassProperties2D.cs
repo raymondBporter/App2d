@@ -11,7 +11,7 @@ public static class ShapeMassProperties2D
     /// </summary>
     public static MassProperties2D Calculate(FiniteShape2D shape, double density = 1d)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         Ensure.Positive(density);
         shape.Validate();
         return shape switch
@@ -37,7 +37,7 @@ public static class ShapeMassProperties2D
     /// <exception cref="NotSupportedException">The shape is unbounded or requests overlap-counted-once union mass.</exception>
     public static MassProperties2D Calculate(Shape2D shape, double density = 1d)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         Ensure.Positive(density);
         shape.Validate();
         return shape switch

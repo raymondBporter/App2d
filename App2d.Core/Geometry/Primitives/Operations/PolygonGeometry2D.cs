@@ -47,7 +47,7 @@ public static class PolygonGeometry2D
     /// <returns>The hull vertices in counter-clockwise order.</returns>
     public static Vector2f[] ConvexHull(IEnumerable<Vector2f> source)
     {
-        Ensure.ThrowIfNull(source);
+        Ensure.NotNull(source);
         var input = source.ToArray();
         Ensure.ThrowIf(input.Any(point => !NumericValidation.IsFinite(point)), "Hull points must be finite.", nameof(source));
 

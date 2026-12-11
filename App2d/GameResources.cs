@@ -52,7 +52,7 @@ public sealed class GameResources : IDisposable
         {
             Ensure.ThrowIf(cue.Stems.IsDefaultOrEmpty, "A sound cue needs at least one stem.");
             Ensure.InRange(cue.Volume, 0f, 1f);
-            foreach (var stem in cue.Stems) ArgumentException.ThrowIfNullOrWhiteSpace(stem);
+            foreach (var stem in cue.Stems) Ensure.NotNullOrWhiteSpace(stem);
         });
 
         // Tier 2: shared templates, definitions, and gameplay tuning.
@@ -100,7 +100,7 @@ public sealed class GameResources : IDisposable
     /// <summary>Resolves any catalog material keys referenced by a world object's shapes, physics body, or gameplay surface.</summary>
     public ObjectAsset2D Resolve(ObjectAsset2D asset)
     {
-        Ensure.ThrowIfNull(asset);
+        Ensure.NotNull(asset);
         var shapesChanged = asset.Shapes.Any(s => s.CatalogMaterial is null && s.MaterialKey is not null);
         var shapes = shapesChanged
             ? [.. asset.Shapes.Select(s => s.CatalogMaterial is null && s.MaterialKey is { } key

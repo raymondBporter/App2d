@@ -95,8 +95,8 @@ public sealed partial class LevelDatabase
     /// <summary>An <c>object</c> definition names the asset file it places; every other type takes none.</summary>
     public ThingDefinition CreateThingDefinition(string typeKey, string name, string? asset = null)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(typeKey);
-        Ensure.ThrowIfNullOrWhiteSpace(name);
+        Ensure.NotNullOrWhiteSpace(typeKey);
+        Ensure.NotNullOrWhiteSpace(name);
         var normalizedAsset = NormalizeAsset(typeKey.Trim(), asset);
         using var transaction = _connection.BeginTransaction();
         long definitionId;
@@ -118,9 +118,9 @@ public sealed partial class LevelDatabase
 
     public ThingDefinition UpdateThingDefinition(ThingDefinition record)
     {
-        Ensure.ThrowIfNull(record);
-        Ensure.ThrowIfNullOrWhiteSpace(record.TypeKey);
-        Ensure.ThrowIfNullOrWhiteSpace(record.Name);
+        Ensure.NotNull(record);
+        Ensure.NotNullOrWhiteSpace(record.TypeKey);
+        Ensure.NotNullOrWhiteSpace(record.Name);
         var normalizedAsset = NormalizeAsset(record.TypeKey, record.Asset);
         using var transaction = _connection.BeginTransaction();
         using (var command = _connection.CreateCommand())
@@ -132,7 +132,10 @@ public sealed partial class LevelDatabase
             command.Parameters.AddWithValue("$name", record.Name.Trim());
             command.Parameters.AddWithValue("$definition_id", record.DefinitionId);
             command.Parameters.AddWithValue("$type_key", record.TypeKey);
-            Ensure.ThrowIf(command.ExecuteNonQuery() != 1, $"Thing definition {record.DefinitionId} of type '{record.TypeKey}' does not exist.");
+            if (command.ExecuteNonQuery() != 1)
+            {
+                Ensure.ThrowInvalid($"Thing definition {record.DefinitionId} of type '{record.TypeKey}' does not exist.");
+            }
         }
         WriteObjectReference(record.DefinitionId, normalizedAsset);
         transaction.Commit();
@@ -181,12 +184,15 @@ public sealed partial class LevelDatabase
         using var command = _connection.CreateCommand();
         command.CommandText = "DELETE FROM thing_definitions WHERE definition_id = $definition_id;";
         command.Parameters.AddWithValue("$definition_id", definitionId);
-        Ensure.ThrowIf(command.ExecuteNonQuery() != 1, $"Thing definition {definitionId} does not exist.");
+        if (command.ExecuteNonQuery() != 1)
+        {
+            Ensure.ThrowInvalid($"Thing definition {definitionId} does not exist.");
+        }
     }
 
     public PlacedThing CreatePositionThing(NewThing input)
     {
-        Ensure.ThrowIfNull(input);
+        Ensure.NotNull(input);
         ValidateTransform(input.X, input.Y, input.Rotation);
         using var transaction = _connection.BeginTransaction();
         var definition = RequireThingDefinition(input.DefinitionId);
@@ -228,7 +234,7 @@ public sealed partial class LevelDatabase
 
     public PlacedThing UpdatePositionThing(PlacedThing record)
     {
-        Ensure.ThrowIfNull(record);
+        Ensure.NotNull(record);
         ValidateTransform(record.X, record.Y, record.Rotation);
         using var transaction = _connection.BeginTransaction();
         var definition = RequireThingDefinition(record.DefinitionId);
@@ -242,7 +248,10 @@ public sealed partial class LevelDatabase
             thing.Parameters.AddWithValue("$enabled", record.Enabled ? 1 : 0);
             thing.Parameters.AddWithValue("$thing_id", record.ThingId);
             thing.Parameters.AddWithValue("$definition_id", record.DefinitionId);
-            Ensure.ThrowIf(thing.ExecuteNonQuery() != 1, $"Thing {record.ThingId} does not exist.");
+            if (thing.ExecuteNonQuery() != 1)
+            {
+                Ensure.ThrowInvalid($"Thing {record.ThingId} does not exist.");
+            }
         }
         using (var transform = _connection.CreateCommand())
         {
@@ -251,7 +260,10 @@ public sealed partial class LevelDatabase
             transform.Parameters.AddWithValue("$y", record.Y);
             transform.Parameters.AddWithValue("$rotation", record.Rotation);
             transform.Parameters.AddWithValue("$thing_id", record.ThingId);
-            Ensure.ThrowIf(transform.ExecuteNonQuery() != 1, $"Thing {record.ThingId} is missing transforms.");
+            if (transform.ExecuteNonQuery() != 1)
+            {
+                Ensure.ThrowInvalid($"Thing {record.ThingId} is missing transforms.");
+            }
         }
         transaction.Commit();
         return record with
@@ -265,17 +277,23 @@ public sealed partial class LevelDatabase
     public PlacedThing DeletePositionThing(long thingId)
     {
         var record = LoadPositionThings().SingleOrDefault(item => item.ThingId == thingId);
-        Ensure.ThrowIf(record is null, $"Position thing {thingId} does not exist.");
+        if (record is null)
+        {
+            Ensure.ThrowInvalid($"Position thing {thingId} does not exist.");
+        }
         using var command = _connection.CreateCommand();
         command.CommandText = "DELETE FROM things WHERE thing_id = $thing_id;";
         command.Parameters.AddWithValue("$thing_id", thingId);
-        Ensure.ThrowIf(command.ExecuteNonQuery() != 1, $"Thing {thingId} does not exist.");
-        return record!;
+        if (command.ExecuteNonQuery() != 1)
+        {
+            Ensure.ThrowInvalid($"Thing {thingId} does not exist.");
+        }
+        return record;
     }
 
     public void RestorePositionThing(PlacedThing record)
     {
-        Ensure.ThrowIfNull(record);
+        Ensure.NotNull(record);
         ValidateTransform(record.X, record.Y, record.Rotation);
         using var transaction = _connection.BeginTransaction();
         RequireThingDefinition(record.DefinitionId);

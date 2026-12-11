@@ -83,8 +83,8 @@ public static class Intersection2D
     /// <returns>True when no edge normal separates the perimeters.</returns>
     public static bool ConvexPolygonsOverlap(IReadOnlyList<Vector2f> first, IReadOnlyList<Vector2f> second, Vector2f firstOffset = default, Vector2f secondOffset = default)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         Ensure.ThrowIf(first.Count < 3, "A convex perimeter requires at least three vertices.", nameof(first));
         Ensure.ThrowIf(second.Count < 3, "A convex perimeter requires at least three vertices.", nameof(second));
         return !Separated(first) && !Separated(second);

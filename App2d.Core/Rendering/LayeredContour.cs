@@ -1,4 +1,5 @@
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using System.Collections;
 
 namespace App2d.Core.Rendering;
@@ -12,16 +13,16 @@ public sealed class LayeredContour : IReadOnlyList<Vector3f>
 
     public LayeredContour(IReadOnlyList<Vector3f> positions, float layer = 0, IReadOnlyList<float>? layers = null)
     {
-        ArgumentNullException.ThrowIfNull(positions);
-        if (layers is not null && layers.Count != positions.Count)
-            throw new ArgumentException("Provide one layer per contour position.", nameof(layers));
+        Ensure.NotNull(positions);
+        if (layers is not null)
+            Ensure.SameCount(layers.Count, positions.Count, "Provide one layer per contour position.", nameof(layers));
         _positions = positions;
         _layer = layer;
         _layers = layers;
     }
 
     public LayeredContour(IReadOnlyList<Vector2f> positions, float layer = 0, IReadOnlyList<float>? layers = null)
-        : this([.. (positions ?? throw new ArgumentNullException(nameof(positions))).Select(static p => new Vector3f(p, 0))], layer, layers)
+        : this([.. Ensure.RequireNotNull(positions).Select(static p => new Vector3f(p, 0))], layer, layers)
     {
     }
 

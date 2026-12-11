@@ -98,11 +98,7 @@ public readonly record struct GridGeometry2D
     /// </summary>
     public GridCellRange2D GetCellRange<TRect>(TRect bounds) where TRect : IRect2f
     {
-        // Value-type rectangles cannot be null; avoid boxing them in unoptimized builds.
-        if (!typeof(TRect).IsValueType)
-        {
-            Ensure.ThrowIfNull(bounds);
-        }
+        Ensure.NotNull(bounds);
 
         Ensure.ThrowIf(!IsValid, "Grid geometry must be initialized with a positive finite cell size.");
         if (!TryGetCellRange(bounds, out var cells))
@@ -138,10 +134,7 @@ public readonly record struct GridGeometry2D
     /// <summary>Clips a finite ordered rectangle to a finite grid. Disjoint or empty grids return an empty range.</summary>
     public GridCellRange2D GetCellRange<TRect>(TRect bounds, GridSize2D size) where TRect : IRect2f
     {
-        if (!typeof(TRect).IsValueType)
-        {
-            Ensure.ThrowIfNull(bounds);
-        }
+        Ensure.NotNull(bounds);
 
         Ensure.GreaterThanOrEqual(bounds.Max, bounds.Min, nameof(bounds), nameof(bounds));
         var world = GetBounds(size);

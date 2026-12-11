@@ -9,8 +9,8 @@ public sealed record Zone
 {
     public Zone(string id, string name, Rect2f bounds, int priority = 0)
     {
-        Ensure.ThrowIfNullOrWhiteSpace(id);
-        Ensure.ThrowIfNullOrWhiteSpace(name);
+        Ensure.NotNullOrWhiteSpace(id);
+        Ensure.NotNullOrWhiteSpace(name);
         Ensure.Finite(bounds.Min, nameof(bounds));
         Ensure.Positive(bounds.Size, nameof(bounds));
 

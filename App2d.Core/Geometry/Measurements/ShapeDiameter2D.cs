@@ -9,7 +9,7 @@ public static class ShapeDiameter2D
     /// <summary>Built-in shapes use analytic formulas or exact vertex pairs.</summary>
     public static float Calculate(Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             Circle2D circle => circle.Diameter,

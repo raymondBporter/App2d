@@ -13,7 +13,7 @@ public sealed class EntityIdSequence2D
 
     public EntityIdSequence2D(EntityIdAllocator2D ids, int capacity)
     {
-        Ensure.ThrowIfNull(ids);
+        Ensure.NotNull(ids);
         Ensure.Positive(capacity);
         _rangeStart = ids.ReserveRange(capacity);
         _capacity = capacity;

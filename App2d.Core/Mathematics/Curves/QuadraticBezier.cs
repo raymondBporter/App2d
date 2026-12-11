@@ -50,8 +50,7 @@ public readonly record struct QuadraticBezier<TValue, TReal>(TValue Start, TValu
 
     public QuadraticBezier<TValue, TReal> WithControlPoints(ReadOnlySpan<TValue> points)
     {
-        return points.Length == 3
-            ? new(points[0], points[1], points[2])
-            : throw new InvalidDataException("Curve point count must match its definition.");
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return new(points[0], points[1], points[2]);
     }
 }

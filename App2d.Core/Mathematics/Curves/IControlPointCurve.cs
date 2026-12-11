@@ -13,3 +13,11 @@ public interface IControlPointCurve<TPoint, TCurve>
     /// <summary>Returns this curve with every control point replaced. The count must match.</summary>
     TCurve WithControlPoints(ReadOnlySpan<TPoint> points);
 }
+
+internal static class ControlPointCurve
+{
+    internal static void EnsureCount(int actual, int expected)
+    {
+        if (actual != expected) throw new InvalidDataException("Curve point count must match its definition.");
+    }
+}

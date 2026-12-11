@@ -28,7 +28,7 @@ public sealed class BruteForceBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 
     public void Query(Rect2f bounds, List<T> results)
     {
-        Ensure.ThrowIfNull(results);
+        Ensure.NotNull(results);
         for (var proxy = 0; proxy < _proxies.Limit; proxy++)
         {
             if (_proxies.IsLive(proxy) && bounds.Intersects(_proxies.Bounds(proxy)))
@@ -40,7 +40,7 @@ public sealed class BruteForceBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 
     public void CollectPairs(List<BroadPhasePair2D<T>> pairs)
     {
-        Ensure.ThrowIfNull(pairs);
+        Ensure.NotNull(pairs);
         for (var first = 0; first < _proxies.Limit; first++)
         {
             if (!_proxies.IsLive(first))

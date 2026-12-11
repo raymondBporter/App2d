@@ -86,7 +86,7 @@ public sealed class GridBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 
     public void Query(Rect2f bounds, List<T> results)
     {
-        Ensure.ThrowIfNull(results);
+        Ensure.NotNull(results);
         if (!_grid.TryGetCellRange(bounds, out var range))
         {
             // No cell range (unbounded, say): everything is a candidate.
@@ -135,7 +135,7 @@ public sealed class GridBroadPhase2D<T> : IBroadPhase2D<T> where T : class
 
     public void CollectPairs(List<BroadPhasePair2D<T>> pairs)
     {
-        Ensure.ThrowIfNull(pairs);
+        Ensure.NotNull(pairs);
         foreach (var (cell, bucket) in _cells)
         {
             for (var i = 0; i < bucket.Count; i++)

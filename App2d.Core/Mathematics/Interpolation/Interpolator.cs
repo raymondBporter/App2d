@@ -23,7 +23,7 @@ public readonly record struct Interpolator<TValue, TReal> where TReal : IFloatin
 
     private Interpolator(Func<TValue, TValue, TReal, TValue> function, ProgressMap<TReal>? progress, InterpolationKind kind)
     {
-        Ensure.ThrowIfNull(function);
+        Ensure.NotNull(function);
         _function = function;
         Progress = progress;
         Kind = kind;
@@ -45,7 +45,7 @@ public readonly record struct Interpolator<TValue, TReal> where TReal : IFloatin
     /// <summary>Transforms time before this entire strategy, including any channel overrides.</summary>
     public Interpolator<TValue, TReal> WithProgress(ProgressMap<TReal> progress)
     {
-        Ensure.ThrowIfNull(progress);
+        Ensure.NotNull(progress);
         return new(_function, Progress is null ? progress : progress.Then(Progress), Kind);
     }
 
@@ -57,7 +57,7 @@ public readonly record struct Interpolator<TValue, TReal> where TReal : IFloatin
         Interpolator<TChannel, TReal>? interpolation)
     {
         if (interpolation is not { } child) return this;
-        Ensure.ThrowIfNull(channel);
+        Ensure.NotNull(channel);
         var function = new ChannelInterpolation<TValue, TChannel, TReal>(this, channel, child);
         return new(function.Evaluate) { InputBegin = InputBegin, InputEnd = InputEnd };
     }
@@ -69,8 +69,8 @@ public readonly record struct Interpolator<TValue, TReal> where TReal : IFloatin
     /// <summary>Interpolates in another representation, then converts the result back.</summary>
     public Interpolator<TOutput, TReal> InCoordinates<TOutput>(Func<TOutput, TValue> toCoordinates, Func<TValue, TOutput> fromCoordinates)
     {
-        Ensure.ThrowIfNull(toCoordinates);
-        Ensure.ThrowIfNull(fromCoordinates);
+        Ensure.NotNull(toCoordinates);
+        Ensure.NotNull(fromCoordinates);
         var function = new CoordinateInterpolation<TOutput, TValue, TReal>(this, toCoordinates, fromCoordinates);
         return new(function.Evaluate)
         {

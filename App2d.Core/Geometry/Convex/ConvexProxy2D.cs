@@ -32,7 +32,7 @@ public readonly ref struct ConvexProxy2D
     /// <summary>Creates an analytic core and pose, optionally expanded by a local round radius.</summary>
     public ConvexProxy2D(IConvexSupport2D support, Similarity2D pose, float radius = 0f)
     {
-        Ensure.ThrowIfNull(support);
+        Ensure.NotNull(support);
         Ensure.Positive(pose.Scale);
         Ensure.NonNegative(radius);
         this.support = support;

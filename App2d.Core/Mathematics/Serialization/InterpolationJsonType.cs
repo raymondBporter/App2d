@@ -1,3 +1,4 @@
+using App2d.Core.Validation;
 using System.Numerics;
 using System.Text.Json;
 
@@ -39,8 +40,8 @@ public sealed class InterpolationJsonType<TValue, TReal> where TReal : IFloating
     public InterpolationJsonType<TValue, TReal> Channel<TChannel>(string name, InterpolationChannel<TValue, TChannel> channel)
     {
         Editable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(channel);
+        Ensure.NotNullOrWhiteSpace(name);
+        Ensure.NotNull(channel);
         _channels.Add(name, new ChannelBinding<TChannel>(channel));
         _channelNames.TryAdd(channel, name);
         return this;
@@ -50,9 +51,9 @@ public sealed class InterpolationJsonType<TValue, TReal> where TReal : IFloating
         Func<TCoordinates, TValue> from)
     {
         Editable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(to);
-        ArgumentNullException.ThrowIfNull(from);
+        Ensure.NotNullOrWhiteSpace(name);
+        Ensure.NotNull(to);
+        Ensure.NotNull(from);
         _coordinates.Add(name, new CoordinateBinding<TCoordinates>(to, from));
         _coordinateNames.Add((to, from), name);
         return this;
@@ -62,7 +63,7 @@ public sealed class InterpolationJsonType<TValue, TReal> where TReal : IFloating
     public InterpolationJsonType<TValue, TReal> Named(string name, Interpolator<TValue, TReal> rule)
     {
         Editable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Ensure.NotNullOrWhiteSpace(name);
         if (!rule.IsInitialized) throw new ArgumentException("A named interpolator needs a function.", nameof(rule));
         _named.Add(name, rule);
         return this;

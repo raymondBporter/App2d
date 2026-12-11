@@ -16,7 +16,7 @@ public static class ShapeBounds2D
     /// <summary>The axis-aligned bounds of a shape in its own coordinate space.</summary>
     public static Rect2f Calculate(Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             Circle2D circle => Rect2f.FromCircle(circle.Center, circle.Radius),
@@ -39,7 +39,7 @@ public static class ShapeBounds2D
     /// </summary>
     public static Rect2f CalculateTransformed(Shape2D shape, Similarity2D pose, Rect2f? localBounds = null)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         pose.Validate();
         var xAxis = pose.XAxis.ToVector2d();
         var yAxis = pose.YAxis.ToVector2d();
@@ -63,7 +63,7 @@ public static class ShapeBounds2D
     /// </summary>
     public static (Vector2f Center, float Radius) CalculateBoundingCircle(Shape2D shape)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         return shape switch
         {
             Circle2D circle => (circle.Center, circle.Radius),

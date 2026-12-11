@@ -32,8 +32,8 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     private ProgressMap(Func<TReal, TReal> sample, Func<TReal, TReal> derivative,
         Func<TReal, TReal>? inverse, bool? isContinuous, TReal inputBegin, TReal inputEnd, bool isConstant = false)
     {
-        ArgumentNullException.ThrowIfNull(sample);
-        ArgumentNullException.ThrowIfNull(derivative);
+        Ensure.NotNull(sample);
+        Ensure.NotNull(derivative);
         _sample = sample;
         _derivative = derivative;
         Inverse = inverse;
@@ -154,7 +154,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     /// <summary>Apply this function and then the next. Derivatives use the chain rule; inverses run in reverse order.</summary>
     public ProgressMap<TReal> Then(ProgressMap<TReal> next)
     {
-        ArgumentNullException.ThrowIfNull(next);
+        Ensure.NotNull(next);
         if (ReferenceEquals(this, Forward)) return next;
         if (ReferenceEquals(next, Forward)) return this;
         var function = new ComposedFunction(this, next);
@@ -170,7 +170,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     /// </summary>
     public ProgressMap<TReal> WithDirection(EasingDirection direction)
     {
-        if (!Enum.IsDefined(direction)) throw new ArgumentOutOfRangeException(nameof(direction));
+        Ensure.EnumIsDefined(direction, nameof(direction));
         if (direction == EasingDirection.In || ReferenceEquals(this, Forward)) return this;
         if (_isConstant && direction == EasingDirection.Out) return Constant(TReal.One - Evaluate(TReal.Zero));
 
@@ -193,7 +193,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     /// </summary>
     public static ProgressMap<TReal> FromFunction(Func<TReal, TReal> sample)
     {
-        ArgumentNullException.ThrowIfNull(sample);
+        Ensure.NotNull(sample);
         return new(sample, phase =>
         {
             var step = DifferenceStep * TReal.Max(TReal.One, TReal.Abs(phase));

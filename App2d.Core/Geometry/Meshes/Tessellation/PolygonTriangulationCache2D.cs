@@ -20,8 +20,8 @@ public static class PolygonTriangulationCache2D
     /// <summary>Projects arbitrary authored vertices or vertex-buffer entries into XY before comparing or triangulating.</summary>
     public static TriangleMesh2D Get<TPoint>(IReadOnlyList<TPoint> perimeter, Func<TPoint, Vector2f> xy, double tolerance = 0)
     {
-        Ensure.ThrowIfNull(perimeter);
-        Ensure.ThrowIfNull(xy);
+        Ensure.NotNull(perimeter);
+        Ensure.NotNull(xy);
         Ensure.NonNegative(tolerance);
         var entry = Entries.GetValue(perimeter, static _ => new());
         lock (entry)

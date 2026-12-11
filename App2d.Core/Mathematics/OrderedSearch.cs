@@ -32,7 +32,7 @@ public static class OrderedSearch
     private static int Bound<T, TKey>(ReadOnlySpan<T> values, TKey query, Func<T, TKey> key, bool upper)
         where TKey : IComparable<TKey>
     {
-        Ensure.ThrowIfNull(key);
+        Ensure.NotNull(key);
         var low = 0;
         var high = values.Length;
         while (low < high)
@@ -48,8 +48,8 @@ public static class OrderedSearch
     private static int Bound<T, TKey>(IReadOnlyList<T> values, TKey query, Func<T, TKey> key, bool upper)
         where TKey : IComparable<TKey>
     {
-        Ensure.ThrowIfNull(values);
-        Ensure.ThrowIfNull(key);
+        Ensure.NotNull(values);
+        Ensure.NotNull(key);
         var low = 0;
         var high = values.Count;
         while (low < high)

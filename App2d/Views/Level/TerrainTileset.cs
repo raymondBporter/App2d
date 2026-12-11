@@ -98,7 +98,7 @@ internal sealed class TerrainTileset
 
     public static TerrainTileset Load(TextureCache2D textures, string tilesetId, float tileSize)
     {
-        Ensure.ThrowIfNull(textures);
+        Ensure.NotNull(textures);
         AssetId.Validate(tilesetId);
         Ensure.Positive(tileSize);
         var relativeRoot = Path.Combine("environments", "tilesets", tilesetId);

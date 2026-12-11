@@ -70,7 +70,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
     public Collider2D AddCollider(Shape2D shape, Similarity2D pose, ColliderMobility2D mobility = ColliderMobility2D.Static, int? restoredId = null)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         pose.Validate();
         var id = restoredId ?? _nextColliderId;
         Ensure.ThrowIf(id <= 0 || id == int.MaxValue || (restoredId.HasValue && _colliders.Any(c => c.Id == id)), "Invalid or duplicate collider ID.");
@@ -101,7 +101,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     /// </summary>
     public void CollectContacts(List<CollisionPair2D> contacts, IPairFilter2D<Collider2D>? additionalFilter = null)
     {
-        Ensure.ThrowIfNull(contacts);
+        Ensure.NotNull(contacts);
         contacts.Clear();
         _candidatePairs.Clear();
         Synchronize();
@@ -166,7 +166,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
     public bool TryGetContact(Shape2D queryShape, Similarity2D queryPose, Collider2D collider, out Contacts.CollisionContact2D contact)
     {
-        Ensure.ThrowIfNull(queryShape);
+        Ensure.NotNull(queryShape);
         queryPose.Validate();
         RequireOwned(collider);
         var queryBounds = ShapeBounds2D.CalculateTransformed(queryShape, queryPose);
@@ -187,7 +187,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     /// </summary>
     public int QueryBounds(Rect2f bounds, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
     {
-        Ensure.ThrowIfNull(results);
+        Ensure.NotNull(results);
         if (excluded is not null)
         {
             RequireOwned(excluded);
@@ -248,9 +248,9 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
     public int Overlap(Shape2D queryShape, Similarity2D queryPose, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
     {
-        Ensure.ThrowIfNull(queryShape);
+        Ensure.NotNull(queryShape);
         queryPose.Validate();
-        Ensure.ThrowIfNull(overlaps);
+        Ensure.NotNull(overlaps);
         overlaps.Clear();
         QueryBounds(ShapeBounds2D.CalculateTransformed(queryShape, queryPose), _queryCandidates, layerMask, includeSensors, excluded, queryLayer);
 
@@ -350,7 +350,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
     private static IBroadPhase2D<Collider2D> RequireUnused(IBroadPhase2D<Collider2D> broadPhase, IBroadPhase2D<Collider2D>? other)
     {
-        Ensure.ThrowIfNull(broadPhase);
+        Ensure.NotNull(broadPhase);
         Ensure.ThrowIf(ReferenceEquals(broadPhase, other), "The static and dynamic colliders need a broad phase each.", nameof(broadPhase));
         Ensure.ThrowIf(broadPhase.Count != 0, "A broad phase must be empty when a collision system takes it.", nameof(broadPhase));
         return broadPhase;
@@ -358,7 +358,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
     private void RequireOwned(Collider2D collider)
     {
-        Ensure.ThrowIfNull(collider);
+        Ensure.NotNull(collider);
         Ensure.ThrowIf(!ReferenceEquals(collider.System, this), "The collider belongs to a different collision system.");
     }
 

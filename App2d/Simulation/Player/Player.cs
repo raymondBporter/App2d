@@ -39,9 +39,9 @@ public sealed class Player : ICombatant
         float mass = 1f,
         IChunkedTileMap2D? tileMap = null)
     {
-        Ensure.ThrowIfNull(collision);
-        Ensure.ThrowIfNull(physics);
-        Ensure.ThrowIfNull(traversal);
+        Ensure.NotNull(collision);
+        Ensure.NotNull(physics);
+        Ensure.NotNull(traversal);
         Ensure.Finite(spawnPoint);
         Ensure.Positive(maximumHealth);
         Ensure.Positive(mass);
@@ -126,7 +126,7 @@ public sealed class Player : ICombatant
 
     public void AttachActions(Arsenal actions)
     {
-        Ensure.ThrowIfNull(actions);
+        Ensure.NotNull(actions);
         Ensure.ThrowIf(
             _actions is not null,
             "The person already has an action set.");

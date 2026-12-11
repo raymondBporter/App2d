@@ -21,8 +21,8 @@ public sealed class DistanceConstraint2D : IPhysicsConstraint2D
         RigidBody2D second,
         Interval<float> limits)
     {
-        Ensure.ThrowIfNull(first);
-        Ensure.ThrowIfNull(second);
+        Ensure.NotNull(first);
+        Ensure.NotNull(second);
         Ensure.ThrowIfSameReference(first, second, "A distance constraint requires two different bodies.");
 
         First = first;

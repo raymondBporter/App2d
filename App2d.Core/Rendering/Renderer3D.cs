@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -27,12 +28,12 @@ public sealed class Renderer3D : IDisposable
 
     public Renderer3D(GraphicsDevice device)
     {
-        ArgumentNullException.ThrowIfNull(device);
+        Ensure.NotNull(device);
         _device = device;
         _effect = new(device) { VertexColorEnabled = true, LightingEnabled = false };
     }
 
-    public long MeshCacheBudgetBytes { get; set => field = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value)); } = 32 * 1024 * 1024;
+    public long MeshCacheBudgetBytes { get; set => field = Ensure.NonNegative(value); } = 32 * 1024 * 1024;
     public long CachedMeshBytes => _meshes.Bytes;
     public long MeshUploadCount { get; private set; }
     public long MeshDrawCount { get; private set; }
@@ -47,9 +48,9 @@ public sealed class Renderer3D : IDisposable
         Color4b? tint = null, bool writeDepth = true, bool alphaBlend = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(mesh);
-        ArgumentNullException.ThrowIfNull(camera);
-        if (mesh.Count % 3 != 0) throw new ArgumentException("A triangle mesh needs complete triangles.", nameof(mesh));
+        Ensure.NotNull(mesh);
+        Ensure.NotNull(camera);
+        Ensure.MultipleOf(mesh.Count, 3, "A triangle mesh needs complete triangles.", nameof(mesh));
         if (mesh.Count == 0) return;
         var buffers = Buffers(mesh);
         var blend = _device.BlendState;

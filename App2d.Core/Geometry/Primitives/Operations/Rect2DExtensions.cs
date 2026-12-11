@@ -20,7 +20,7 @@ public static class Rect2DExtensions
         /// <summary>Checks the finite, ordered bounds required by clipping. Zero extents are valid.</summary>
         internal void ValidateClippingBounds()
         {
-            Ensure.ThrowIfNull(rectangle);
+            Ensure.NotNull(rectangle);
             Ensure.Finite(rectangle.Min);
             Ensure.Finite(rectangle.Max);
             Ensure.LessThanOrEqual(rectangle.Min, rectangle.Max);

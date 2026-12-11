@@ -43,7 +43,7 @@ public sealed class RenderGroup2D : IRenderable2D, IEnumerable<IRenderable2D>
 
     public void Add(IRenderable2D part)
     {
-        Ensure.ThrowIfNull(part);
+        Ensure.NotNull(part);
         Ensure.ThrowIf(_parts.Contains(part), "The part is already in the group.", nameof(part));
         _parts.Add(part);
     }

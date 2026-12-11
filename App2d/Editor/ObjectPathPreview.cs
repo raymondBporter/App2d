@@ -8,7 +8,7 @@ internal static class ObjectPathPreview
 {
     public static Vector2f[] Sample(ObjectAsset2D asset, Vector2f origin, int count = 32, float rotation = 0f)
     {
-        Ensure.ThrowIfNull(asset);
+        Ensure.NotNull(asset);
         Ensure.Positive(count);
         if (asset.Motion is not { } definition)
         {

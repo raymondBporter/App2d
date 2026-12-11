@@ -85,10 +85,7 @@ public sealed class MusicMixer2D : ISampleProvider, IDisposable
 
     public int Read(Span<float> buffer)
     {
-        if (buffer.Length % 2 != 0)
-        {
-            throw new ArgumentException("Music buffers must contain stereo frames.");
-        }
+        Ensure.MultipleOf(buffer.Length, 2, "Music buffers must contain stereo frames.", paramName: null);
 
         lock (_renderSync)
         {

@@ -18,7 +18,7 @@ internal sealed class SavePointView : IDisposable
 
     public SavePointView(Scene2D scene, Vector2f basePosition)
     {
-        Ensure.ThrowIfNull(scene);
+        Ensure.NotNull(scene);
         _scene = scene;
         _basePosition = basePosition;
 

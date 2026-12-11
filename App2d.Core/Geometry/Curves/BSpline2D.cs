@@ -39,7 +39,10 @@ public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Ve
     public void Validate()
     {
         Ensure.Positive(Degree);
-        Ensure.ThrowIf(ControlPoints.Length <= Degree, $"A degree-{Degree} B-spline needs at least {(long)Degree + 1} control points.", "controlPoints");
+        if (ControlPoints.Length <= Degree)
+        {
+            Ensure.ThrowInvalid($"A degree-{Degree} B-spline needs at least {(long)Degree + 1} control points.", "controlPoints");
+        }
         foreach (var point in ControlPoints) Ensure.Finite(point, "controlPoints");
     }
 
@@ -97,7 +100,11 @@ public readonly record struct BSpline2D : ICurve2D, ITwiceDifferentiableCurve<Ve
 
     public int ControlPointCount => ControlPoints.Length;
     public Vector2f GetControlPoint(int index) => ControlPoints[index];
-    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points) => points.Length == ControlPoints.Length ? this with { ControlPoints = points } : throw new InvalidDataException("Curve point count must match its definition.");
+    public ICurve2D WithControlPoints(ReadOnlySpan<Vector2f> points)
+    {
+        ControlPointCurve.EnsureCount(points.Length, ControlPointCount);
+        return this with { ControlPoints = points };
+    }
 
     /// <summary>Knot insertion splits the spline into Bézier pieces exactly; the result is cached.</summary>
     public PolynomialSpans2D GetPolynomialSpans() => new(PreparePolynomialSpans(), Degree);

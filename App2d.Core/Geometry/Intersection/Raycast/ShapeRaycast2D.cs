@@ -14,7 +14,7 @@ public static class ShapeRaycast2D
     /// <summary>Finds where a world ray first hits a similarity-posed shape.</summary>
     public static bool TryIntersect(Ray2D ray, Shape2D shape, Similarity2D pose, float maxDistance, out RayHit2D hit, Rect2f? worldBounds = null)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         ray.Validate();
         pose.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
@@ -61,7 +61,7 @@ public static class ShapeRaycast2D
     /// <param name="hit">The local hit, normal and ray parameter.</param>
     public static bool TryIntersect(Vector2f origin, Vector2f direction, Shape2D shape, float maxDistance, out RayHit2D hit)
     {
-        Ensure.ThrowIfNull(shape);
+        Ensure.NotNull(shape);
         Ensure.NonNegative(maxDistance, allowInfinity: true);
         switch (shape)
         {

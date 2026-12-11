@@ -27,7 +27,7 @@ public sealed partial class Level
 
     private static ImmutableArray<GiantTree> ValidateTrees(IEnumerable<GiantTree> trees)
     {
-        Ensure.ThrowIfNull(trees);
+        Ensure.NotNull(trees);
         var result = trees.ToImmutableArray();
         Ensure.ThrowIfContainsNull(result.AsSpan(), nameof(trees));
         return result;

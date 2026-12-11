@@ -33,8 +33,8 @@ public sealed class NormalOffsetCurve2D : ICurve2D, ITransformable2D<NormalOffse
 
     public void Validate()
     {
-        Ensure.ThrowIfNull(_source, "source");
-        Ensure.ThrowIfNull(_offset, "offset");
+        Ensure.NotNull(_source, "source");
+        Ensure.NotNull(_offset, "offset");
         _source.Validate();
         _pose.Validate();
     }

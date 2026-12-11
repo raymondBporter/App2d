@@ -213,7 +213,7 @@ public sealed partial class Level : IDisposable
     public void QueryTriggers(float deltaSeconds, Collider2D playerCollider, out LevelThing? activatedCheckpoint, out bool touchingGoal)
     {
         Ensure.NonNegative(deltaSeconds);
-        Ensure.ThrowIfNull(playerCollider);
+        Ensure.NotNull(playerCollider);
         activatedCheckpoint = null;
         touchingGoal = false;
 
@@ -272,7 +272,7 @@ public sealed partial class Level : IDisposable
     /// <summary>Replaces every placed object.</summary>
     public void ReloadObjects(IReadOnlyList<ObjectPlacement2D> placements)
     {
-        Ensure.ThrowIfNull(placements);
+        Ensure.NotNull(placements);
         var resolved = ValidatePlacements(placements);
         _revision++;
         foreach (var item in _objects)

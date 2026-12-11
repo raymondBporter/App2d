@@ -17,7 +17,7 @@ public static class PlayerHud
         var currentHealth = player.HitPoints;
         var maximumHealth = player.MaximumHitPoints;
         var spells = player.Spells;
-        Ensure.ThrowIfNull(renderer);
+        Ensure.NotNull(renderer);
         Ensure.Positive(maximumHealth);
 
         const float left = 24f;
