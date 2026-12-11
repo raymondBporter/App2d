@@ -38,6 +38,73 @@ public sealed class AttachmentAnimatorTests
         Assert.Equal(1, Radius(character, player.Sample(At(rest, 3.5)), "body"));
     }
 
+    [Fact]
+    public void AShortOneShotUsesItsEasingForBothTheBlendInAndTheReturn()
+    {
+        var basis = Piece("body", 1);
+        var track = AttachmentTrack.Replace(basis.Name, Piece(basis.Name, 17)) with
+        {
+            Interpolate = Attachment.DefaultBlend.WithProgress(Easingf.Power(2))
+        };
+        var character = CharacterWith([basis], ImmutableDictionary<string, AttachmentAnimation>.Empty
+            .Add("pulse", new(.5f, [track])));
+        var player = new AttachmentAnimator(character);
+        var rest = CharacterPose.Rest(character.Skeleton);
+        Assert.True(player.PlayAnimation("pulse", blendSeconds: 1));
+
+        Assert.Equal(1, Radius(character, player.Sample(At(rest, 0)), basis.Name));
+        Assert.Equal(2, Radius(character, player.Sample(At(rest, .25)), basis.Name));
+        Assert.Equal(5, Radius(character, player.Sample(At(rest, .5)), basis.Name));
+        Assert.Equal(4, Radius(character, player.Sample(At(rest, 1)), basis.Name));
+        Assert.Equal(1, Radius(character, player.Sample(At(rest, 1.5)), basis.Name));
+    }
+
+    [Fact]
+    public void StoppingMidBlendFadesFromTheDisplayedPieceToTheMovingBase()
+    {
+        var body = Piece("body", 1);
+        var spark = Piece("spark", 2);
+        var ambient = new AttachmentAnimation(4, [new(body.Name, (_, time) => Piece(body.Name, 1 + 2 * time))]);
+        var clips = ImmutableDictionary<string, AttachmentAnimation>.Empty
+            .Add("grow", new(4, [AttachmentTrack.Replace(body.Name, Piece(body.Name, 9))]))
+            .Add("flash", new(.25f, [AttachmentTrack.Replace(spark.Name, spark)]));
+        var character = CharacterWith([body], clips, ambient);
+        var player = new AttachmentAnimator(character);
+        var rest = CharacterPose.Rest(character.Skeleton);
+        Assert.True(player.PlayAnimation("grow", blendSeconds: 2));
+        Assert.True(player.PlayAnimation("flash", blendSeconds: 0));
+        Assert.Contains(spark, character.Drawn(player.Sample(At(rest, 0))));
+
+        var shown = player.Sample(At(rest, 1));
+        Assert.Equal(5, Radius(character, shown, body.Name));
+        Assert.DoesNotContain(character.Drawn(shown), piece => piece.Name == spark.Name);
+        player.StopAnimations("banner", fadeSeconds: 1);
+
+        Assert.Equal(5, Radius(character, player.Sample(At(rest, 1)), body.Name));
+        var halfway = player.Sample(At(rest, 1.5));
+        Assert.Equal(4.5f, Radius(character, halfway, body.Name));
+        Assert.DoesNotContain(character.Drawn(halfway), piece => piece.Name == spark.Name);
+        Assert.Equal(5, Radius(character, player.Sample(At(rest, 2)), body.Name));
+        Assert.Equal(7, Radius(character, player.Sample(At(rest, 3)), body.Name));
+    }
+
+    [Fact]
+    public void StoppingWithoutAFadeReleasesAHeldPieceImmediately()
+    {
+        var body = Piece("body", 1);
+        var clips = ImmutableDictionary<string, AttachmentAnimation>.Empty
+            .Add("grow", new(1, [AttachmentTrack.Replace(body.Name, Piece(body.Name, 5))]));
+        var character = CharacterWith([body], clips);
+        var player = new AttachmentAnimator(character);
+        var rest = CharacterPose.Rest(character.Skeleton);
+        Assert.True(player.PlayAnimation("grow", mode: AttachmentPlayMode.Hold, blendSeconds: 0));
+        Assert.Equal(5, Radius(character, player.Sample(At(rest, 2)), body.Name));
+
+        player.StopAnimations("banner");
+
+        Assert.Same(body, Assert.Single(character.Drawn(player.Sample(At(rest, 2)))));
+    }
+
     [Theory]
     [InlineData(AttachmentPlayMode.Once, 1)]
     [InlineData(AttachmentPlayMode.Hold, 4)]
@@ -66,14 +133,15 @@ public sealed class AttachmentAnimatorTests
     private static MountedShape Piece(string name, float radius) =>
         new(name, PersonSkeleton.HeadArt, Ellipse2D.Create(new(radius, radius)), new() { Fill = "#000000" });
 
-    private static Character CharacterWith(ImmutableArray<Attachment> pieces, ImmutableDictionary<string, AttachmentAnimation> clips) => new()
+    private static Character CharacterWith(ImmutableArray<Attachment> pieces, ImmutableDictionary<string, AttachmentAnimation> clips,
+        AttachmentAnimation? ambient = null) => new()
     {
         Name = "banner",
         Skeleton = PersonSkeleton.Skeleton,
         Roles = ImmutableDictionary<string, SkeletonClip2D>.Empty,
         Worn = [new("banner", PersonSkeleton.HeadArt, pieces)
         {
-            Animation = new("idle", ImmutableDictionary<string, AttachmentState>.Empty.Add("idle", new(pieces)), clips)
+            Animation = new("idle", ImmutableDictionary<string, AttachmentState>.Empty.Add("idle", new(pieces, ambient)), clips)
         }]
     };
 

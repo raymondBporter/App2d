@@ -38,6 +38,7 @@ public sealed class CharacterAnimator
     private readonly PlantedLimbs _planted = new();
     private readonly PoseTransition _transition;
     private readonly AttachmentAnimator _attachments;
+    private ClipPlayback _actionPlayback;
     private bool _fresh, _reversed;
 
     public CharacterAnimator(Combatant character)
@@ -78,10 +79,13 @@ public sealed class CharacterAnimator
     public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
         _attachments.PlayAnimation(name, slot, mode, blendSeconds);
 
+    public void StopAnimations(string slot, float fadeSeconds = 0) => _attachments.StopAnimations(slot, fadeSeconds);
+
     /// <summary>Starts an action the character has. One it does not have is refused.</summary>
     public bool TryStart(string action)
     {
         if (Character.Action(action) is not { } found) return false;
+        _actionPlayback = found.Playback;
         if (found.Mask is null || Action is not null) _transition.Begin(ActionBlendSeconds);
         Action = found;
         ActionTime = PreviousActionTime = 0;
@@ -95,7 +99,7 @@ public sealed class CharacterAnimator
     public void EndAction()
     {
         if (Action is not { } action) return;
-        var blend = action.Mask is null || action.Weight(ActionTime) > 1e-3f;
+        var blend = _actionPlayback.WeightAt(ActionTime) > 1e-3f;
         Action = null;
         if (blend) _transition.Begin(RoleBlendSeconds);
         if (action.Mask is null)
@@ -144,7 +148,7 @@ public sealed class CharacterAnimator
         {
             PreviousActionTime = ActionTime;
             var from = ActionTime;
-            var to = Math.Min(action.Clip.Duration, ActionTime + dt);
+            var to = _actionPlayback.TimeAt(ActionTime + dt);
             Cross(action.Clip, from, to, false, _fresh, events, action.Name);
             foreach (var cue in action.Cues)
             {
@@ -184,7 +188,7 @@ public sealed class CharacterAnimator
         else
         {
             _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing < 0,
-                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null,
+                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, _actionPlayback.WeightAt(ActionTime)) : null,
                 _reversed, transition: _transition);
         }
         if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);

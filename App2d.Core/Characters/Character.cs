@@ -68,7 +68,7 @@ public class Character
         {
             if (shows?.Invoke(worn) == false) continue;
             if (pose.SeenFromBehind && !worn.Behind.IsDefault) drawn.AddRange(worn.Behind.AsSpan());
-            else if (pose.TryGetAttachmentPieces(worn.Name, out var pieces)) drawn.AddRange(AnimatedAttachment.Visible(pieces).AsSpan());
+            else if (pose.TryGetAttachmentPieces(worn.Name, out var pieces)) drawn.AddRange(Attachment.Visible(pieces).AsSpan());
             else if (worn.Animation is { } animation) drawn.AddRange(animation.Sample(pose.AttachmentState(worn.Name), pose.Clock).AsSpan());
             else drawn.AddRange(worn.Pieces.AsSpan());
         }

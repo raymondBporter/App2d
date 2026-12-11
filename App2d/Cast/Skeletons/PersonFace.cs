@@ -141,7 +141,14 @@ public static class PersonFace
     private static AttachmentAnimation Blink(float duration, float open, float closed, AttachmentPlayMode mode)
     {
         var scale = Track.Of<Vector2f>(new(open, Vector2f.One), new(closed, new(1, 0)), new(duration, Vector2f.One));
-        return new(duration, [.. Pieces.Where(piece => IsPupil(piece.Name)).Select(piece => AttachmentTrack.ScaleEllipse(Name(piece.Name), scale))], mode);
+        Ellipse2D ScalePupil(Ellipse2D pupil, float time)
+        {
+            var factor = scale.Sample(time);
+            // A nearly open blink can reuse the expression's resting pupil.
+            return Vector2f.DistanceSquared(factor, Vector2f.One) <= 1e-12f ? pupil : pupil.ScaleRadii(factor);
+        }
+        return new(duration, [.. Pieces.Where(piece => IsPupil(piece.Name))
+            .Select(piece => AttachmentTrack.ModifyShape<Ellipse2D>(Name(piece.Name), ScalePupil))], mode);
     }
 
     public static AttachmentStateTrack State(Track<string> state) => new(Slot, state);
@@ -177,7 +184,7 @@ public static class PersonFace
         switch (geometry)
         {
             case Ellipse2D ellipse when blinks && IsPupil(piece.Name):
-                return new MountedShape(name, mount, ellipse with { Radii = ellipse.Radii * new Vector2f(1, .8f) }, piece.Material, layer);
+                return new MountedShape(name, mount, ellipse.ScaleRadii(new(1, .8f)), piece.Material, layer);
             case Shape2D shape:
                 return new MountedShape(name, mount, shape, piece.Material, layer);
             case LineSegmentCurve2D line:

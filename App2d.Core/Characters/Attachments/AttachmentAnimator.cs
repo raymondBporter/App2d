@@ -1,13 +1,12 @@
-using App2d.Core.Geometry.Shapes;
+using App2d.Core.Animation;
 using App2d.Core.Validation;
-using System.Collections.Immutable;
 
 namespace App2d.Core.Characters.Attachments;
 
 /// <summary>Per-character playback for worn items. Sampling publishes the pieces it has changed on the character pose.</summary>
 public sealed class AttachmentAnimator(Character character)
 {
-    private readonly Dictionary<string, Dictionary<string, Playing>> _playing = [];
+    private readonly Dictionary<string, Dictionary<string, AnimationLayer<Attachment?>>> _playing = [];
     private CharacterPose? _pose;
 
     /// <summary>
@@ -26,11 +25,12 @@ public sealed class AttachmentAnimator(Character character)
             var shown = _pose is not null && _pose.TryGetAttachmentPieces(item.Name, out var pieces)
                 ? pieces
                 : animation.SamplePieces(_pose?.AttachmentState(item.Name), seconds);
+            var playback = clip.CreatePlayback(mode ?? clip.Mode, blendSeconds);
             if (!_playing.TryGetValue(item.Name, out var tracks)) _playing.Add(item.Name, tracks = []);
             foreach (var track in clip.Tracks)
             {
-                var index = AnimatedAttachment.Find(shown, track.Piece);
-                tracks[track.Piece] = new(clip, track, mode ?? clip.Mode, seconds, blendSeconds, index < 0 ? null : shown[index]);
+                tracks[track.Piece] = new(playback, seconds, AnimatedAttachment.FindPiece(shown, track.Piece),
+                    track.Sample, track.Interpolate ?? Attachment.DefaultBlend);
             }
             started = true;
         }
@@ -43,7 +43,20 @@ public sealed class AttachmentAnimator(Character character)
         _pose = null;
     }
 
-    public void StopAnimations(string slot) => _playing.Remove(slot);
+    /// <summary>Releases this slot's tracks immediately or fades its displayed pieces back to the underlying state.</summary>
+    public void StopAnimations(string slot, float fadeSeconds = 0)
+    {
+        Ensure.NonNegative(fadeSeconds);
+        if (fadeSeconds == 0 || _pose is null || !_pose.TryGetAttachmentPieces(slot, out var shown))
+        {
+            _playing.Remove(slot);
+            return;
+        }
+
+        if (!_playing.TryGetValue(slot, out var tracks)) return;
+        foreach (var (name, playing) in tracks)
+            playing.Stop(_pose.Clock, AnimatedAttachment.FindPiece(shown, name), fadeSeconds);
+    }
 
     /// <summary>Publishes on the pose, in place, the pieces of every worn item a clip is playing on, at the pose's clock.</summary>
     public CharacterPose Sample(CharacterPose pose)
@@ -57,7 +70,7 @@ public sealed class AttachmentAnimator(Character character)
             if (item.Animation is not { } animation || !_playing.TryGetValue(item.Name, out var tracks)) continue;
             foreach (var (name, playing) in tracks)
             {
-                if (playing.Finished(pose.Clock)) tracks.Remove(name);
+                if (playing.IsFinished(pose.Clock)) tracks.Remove(name);
             }
             if (tracks.Count == 0)
             {
@@ -77,45 +90,5 @@ public sealed class AttachmentAnimator(Character character)
             pose.SetAttachmentPieces(item.Name, pieces);
         }
         return pose;
-    }
-
-    private readonly record struct Playing(AttachmentAnimation Clip, AttachmentTrack Track, AttachmentPlayMode Mode,
-        double Start, float BlendSeconds, Attachment? From)
-    {
-        public bool Finished(double seconds) => Mode == AttachmentPlayMode.Once && seconds - Start >= (double)Clip.Duration + BlendSeconds;
-
-        public Attachment? Sample(Attachment? basis, double seconds)
-        {
-            var elapsed = Math.Max(0, seconds - Start);
-            var target = Track.Sample(basis, Clip.Time(elapsed, Mode));
-            if (BlendSeconds == 0) return target;
-            if (Mode == AttachmentPlayMode.Once && elapsed > Clip.Duration)
-            {
-                var end = Blend(From, target, Math.Min(1, Clip.Duration / BlendSeconds), Track.Interpolate);
-                return Blend(end, basis, (float)((elapsed - Clip.Duration) / BlendSeconds), Track.Interpolate);
-            }
-            return Blend(From, target, (float)Math.Min(1, elapsed / BlendSeconds), Track.Interpolate);
-        }
-    }
-
-    private static Attachment? Blend(Attachment? from, Attachment? to, float amount,
-        Func<Attachment?, Attachment?, float, Attachment?>? interpolate)
-    {
-        if (amount <= 0 || ReferenceEquals(from, to)) return from;
-        if (amount >= 1) return to;
-        if (interpolate is not null) return interpolate(from, to, amount);
-        switch (from, to)
-        {
-            case (MountedShape { Shape: Ellipse2D a } first, MountedShape { Shape: Ellipse2D b } second) when first.Mount == second.Mount:
-                var shape = amount < .5f ? first : second;
-                return shape with { Shape = Ellipse2D.Lerp(a, b, amount), Layer = float.Lerp(first.Layer, second.Layer, amount) };
-            case (MountedPath first, MountedPath second) when first.Mount == second.Mount && first.Points.Length == second.Points.Length:
-                var points = ImmutableArray.CreateBuilder<Vector2f>(first.Points.Length);
-                for (var i = 0; i < first.Points.Length; i++) points.Add(Vector2f.Lerp(first.Points[i], second.Points[i], amount));
-                var path = amount < .5f ? first : second;
-                return path with { Points = points.MoveToImmutable(), Layer = float.Lerp(first.Layer, second.Layer, amount) };
-            default:
-                return amount < .5f ? from : to;
-        }
     }
 }

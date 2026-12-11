@@ -89,6 +89,8 @@ public sealed class HeroView : IDisposable
     public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
         _attachments.PlayAnimation(name, slot, mode, blendSeconds);
 
+    public void StopAnimations(string slot, float fadeSeconds = 0) => _attachments.StopAnimations(slot, fadeSeconds);
+
     public void PlayLanding() => _reactions.Land();
     public void PlayCelebrate()
     {
@@ -99,7 +101,7 @@ public sealed class HeroView : IDisposable
     {
         _hitstop.Reset();
         Director.PlayDeath();
-        _attachments.StopAnimations(PersonFace.Slot);
+        StopAnimations(PersonFace.Slot);
     }
     public void Reset()
     {

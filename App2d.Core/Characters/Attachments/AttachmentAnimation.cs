@@ -6,31 +6,37 @@ using System.Collections.Immutable;
 
 namespace App2d.Core.Characters.Attachments;
 
+/// <summary>Controls sampling and how long a triggered clip overrides its underlying pieces.</summary>
 public enum AttachmentPlayMode
 {
+    /// <summary>Play once, then blend back to the current base piece and release the override.</summary>
     Once,
+    /// <summary>Keep applying the final sample until the track is stopped or replaced.</summary>
     Hold,
     Loop,
     PingPong
 }
 
 /// <summary>Samples one named piece. A null result hides it, and a modifier can read the current base piece.</summary>
+/// <param name="Piece">The name of the piece this track controls.</param>
+/// <param name="Sample">Produces the piece at a clip time, given its current base piece.</param>
+/// <param name="Interpolate">The rule for blending into and out of the track. Defaults to <see cref="Attachment.DefaultBlend"/>.</param>
 public readonly record struct AttachmentTrack(string Piece, Func<Attachment?, float, Attachment?> Sample,
-    Func<Attachment?, Attachment?, float, Attachment?>? Interpolate = null)
+    Interpolator<Attachment?, float>? Interpolate = null)
 {
     public static AttachmentTrack Replace(string piece, Attachment? value) => new(piece, (_, _) => value);
 
     public static AttachmentTrack Frames(string piece, AnimationClip2D<Attachment> frames) =>
         new(piece, (_, time) => frames[frames.GetFrameIndexAtTime(time)]);
 
-    public static AttachmentTrack ScaleEllipse(string piece, Track<Vector2f> scale) => new(piece, (basis, time) =>
-    {
-        if (basis is not MountedShape { Shape: Ellipse2D ellipse } shape) return basis;
-        var factor = scale.Sample(time);
-        return Vector2f.DistanceSquared(factor, Vector2f.One) <= 1e-12f
-            ? shape
-            : shape with { Shape = ellipse with { Radii = ellipse.Radii * factor } };
-    });
+    /// <summary>Modifies a matching mounted shape relative to the geometry supplied by the current state.</summary>
+    public static AttachmentTrack ModifyShape<TShape>(string piece, Func<TShape, float, TShape> sample) where TShape : Shape2D =>
+        new(piece, (basis, time) =>
+        {
+            if (basis is not MountedShape { Shape: TShape shape } mounted) return basis;
+            var result = sample(shape, time);
+            return ReferenceEquals(result, shape) ? mounted : mounted with { Shape = result };
+        });
 }
 
 /// <summary>A timed set of tracks on one worn item. Every track owns a different piece.</summary>
@@ -41,6 +47,7 @@ public sealed class AttachmentAnimation
         Duration = Ensure.Positive(duration);
         Tracks = tracks;
         Mode = mode;
+        Playback = CreatePlayback(mode, 0);
         if (tracks.Select(track => track.Piece).Distinct().Count() != tracks.Length)
             throw new ArgumentException("An attachment clip needs unique piece names.", nameof(tracks));
     }
@@ -49,13 +56,21 @@ public sealed class AttachmentAnimation
     public ImmutableArray<AttachmentTrack> Tracks { get; }
     public AttachmentPlayMode Mode { get; }
 
-    internal float Time(double elapsed, AttachmentPlayMode mode) => (float)PlaybackClock.SampleTime(elapsed, Duration, mode switch
+    internal ClipPlayback Playback { get; }
+
+    internal ClipPlayback CreatePlayback(AttachmentPlayMode mode, float blendSeconds)
     {
-        AttachmentPlayMode.Once or AttachmentPlayMode.Hold => PlaybackEndMode.Hold,
-        AttachmentPlayMode.Loop => PlaybackEndMode.Loop,
-        AttachmentPlayMode.PingPong => PlaybackEndMode.PingPong,
-        _ => throw new ArgumentOutOfRangeException(nameof(mode))
-    });
+        var endMode = mode switch
+        {
+            AttachmentPlayMode.Once or AttachmentPlayMode.Hold => PlaybackEndMode.Hold,
+            AttachmentPlayMode.Loop => PlaybackEndMode.Loop,
+            AttachmentPlayMode.PingPong => PlaybackEndMode.PingPong,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
+        return mode == AttachmentPlayMode.Once
+            ? new(Duration, endMode, blendSeconds, releaseStart: Duration, fadeOutSeconds: blendSeconds)
+            : new(Duration, endMode, blendSeconds);
+    }
 }
 
 /// <summary>A set of visible pieces and an optional ambient clip synchronized to the character clock.</summary>
@@ -67,7 +82,7 @@ public sealed record AnimatedAttachment(string Default, ImmutableDictionary<stri
 {
     public bool HasState(string state) => state.Length == 0 || States.ContainsKey(state);
 
-    public ImmutableArray<Attachment> Sample(string? state, double seconds) => Visible(SamplePieces(state, seconds));
+    public ImmutableArray<Attachment> Sample(string? state, double seconds) => Attachment.Visible(SamplePieces(state, seconds));
 
     internal ImmutableArray<Attachment> SamplePieces(string? state, double seconds)
     {
@@ -76,7 +91,7 @@ public sealed record AnimatedAttachment(string Default, ImmutableDictionary<stri
         if (shown.Ambient is not { } ambient) return shown.Pieces;
 
         var pieces = shown.Pieces;
-        var time = ambient.Time(seconds, ambient.Mode);
+        var time = (float)ambient.Playback.TimeAt(seconds);
         foreach (var track in ambient.Tracks)
         {
             var index = Find(pieces, track.Piece);
@@ -94,13 +109,16 @@ public sealed record AnimatedAttachment(string Default, ImmutableDictionary<stri
         return -1;
     }
 
+    internal static Attachment? FindPiece(ImmutableArray<Attachment> pieces, string name)
+    {
+        var index = Find(pieces, name);
+        return index < 0 ? null : pieces[index];
+    }
+
     internal static ImmutableArray<Attachment> Set(ImmutableArray<Attachment> pieces, int index, Attachment? value)
     {
         if (index < 0) return value is null ? pieces : pieces.Add(value);
         if (value is null) return pieces.RemoveAt(index);
         return ReferenceEquals(value, pieces[index]) ? pieces : pieces.SetItem(index, value);
     }
-
-    internal static ImmutableArray<Attachment> Visible(ImmutableArray<Attachment> pieces) =>
-        pieces.RemoveAll(static piece => piece is MountedShape { Shape: Ellipse2D ellipse } && (ellipse.Radii.X <= 0 || ellipse.Radii.Y <= 0));
 }

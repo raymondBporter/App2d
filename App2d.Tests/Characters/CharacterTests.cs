@@ -366,6 +366,21 @@ public sealed class CharacterTests
     }
 
     [Fact]
+    public void ResizingAMountedEllipseUpdatesItsExtrudedMesh()
+    {
+        var piece = new MountedShape("eye", 0, Ellipse2D.Create(new(3, 2)), new() { Fill = "#ffffff" }) { Thickness = .5f };
+        var original = Assert.IsType<Core.Geometry.Meshes.IndexedMesh3D>(piece.ExtrudedSolid);
+        var track = AttachmentTrack.ModifyShape<Ellipse2D>(piece.Name, (ellipse, time) => ellipse.ScaleRadii(new(1, time)));
+
+        Assert.Same(piece, track.Sample(piece, 1));
+        var resized = Assert.IsType<MountedShape>(track.Sample(piece, .5f));
+        var solid = Assert.IsType<Core.Geometry.Meshes.IndexedMesh3D>(resized.ExtrudedSolid);
+        Assert.Equal(2f, original.Vertices.Max(vertex => vertex.Y), 4);
+        Assert.Equal(1f, solid.Vertices.Max(vertex => vertex.Y), 4);
+        Assert.Equal(3f, solid.Vertices.Max(vertex => vertex.X), 4);
+    }
+
+    [Fact]
     public void FlippingAPieceTwiceGivesItBack()
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
@@ -444,6 +459,35 @@ public sealed class CharacterTests
         Assert.Equal(dumbbell.ToJson(), ObjectAsset2D.FromJson(dumbbell.ToJson()).ToJson());
         Assert.Equal(3, new ObjectShader2D(dumbbell).Paints.Length);
         Assert.Throws<InvalidDataException>(() => (dumbbell with { Shapes = [] }).Validate());
+    }
+
+    [Fact]
+    public void AMaskedActionFadesOutBeforeItsClipEndsEvenWhenTheFadesOverlap()
+    {
+        var action = new CharacterAction("reach", new("reach", 3))
+        {
+            Mask = new([], [], []),
+            BlendIn = 2,
+            BlendOut = 2
+        };
+
+        Assert.Equal(0f, action.Weight(0));
+        Assert.Equal(.25f, action.Weight(.5));
+        Assert.Equal(.75f, action.Weight(1.5));
+        Assert.Equal(.25f, action.Weight(2.5));
+        Assert.Equal(0f, action.Weight(3));
+    }
+
+    [Fact]
+    public void OnlyMaskedActionsUseFadesAndAZeroBlendOutKeepsTheLastSample()
+    {
+        var action = new CharacterAction("reach", new("reach", 3)) { BlendIn = 1, BlendOut = 1 };
+        Assert.Equal(1f, action.Weight(0));
+        Assert.Equal(1f, action.Weight(3));
+
+        var masked = action with { Mask = new([], [], []), BlendOut = 0 };
+        Assert.Equal(.5f, masked.Weight(.5));
+        Assert.Equal(1f, masked.Weight(3));
     }
 
     [Fact]
