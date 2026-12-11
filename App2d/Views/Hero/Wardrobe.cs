@@ -83,9 +83,9 @@ internal sealed class Wardrobe
             SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
-        // On the far (right) arm, bring a held shield in front of the torso and far arm while staying behind the near arm and helmet.
+        // On the far (right) arm, bring a held shield in front of the torso, far arm, and both legs while staying behind the near arm.
         var rightPieces = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
-            ? shieldPart.Bind(grip, layerOffset: -0.17f)
+            ? shieldPart.Bind(grip, layerOffset: -0.242f)
             : item.Art(grip);
         var art = new WeaponArt(item.Kind, rightPieces, item.Art(leftGrip), item.Art(behind));
         if (item.Style == SwingStyle.Bow)

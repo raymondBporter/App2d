@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Validation;
 using App2d.Rendering;
 
@@ -349,7 +350,7 @@ public sealed class VegetationPatch
     {
         // Every flower in view draws six of these every frame.
         Span<Vector2f> points = stackalloc Vector2f[DiscCorners];
-        WriteDisc(points, center, radius);
+        VertexGenerator2D.WriteCircle(points, center, radius);
         renderer.DrawWorldConvexPolygon(points, color);
         renderer.DrawWorldThickCircle(center, radius, InkColor, Ink(DetailOutlineWidth));
     }
@@ -359,19 +360,11 @@ public sealed class VegetationPatch
 
     private const int DiscCorners = 10;
 
-    private static void WriteDisc(Span<Vector2f> points, Vector2f center, float radius)
-    {
-        for (var index = 0; index < points.Length; index++)
-        {
-            points[index] = center + Vector2f.FromPolar(radius, index / (float)points.Length * MathF.Tau);
-        }
-    }
-
     /// <summary>A disc that outlives the frame: a cut petal that falls.</summary>
     private static VegetationTipPolygon Disc(Vector2f center, float radius, Color4b color)
     {
         var points = new Vector2f[DiscCorners];
-        WriteDisc(points, center, radius);
+        VertexGenerator2D.WriteCircle(points, center, radius);
         return new(points, color, InkColor, DetailOutlineWidth * radius / 3.8f);
     }
 

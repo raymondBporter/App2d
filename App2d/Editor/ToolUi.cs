@@ -1,6 +1,7 @@
 using App2d.Core;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
+using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.EditorUi;
 using App2d.Views.Hero;
@@ -95,8 +96,8 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
         }, width: 360);
         var io = ImGui.GetIO();
         var pointer = io.MousePos;
-        editor.IsPointerOverUi = _gui.WantCaptureMouse ||
-            (pointer.X >= io.DisplaySize.X - width && pointer.X < io.DisplaySize.X && pointer.Y >= 0 && pointer.Y < io.DisplaySize.Y);
+        var sidebar = new ScreenRectangle2D(io.DisplaySize.X - width, 0f, io.DisplaySize.X, io.DisplaySize.Y);
+        editor.IsPointerOverUi = _gui.WantCaptureMouse || sidebar.Contains(pointer.X, pointer.Y);
         if (ImGui.IsKeyPressed(ImGuiKey.F1, false))
         {
             editor.RequestToggle();

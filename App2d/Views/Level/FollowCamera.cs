@@ -58,7 +58,7 @@ public sealed class FollowCamera
             _lastGroundedPlayerY = playerPosition.Y;
         }
 
-        var halfView = _camera.VisibleWorldBounds.Size / 2f;
+        var halfView = _camera.VisibleWorldBounds.HalfSize;
         UpdateLookAhead(playerVelocity.X, halfView.X, deltaSeconds);
         UpdateVerticalFraming(playerVelocity.Y, isGrounded, deltaSeconds);
 

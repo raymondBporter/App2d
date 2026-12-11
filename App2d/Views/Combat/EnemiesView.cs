@@ -103,7 +103,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
 
                 var visual = _bolts[i].Visual;
                 visual.Position = bolt.Position;
-                if (!rock) visual.Rotation = MathF.Atan2(bolt.Velocity.Y, bolt.Velocity.X);
+                if (!rock) visual.Rotation = bolt.Velocity.AngleRadians;
                 visual.IsVisible = true;
             }
 

@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Grids;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
@@ -9,7 +10,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
 {
     private readonly IChunkedTileMap2D _tileMap = Ensure.RequireNotNull(tileMap);
     private readonly TerrainTilesetResolver _tilesets = Ensure.RequireNotNull(tilesets);
-    private readonly float _tileSize = tileMap.TileSize;
+    private readonly GridGeometry2D _gridGeometry = tileMap.GridGeometry;
 
     public List<WorldObject2D> CreateSolidFill(Rect2f bounds)
     {
@@ -71,7 +72,8 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
 
     private void AddFillVisual(List<WorldObject2D> visuals, FillRun run, int startY, int endY)
     {
-        var runBounds = Rect2f.Create(new Vector2f(TileToWorldX(run.StartX), TileToWorldY(startY)), new Vector2f(TileToWorldX(run.EndX), TileToWorldY(endY)));
+        var cells = new GridCellRange2D(new(run.StartX, startY), new(run.EndX - 1, endY - 1));
+        var runBounds = _gridGeometry.GetBounds(cells);
         visuals.Add(run.Tileset.CreateSolidFill(runBounds));
     }
 
@@ -235,15 +237,11 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
     }
 
     private Rect2f GetTileBounds(int x, int y) =>
-        _tileMap.GridGeometry.GetCellBounds(new Vector2i(x, y));
+        _gridGeometry.GetCellBounds(new Vector2i(x, y));
 
-    private int WorldToTileX(float worldX) => (int)MathF.Round((worldX - _tileMap.Origin.X) / _tileSize);
+    private int WorldToTileX(float worldX) => (int)MathF.Round((worldX - _gridGeometry.Origin.X) / _gridGeometry.CellSize.Width);
 
-    private int WorldToTileY(float worldY) => (int)MathF.Round((worldY - _tileMap.Origin.Y) / _tileSize);
-
-    private float TileToWorldX(int tileX) => _tileMap.Origin.X + tileX * _tileSize;
-
-    private float TileToWorldY(int tileY) => _tileMap.Origin.Y + tileY * _tileSize;
+    private int WorldToTileY(float worldY) => (int)MathF.Round((worldY - _gridGeometry.Origin.Y) / _gridGeometry.CellSize.Height);
 
     private readonly record struct FillRun(int StartX, int EndX, TerrainTileset Tileset);
 }

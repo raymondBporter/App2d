@@ -100,13 +100,11 @@ public sealed record ObjectAsset2D
     public Rectangle2D Bounds()
     {
         var bounds = ShapeBounds2D.Calculate(Shapes[0].Shape);
-        var (min, max) = (bounds.Min, bounds.Max);
-        foreach (var item in Shapes.Skip(1))
+        for (var i = 1; i < Shapes.Count; i++)
         {
-            bounds = ShapeBounds2D.Calculate(item.Shape);
-            (min, max) = (Vector2f.Min(min, bounds.Min), Vector2f.Max(max, bounds.Max));
+            bounds = Rect2f.UnionUnchecked(bounds, ShapeBounds2D.Calculate(Shapes[i].Shape));
         }
-        return Rectangle2D.Create(min, max);
+        return Rectangle2D.Create(bounds.Min, bounds.Max);
     }
 
     /// <summary>The shape to pick and outline the object by: its body when it has one, otherwise its bounds.</summary>

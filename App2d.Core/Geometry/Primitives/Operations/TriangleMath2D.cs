@@ -25,9 +25,7 @@ public static class TriangleMath2D
 
         public Triangle<Vector2f> Translate(Vector2f offset) => triangle.Transform(Similarity2D.FromTranslation(offset));
 
-        public Rect2f GetBoundingRect() => Rect2f.Create(
-            Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C),
-            Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C));
+        public Rect2f GetBoundingRect() => Rect2f.FromPoints(triangle.A, triangle.B, triangle.C);
 
         public (Vector2f Center, float Radius) GetBoundingCircle() =>
             ShapeBounds2D.BoundingCircleFromPoints([triangle.A, triangle.B, triangle.C]);

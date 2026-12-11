@@ -295,7 +295,7 @@ public sealed partial class PlayerLocomotion
 
         if (!keepAirMomentum)
         {
-            velocityX = MoveTowards(velocityX, _intent.MoveX * Metrics.RunSpeed, acceleration * deltaSeconds);
+            velocityX = Realf.MoveTowards(velocityX, _intent.MoveX * Metrics.RunSpeed, acceleration * deltaSeconds);
         }
 
         _body.LinearVelocity = new Vector2f(velocityX, _body.LinearVelocity.Y);
@@ -913,14 +913,4 @@ public sealed partial class PlayerLocomotion
     private bool HasHorizontalSupport(Rect2f bodyBounds, Rect2f supportBounds) =>
         bodyBounds.Right + Metrics.HorizontalSupportGrace >= supportBounds.Left &&
         bodyBounds.Left - Metrics.HorizontalSupportGrace <= supportBounds.Right;
-
-    private static float MoveTowards(float current, float target, float maxDelta)
-    {
-        if (MathF.Abs(target - current) <= maxDelta)
-        {
-            return target;
-        }
-
-        return current + MathF.Sign(target - current) * maxDelta;
-    }
 }

@@ -58,7 +58,7 @@ public sealed class ProceduralTree
         Span<Vector2f> quad = stackalloc Vector2f[4];
         foreach (var branch in _branches)
         {
-            var normal = Vector2f.Normalize(new Vector2f(-(branch.End - branch.Start).Y, (branch.End - branch.Start).X));
+            var normal = (branch.End - branch.Start).PerpCcw.Normalized();
             quad[0] = branch.Start - normal * branch.Width * 0.5f;
             quad[1] = branch.End - normal * branch.Width * 0.32f;
             quad[2] = branch.End + normal * branch.Width * 0.32f;

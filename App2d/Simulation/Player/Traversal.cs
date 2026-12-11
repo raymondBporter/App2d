@@ -152,7 +152,7 @@ public sealed class Traversal
 
         for (var step = 0; step < 1_200; step++)
         {
-            var horizontalSpeed = MoveTowards(velocity.X, RunSpeed, AirAcceleration * fixedDeltaSeconds);
+            var horizontalSpeed = Realf.MoveTowards(velocity.X, RunSpeed, AirAcceleration * fixedDeltaSeconds);
             var gravityScale = MathF.Abs(velocity.Y) < ApexVelocityThreshold
                 ? ApexGravityScale
                 : 1f;
@@ -185,7 +185,7 @@ public sealed class Traversal
 
         for (var step = 0; step < 1_200; step++)
         {
-            var horizontalSpeed = MoveTowards(velocity.X, RunSpeed, AirAcceleration * fixedDeltaSeconds);
+            var horizontalSpeed = Realf.MoveTowards(velocity.X, RunSpeed, AirAcceleration * fixedDeltaSeconds);
             var gravityScale = MathF.Abs(velocity.Y) < ApexVelocityThreshold
                 ? ApexGravityScale
                 : 1f;
@@ -204,16 +204,6 @@ public sealed class Traversal
         }
 
         return [.. points];
-    }
-
-    private static float MoveTowards(float current, float target, float maxDelta)
-    {
-        if (MathF.Abs(target - current) <= maxDelta)
-        {
-            return target;
-        }
-
-        return current + MathF.Sign(target - current) * maxDelta;
     }
 
     private static bool IsDesignUnitMultiple(float value)

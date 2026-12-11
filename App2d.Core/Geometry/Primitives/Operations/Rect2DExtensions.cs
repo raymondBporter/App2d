@@ -5,6 +5,7 @@ using App2d.Core.Geometry.Measurements;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Validation;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Geometry.Primitives.Operations;
 
@@ -94,7 +95,11 @@ public static class Rect2DExtensions
         public Vector2f CenterLeft => new(rectangle.Min.X, rectangle.MidY);
 
         /// <summary>The midpoint of the right edge.</summary>
-        public Vector2f CenterRight => new(rectangle.Max.X, rectangle.MidY);
+        public Vector2f CenterRight
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(rectangle.Max.X, rectangle.MidY);
+        }
 
         /// <summary>The Min corner.</summary>
         public Vector2f BottomLeft => rectangle.Min;
@@ -147,7 +152,8 @@ public static class Rect2DExtensions
         /// <summary>The smallest rectangle containing both operands.</summary>
         /// <param name="other">The other rectangle.</param>
         /// <returns>The bounding box of both rectangles.</returns>
-        public Rect2f Union<TOther>(TOther other) where TOther : IRect2f => Rect2f.CreateUnbounded(Vector2f.Min(rectangle.Min, other.Min), Vector2f.Max(rectangle.Max, other.Max));
+        public Rect2f Union<TOther>(TOther other) where TOther : IRect2f =>
+            Rect2f.UnionUnchecked(rectangle, other).Validated(allowUnbounded: true);
 
         /// <summary>The closest point in or on this rectangle; interior points are returned unchanged.</summary>
         /// <param name="point">The query point.</param>

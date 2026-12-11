@@ -15,6 +15,21 @@ namespace App2d.Tests.Geometry;
 public sealed class Rect2DBoundsTests
 {
     [Fact]
+    public void PaddedPointBoundsExpandBothAxesAndRejectOverflow()
+    {
+        Vector2f[] points = [new(2, -3), new(-4, 5)];
+        Assert.Equal(Rect2f.Create(new(-4.5f, -3.5f), new(2.5f, 5.5f)), Rect2f.FromPoints(points, .5f));
+        Assert.ThrowsAny<ArgumentException>(() => Rect2f.FromPoints([new Vector2f(float.MaxValue)], float.MaxValue));
+    }
+
+    [Fact]
+    public void ProjectedVertexBoundsUseOnlyTheXYCoordinates()
+    {
+        List<Vector3f> vertices = [new(3, 7, 20), new(-2, 4, -50), new(5, -1, 100)];
+        Assert.Equal(Rect2f.Create(new(-2, -1), new(5, 7)), Rect2f.FromProjectedXY(vertices));
+    }
+
+    [Fact]
     public void EnumerableBoundsReadProjectedPointsOnceAndUniformInflationExpandsEverySide()
     {
         Vector2f[] points = [new(3, 4), new(-2, 7), new(5, -1)];

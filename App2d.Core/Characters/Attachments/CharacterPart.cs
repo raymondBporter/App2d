@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Construction;
 using App2d.Core.Geometry.Meshes;
@@ -8,6 +9,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Characters.Attachments;
 
@@ -97,7 +99,7 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
     }
 
     internal static Rectangle2D BoundsRectangle(Rect2f bounds) =>
-        Rectangle2D.FromSize(MathF.Max(bounds.Size.X, .05f), MathF.Max(bounds.Size.Y, .05f), (bounds.Min + bounds.Max) * .5f);
+        Rectangle2D.FromSize(MathF.Max(bounds.Size.X, .05f), MathF.Max(bounds.Size.Y, .05f), bounds.Center);
 
     public override void Validate()
     {
@@ -115,18 +117,8 @@ public sealed record PartPath(string Name, ImmutableArray<Vector2f> Points, Rend
     public override Attachment Bind(int mount, float layerOffset = 0) =>
         new MountedPath(Name, mount, Points, Material, Layer + layerOffset);
 
-    public override Rect2f LocalBounds()
-    {
-        var min = Points[0];
-        var max = Points[0];
-        for (var i = 1; i < Points.Length; i++)
-        {
-            min = Vector2f.Min(min, Points[i]);
-            max = Vector2f.Max(max, Points[i]);
-        }
-        var half = (Material.StrokeWidth ?? 0f) * .5f;
-        return Rect2f.Create(min - new Vector2f(half), max + new Vector2f(half));
-    }
+    public override Rect2f LocalBounds() =>
+        Rect2f.FromPoints(Points.AsSpan(), (Material.StrokeWidth ?? 0f) * .5f);
 
     public override Shape2D CollisionShape()
     {
@@ -152,19 +144,8 @@ public sealed record PartSolid(string Name, IndexedMesh3D Solid, RenderMaterial2
     public override Attachment Bind(int mount, float layerOffset = 0) =>
         new MountedSolid(Name, mount, Solid, Material, Layer + layerOffset);
 
-    public override Rect2f LocalBounds()
-    {
-        var first = Solid.Vertices[0].XY;
-        var min = first;
-        var max = first;
-        for (var i = 1; i < Solid.Vertices.Count; i++)
-        {
-            var xy = Solid.Vertices[i].XY;
-            min = Vector2f.Min(min, xy);
-            max = Vector2f.Max(max, xy);
-        }
-        return Rect2f.Create(min, max);
-    }
+    public override Rect2f LocalBounds() =>
+        Rect2f.FromProjectedXY(Solid.Vertices);
 
     public override Shape2D CollisionShape() => Silhouette ?? PartShape.BoundsRectangle(LocalBounds());
 
@@ -193,31 +174,21 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
     public ImmutableArray<PartCollider> Colliders { get; init; } = [];
 
     /// <summary>Mount-local bounding box enclosing all pieces of this part.</summary>
-    public Rect2f Bounds()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Rect2f Bounds() => _bounds ??= CalculateBounds();
+
+    private Rect2f CalculateBounds()
     {
-        if (_bounds is { } cached) return cached;
-        var first = Pieces[0].LocalBounds();
-        var (min, max) = (first.Min, first.Max);
+        var bounds = Pieces[0].LocalBounds();
         for (var i = 1; i < Pieces.Length; i++)
         {
-            var next = Pieces[i].LocalBounds();
-            min = Vector2f.Min(min, next.Min);
-            max = Vector2f.Max(max, next.Max);
+            bounds = Rect2f.UnionUnchecked(bounds, Pieces[i].LocalBounds());
         }
-        _bounds = Rect2f.Create(min, max);
-        return _bounds.Value;
+        return bounds.Validated();
     }
 
     /// <summary>Explicit <see cref="Tip"/> when given, otherwise the forward-most (+X) point of the part's geometry bounds.</summary>
-    public Vector2f EffectiveTip
-    {
-        get
-        {
-            if (Tip is { } tip) return tip;
-            var b = Bounds();
-            return new(b.Max.X, (b.Min.Y + b.Max.Y) * .5f);
-        }
-    }
+    public Vector2f EffectiveTip => Tip ?? Bounds().CenterRight;
 
     /// <summary>Every functional collider on this part: pieces tagged with <see cref="PartPiece.Collider"/> followed by <see cref="Colliders"/>.</summary>
     public ImmutableArray<ResolvedPartCollider> EffectiveColliders()
@@ -248,8 +219,7 @@ public sealed record CharacterPart(string Name, ImmutableArray<PartPiece> Pieces
         }
         if (collider.Shape is { } explicitShape) return (explicitShape, collider.Offset);
         var b = Bounds();
-        var center = (b.Min + b.Max) * .5f;
-        return (Rectangle2D.FromSize(MathF.Max(b.Size.X, .05f), MathF.Max(b.Size.Y, .05f)), center + collider.Offset);
+        return (Rectangle2D.FromSize(MathF.Max(b.Size.X, .05f), MathF.Max(b.Size.Y, .05f)), b.Center + collider.Offset);
     }
 
     public ImmutableArray<Attachment> Bind(int mount, float layerOffset = 0, bool mirror = false)

@@ -1,5 +1,6 @@
 using App2d.Core.Assets;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.IO;
 using App2d.Core.Json;
 using App2d.Core.Objects;
@@ -123,8 +124,7 @@ public static class WorldFile
                     throw new InvalidDataException("Zones need unique IDs, names, and at least one map.");
                 }
 
-                var min = new Vector2f(float.PositiveInfinity);
-                var max = new Vector2f(float.NegativeInfinity);
+                Rect2f? zoneBounds = null;
                 foreach (var map in zone.Maps)
                 {
                     if (map is null || string.IsNullOrWhiteSpace(map.Id) || string.IsNullOrWhiteSpace(map.Name) ||
@@ -142,10 +142,10 @@ public static class WorldFile
 
                     var loaded = LoadMap(databasePath, map.Id, map.Name, zone.Id, map.Identity, root);
                     maps.Add(loaded);
-                    min = Vector2f.Min(min, loaded.TileMap.WorldBounds.Min);
-                    max = Vector2f.Max(max, loaded.TileMap.WorldBounds.Max);
+                    var mapBounds = loaded.TileMap.WorldBounds;
+                    zoneBounds = zoneBounds?.Union(mapBounds) ?? mapBounds;
                 }
-                zones.Add(new(zone.Id, zone.Name, Rect2f.Create(min, max), zone.Priority));
+                zones.Add(new(zone.Id, zone.Name, zoneBounds!.Value, zone.Priority));
             }
             if (file.StartMapId is not null)
             {

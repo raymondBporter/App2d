@@ -245,7 +245,8 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var max = min + size;
         var item = Item(cell);
         var mouse = ImGui.GetIO().MousePos;
-        var hovered = !_usingGamepad && mouse.X >= min.X && mouse.X < max.X && mouse.Y >= min.Y && mouse.Y < max.Y;
+        var bounds = new ScreenRectangle2D(min.X, min.Y, max.X, max.Y);
+        var hovered = !_usingGamepad && bounds.Contains(mouse.X, mouse.Y);
         if (hovered)
         {
             _hovered = cell;

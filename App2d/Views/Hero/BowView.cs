@@ -51,7 +51,7 @@ public sealed class BowView(Scene2D scene, TextureCache2D textures, ISoundEffect
             var visual = _arrows[i];
             visual.IsVisible = true;
             visual.Position = projectile.Position;
-            visual.Rotation = MathF.Atan2(projectile.Velocity.Y, projectile.Velocity.X);
+            visual.Rotation = projectile.Velocity.AngleRadians;
         }
         for (var i = count; i < _arrows.Count; i++) _arrows[i].IsVisible = false;
     }

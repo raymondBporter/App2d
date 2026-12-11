@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Grids;
@@ -244,8 +245,7 @@ public sealed class VegetationView : IDisposable
             tree.Render(renderer, visible, wind);
         }
 
-        var sway = new Vector2f(ProceduralTree.MaximumSway(wind), 0);
-        var cullBounds = Rect2f.Create(visible.Min - sway, visible.Max + sway);
+        var cullBounds = visible.InflatedBy(ProceduralTree.MaximumSway(wind), 0f).Validated();
         if (_terrainSource is not null)
         {
             foreach (var cell in QueryTreeChunks(cullBounds))

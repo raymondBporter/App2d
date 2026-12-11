@@ -1,6 +1,7 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Validation;
 
 namespace App2d.Simulation.Enemies;
 
@@ -186,7 +187,8 @@ public sealed class CharacterAnimator
         }
     }
 
-    private static bool Crosses(float time, double from, double to, bool inclusiveStart) => (time > from || inclusiveStart && time == from) && time <= to;
+    private static bool Crosses(double time, double from, double to, bool inclusiveStart) =>
+        NumericValidation.IsInRange(time, from, to, inclusiveStart ? RangeBounds.Closed : RangeBounds.OpenClosed);
 
     /// <summary>Reports the markers passed in (from, to], and one at the very start of a fresh play. A looping clip reports every cycle passed.</summary>
     private void Cross(SkeletonClip2D clip, double from, double to, bool loop, bool inclusiveStart, List<CharacterEvent> events, string? action)
@@ -198,7 +200,7 @@ public sealed class CharacterAnimator
             foreach (var marker in clip.Markers)
             {
                 var time = cycle * duration + marker.Time;
-                if ((time > from || inclusiveStart && time == from) && time <= to) events.Add(new(marker.Name, false, null, action, ActionSequence));
+                if (Crosses(time, from, to, inclusiveStart)) events.Add(new(marker.Name, false, null, action, ActionSequence));
             }
             if (!loop) break;
         }

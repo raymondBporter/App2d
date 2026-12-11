@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Grids;
 using App2d.Core.Input;
 using App2d.Core.Objects;
@@ -118,7 +119,7 @@ internal sealed class TileEditor : IDisposable
         SelectedDefinitionId = null;
         _isPlacingThing = false;
         _isPanning = false;
-        _cameraFocus = (_map.WorldBounds.Min + _map.WorldBounds.Max) / 2;
+        _cameraFocus = _map.WorldBounds.Center;
         _camera.Position = _cameraFocus;
         ReloadThings(notifyRuntime: false);
     }
@@ -548,7 +549,7 @@ internal sealed class TileEditor : IDisposable
                 var bounds = ShapeBounds2D.Calculate(asset.Outline());
                 var initial = asset.Motion?.CreateMotion(position, thing.Rotation).Position(0) ?? position;
                 var local = (world - initial).Rotate(-thing.Rotation);
-                hit = local.X >= bounds.Min.X && local.X <= bounds.Max.X && local.Y >= bounds.Min.Y && local.Y <= bounds.Max.Y;
+                hit = bounds.Contains(local);
             }
             else
             {

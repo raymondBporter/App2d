@@ -37,8 +37,7 @@ internal sealed class TerrainSource : IDisposable
     public GridCellRange2D QueryTerrain(Rect2f visible)
     {
         // The tileset can draw artwork one tile past the owning cell.
-        var padding = new Vector2f(Map.TileSize).ToVector2f();
-        return QueryChunks(Rect2f.Create(visible.Min - padding, visible.Max + padding));
+        return QueryChunks(visible.InflatedBy(Map.TileSize));
     }
 
     public TerrainChunk GetChunk(TileChunk2D chunk)

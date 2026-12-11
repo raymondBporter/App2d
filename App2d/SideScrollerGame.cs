@@ -5,6 +5,7 @@ using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
+using App2d.Core.Validation;
 using App2d.Core.Rendering;
 using App2d.Rendering;
 using App2d.Simulation.Level;
@@ -294,7 +295,7 @@ public sealed class SideScrollerGame : Game2D
             for (var index = 0; index < maps.Count; index++)
             {
                 var bounds = maps[index].TileMap.WorldBounds;
-                if (position.X >= bounds.Min.X && position.X < bounds.Max.X && position.Y >= bounds.Min.Y && position.Y < bounds.Max.Y)
+                if (NumericValidation.IsInRange(position, bounds.Min, bounds.Max, RangeBounds.ClosedOpen))
                 {
                     if (index != _editor.SelectedMapIndex)
                     {

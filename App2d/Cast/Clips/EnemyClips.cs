@@ -194,28 +194,29 @@ public static class EnemyClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(1.14f, "angry")))],
     };
 
-    public static SkeletonClip2D ShieldDefenderBash { get; } = new("shield-defender-bash", 1.4f)
+    public static SkeletonClip2D ShieldDefenderBash { get; } = new("shield-defender-bash", 0.9f)
     {
         Joints =
         [
             new(Hips,
                 Move: new(Smooth,
-                    new(0f, new(0f, 0f)), new(0.45f, new(-0.028f, -0.032f)), new(0.55f, new(0.048f, -0.048f)), new(0.7f, new(0.048f, -0.048f)),
-                    new(1.4f, new(0f, 0f)))),
-            new(Chest, Turn: new(SmoothTurn, new(0f, 0f), new(0.45f, 0.1f), new(0.55f, -0.16f), new(0.7f, -0.16f), new(1.4f, 0f))),
+                    new(0f, new(0f, 0f)), new(0.22f, new(-0.032f, -0.036f)), new(0.34f, new(0.092f, -0.052f), Straight),
+                    new(0.52f, new(0.092f, -0.052f)), new(0.9f, new(0f, 0f)))),
+            new(Chest, Turn: new(SmoothTurn, new(0f, 0f), new(0.22f, 0.09f), new(0.34f, -0.18f, StraightTurn), new(0.52f, -0.18f), new(0.9f, 0f))),
         ],
         Limbs =
         [
             new(LeftArm,
                 Target: new(Smooth,
-                    new(0f, new(0.5f, 0.12f)), new(0.25f, new(-0.35f, 0.22f)), new(0.45f, new(-0.35f, 0.22f)), new(0.55f, new(0.78f, 0.3f)),
-                    new(0.7f, new(0.78f, 0.3f)), new(0.95f, new(-0.25f, 0.12f)), new(1.2f, new(-0.25f, 0.12f)), new(1.4f, new(0.5f, 0.12f)))),
+                    new(0f, new(0.5f, 0.12f)), new(0.14f, new(0.28f, 0.1f)), new(0.24f, new(0.28f, 0.1f), Straight),
+                    new(0.34f, new(0.86f, 0.18f)), new(0.52f, new(0.86f, 0.18f)), new(0.9f, new(0.5f, 0.12f)))),
             new(RightArm,
-                Target: new(Smooth, new(0f, new(0f, 0f)), new(0.45f, new(0.1f, 0.15f)), new(0.55f, new(0.15f, 0.2f)), new(1.4f, new(0f, 0f)))),
+                Target: new(Smooth, new(0f, new(0f, 0f)), new(0.24f, new(-0.08f, 0.08f)), new(0.34f, new(-0.14f, 0.14f)),
+                    new(0.52f, new(-0.14f, 0.14f)), new(0.9f, new(0f, 0f)))),
         ],
-        Contacts = [new(LeftLeg, 0f, 1.4f, new(0f, 0f)), new(RightLeg, 0f, 1.4f, new(0f, 0f))],
-        Markers = [new("pullback", 0.2f), new("strike", 0.55f), new("recover", 0.7f)],
-        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.45f, "determined"), new(0.55f, "angry")))],
+        Contacts = [new(LeftLeg, 0f, 0.9f, new(0f, 0f)), new(RightLeg, 0f, 0.9f, new(0f, 0f))],
+        Markers = [new("pullback", 0.12f), new("strike", 0.34f), new("recover", 0.52f)],
+        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.24f, "determined"), new(0.34f, "angry"), new(0.65f, "focused")))],
     };
 
     public static SkeletonClip2D ShieldDefenderIdle { get; } = new("shield-defender-idle", 2f, loop: true)

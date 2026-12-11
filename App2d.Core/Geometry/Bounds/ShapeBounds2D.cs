@@ -25,9 +25,7 @@ public static class ShapeBounds2D
             RoundedRectangle2D rounded => rounded.Frame.BoxBounds(rounded.InnerHalfSize, rounded.Radius),
             Rectangle2D rectangle => rectangle.Frame.BoxBounds(rectangle.HalfSize),
             AxisAlignedRectangle2D rectangle => rectangle.ToRect(),
-            Triangle2D triangle => Rect2f.Create(
-                Vector2f.Min(Vector2f.Min(triangle.A, triangle.B), triangle.C),
-                Vector2f.Max(Vector2f.Max(triangle.A, triangle.B), triangle.C)),
+            Triangle2D triangle => Rect2f.FromPoints(triangle.A, triangle.B, triangle.C),
             ConvexPolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             SimplePolygon2D polygon => Rect2f.FromPoints(polygon.Vertices),
             CompositeShape2D composite => Composite(composite.Parts),

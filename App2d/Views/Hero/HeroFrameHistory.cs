@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace App2d.Views.Hero;
 
 /// <summary>Recent animation samples used by hitstop to hold weapon poses across clip transitions.</summary>
@@ -23,51 +25,52 @@ public sealed class HeroFrameHistory
 
     public HeroFrame Sample(double time)
     {
-        if (_frames.Count == 0)
+        ReadOnlySpan<(double Time, HeroFrame Frame)> frames = CollectionsMarshal.AsSpan(_frames);
+        if (frames.IsEmpty)
         {
             throw new InvalidOperationException("No animation frames recorded.");
         }
 
-        if (time <= _frames[0].Time)
+        if (time <= frames[0].Time)
         {
-            return _frames[0].Frame;
+            return frames[0].Frame;
         }
 
-        for (var i = 1; i < _frames.Count; i++)
+        for (var i = 1; i < frames.Length; i++)
         {
-            var (Time, Frame) = _frames[i];
-            if (Time < time)
+            ref readonly var nextFrame = ref frames[i];
+            if (nextFrame.Time < time)
             {
                 continue;
             }
 
-            if (Time == time)
+            if (nextFrame.Time == time)
             {
-                return Frame;
+                return nextFrame.Frame;
             }
 
-            var a = _frames[i - 1];
-            if (a.Frame.Key != Frame.Key || a.Frame.Seconds > Frame.Seconds)
+            ref readonly var previous = ref frames[i - 1];
+            if (previous.Frame.Key != nextFrame.Frame.Key || previous.Frame.Seconds > nextFrame.Frame.Seconds)
             {
-                return a.Frame;
+                return previous.Frame;
             }
 
-            var t = (time - a.Time) / (Time - a.Time);
-            var overlay = a.Frame.Overlay;
-            if (overlay is { } under && Frame.Overlay is { } next && under.Clip == next.Clip && next.Seconds >= under.Seconds)
+            var t = Interval.InverseLerp(previous.Time, nextFrame.Time, time);
+            var overlay = previous.Frame.Overlay;
+            if (overlay is { } under && nextFrame.Frame.Overlay is { } next && under.Clip == next.Clip && next.Seconds >= under.Seconds)
             {
                 overlay = under with
                 {
-                    Seconds = under.Seconds + (next.Seconds - under.Seconds) * t
+                    Seconds = Interval.Lerp(under.Seconds, next.Seconds, t)
                 };
             }
 
-            return a.Frame with
+            return previous.Frame with
             {
-                Seconds = a.Frame.Seconds + (Frame.Seconds - a.Frame.Seconds) * t,
+                Seconds = Interval.Lerp(previous.Frame.Seconds, nextFrame.Frame.Seconds, t),
                 Overlay = overlay
             };
         }
-        return _frames[^1].Frame;
+        return frames[^1].Frame;
     }
 }

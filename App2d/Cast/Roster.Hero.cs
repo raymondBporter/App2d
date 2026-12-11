@@ -96,7 +96,7 @@ public static partial class Roster
                 CharacterCollider.OnBody("attack-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.274f, .667f), new(1.143f, .874f)),
                 CharacterCollider.OnBody("follow-up-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.342f, .559f), new(.937f, .946f)),
                 CharacterCollider.OnBody("forehand-blade", ColliderUse.Attack, Rectangle2D.FromSize(1.524f, .667f), new(1.018f, .874f)),
-                CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Rectangle2D.FromSize(tip.X - grip.X, .26f), (grip + tip) * .5f),
+                CharacterCollider.OnBody("thrust-spear", ColliderUse.Attack, Rectangle2D.FromSize(tip.X - grip.X, .26f), grip.Midpoint(tip)),
                 Fist(HeroClips.LeftPunch, PersonSkeleton.LeftGrip),
                 Fist(HeroClips.RightPunch, PersonSkeleton.RightGrip),
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.46f, .93f), PersonSkeleton.Hips, new(-.02165f, .325f)),
@@ -115,7 +115,7 @@ public static partial class Roster
             var hand = pose.MountPoint(PersonSkeleton.SwordHand, default);
             var head = pose.MountPoint(PersonSkeleton.SwordHand, PersonWardrobe.HammerTip);
             var size = Vector2f.Abs(head - hand) + new Vector2f(.32f, .42f);
-            return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Rectangle2D.FromSize(size.X, size.Y), (head + hand) * .5f);
+            return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Rectangle2D.FromSize(size), head.Midpoint(hand));
         }
 
         static CharacterCollider ShieldBashCollider(Skeleton2D rig, CharacterPart shield)

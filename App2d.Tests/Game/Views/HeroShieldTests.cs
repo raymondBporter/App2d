@@ -90,9 +90,12 @@ public sealed class HeroShieldTests
             Step();
             if (!world.Arsenal.IsMeleeAttackActive) break;
             Assert.Null(world.Arsenal.ActiveGuard);
+            // Throughout the entire bash (brace, punch, and settle), the shield stays out in front of the body.
+            var bashRim = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Name == guard.Name);
+            Assert.True(visual.Pose!.MountPoint(bashRim.Mount, default).X > 0.1f);
             if (world.Arsenal.GetActiveAttackHitboxes().SingleOrDefault() is { } hitbox)
             {
-                AssertRim(hitbox, bash);
+                AssertRim(hitbox, bash, mustFaceFront: true);
                 liveTicks++;
             }
         } while (world.Arsenal.IsMeleeAttackActive);
@@ -134,9 +137,13 @@ public sealed class HeroShieldTests
             var handMount = left ? PersonSkeleton.LeftHandArt : PersonSkeleton.RightHandArt;
             var gauntlet = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Mount == handMount && p.Name == "plate-gauntlet");
             var cuirass = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Name == "plate-cuirass");
-            // Smaller layer values draw closer to the camera: the shield sits over its holding arm and in front of the torso.
+            var leftCuisse = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Mount == PersonSkeleton.LeftThighArt && p.Name == "plate-cuisse");
+            var leftGreave = Assert.Single(visual.Drawn.OfType<MountedShape>(), p => p.Mount == PersonSkeleton.LeftShinArt && p.Name == "plate-greave");
+            // Smaller layer values draw closer to the camera: the shield sits over its holding arm, torso, and both legs.
             Assert.True(rimLayer < posed.MountLayer(gauntlet.Mount) + gauntlet.Layer);
             Assert.True(rimLayer < posed.MountLayer(cuirass.Mount) + cuirass.Layer);
+            Assert.True(rimLayer < posed.MountLayer(leftCuisse.Mount) + leftCuisse.Layer);
+            Assert.True(rimLayer < posed.MountLayer(leftGreave.Mount) + leftGreave.Layer);
             if (mustFaceFront)
             {
                 Assert.True((collider.Position.X - world.Player.Position.X) * facing > 0);

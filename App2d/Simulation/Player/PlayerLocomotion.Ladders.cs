@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Grids;
 using App2d.Core.Tiles;
 
 namespace App2d.Simulation.Player;
@@ -63,7 +64,7 @@ public sealed partial class PlayerLocomotion
         // ladder, only if this step is clear. Climbing retains solid collision.
         var bounds = _body.WorldBounds;
         var position = _body.Position;
-        var offset = MoveTowards(bounds.Center.X, ladder.Center.X, Metrics.LadderAlignSpeed * deltaSeconds) - bounds.Center.X;
+        var offset = Realf.MoveTowards(bounds.Center.X, ladder.Center.X, Metrics.LadderAlignSpeed * deltaSeconds) - bounds.Center.X;
         position = position with { X = position.X + offset };
         if (!CanOccupy(position))
         {
@@ -136,7 +137,7 @@ public sealed partial class PlayerLocomotion
                     top++;
                 }
 
-                ladder = Rect2f.Create(origin + new Vector2f(x, bottom) * size, origin + new Vector2f(x + 1, top + 1) * size);
+                ladder = _tileMap.GridGeometry.GetBounds(new GridCellRange2D(new(x, bottom), new(x, top)));
                 nearestDistance = distance;
                 break;
             }

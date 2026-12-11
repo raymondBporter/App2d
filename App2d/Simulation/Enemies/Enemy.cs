@@ -4,6 +4,7 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Convex;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -284,13 +285,8 @@ public sealed class Enemy : ICombatant
             return target.Y;
         }
 
-        Span<Vector2f> columnHull =
-        [
-            columnMin,
-            new(columnMax.X, columnMin.Y),
-            columnMax,
-            new(columnMin.X, columnMax.Y)
-        ];
+        Span<Vector2f> columnHull = stackalloc Vector2f[4];
+        VertexGenerator2D.WriteRectangle(columnHull, columnMin, columnMax);
         var found = false;
         var top = float.NegativeInfinity;
         foreach (var collider in _queryColliders)
@@ -468,7 +464,8 @@ public sealed class Enemy : ICombatant
             return false;
         }
 
-        Span<Vector2f> barrelHull = [min, new(max.X, min.Y), max, new(min.X, max.Y)];
+        Span<Vector2f> barrelHull = stackalloc Vector2f[4];
+        VertexGenerator2D.WriteRectangle(barrelHull, min, max);
         foreach (var collider in _queryColliders)
         {
             if (PenetratesConvexHull(barrelHull, min, max, collider))
@@ -487,11 +484,7 @@ public sealed class Enemy : ICombatant
         {
             var min = Vector2f.Min(p0, p1) - half;
             var max = Vector2f.Max(p0, p1) + half;
-            hull[0] = min;
-            hull[1] = new(max.X, min.Y);
-            hull[2] = max;
-            hull[3] = new(min.X, max.Y);
-            return 4;
+            return VertexGenerator2D.WriteRectangle(hull, min, max);
         }
 
         var (a, b) = delta.X > 0f ? (p0, p1) : (p1, p0);

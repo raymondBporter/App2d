@@ -16,9 +16,9 @@ public sealed class VegetationBladeTip
 
     internal VegetationBladeTip(IReadOnlyList<VegetationTipPolygon> polygons)
     {
-        var bounds = Rect2f.FromPoints([.. polygons.SelectMany(p => p.Points)]);
+        var bounds = Rect2f.FromPoints(polygons.SelectMany(static polygon => polygon.Points));
         ReleasePosition = bounds.Center;
-        _localBounds = Rect2f.Create(bounds.Min - ReleasePosition, bounds.Max - ReleasePosition);
+        _localBounds = bounds.TranslatedBy(-ReleasePosition);
         _polygons = [.. polygons.Select(p => p with { Points = [.. p.Points.Select(point => point - ReleasePosition)] })];
     }
 

@@ -48,6 +48,11 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
         return new(min, max);
     }
 
+    /// <summary>Accumulates extrema when the caller validates the completed bounds.</summary>
+    internal static Rect2f UnionUnchecked<TLeft, TRight>(TLeft left, TRight right)
+        where TLeft : IRect2f where TRight : IRect2f =>
+        new(Vector2f.Min(left.Min, right.Min), Vector2f.Max(left.Max, right.Max));
+
     /// <summary>Creates a rectangle of a given size around a center.</summary>
     /// <param name="size">Finite, nonnegative width and height.</param>
     /// <param name="center">The finite center point.</param>
@@ -88,17 +93,53 @@ public readonly record struct Rect2f : IRect2f, IUnboundedValidatable, ITransfor
         return Create(Vector2f.Min(first, second), Vector2f.Max(first, second));
     }
 
+    /// <summary>The smallest rectangle containing three finite points.</summary>
+    public static Rect2f FromPoints(Vector2f first, Vector2f second, Vector2f third) =>
+        Create(Vector2f.Min(Vector2f.Min(first, second), third), Vector2f.Max(Vector2f.Max(first, second), third));
+
     /// <summary>The smallest rectangle containing every point.</summary>
     /// <param name="points">At least one finite point.</param>
     /// <returns>The bounding box of the points.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The span is empty.</exception>
     public static Rect2f FromPoints(ReadOnlySpan<Vector2f> points)
     {
-        Ensure.ThrowIfTooShort(points, 1);
+        var (min, max) = PointExtrema(points);
+        return Create(min, max);
+    }
+
+    /// <summary>Bounds of a finite point set padded on all four sides. The expanded corners must remain finite.</summary>
+    public static Rect2f FromPoints(ReadOnlySpan<Vector2f> points, float padding)
+    {
+        Ensure.NonNegative(padding);
+        var (min, max) = PointExtrema(points);
+        var extent = new Vector2f(padding);
+        return Create(min - extent, max + extent);
+    }
+
+    private static (Vector2f Min, Vector2f Max) PointExtrema(ReadOnlySpan<Vector2f> points)
+    {
+        if (points.IsEmpty) Ensure.ThrowOutOfRange(points.Length, "At least one point is required.", nameof(points));
         var min = points[0];
         var max = points[0];
         foreach (var point in points[1..])
         {
+            min = Vector2f.Min(min, point);
+            max = Vector2f.Max(max, point);
+        }
+        return (min, max);
+    }
+
+    /// <summary>The finite XY bounds of a nonempty list of 3D vertices. Z does not affect the rectangle.</summary>
+    public static Rect2f FromProjectedXY(IReadOnlyList<Vector3f> vertices)
+    {
+        ArgumentNullException.ThrowIfNull(vertices);
+        var count = vertices.Count;
+        if (count == 0) Ensure.ThrowOutOfRange(count, "At least one vertex is required.", nameof(vertices));
+        var min = vertices[0].XY;
+        var max = min;
+        for (var i = 1; i < count; i++)
+        {
+            var point = vertices[i].XY;
             min = Vector2f.Min(min, point);
             max = Vector2f.Max(max, point);
         }
