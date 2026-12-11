@@ -17,6 +17,7 @@ public static class SoundEffectCues
         (SoundEffect.PlayerLandHard, "player-land-hard", SoundCue2D.Of(0.72f, "player-land-hard")),
         (SoundEffect.SwordSwing, "sword-swing", SoundCue2D.Of(0.60f, "sword-swing-01", "sword-swing-02")),
         (SoundEffect.SwordHit, "sword-hit", SoundCue2D.Of(0.75f, "sword-hit-01", "sword-hit-02", "sword-hit-03")),
+        (SoundEffect.ShieldSwing, "shield-swing", SoundCue2D.Of(0.66f, "shield-swing-01")),
         (SoundEffect.FireballLaunch, "fireball-launch", SoundCue2D.Of(0.64f, "fireball-launch")),
         (SoundEffect.FireballImpact, "fireball-impact", SoundCue2D.Of(0.70f, "fireball-impact")),
         (SoundEffect.PlayerHurt, "player-hurt", SoundCue2D.Of(0.80f, "player-hurt")),

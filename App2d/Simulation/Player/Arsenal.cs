@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Cast.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;
@@ -15,10 +16,13 @@ public sealed partial class Arsenal
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
     private readonly HeroCombat _hero;
-    private readonly Dictionary<WeaponId, Collider2D> _guards = [];
+    private readonly Func<PlayerState>? _playerState;
+    private readonly float _hardLandingSpeed;
+    internal HeldShield? Shield { get; private set; }
+    private Collider2D? _guard;
     private readonly List<Collider2D> _hitboxes = [];
 
-    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells)
+    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> muzzle, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
     {
         Ensure.ThrowIfNull(ids);
         Ensure.ThrowIfNull(ownerBody);
@@ -27,20 +31,22 @@ public sealed partial class Arsenal
         _ownerBody = ownerBody;
         _ownerFaction = ownerFaction;
         _hero = hero;
+        _playerState = playerState;
+        _hardLandingSpeed = hardLandingSpeed;
         _spellHealth = health;
         _spellTuning = spells.Validate();
         _spellPosition = () => ownerBody.Position;
         _energy = _spellTuning.StartingEnergy;
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
-            duration => MeleeAttackStarted?.Invoke(duration), Publish,
-            duration => DownAttackStarted?.Invoke(duration), overlapsSpikes,
+            duration => { Shield?.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
+            duration => { Shield?.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
             hero);
         var arrows = new PlayerProjectiles(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile("shoot"), (position, id) => Publish(new BulletImpact(position, id)));
         _bow = new(arrows, muzzle, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
-            () => ShotStarted?.Invoke(), Publish);
+            () => { Shield?.ResetContact(); ShotStarted?.Invoke(); }, Publish);
         _blasts = new(ids, collision, ownerBody.EntityId, worldLayer,
             hero.Projectile(HeroCombat.EnergyBlast), (position, _) => Publish(new EnergyBlastImpact(position)));
         _blastOrigin = hero.BlastOrigin();
@@ -63,7 +69,10 @@ public sealed partial class Arsenal
         _melee.Reset();
         _bow.CancelCharge();
         Weapons = weapons;
-        SyncGuard(_ownerBody.IsMirrored ? -1f : 1f);
+        if (_guard is not null) _collision.RemoveCollider(_guard);
+        _guard = ActiveGuard = null;
+        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
+        SyncShield(0, _ownerBody.IsMirrored ? -1f : 1f);
     }
     public AttackState CaptureActionState() => _melee.IsAttackActive
         ? _melee.CaptureActionState() : _bow.CaptureActionState();
@@ -124,7 +133,7 @@ public sealed partial class Arsenal
         _bow.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
         if (_cast != Cast.None) _castElapsed += deltaSeconds;
-        SyncGuard(facing);
+        SyncShield(deltaSeconds, facing);
     }
 
     public void Reset()
@@ -132,7 +141,8 @@ public sealed partial class Arsenal
         _melee.Reset();
         _bow.Reset();
         _blasts.Reset();
-        DisableGuards();
+        DisableGuard();
+        Shield?.Reset();
         CancelCast();
         _healNeedsRelease = true;
         _energy = _spellTuning.StartingEnergy;
@@ -153,44 +163,53 @@ public sealed partial class Arsenal
         return SpellBusy ? facing : _melee.Use(weapon, hand, facing, downward);
     }
 
-    private void SyncGuard(float facing)
-    {
-        Collider2D? live = null;
-        if (_spellHealth.IsAlive)
-        {
-            var shield = _hero.TryGetGuard(Weapons.Left, out var guard) ? Weapons.Left
-                : _hero.TryGetGuard(Weapons.Right, out guard) ? Weapons.Right
-                : WeaponId.None;
-            // Swinging the shield opens its guard until the bash finishes; swinging the other hand's weapon keeps it up.
-            if (!shield.IsNone && !(_melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield))
-            {
-                var stance = (facing < 0f ? guard.LeftPose : guard.RightPose).Translated(_ownerBody.Position);
-                if (!_guards.TryGetValue(shield, out live))
-                {
-                    live = _collision.AddCollider(guard.Shape, stance, ColliderMobility2D.Dynamic);
-                    live.IsSensor = true;
-                    live.EntityId = _ownerBody.EntityId;
-                    live.CollisionLayer = _ownerFaction == Faction.Player ? Layers.PlayerGuard : Layers.EnemyGuard;
-                    live.CollisionMask = _ownerFaction == Faction.Player ? Layers.EnemyAttack : Layers.PlayerAttack;
-                    _guards.Add(shield, live);
-                }
-                else
-                {
-                    live.Pose = stance;
-                }
-            }
-        }
+    private HeldShield? EquipShield(WeaponId weapon, int grip) =>
+        WeaponCatalog.Get(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero, _hardLandingSpeed) : null;
 
-        ActiveGuard = live;
-        foreach (var collider in _guards.Values)
+    private void SyncShield(float deltaSeconds, float facing)
+    {
+        if (Shield is not { } shield) return;
+        if (!_spellHealth.IsAlive)
         {
-            collider.IsEnabled = ReferenceEquals(collider, live);
+            DisableGuard();
+            return;
+        }
+        var state = _playerState?.Invoke() ?? new PlayerState
+        {
+            Position = _ownerBody.Position, LinearVelocity = _ownerBody.LinearVelocity, IsGrounded = true,
+            HitPoints = _spellHealth.Current, MaximumHitPoints = _spellHealth.Maximum,
+            IsDrawingBow = IsDrawingBow, Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
+        };
+        shield.Sample(state with { Facing = facing }, deltaSeconds);
+        var pose = shield.Body.Pose;
+        var scale = _hero.WorldUnitsPerModelUnit;
+        var swingingGuardWeapon = _melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield.Weapon;
+        if (swingingGuardWeapon && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)
+            hitbox.Pose = bash.Place(pose, scale);
+        if (!swingingGuardWeapon)
+        {
+            var guard = shield.Guard;
+            if (_guard is null)
+            {
+                _guard = _collision.AddCollider(guard.Shape, ColliderMobility2D.Dynamic);
+                _guard.IsSensor = true;
+                _guard.EntityId = _ownerBody.EntityId;
+                _guard.CollisionLayer = _ownerFaction == Faction.Player ? Layers.PlayerGuard : Layers.EnemyGuard;
+                _guard.CollisionMask = _ownerFaction == Faction.Player ? Layers.EnemyAttack : Layers.PlayerAttack;
+            }
+            _guard.Pose = guard.Place(pose, scale);
+            _guard.IsEnabled = true;
+            ActiveGuard = _guard;
+        }
+        else
+        {
+            DisableGuard();
         }
     }
 
-    private void DisableGuards()
+    private void DisableGuard()
     {
+        if (_guard is not null) _guard.IsEnabled = false;
         ActiveGuard = null;
-        foreach (var collider in _guards.Values) collider.IsEnabled = false;
     }
 }

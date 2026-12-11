@@ -6,6 +6,7 @@ using App2d.Core.Assets;
 using App2d.Core.Audio;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
+using App2d.Core.IO;
 using App2d.Core.Kinematics;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -37,19 +38,21 @@ public sealed class GameResources : IDisposable
         // Tier 1: shared atomic resources.
         _catalog.DefineKind<RenderMaterial2D>("materials/render");
         _catalog.DefineKind<PhysicsMaterial2D>("materials/physics");
-        _catalog.DefineKind<SurfaceMaterial>("materials/surfaces");
-        _catalog.DefineKind<IndexedMesh3D>("characters/meshes");
-        _catalog.DefineKind<CharacterPart>("characters/parts");
-        _catalog.DefineKind<Skeleton2D>("characters/skeletons", readsJson: false);
-        _catalog.DefineKind<SkeletonClip2D>("characters/clips", validate: static clip =>
+        _catalog.DefineKind<SurfaceMaterial>("materials/surfaces", validate: surface =>
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(clip.Name);
-            Ensure.Positive(clip.Duration);
+            Get<PhysicsMaterial2D>(surface.Physics);
+            if (surface.FootstepCue is { } step) Get<SoundCue2D>(step);
+            if (surface.ImpactCue is { } impact) Get<SoundCue2D>(impact);
         });
+        _catalog.DefineKind<IndexedMesh3D>("characters/meshes");
+        _catalog.DefineKind<CharacterPart>("characters/parts", readsJson: false);
+        _catalog.DefineKind<Skeleton2D>("characters/skeletons", readsJson: false);
+        _catalog.DefineKind<SkeletonClip2D>("characters/clips");
         _catalog.DefineKind<SoundCue2D>("audio/cues", validate: static cue =>
         {
             Ensure.ThrowIf(cue.Stems.IsDefaultOrEmpty, "A sound cue needs at least one stem.");
-            Ensure.NonNegative(cue.Volume);
+            Ensure.InRange(cue.Volume, 0f, 1f);
+            foreach (var stem in cue.Stems) ArgumentException.ThrowIfNullOrWhiteSpace(stem);
         });
 
         // Tier 2: shared templates, definitions, and gameplay tuning.
@@ -59,6 +62,8 @@ public sealed class GameResources : IDisposable
         _catalog.DefineKind<SpellTuning>("gameplay");
         _catalog.DefineKind<PlayerTuning>("gameplay");
 
+        _catalog.RequireFile<SpellTuning>("player-spells");
+        _catalog.RequireFile<RenderMaterial2D>("falchion/blade");
         RegisterBuiltIns();
     }
 
@@ -75,30 +80,55 @@ public sealed class GameResources : IDisposable
 
     public void DiscoverFiles() => _catalog.DiscoverFiles();
 
+    /// <summary>Validates the catalog and its audio references against this host's sound-effects directory.</summary>
+    public void ValidateAll(string? soundEffectsRoot = null)
+    {
+        var sounds = soundEffectsRoot ?? Path.Combine(Root, "audio", "sfx");
+        _catalog.ValidateAll(asset =>
+        {
+            if (asset is not SoundCue2D cue) return;
+            foreach (var stem in cue.Stems)
+            {
+                var path = FilePaths.ResolveUnderRoot(sounds, stem + ".wav");
+                if (!File.Exists(path)) throw new FileNotFoundException($"Sound stem '{stem}' was not found at '{path}'.", path);
+            }
+        });
+    }
+
     public IReadOnlyList<ResourceInfo2D> Snapshot() => _catalog.Snapshot();
 
     /// <summary>Resolves any catalog material keys referenced by a world object's shapes, physics body, or gameplay surface.</summary>
     public ObjectAsset2D Resolve(ObjectAsset2D asset)
     {
         Ensure.ThrowIfNull(asset);
-        var shapesChanged = asset.Shapes.Any(s => s.Material is null && s.MaterialKey is not null);
+        var shapesChanged = asset.Shapes.Any(s => s.CatalogMaterial is null && s.MaterialKey is not null);
         var shapes = shapesChanged
-            ? [.. asset.Shapes.Select(s => s.Material is null && s.MaterialKey is { } key ? s with { Material = Get<RenderMaterial2D>(key) } : s)]
+            ? [.. asset.Shapes.Select(s => s.CatalogMaterial is null && s.MaterialKey is { } key
+                ? s with { CatalogMaterial = Get<RenderMaterial2D>(key), InlineMaterial = null } : s)]
             : asset.Shapes;
 
-        var surfaceMaterial = asset.Surface?.MaterialKey is { } surfaceKey ? Get<SurfaceMaterial>(surfaceKey) : null;
+        var surface = asset.Surface;
+        if (surface is { Material: null, MaterialKey: { } surfaceKey })
+            surface = surface with { Material = Get<SurfaceMaterial>(surfaceKey) };
         var physics = asset.Physics;
-        if (physics is { Material: null })
+        if (physics is { CatalogMaterial: null })
         {
             if (physics.MaterialKey is { } physicsKey)
-                physics = physics with { Material = Get<PhysicsMaterial2D>(physicsKey) };
-            else if (surfaceMaterial is not null)
-                physics = physics with { Material = Get<PhysicsMaterial2D>(surfaceMaterial.Physics) };
+                physics = physics with { CatalogMaterial = Get<PhysicsMaterial2D>(physicsKey), InlineMaterial = null };
+            else if (physics.InlineMaterial is null && surface?.Material is { } surfaceMaterial)
+                physics = physics with { CatalogMaterial = Get<PhysicsMaterial2D>(surfaceMaterial.Physics) };
         }
 
-        return shapesChanged || !ReferenceEquals(physics, asset.Physics)
-            ? asset with { Shapes = shapes, Physics = physics }
+        return shapesChanged || !ReferenceEquals(physics, asset.Physics) || !ReferenceEquals(surface, asset.Surface)
+            ? asset with { Shapes = shapes, Physics = physics, Surface = surface }
             : asset;
+    }
+
+    internal ObjectPlacement2D ResolvePlacement(ObjectPlacement2D placement)
+    {
+        placement.Validate();
+        var asset = Resolve(placement.Asset);
+        return ReferenceEquals(asset, placement.Asset) ? placement : placement with { Asset = asset };
     }
 
     private void RegisterBuiltIns()
@@ -113,7 +143,7 @@ public sealed class GameResources : IDisposable
         Register("platform", static () => PhysicsMaterial2D.Platform, physicsSource);
 
         // Gameplay surface materials.
-        SurfaceMaterial.RegisterDefaults(this);
+        SurfaceMaterials.RegisterDefaults(this);
 
         // Built-in C# rigs reused across character archetypes.
         Register("person", static () => PersonSkeleton.Skeleton, nameof(PersonSkeleton));

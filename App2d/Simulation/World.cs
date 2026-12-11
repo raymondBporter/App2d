@@ -125,7 +125,8 @@ public sealed class World : IDisposable
         // The player's sword timing, hit box and muzzle come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
-            bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells);
+            bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.Muzzle(facing, Player.IsWallGripping), Player.Health, setup.Spells,
+            Player.CaptureState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
 
         Player.Health.Reset(Respawn.HitPoints);
@@ -133,16 +134,29 @@ public sealed class World : IDisposable
         Level.UpdateStreaming(Player.Position);
         _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
 
-        Combat.DamageResolved += damage => _events.Add(new DamageDealt(damage));
+        Combat.DamageResolved += damage =>
+        {
+            Arsenal.Shield?.PresentContact(damage, Player.Id);
+            _events.Add(new DamageDealt(damage));
+        };
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
         Player.AirJumpStarted += () => _events.Add(new PlayerAirJumped(Player.Position));
         Player.Landed += speed => _events.Add(new PlayerLanded(speed));
         Player.Footstep += () => _events.Add(new PlayerStepped());
-        Player.Damaged += () => _events.Add(new PlayerDamaged());
+        Player.Damaged += () =>
+        {
+            Arsenal.Shield?.PlayHit();
+            _events.Add(new PlayerDamaged());
+        };
         Player.Died += () => _events.Add(new PlayerDied());
+        Player.Blocked += position => _events.Add(new PlayerBlocked(position));
         Arsenal.WeaponOccurred += _events.Add;
-        Arsenal.MeleeAttackStarted += _ => _events.Add(new PlayerAttacked(Arsenal.CaptureActionState().Kind));
-        Arsenal.DownAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Downward));
+        Arsenal.MeleeAttackStarted += _ =>
+        {
+            var action = Arsenal.CaptureActionState();
+            _events.Add(new PlayerAttacked(action.Kind, action.Weapon));
+        };
+        Arsenal.DownAttackStarted += _ => _events.Add(new PlayerAttacked(AttackKind.Downward, Arsenal.CaptureActionState().Weapon));
         Arsenal.ShotStarted += () => _events.Add(new PlayerAttacked(AttackKind.Shot));
     }
 
@@ -267,6 +281,7 @@ public sealed class World : IDisposable
         else if (_goalEligible && !ReachedGoal && touchingGoal)
         {
             ReachedGoal = true;
+            Arsenal.Shield?.Director.PlayCelebrate();
             _events.Add(new GoalReached());
         }
     }

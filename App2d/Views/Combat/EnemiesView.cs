@@ -39,7 +39,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         "pterosaur-brake" or "flight-stop" => SoundEffect.PlayerLandHard,
         "shield-block" => SoundEffect.HammerImpact,
         "shield-pullback" => SoundEffect.HammerWindup,
-        "shield-bash" => SoundEffect.SwordSwing,
+        "shield-bash" => SoundEffect.ShieldSwing,
         "hit" or "bite" => SoundEffect.SwordHit,
         _ => SoundEffect.SwordSwing
     }, cue.Position);

@@ -132,6 +132,27 @@ public sealed class CombatTests
     }
 
     [Fact]
+    public void ShieldDefenderOpensItsGuardAndDamagesTheHeroWithTheShellBash()
+    {
+        using var world = Duel(Roster.ShieldDefender, new(0, 28));
+        var defender = Assert.Single(world.Level.Enemies.All);
+        var bash = defender.Colliders.Find("shell-bash")!;
+        var rim = defender.Colliders.Find("scavenged-shell/rim")!;
+        Assert.Same(rim, defender.Colliders.At(defender.Type.Guard));
+
+        var startingHealth = world.Player.Health.Current;
+        for (var tick = 0; tick < 240; tick++)
+        {
+            world.Step(default);
+            if (world.Player.Health.Current == startingHealth) continue;
+            Assert.True(bash.Collider.IsEnabled);
+            Assert.False(rim.Collider.IsEnabled);
+            break;
+        }
+        Assert.Equal(startingHealth - 2, world.Player.Health.Current);
+    }
+
+    [Fact]
     public void TheHeroEquippedWithAShieldBlocksEnemyBlowsFromTheFrontInARealLevel()
     {
         using var world = Duel(Roster.ClubCaveman, new(-20, 28));

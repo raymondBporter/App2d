@@ -19,5 +19,8 @@ public sealed class LinearGradientShader(Color4b startColor, Color4b endColor) :
 {
     public Color4b BaseColor => Color4b.White;
     public Color4b GetVertexColor(Vector2f position, Rect2f bounds) =>
-        Color4b.Lerp(startColor, endColor, bounds.Size.Y > 0f ? Realf.Clamp01((bounds.Max.Y - position.Y) / bounds.Size.Y) : 0f);
+        SampleY(startColor, endColor, position.Y, bounds.Min.Y, bounds.Max.Y);
+
+    internal static Color4b SampleY(Color4b top, Color4b bottom, float y, float min, float max) =>
+        Color4b.Lerp(top, bottom, max > min ? Realf.Clamp01((max - y) / (max - min)) : 0f);
 }

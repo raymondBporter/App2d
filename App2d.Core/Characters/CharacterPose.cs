@@ -143,8 +143,8 @@ public sealed class CharacterPose
 
     /// <summary>A new pose sampled from a clip: <see cref="Resample"/> into a pose of its own.</summary>
     public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null) =>
-        new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed, transition);
+        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null) =>
+        new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed, transition, secondOverlay);
 
     /// <summary>
     /// Samples a clip into this pose, in place: its travel is left out, because whoever moves the character owns where it is. A
@@ -156,8 +156,9 @@ public sealed class CharacterPose
     /// <param name="plant">Given a limb and where the clip plants it, returns where it stays planted: a foot held where it landed.</param>
     /// <param name="reversed">Plays every sideways move and every turn the other way, for a hit taken from behind.</param>
     /// <param name="transition">Optional cross-fade state that eases out jumps across clip switches before IK places the limbs.</param>
+    /// <param name="secondOverlay">Optional single-limb stance (such as a raised shield arm) applied after <paramref name="overlay"/> before IK.</param>
     public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null)
+        Func<int, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
     {
         var skeleton = Skeleton;
         var time = Time(clip, seconds, repeat && clip.Loop);
@@ -172,23 +173,11 @@ public sealed class CharacterPose
         for (var i = 0; i < mounts.Length; i++) mounts[i] = Frame3D.Rotation(turns[i]);
         if (overlay is { Weight: > 0 } over)
         {
-            var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
-            var overWeight = MathF.Min(over.Weight, 1);
-            Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
-            Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
-            Span<float> overKeyed = stackalloc float[skeleton.Count];
-            Span<Vector3f> overTurns = stackalloc Vector3f[skeleton.Mounts.Length];
-            over.Clip.Sample(skeleton, overTime, overLocal, overLimbs, reversed);
-            over.Clip.SampleLayers(overTime, overKeyed);
-            over.Clip.SampleMounts(overTime, overTurns, reversed);
-            SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, overWeight);
-            SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, overWeight);
-            SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, overWeight);
-            foreach (var mount in over.Mask.Mounts)
-            {
-                var target = Frame3D.Rotation(overTurns[mount]);
-                mounts[mount] = overWeight >= 1 ? target : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], target, overWeight));
-            }
+            ApplyOverlay(skeleton, over, reversed, local, limbs, keyed, turns, mounts);
+        }
+        if (secondOverlay is { Weight: > 0 } second)
+        {
+            ApplyOverlay(skeleton, second, reversed, local, limbs, keyed, turns, mounts);
         }
         if (plant is not null)
         {
@@ -217,6 +206,28 @@ public sealed class CharacterPose
             if (activeOverlay.Clip.HasViewMarkers()) SeenFromBehind = activeOverlay.Clip.SeenFromBehind(activeOverTime);
         }
         return this;
+    }
+
+    private static void ApplyOverlay(Skeleton2D skeleton, PoseOverlay over, bool reversed, Span<RigidTransform2D> local,
+        Span<LimbSample2D> limbs, Span<float> keyed, Span<Vector3f> turns, Span<Quaternion> mounts)
+    {
+        var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
+        var overWeight = MathF.Min(over.Weight, 1);
+        Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
+        Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
+        Span<float> overKeyed = stackalloc float[skeleton.Count];
+        Span<Vector3f> overTurns = stackalloc Vector3f[skeleton.Mounts.Length];
+        over.Clip.Sample(skeleton, overTime, overLocal, overLimbs, reversed);
+        over.Clip.SampleLayers(overTime, overKeyed);
+        over.Clip.SampleMounts(overTime, overTurns, reversed);
+        SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, overWeight);
+        SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, overWeight);
+        SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, overWeight);
+        foreach (var mount in over.Mask.Mounts)
+        {
+            var target = Frame3D.Rotation(overTurns[mount]);
+            mounts[mount] = overWeight >= 1 ? target : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], target, overWeight));
+        }
     }
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>

@@ -12,8 +12,12 @@ public sealed record PhysicsBodySettings2D
     public BodyMotionType2D MotionType { get; set; } = BodyMotionType2D.Dynamic;
     /// <summary>Key of a shared <see cref="PhysicsMaterial2D"/> in the resource catalog.</summary>
     public string? MaterialKey { get; set; }
-    /// <summary>Optional shared material; overrides inline friction, restitution and contact-motion transfer when set.</summary>
-    public PhysicsMaterial2D? Material { get; set; }
+    [JsonInclude, JsonPropertyName("material")]
+    internal PhysicsMaterial2D? InlineMaterial { get; set; }
+    internal PhysicsMaterial2D? CatalogMaterial { get; init; }
+    /// <summary>Contact properties from the named preset, the surface, or an explicitly authored inline material.</summary>
+    [JsonIgnore]
+    public PhysicsMaterial2D? Material { get => CatalogMaterial ?? InlineMaterial; set => InlineMaterial = value; }
     public float Mass { get; set; } = 1f;
     public float MomentOfInertia { get; set; } = 1f;
     public bool FreezeRotation { get; set; } = true;
@@ -45,6 +49,7 @@ public sealed record PhysicsBodySettings2D
         Ensure.ThrowIfNull(shape);
         pose.Validate();
         Validate();
+        RequireResolvedMaterial();
         var body = world.AddBody(shape, pose, MotionType);
         ApplyTo(body);
         return body;
@@ -55,6 +60,7 @@ public sealed record PhysicsBodySettings2D
     {
         Ensure.ThrowIfNull(body);
         Validate();
+        RequireResolvedMaterial();
         body.MotionType = MotionType;
         body.Mass = Mass;
         body.MomentOfInertia = MomentOfInertia;
@@ -68,5 +74,11 @@ public sealed record PhysicsBodySettings2D
         body.Friction = Friction;
         body.Restitution = Restitution;
         body.TransfersContactMotion = TransfersContactMotion;
+    }
+
+    private void RequireResolvedMaterial()
+    {
+        if (MaterialKey is { } key && CatalogMaterial is null)
+            throw new InvalidOperationException($"Physics material '{key}' must be resolved before creating or updating a body.");
     }
 }

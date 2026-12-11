@@ -105,6 +105,35 @@ public sealed class CharacterTests
         Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DrawingTheBowKeepsTheShieldInTheOtherHand(bool shieldOnLeft)
+    {
+        var moves = new HeroMoves(Roster.Hero);
+        var wardrobe = new Wardrobe(moves);
+        if (!shieldOnLeft) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
+        var shieldSlot = shieldOnLeft ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon;
+        var bowSlot = shieldOnLeft ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
+        var sword = wardrobe.Equipped(shieldSlot);
+        var bow = Assert.IsType<WardrobeItem>(wardrobe.Equipped(bowSlot));
+        var shieldCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "scavenged-shell");
+
+        Assert.True(wardrobe.Equip(shieldCell, shieldSlot));
+        Assert.Same(sword, wardrobe.Inventory[shieldCell]);
+        Assert.Same(bow, wardrobe.Equipped(bowSlot));
+        var shield = Assert.IsType<WeaponArt>(wardrobe.Equipped(shieldSlot)?.Weapon);
+        var bowArt = Assert.IsType<WeaponArt>(bow.Weapon);
+        var clip = moves[HeroMoves.BowDraw];
+        var time = EnemyClips.BowReleaseTime;
+        var drawn = new List<Attachment>();
+        wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, clip, time), clip, time, WeaponId.Bow);
+
+        Assert.All(shieldOnLeft ? shield.LeftHand : shield.RightHand, piece => Assert.Contains(piece, drawn));
+        var bowFrames = shieldOnLeft ? bowArt.DrawRight : bowArt.DrawLeft;
+        Assert.All(bowFrames[^1], piece => Assert.Contains(piece, drawn));
+    }
+
     [Fact]
     public void CollidersTurnRoundWithTheCharacter()
     {

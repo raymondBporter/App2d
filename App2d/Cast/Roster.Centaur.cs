@@ -21,10 +21,10 @@ public static partial class Roster
     private const float RushStart = .55f;
     private const float BrakeStart = 1.15f;
 
-    private static EnemyType CreateCentaur(WeaponId weapon)
+    private static EnemyType CreateCentaur(GameResources resources, WeaponId weapon)
     {
         var graft = CentaurRig.Graft;
-        var item = WeaponCatalog.Get(weapon);
+        var item = resources.Get<WeaponDefinition>(weapon.Id);
         var archer = item.Style == SwingStyle.Bow;
         var hand = archer ? PersonSkeleton.GunHand : PersonSkeleton.RightGrip;
         var mount = graft.GuestMounts[hand];
@@ -33,7 +33,8 @@ public static partial class Roster
         var chargeThrust = AimThrust(thrust, mount, 2f);
         var horseScrape = CentaurRig.Horse(QuadrupedClips.QuadrupedScrape);
         var riderGear = Attachment.Renumbered(
-            [.. PersonPlateArmor.Cuirass(PersonSkeleton.BodyArt), .. PersonPlateArmor.Pauldron(PersonSkeleton.RightShoulderArt),
+            [.. resources.Get<CharacterPart>("armor/plate-cuirass").Bind(PersonSkeleton.BodyArt),
+                .. resources.Get<CharacterPart>("armor/plate-pauldron").Bind(PersonSkeleton.RightShoulderArt),
                 .. PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)],
             graft.GuestJoints, graft.GuestMounts, CentaurRig.RiderScale);
         var bowAttack = CentaurRig.Person(EnemyClips.BowAttack);

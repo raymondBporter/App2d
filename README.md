@@ -67,16 +67,21 @@ Levels place it by that key and the level editor lists it.
 
 ### Game resources
 
-`GameResources.Shared.Get<T>(name)` returns the shared definition for any registered resource kind—render, physics,
-and gameplay surface materials, character skeletons, parts, meshes and clips, combatants and enemies, weapons, sound cues,
-and gameplay tuning (`SpellTuning`, `PlayerTuning`). Definitions can come from C# factories or from JSON under
-`Assets/Static/{materials,characters,audio,gameplay}/`; defining both C# and JSON for the same key throws so neither
-silently shadows the other. A successful load is cached for the life of the catalog.
+`GameResources.Shared.Get<T>(name)` returns the shared definition for a typed resource key. Render, physics and surface
+materials, meshes, clips, sound cues and gameplay tuning support JSON under `Assets/Static`. Skeletons, character parts,
+combatants, enemies and weapons use C# factories. Before starting a session the game discovers and validates its catalog,
+including surface material references and sound cue stems. Duplicate definitions report the key and its sources.
+`GameResources` declares the required `gameplay/player-spells.json` and `materials/render/falchion/blade.json` files.
+When adding a file to a folder shared by several kinds, such as `gameplay`, declare its type with `RequireFile<T>(name)`
+in the catalog setup. A successful load is cached for the life of the catalog.
 
-For example, the falchion is registered as a mount-independent `CharacterPart` (`falchion`) in
+For example, the falchion is registered as a mount-independent `CharacterPart` (`weapons/falchion`) in
 [FalchionAssets.cs](App2d/Cast/FalchionAssets.cs) using 2D shapes with extrusion `Thickness`, and pulls its blade
 `RenderMaterial2D` from [blade.json](Assets/Static/materials/render/falchion/blade.json). Each hand or inventory icon
 binds that shared part to its own mount.
+
+Level objects save a named material as `materialKey`. Loading resolves the key to a shared definition in the catalog.
+An object with its own inline `material` saves that definition directly.
 
 ## Tests
 

@@ -53,6 +53,10 @@ public sealed record PlayerTuning : IValidatable
     {
         Ensure.Positive(MaximumHealth);
         Ensure.Positive(RunSpeed);
+        Ensure.NonNegative(GroundAcceleration);
+        Ensure.NonNegative(AirAcceleration);
+        Ensure.NonNegative(CoyoteDuration);
+        Ensure.NonNegative(JumpBufferDuration);
         Ensure.Positive(Gravity);
         Ensure.Positive(JumpSpeed);
         Ensure.Positive(MaximumJumpCount);

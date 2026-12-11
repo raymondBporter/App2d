@@ -26,6 +26,7 @@ public sealed record RenderMaterial2D : IValidatable
 
     /// <summary>The colour this material fills with, or strokes a path in.</summary>
     public Color4b? FillColor => Fill is { } hex ? ColorExtensions.FromHexRgb(hex) : null;
+    internal Color4b? GradientEndColor => GradientEnd is { } hex ? ColorExtensions.FromHexRgb(hex) : null;
 
     /// <summary>The colour and positive width this material edges with, when it has an outline.</summary>
     public (Color4b Color, float Width)? Edge =>
@@ -35,8 +36,8 @@ public sealed record RenderMaterial2D : IValidatable
     public IShader2D? ToShader()
     {
         if (FillColor is not { } start) return null;
-        return GradientEnd is { } end
-            ? new LinearGradientShader(start, ColorExtensions.FromHexRgb(end))
+        return GradientEndColor is { } end
+            ? new LinearGradientShader(start, end)
             : new SolidColorShader(start);
     }
 

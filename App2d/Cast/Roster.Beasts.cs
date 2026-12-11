@@ -70,7 +70,10 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", BabyTriceratopsClips.BabyTriceratopsCharge) { Hits = [Hit("horns", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "brake", 0, new(3, "hit"))], Cues = [Cue("scrape", BabyTriceratopsClips.BabyTriceratopsCharge, "scrape", "charge-scrape"), Cue("rush", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "charge-rush"), Cue("brake", BabyTriceratopsClips.BabyTriceratopsCharge, "brake", "charge-stop")] },
+                new("attack", BabyTriceratopsClips.BabyTriceratopsCharge)
+                {
+                    Hits = [Hit("horns", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "brake", 0, new(3, "hit"))],
+                    Cues = [Cue("scrape", BabyTriceratopsClips.BabyTriceratopsCharge, "scrape", "charge-scrape"), Cue("rush", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "charge-rush"), Cue("brake", BabyTriceratopsClips.BabyTriceratopsCharge, "brake", "charge-stop")] },
             ],
             Movement = Rectangle2D.FromSize(1.6f, .95f, new(-.1f, .475f)),
             Colliders =
@@ -79,7 +82,22 @@ public static partial class Roster
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(1.169f, .532f), QuadrupedSkeleton.Body, new(.3395f, -.021f)),
             ],
         };
-        return new("Baby triceratops", character, new() { WalkSpeed = 1.2f, Range = 4.5f, VerticalRange = .8f, Cooldown = .7f, ChargeSpeed = 5, ChargeStartSeconds = 1, ChargeEndSeconds = 1.85f, RespectTerrain = true }) { Health = 8, KnockbackResistance = 1.5f, EditorColor = new(121, 189, 176) };
+        return new("Baby triceratops", character, new()
+        {
+            WalkSpeed = 1.2f,
+            Range = 4.5f,
+            VerticalRange = .8f,
+            Cooldown = .7f,
+            ChargeSpeed = 5,
+            ChargeStartSeconds = 1,
+            ChargeEndSeconds = 1.85f,
+            RespectTerrain = true
+        })
+        {
+            Health = 8,
+            KnockbackResistance = 1.5f,
+            EditorColor = new(121, 189, 176)
+        };
     }
 
     /// <summary>A pterosaur that hovers, then swoops.</summary>

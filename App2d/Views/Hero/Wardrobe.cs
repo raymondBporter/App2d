@@ -83,7 +83,11 @@ internal sealed class Wardrobe
             SwingStyle.Shield => (RightGrip, LeftGrip, Back, BackView),
             _ => (SwordHand, LeftWeaponHand, Back, BackView)
         };
-        var art = new WeaponArt(item.Kind, item.Art(grip), item.Art(leftGrip), item.Art(behind));
+        // On the far (right) arm, bring a held shield in front of the torso and far arm while staying behind the near arm and helmet.
+        var rightPieces = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
+            ? shieldPart.Bind(grip, layerOffset: -0.17f)
+            : item.Art(grip);
+        var art = new WeaponArt(item.Kind, rightPieces, item.Art(leftGrip), item.Art(behind));
         if (item.Style == SwingStyle.Bow)
         {
             art = art with { DrawRight = DrawFrames(grip), DrawLeft = DrawFrames(leftGrip) };
@@ -182,7 +186,7 @@ internal sealed class Wardrobe
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
                     pieces = left ? weapon.LeftHand : weapon.RightHand;
-                    if (gear == WeaponId.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
+                    if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {
                         var frames = left ? weapon.DrawLeft : weapon.DrawRight;
                         pieces = frames[(int)MathF.Round(Realf.Clamp01(seconds / EnemyClips.BowReleaseTime) * (frames.Length - 1))];

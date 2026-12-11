@@ -18,7 +18,8 @@ public static class BabyTriceratopsClips
             new(Body,
                 Move: Track.Of<Vector2f>(new(0f, new(0f, -0.0385f)), new(0.25f, new(0.056f, -0.07f)), new(0.65f, new(0f, 0f))),
                 Turn: Track.Angle(new(0f, 0f), new(0.325f, 0.08f), new(0.65f, 0f))),
-            new(Head, Turn: Track.Angle(new(0f, -0.32f), new(0.325f, 0.1f), new(0.65f, 0f))),
+            new(Head, 
+                Turn: Track.Angle(new(0f, -0.32f), new(0.325f, 0.1f), new(0.65f, 0f))),
         ],
         Limbs =
         [
@@ -35,14 +36,12 @@ public static class BabyTriceratopsClips
         Joints =
         [
             new(Body,
-                Move: new(Smooth,
-                    new(0f, new(0f, 0f)), new(0.65f, new(0f, 0.02f)), new(1f, new(0f, -0.04f)), new(1.85f, new(0f, -0.04f)),
-                    new(2.15f, new(0.04f, -0.06f)), new(2.7f, new(0f, 0f)))),
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(0.65f, new(0f, 0.02f)), new(1f, new(0f, -0.04f)), new(1.85f, new(0f, -0.04f)), new(2.15f, new(0.04f, -0.06f)), new(2.7f, new(0f, 0f)))),
             new(Head,
-                Move: new(Smooth,
-                    new(0f, new(0f, 0f)), new(1f, new(0f, -0.09f)), new(1.85f, new(0f, -0.09f)), new(2.15f, new(0f, -0.04f)), new(2.7f, new(0f, 0f))),
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(1f, new(0f, -0.09f)), new(1.85f, new(0f, -0.09f)), new(2.15f, new(0f, -0.04f)), new(2.7f, new(0f, 0f))),
                 Turn: new(SmoothTurn, new(0f, -0.1f), new(0.65f, -0.2f), new(1f, -0.55f), new(1.85f, -0.55f), new(2.15f, 0.1f), new(2.7f, 0f))),
-            new(Tail, Turn: new(SmoothTurn, new(0f, 0f), new(0.3f, 0.15f), new(0.65f, -0.1f), new(1.85f, -0.1f), new(2.7f, 0f))),
+            new(Tail,
+                Turn: new(SmoothTurn, new(0f, 0f), new(0.3f, 0.15f), new(0.65f, -0.1f), new(1.85f, -0.1f), new(2.7f, 0f))),
         ],
         Limbs =
         [
@@ -303,7 +302,18 @@ public static class BabyTriceratopsClips
         Travel = Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(1.2f, new(0.35f, 0f))),
     };
 
-    public static ImmutableArray<SkeletonClip2D> All { get; } = [
-        BabyTriceratopsBrake, BabyTriceratopsCharge, BabyTriceratopsDeath, BabyTriceratopsHeadDown, BabyTriceratopsHit, BabyTriceratopsIdle,
-        BabyTriceratopsRecover, BabyTriceratopsRun, BabyTriceratopsRush, BabyTriceratopsScrape, BabyTriceratopsWalk];
+    public static ImmutableArray<SkeletonClip2D> All { get; } = 
+    [
+        BabyTriceratopsBrake,
+        BabyTriceratopsCharge,
+        BabyTriceratopsDeath,
+        BabyTriceratopsHeadDown,
+        BabyTriceratopsHit,
+        BabyTriceratopsIdle,
+        BabyTriceratopsRecover,
+        BabyTriceratopsRun,
+        BabyTriceratopsRush,
+        BabyTriceratopsScrape,
+        BabyTriceratopsWalk
+    ];
 }

@@ -19,10 +19,10 @@ public static partial class Roster
     /// <summary>A tall, thin guard who thrusts a spear.</summary>
     public static EnemyType SpearGuard => ResolveEnemy(SpearGuardKey);
 
-    private static EnemyType CreateSpearGuard()
+    private static EnemyType CreateSpearGuard(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(1.2f, 1.12f, 1.15f, .8f);
-        var spear = GameResources.Shared.Get<CharacterPart>("weapons/spear");
+        var spear = resources.Get<CharacterPart>("weapons/spear");
         var spearColliders = CharacterCollider.FromPart(spear, PersonSkeleton.RightGrip);
         var character = new Combatant
         {
@@ -61,7 +61,7 @@ public static partial class Roster
     /// <summary>An archer in a spotted hide.</summary>
     public static EnemyType CinderArcher => ResolveEnemy(CinderArcherKey);
 
-    private static EnemyType CreateCinderArcher()
+    private static EnemyType CreateCinderArcher(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
         var character = new Combatant
@@ -76,8 +76,8 @@ public static partial class Roster
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
-                new("sandal-left", PersonSkeleton.LeftFootArt, PersonWardrobe.Sandal(PersonSkeleton.LeftFootArt)),
-                new("sandal-right", PersonSkeleton.RightFootArt, PersonWardrobe.Sandal(PersonSkeleton.RightFootArt)),
+                resources.Get<CharacterPart>("gear/sandal").Wear(PersonSkeleton.LeftFootArt, "sandal-left"),
+                resources.Get<CharacterPart>("gear/sandal").Wear(PersonSkeleton.RightFootArt, "sandal-right"),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
@@ -106,10 +106,10 @@ public static partial class Roster
     /// <summary>A broad brute who slams a hammer.</summary>
     public static EnemyType MaulBrute => ResolveEnemy(MaulBruteKey);
 
-    private static EnemyType CreateMaulBrute()
+    private static EnemyType CreateMaulBrute(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(.95f, 1.05f, 1.1f, 1.45f);
-        var hammer = GameResources.Shared.Get<CharacterPart>("weapons/hammer");
+        var hammer = resources.Get<CharacterPart>("weapons/hammer");
         var character = new Combatant
         {
             Name = MaulBruteKey,
@@ -122,8 +122,8 @@ public static partial class Roster
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre, wide: true)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)),
-                new("boot-left", PersonSkeleton.LeftFootArt, PersonWardrobe.Boot(PersonSkeleton.LeftFootArt)),
-                new("boot-right", PersonSkeleton.RightFootArt, PersonWardrobe.Boot(PersonSkeleton.RightFootArt)),
+                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.LeftFootArt, "boot-left"),
+                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.RightFootArt, "boot-right"),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
@@ -152,10 +152,10 @@ public static partial class Roster
     /// <summary>A caveman who runs in and slams a club.</summary>
     public static EnemyType ClubCaveman => ResolveEnemy(ClubCavemanKey);
 
-    private static EnemyType CreateClubCaveman()
+    private static EnemyType CreateClubCaveman(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
-        var club = GameResources.Shared.Get<CharacterPart>("weapons/wooden-club");
+        var club = resources.Get<CharacterPart>("weapons/wooden-club");
         var character = new Combatant
         {
             Name = ClubCavemanKey,
@@ -197,7 +197,7 @@ public static partial class Roster
     /// <summary>A caveman who keeps his distance and lobs rocks from a bag.</summary>
     public static EnemyType RockThrower => ResolveEnemy(RockThrowerKey);
 
-    private static EnemyType CreateRockThrower()
+    private static EnemyType CreateRockThrower(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, 1.05f, 1.05f);
         var character = new Combatant
@@ -208,9 +208,9 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                new("throwing-rock", PersonSkeleton.SwordHand, PersonWardrobe.ThrowingRock(PersonSkeleton.SwordHand), new(0, .17f)),
+                resources.Get<CharacterPart>("weapons/throwing-rock").Wear(PersonSkeleton.SwordHand, "throwing-rock"),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
-                new("rock-thrower-bag", PersonSkeleton.BodyArt, PersonWardrobe.RockThrowerBag(PersonSkeleton.BodyArt)),
+                resources.Get<CharacterPart>("props/rock-thrower-bag").Wear(PersonSkeleton.BodyArt, "rock-thrower-bag"),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown, large: true)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown, large: true)),
             ],
@@ -241,10 +241,13 @@ public static partial class Roster
     /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
     public static EnemyType ShieldDefender => ResolveEnemy(ShieldDefenderKey);
 
-    private static EnemyType CreateShieldDefender()
+    private static EnemyType CreateShieldDefender(GameResources resources)
     {
         var skeleton = PersonSkeleton.Build(.9f, .95f, .95f, 1.05f);
-        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell");
+        var shell = resources.Get<CharacterPart>("shields/scavenged-shell");
+        var shellColliders = CharacterCollider.FromPart(shell, PersonSkeleton.LeftGrip);
+        var bashIndex = shellColliders.Index().Single(c => c.Item.Name == "shell-bash" && c.Item.Use == ColliderUse.Attack).Index;
+        var guardIndex = shellColliders.Index().Single(c => c.Item.Use == ColliderUse.Guard).Index;
         var character = new Combatant
         {
             Name = ShieldDefenderKey,
@@ -269,17 +272,17 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", EnemyClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", EnemyClips.ShieldDefenderBash, "strike", "recover", 0, new(2, "hit"))], Cues = [Cue("guard-open", EnemyClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")] },
+                new("attack", EnemyClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", EnemyClips.ShieldDefenderBash, "strike", "recover", bashIndex, new(2, "hit"))], Cues = [Cue("guard-open", EnemyClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")] },
             ],
             Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
             [
-                .. CharacterCollider.FromPart(shell, PersonSkeleton.LeftGrip),
+                .. shellColliders,
                 CharacterCollider.OnJoint("body", ColliderUse.Hurt, Rectangle2D.FromSize(.469f, .8975f), PersonSkeleton.Hips, new(-.02273f, .30875f)),
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.3308f, .842f), PersonSkeleton.LeftHip, new(.0954f, -.351f)),
             ],
         };
-        return new("Shell-shield defender", character, new() { WalkSpeed = .8f, Range = 1.1f, VerticalRange = .75f, Cooldown = .5f, RespectTerrain = true }) { Health = 8, KnockbackResistance = 1.5f, Guard = 1, EditorColor = new(145, 162, 118) };
+        return new("Shell-shield defender", character, new() { WalkSpeed = .8f, Range = 1.1f, VerticalRange = .75f, Cooldown = .5f, RespectTerrain = true }) { Health = 8, KnockbackResistance = 1.5f, Guard = guardIndex, EditorColor = new(145, 162, 118) };
     }
 }

@@ -10,19 +10,19 @@ namespace App2d.Cast;
 /// </summary>
 public static partial class Roster
 {
-    private static readonly (string Key, Func<EnemyType> Create)[] EnemyDefinitions =
+    private static readonly (string Key, Func<GameResources, EnemyType> Create)[] EnemyDefinitions =
     [
         (SpearGuardKey, CreateSpearGuard),
-        (StalkerPestKey, CreateStalkerPest),
+        (StalkerPestKey, _ => CreateStalkerPest()),
         (CinderArcherKey, CreateCinderArcher),
         (MaulBruteKey, CreateMaulBrute),
         (ClubCavemanKey, CreateClubCaveman),
         (RockThrowerKey, CreateRockThrower),
-        (BabyTriceratopsKey, CreateBabyTriceratops),
+        (BabyTriceratopsKey, _ => CreateBabyTriceratops()),
         (ShieldDefenderKey, CreateShieldDefender),
-        (FlyingPterosaurKey, CreateFlyingPterosaur),
-        (CentaurKey, () => CreateCentaur(WeaponId.Spear)),
-        (CentaurArcherKey, () => CreateCentaur(WeaponId.Bow)),
+        (FlyingPterosaurKey, _ => CreateFlyingPterosaur()),
+        (CentaurKey, resources => CreateCentaur(resources, WeaponId.Spear)),
+        (CentaurArcherKey, resources => CreateCentaur(resources, WeaponId.Bow)),
     ];
 
     private static readonly Lazy<EnemyType[]> AllEnemies = new(() => [.. EnemyDefinitions.Select(definition => ResolveEnemy(definition.Key))]);
@@ -32,7 +32,7 @@ public static partial class Roster
         resources.Register(HeroKey, () => CreateHero(resources), source: "Roster.Hero.cs");
         foreach (var (key, create) in EnemyDefinitions)
         {
-            resources.Register(key, create, source: nameof(Roster));
+            resources.Register(key, () => create(resources), source: nameof(Roster));
         }
     }
 

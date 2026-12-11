@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
 
 namespace App2d.Simulation;
 
@@ -11,9 +12,10 @@ public sealed record PlayerAirJumped(Vector2f Position) : WorldEvent;
 public sealed record PlayerLanded(float ImpactSpeed) : WorldEvent;
 public sealed record PlayerStepped : WorldEvent;
 public sealed record PlayerDamaged : WorldEvent;
+public sealed record PlayerBlocked(Vector2f Position) : WorldEvent;
 public sealed record PlayerDied : WorldEvent;
 public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;
-public sealed record PlayerAttacked(AttackKind Kind) : WorldEvent;
+public sealed record PlayerAttacked(AttackKind Kind, WeaponId Weapon = default) : WorldEvent;
 public sealed record GoalReached : WorldEvent;
 public sealed record CheckpointActivated(long CheckpointId, int HitPoints, Vector2f Position) : WorldEvent;
 /// <summary>A hit that was accepted: the target took the damage.</summary>

@@ -302,10 +302,10 @@ public static class PersonWardrobe
 
         resources.Register("shields/scavenged-shell", () => new CharacterPart("shields/scavenged-shell",
         [
-            new PartShape("scavenged-shell/rim", ScavengedShellRim, Mat("shields/shell-rim")) { Collider = ColliderUse.Guard },
-            new PartShape("scavenged-shell/dome", ScavengedShellDome, Mat("shields/shell-dome"), -0.004f),
-            new PartShape("scavenged-shell/lower-scute", ScavengedShellLowerScute, Mat("shields/shell-scute"), -0.008f),
-            new PartShape("scavenged-shell/upper-scute", ScavengedShellUpperScute, Mat("shields/shell-scute"), -0.008f),
+            new PartShape("scavenged-shell/rim", ScavengedShellRim, Mat("shields/shell-rim"), -0.06f) { Collider = ColliderUse.Guard },
+            new PartShape("scavenged-shell/dome", ScavengedShellDome, Mat("shields/shell-dome"), -0.064f),
+            new PartShape("scavenged-shell/lower-scute", ScavengedShellLowerScute, Mat("shields/shell-scute"), -0.068f),
+            new PartShape("scavenged-shell/upper-scute", ScavengedShellUpperScute, Mat("shields/shell-scute"), -0.068f),
         ])
         {
             Colliders = [PartCollider.FromPiece("shell-bash", ColliderUse.Attack, "scavenged-shell/rim", new(0.18f, 0f))]

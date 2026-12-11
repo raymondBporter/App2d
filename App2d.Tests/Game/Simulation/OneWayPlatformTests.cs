@@ -187,6 +187,30 @@ public sealed class OneWayPlatform2DTests
     }
 
     [Fact]
+    public void OneWayWallGripsAndLaunchesThePlayerOnlyFromItsBlockingFace()
+    {
+        const float dt = 1f / 60f;
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var world = CreateWorld();
+            using var platform = PlacedPlatform(world, -MathF.PI / 2);
+            PlatformRules.Attach(world).Surface(platform.Body!).IsWallGrippable = true;
+            var size = new Vector2f(22, 56);
+            var actor = AddDynamicBox(world, new(side * 16, 0), size);
+            var motor = new PlayerLocomotion(world.CollisionSystem, world, actor, Traversal.ForBody(size));
+            actor.LinearVelocity = new(0, -30);
+            var intent = default(MovementIntent) with { MoveX = -side };
+            motor.UpdateBeforePhysics(intent, -side, dt);
+            world.Step(dt);
+            motor.UpdateAfterPhysics(dt);
+            Assert.Equal(side > 0, motor.IsWallGripping);
+
+            motor.UpdateBeforePhysics(intent with { JumpPressed = true, JumpHeld = true }, -side, dt);
+            Assert.Equal(side > 0, actor.LinearVelocity.X == motor.Metrics.WallJumpHorizontalSpeed * side);
+        }
+    }
+
+    [Fact]
     public void PlayerCanDropThroughTheActualFaceOfATiltedOneWayPlatform()
     {
         const float dt = 1f / 60f;

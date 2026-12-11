@@ -4,6 +4,7 @@ using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Audio;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
@@ -53,6 +54,32 @@ public sealed class GameResourcesTests : IDisposable
         Assert.Same(SoundEffectCues.Cues[SoundEffect.HammerImpact], shared.Get<SoundCue2D>("hammer-impact"));
         Assert.Equal(90, shared.Get<SpellTuning>("player-spells").MaximumEnergy);
         Assert.Equal(Roster.HeroHealth, shared.Get<PlayerTuning>("player-tuning").MaximumHealth);
+    }
+
+    [Theory]
+    [InlineData(null, "character part")]
+    [InlineData(ColliderUse.Guard, "Attack")]
+    [InlineData(ColliderUse.Attack, "Guard")]
+    public void LoadingAShieldRequiresItsAuthoredGuardAndBash(ColliderUse? role, string missing)
+    {
+        using var resources = new GameResources(_root);
+        var part = role is null ? null : new CharacterPart("test-shell",
+            [new PartShape("rim", AxisAlignedRectangle2D.FromSize(1, 1), new()) { Collider = role }]);
+        WeaponDefinition item = new("test-shield", "test-shield", "Test shield", SwingStyle.Shield,
+            default, 1, 1f, _ => []) { Part = part };
+        resources.Register(item.Id, () => item, "test");
+
+        var error = Assert.Throws<InvalidDataException>(() => resources.Get<WeaponDefinition>(item.Id));
+        Assert.Contains(item.Id, error.Message);
+        Assert.Contains(missing, error.Message);
+        if (role == ColliderUse.Guard)
+        {
+            var passive = item with { Id = "parrying-sword", Kind = "parrying-sword", Style = SwingStyle.Slash };
+            resources.Register(passive.Id, () => passive, "test");
+            var guard = resources.Get<WeaponDefinition>(passive.Id).Shield;
+            Assert.Equal("rim", guard?.Guard.Name);
+            Assert.Null(guard?.Bash);
+        }
     }
 
     [Fact]
@@ -190,6 +217,78 @@ public sealed class GameResourcesTests : IDisposable
         Assert.False(surface.IsWallGrippable);
         Assert.Equal(PhysicsMaterial2D.Ice.Friction, body.Friction);
         Assert.Equal(PhysicsMaterial2D.Ice.Restitution, body.Restitution);
+    }
+
+    [Fact]
+    public void SavingAResolvedObjectKeepsItsMaterialReferencesLive()
+    {
+        var paintPath = Path.Combine(_root, "materials", "render", "ledge.json");
+        AtomicFile.WriteAllText(paintPath, """{"fill":"#aa0000"}""");
+        AtomicFile.WriteAllText(Path.Combine(_root, "materials", "surfaces", "slick.json"), """{"id":"slick","physics":"ice","isWallGrippable":false}""");
+        var raw = new ObjectAsset2D
+        {
+            Id = "ledge",
+            Shapes = [new() { Shape = Rectangle2D.FromSize(64, 12), MaterialKey = "ledge" }],
+            Physics = new() { MotionType = BodyMotionType2D.Static },
+            Surface = new() { MaterialKey = "slick" }
+        };
+        using var original = new GameResources(_root);
+        var bound = original.Resolve(raw);
+        Assert.Equal("#aa0000", bound.Shapes[0].Material!.Fill);
+        Assert.Equal(raw.ToJson(), bound.ToJson());
+
+        AtomicFile.WriteAllText(paintPath, """{"fill":"#00aa00"}""");
+        using var reopened = new GameResources(_root);
+        var saved = reopened.Resolve(ObjectAsset2D.FromJson(bound.ToJson()));
+        Assert.Equal("#00aa00", saved.Shapes[0].Material!.Fill);
+        var physics = new PhysicsWorld2D();
+        using var placed = new LevelObject(new(1), new("1", saved, default), physics, CollisionMask.DefaultLayer, CollisionMask.All);
+        var body = Assert.IsType<RigidBody2D>(placed.Body);
+        Assert.Equal(PhysicsMaterial2D.Ice.Friction, body.Friction);
+        Assert.Same(reopened.Get<SurfaceMaterial>("slick"), PlatformRules.Attach(physics).Surface(body).Material);
+    }
+
+    [Fact]
+    public void MissingNamedPhysicsMaterialFailsBeforeAddingABody()
+    {
+        var asset = new ObjectAsset2D
+        {
+            Id = "crate",
+            Shapes = [new() { Shape = Rectangle2D.FromSize(10, 10) }],
+            Physics = new() { MaterialKey = "missing-crate-material" }
+        };
+        var physics = new PhysicsWorld2D();
+        Assert.Throws<FileNotFoundException>(() => new LevelObject(new(1), new("1", asset, default),
+            physics, CollisionMask.DefaultLayer, CollisionMask.All));
+        Assert.Empty(physics.Bodies);
+    }
+
+    [Fact]
+    public void InlineMaterialsRoundTripAndUnresolvedKeysRequireTheCatalog()
+    {
+        var shape = new ObjectShape2D { Shape = Rectangle2D.FromSize(10, 10), Material = new() { Fill = "#112233" } };
+        var settings = new PhysicsBodySettings2D { Material = PhysicsMaterial2D.Wood };
+        var asset = new ObjectAsset2D { Id = "crate", Shapes = [shape], Physics = settings };
+        var loaded = ObjectAsset2D.FromJson(asset.ToJson());
+        Assert.Equal(shape.Material, loaded.Shapes[0].ResolvedMaterial());
+        Assert.Equal(settings.Material, loaded.Physics!.Material);
+
+        var keyed = shape with { MaterialKey = "crate-paint" };
+        Assert.Throws<InvalidOperationException>(() => keyed.ResolvedMaterial());
+        var physics = new PhysicsWorld2D();
+        var keyedSettings = settings with { MaterialKey = "crate-contact" };
+        Assert.Throws<InvalidOperationException>(() => keyedSettings.CreateBody(physics, shape.Shape));
+        Assert.Empty(physics.Bodies);
+    }
+
+    [Fact]
+    public void EnemyEquipmentResolvesFromItsOwningCatalog()
+    {
+        using var local = new GameResources(_root);
+        var enemy = local.Get<EnemyType>("spear-guard");
+        var weapon = Assert.Single(enemy.Character.Worn, item => item.Name == "spear");
+        var spear = local.Get<CharacterPart>("weapons/spear");
+        Assert.Same(spear.Pieces[0].Material, weapon.Pieces[0].Material);
     }
 
     [Fact]

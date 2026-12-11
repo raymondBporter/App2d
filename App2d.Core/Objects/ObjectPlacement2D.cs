@@ -9,6 +9,8 @@ public sealed record ObjectSurface2D
 {
     /// <summary>Optional gameplay surface material key (such as "stone", "wood", or "ice").</summary>
     public string? MaterialKey { get; init; }
+    [JsonIgnore]
+    public SurfaceMaterial? Material { get; internal init; }
     /// <summary>Outward normal of the blocking face in object-local coordinates.</summary>
     public Vector2f? OneWayNormal { get; init; }
     public float OneWaySlop { get; init; } = 2f;

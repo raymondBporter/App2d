@@ -35,11 +35,11 @@ public sealed record GameOptions
 /// </summary>
 public sealed class SideScrollerGame : Game2D
 {
-    private readonly SoundEffectBank2D<SoundEffect> _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
-    private readonly Soundtrack _soundtrack = Soundtrack.Load(AssetPaths.Current.Music);
+    private readonly SoundEffectBank2D<SoundEffect> _sounds;
+    private readonly Soundtrack _soundtrack;
     private readonly MusicPlayer2D _music;
     private readonly MusicDirector _musicDirector;
-    private readonly HeroMoves _moves = new(Roster.Hero);
+    private readonly HeroMoves _moves;
     private readonly ToolUi _toolUi;
     private readonly string[] _levels;
     /// <summary>Null when a single level is played outside the campaign.</summary>
@@ -57,6 +57,10 @@ public sealed class SideScrollerGame : Game2D
 
     public SideScrollerGame(GameOptions options)
     {
+        GameResources.Shared.ValidateAll(AssetPaths.Current.SoundEffects);
+        _soundtrack = Soundtrack.Load(AssetPaths.Current.Music);
+        _moves = new(Roster.Hero);
+        _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
         _music = new(_soundtrack.Cues);
         _musicDirector = new(_soundtrack, _music.Select);
         if (options.Silent)
@@ -81,6 +85,13 @@ public sealed class SideScrollerGame : Game2D
             _levelIndex = Math.Max(0, Array.IndexOf(_levels, save?.Level));
         }
 
+        // StartLevel loads the current map. Check the rest of the campaign's references before play.
+        for (var i = 0; i < _levels.Length; i++)
+        {
+            if (i == _levelIndex) continue;
+            using var level = LevelFiles.Load(_levels[i]);
+            _ = LevelFiles.CreateSetup(level, null);
+        }
         StartLevel(_levelIndex, save is { SavePointId: > 0 } ? new(save.SavePointId, save.HitPoints) : null);
         if (save is { Completed: true } && _hasCheckpoint)
         {

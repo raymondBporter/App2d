@@ -1,17 +1,47 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Simulation.Player;
+using App2d.Core.Validation;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;
 
 internal enum SwingStyle { Punch, Slash, Thrust, Overhead, Bow, Shield }
 
+/// <summary>The authored guard, and the attack geometry of a weapon that can bash with it.</summary>
+internal readonly record struct WeaponGuard(ResolvedPartCollider Guard, ResolvedPartCollider? Bash);
+
 /// <summary>Tip is measured from the grip in model units. Speed is a multiplier on the shared clip.</summary>
 internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, SwingStyle Style, Vector2f Tip,
-    int Damage, float Speed, Func<int, ImmutableArray<Attachment>> Art)
+    int Damage, float Speed, Func<int, ImmutableArray<Attachment>> Art) : IValidatable
 {
     public string? PartKey { get; init; }
     public CharacterPart? Part { get; init; }
+    public WeaponGuard? Shield { get; private set; }
+
+    public void Validate()
+    {
+        Shield = null;
+        if (Part is null)
+        {
+            if (Style == SwingStyle.Shield) throw new InvalidDataException($"Shield weapon '{Id}' needs a character part.");
+            return;
+        }
+        var geometry = Part.EffectiveColliders();
+        var guard = geometry.FirstOrDefault(c => c.Use == ColliderUse.Guard);
+        if (guard.Shape is null)
+        {
+            if (Style == SwingStyle.Shield) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs a Guard collider.");
+            return;
+        }
+        ResolvedPartCollider? bash = null;
+        if (Style == SwingStyle.Shield)
+        {
+            var attack = geometry.FirstOrDefault(c => c.Use == ColliderUse.Attack);
+            if (attack.Shape is null) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs an Attack collider for its bash.");
+            bash = attack;
+        }
+        Shield = new(guard, bash);
+    }
 }
 
 internal static class WeaponCatalog

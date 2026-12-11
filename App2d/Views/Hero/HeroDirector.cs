@@ -81,7 +81,7 @@ public readonly record struct HeroFrame(string Key, SkeletonClip2D Clip, double 
 
 /// <summary>
 /// Chooses the player's authored animation from observed traversal/controller state, the way an animator would sequence
-/// it. Presentation only: the simulation never reads it. Positions and speeds are in model units. Walk and run advance by
+/// it. A held shield follows this pose during combat. Positions and speeds are in model units. Walk and run advance by
 /// ground distance over their stride, and the climb by height over its rise. State velocities are in world units per second and
 /// are divided by <c>worldUnitsPerModelUnit</c>; so feet and hands keep pace with the body;
 /// everything else runs on the clock from the moment it starts. Attacks map the controller's timing onto their clips.

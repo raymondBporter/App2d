@@ -44,7 +44,13 @@ internal sealed class ObjectCatalog
         {
             asset = GameResources.Shared.Resolve(ObjectAsset2D.Load(resolved));
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or JsonException or KeyNotFoundException)
+        catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException)
+        {
+            var error = new InvalidDataException($"Cannot resolve an asset in '{relativePath}': {e.Message}", e);
+            _failures[resolved] = error;
+            throw error;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or JsonException)
         {
             _failures[resolved] = e;
             throw;

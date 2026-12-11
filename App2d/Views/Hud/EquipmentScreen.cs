@@ -24,6 +24,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
     private readonly LayeredMesh _drawing = new(), _iconDrawing = new();
     private readonly List<Attachment> _dressed = [];
     private CharacterPose? _pose;
+    private PoseOverlay? _leftShieldStance, _rightShieldStance;
     private PointCharacterRenderer? _renderer;
     private RenderTarget2D? _preview;
     private nint _previewId;
@@ -352,7 +353,12 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         }
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton)).Resample(idle, _clock, repeat: true).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
+        var shieldOverlay = WeaponCatalog.Get(wardrobe.Weapons.Left).Shield is not null
+            ? (_leftShieldStance ??= HeldShield.GuardStance(moves.Skeleton, PersonSkeleton.LeftGrip)) with { Seconds = _clock }
+            : WeaponCatalog.Get(wardrobe.Weapons.Right).Shield is not null
+                ? (_rightShieldStance ??= HeldShield.GuardStance(moves.Skeleton, PersonSkeleton.RightGrip)) with { Seconds = _clock }
+                : (PoseOverlay?)null;
+        var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton)).Resample(idle, _clock, repeat: true, overlay: shieldOverlay).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
         pose.Clock = _clock;
         _drawing.Clear();
         wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), WeaponId.None);

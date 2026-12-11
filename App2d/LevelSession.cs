@@ -57,7 +57,7 @@ internal sealed class LevelSession : IDisposable
 
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
-        _hero = new(scene, moves, traversal);
+        _hero = new(scene, moves, traversal) { Arsenal = World.Arsenal };
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
         _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
@@ -184,6 +184,9 @@ internal sealed class LevelSession : IDisposable
                 _hero.PlayHit();
                 _camera.Shake(4f);
                 break;
+            case PlayerBlocked blocked:
+                _worldSounds.PlayAt(SoundEffect.HammerImpact, blocked.Position);
+                break;
             case PlayerDied:
                 EndJumpSound();
                 _hero.PlayDeath();
@@ -207,7 +210,8 @@ internal sealed class LevelSession : IDisposable
                 _hero.ResetContact();
                 if (attack.Kind is AttackKind.Melee or AttackKind.Downward)
                 {
-                    _sounds.Play(SoundEffect.SwordSwing);
+                    var style = WeaponCatalog.Get(attack.Weapon).Style;
+                    _sounds.Play(style == SwingStyle.Shield ? SoundEffect.ShieldSwing : SoundEffect.SwordSwing);
                 }
 
                 break;

@@ -36,7 +36,7 @@ public sealed class PlantedLimbs
     /// false nothing is held and limbs follow the clip.
     /// </summary>
     public CharacterPose Sample(CharacterPose pose, SkeletonClip2D clip, double seconds, bool repeat, Vector2f position, int facing,
-        PoseOverlay? overlay = null, bool reversed = false, bool hold = true, PoseTransition? transition = null)
+        PoseOverlay? overlay = null, bool reversed = false, bool hold = true, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
     {
         if (facing is not (1 or -1)) Ensure.ThrowOutOfRange(facing, "Facing must be -1 or 1.");
         var limbs = pose.Skeleton.Limbs.Length;
@@ -51,11 +51,11 @@ public sealed class PlantedLimbs
             _facing = facing;
             Clear();
         }
-        if (!hold) return pose.Resample(clip, seconds, repeat, overlay, null, reversed, transition).At(position, facing);
+        if (!hold) return pose.Resample(clip, seconds, repeat, overlay, null, reversed, transition, secondOverlay).At(position, facing);
 
         Array.Clear(_held);
         _position = position;
-        pose.Resample(clip, seconds, repeat, overlay, _plant, reversed, transition);
+        pose.Resample(clip, seconds, repeat, overlay, _plant, reversed, transition, secondOverlay);
         for (var limb = 0; limb < limbs; limb++)
         {
             if (!_held[limb]) _anchors[limb] = null;

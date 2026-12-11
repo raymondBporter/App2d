@@ -1,5 +1,6 @@
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Validation;
 using System.Collections.Immutable;
 
 namespace App2d.Core.Animation;
@@ -55,7 +56,7 @@ public readonly record struct ClipMarker2D(string Name, float Time);
 /// Times are seconds from the start of the clip. Sampling writes a pose and limb samples; one clip can then be laid over
 /// another, and IK places the limbs last.
 /// </summary>
-public sealed class SkeletonClip2D(string name, float duration, bool loop = false)
+public sealed class SkeletonClip2D(string name, float duration, bool loop = false) : IValidatable
 {
     public string Name { get; } = name;
     public float Duration { get; } = duration;
@@ -68,6 +69,66 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     /// <summary>How far the character has moved along the ground. Null stays in place.</summary>
     public Track<Vector2f>? Travel { get; init; }
     public ImmutableArray<AttachmentStateTrack> AttachmentStates { get; init; } = [];
+
+    /// <summary>Checks the authored channels and key data independently of the rig that will play this clip.</summary>
+    public void Validate()
+    {
+        Ensure.ThrowIfNullOrWhiteSpace(Name);
+        Ensure.Positive(Duration);
+        Ensure.ThrowIf(Joints.IsDefault || Limbs.IsDefault || Mounts.IsDefault || Contacts.IsDefault ||
+            Markers.IsDefault || AttachmentStates.IsDefault, "A clip's channel lists must be present.");
+        ValidateKeys(Travel, static value => Ensure.Finite(value));
+        foreach (var joint in Joints)
+        {
+            Ensure.NonNegative(joint.Joint);
+            ValidateKeys(joint.Move, static value => Ensure.Finite(value));
+            ValidateKeys(joint.Turn, static value => Ensure.Finite(value));
+            ValidateKeys(joint.Layer, static value => Ensure.Finite(value));
+        }
+        foreach (var limb in Limbs)
+        {
+            Ensure.NonNegative(limb.Limb);
+            ValidateKeys(limb.Target, static value => Ensure.Finite(value));
+            ValidateKeys(limb.Bend, static value => Ensure.NonZero(value));
+        }
+        foreach (var mount in Mounts)
+        {
+            Ensure.NonNegative(mount.Mount);
+            Ensure.ThrowIfNull(mount.Turn);
+            ValidateKeys(mount.Turn, static value => Ensure.Finite(value));
+        }
+        foreach (var contact in Contacts)
+        {
+            Ensure.NonNegative(contact.Limb);
+            Ensure.InRange(contact.Start, 0f, Duration);
+            Ensure.InRange(contact.Finish, contact.Start, Duration);
+            Ensure.Finite(contact.Target);
+        }
+        foreach (var marker in Markers)
+        {
+            Ensure.ThrowIfNullOrWhiteSpace(marker.Name);
+            Ensure.InRange(marker.Time, 0f, Duration);
+        }
+        foreach (var attachment in AttachmentStates)
+        {
+            Ensure.ThrowIfNullOrWhiteSpace(attachment.Slot);
+            Ensure.ThrowIfNull(attachment.State);
+            // The empty state deliberately hides the item.
+            ValidateKeys(attachment.State, static value => Ensure.ThrowIfNull(value));
+        }
+    }
+
+    private static void ValidateKeys<T>(Track<T>? track, Action<T> validateValue)
+    {
+        if (track is null) return;
+        Ensure.ThrowIf(!track.Rule.IsInitialized, "A track needs an interpolation rule.");
+        foreach (var key in track.Keys)
+        {
+            Ensure.Finite(key.Time);
+            Ensure.ThrowIf(key.Next is { IsInitialized: false }, "A key's interpolation rule must be initialized.");
+            validateValue(key.Value);
+        }
+    }
 
     /// <summary>The time of the first marker with this name, or null.</summary>
     public float? Marker(string name)

@@ -273,7 +273,7 @@ public sealed partial class Level : IDisposable
     public void ReloadObjects(IReadOnlyList<ObjectPlacement2D> placements)
     {
         Ensure.ThrowIfNull(placements);
-        ValidatePlacements(placements);
+        var resolved = ValidatePlacements(placements);
         _revision++;
         foreach (var item in _objects)
         {
@@ -281,19 +281,15 @@ public sealed partial class Level : IDisposable
         }
 
         _objects.Clear();
-        _objectPlacements = placements;
+        _objectPlacements = resolved;
         CreateObjects();
     }
 
-    private static IReadOnlyList<ObjectPlacement2D> ValidatePlacements(IReadOnlyList<ObjectPlacement2D> placements)
+    private static ObjectPlacement2D[] ValidatePlacements(IReadOnlyList<ObjectPlacement2D> placements)
     {
-        foreach (var placement in placements)
-        {
-            placement.Validate();
-        }
-
+        var resolved = placements.Select(GameResources.Shared.ResolvePlacement).ToArray();
         Ensure.ThrowIf(placements.Select(p => p.Id).Distinct(StringComparer.Ordinal).Count() != placements.Count, "Object placements need unique IDs.", nameof(placements));
-        return placements;
+        return resolved;
     }
 
     private void CreateObjects()

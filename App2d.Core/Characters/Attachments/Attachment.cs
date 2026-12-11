@@ -105,14 +105,20 @@ public sealed record MountedShape(string Name, int Mount, Shape2D Shape, RenderM
         if (ExtrudedSolid is { } solid)
         {
             var solidEdge = AttachmentPainter.Edge(Material);
-            mesh.Solid(solid, pose.MountFrame(Mount), AttachmentPainter.Fill(Material), solidEdge?.Color, solidEdge?.Width ?? 0, DirectionalLight3D.Props);
+            mesh.Solid(solid, pose.MountFrame(Mount), AttachmentPainter.Fill(Material), solidEdge?.Color, solidEdge?.Width ?? 0, DirectionalLight3D.Props,
+                gradientEnd: Material.GradientEndColor);
             return;
         }
         var segments = SegmentsIn(mesh);
         if (pose.IsMountPlanar(Mount))
         {
             var flat = pose.MountFrame2D(Mount);
-            if (AttachmentPainter.Fill(Material) is { } flatFill) mesh.Fill(Shape, flat, flatFill, segments);
+            if (AttachmentPainter.Fill(Material) is { } flatFill)
+            {
+                var first = mesh.Count;
+                mesh.Fill(Shape, flat, flatFill, segments);
+                mesh.ApplyGradient(first, Material, flatFill, new(flat.YAxis, 0));
+            }
             if (!Patches.IsEmpty)
             {
                 foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
@@ -128,7 +134,12 @@ public sealed record MountedShape(string Name, int Mount, Shape2D Shape, RenderM
         }
 
         var place = pose.MountFrame(Mount);
-        if (AttachmentPainter.Fill(Material) is { } fill) mesh.Fill(Shape, place, fill, segments);
+        if (AttachmentPainter.Fill(Material) is { } fill)
+        {
+            var first = mesh.Count;
+            mesh.Fill(Shape, place, fill, segments);
+            mesh.ApplyGradient(first, Material, fill, place.YAxis);
+        }
         if (!Patches.IsEmpty)
         {
             foreach (var cut in Cuts.GetValue(this, static shape => shape.CutPatches()))
@@ -219,7 +230,21 @@ public sealed record SkinnedShape(string Name, SimplePolygon2D Outline, Immutabl
         }
         if (AttachmentPainter.Fill(Material) is { } fill)
         {
-            foreach (var (a, b, c) in MeshTopology.Triangles(Outline.Mesh.Indices)) mesh.Triangle(points[a], points[b], points[c], fill, layers[a], layers[b], layers[c]);
+            if (Material.GradientEndColor is { } bottom)
+            {
+                var rest = Outline.Vertices;
+                var bounds = Rect2f.FromPoints(rest);
+                foreach (var index in Outline.Mesh.Indices)
+                {
+                    var color = LinearGradientShader.SampleY(fill, bottom, rest[index].Y, bounds.Min.Y, bounds.Max.Y);
+                    mesh.Vertex(points[index], color, layer: layers[index]);
+                }
+            }
+            else
+            {
+                foreach (var (a, b, c) in MeshTopology.Triangles(Outline.Mesh.Indices))
+                    mesh.Triangle(points[a], points[b], points[c], fill, layers[a], layers[b], layers[c]);
+            }
         }
         if (!Patches.IsEmpty)
         {
@@ -340,7 +365,12 @@ public sealed record JointPath(string Name, ImmutableArray<int> Joints, RenderMa
         }
         // One ribbon through a bending path leaves no seams at the corners.
         if (AttachmentPainter.Edge(Material) is { } edge) mesh.Ribbon(points, layers, edge.Color, width + edge.Width * 2);
-        if (AttachmentPainter.Fill(Material) is { } ink && width > 0) mesh.Ribbon(points, layers, ink, width);
+        if (AttachmentPainter.Fill(Material) is { } ink && width > 0)
+        {
+            var first = mesh.Count;
+            mesh.Ribbon(points, layers, ink, width);
+            mesh.ApplyGradient(first, Material, ink, Vector3f.UnitY);
+        }
     }
 }
 
@@ -361,13 +391,13 @@ public sealed record MountedPath(string Name, int Mount, ImmutableArray<Vector2f
             var flat = pose.MountFrame2D(Mount);
             Span<Vector2f> flatPlaced = Points.Length <= 64 ? stackalloc Vector2f[64] : new Vector2f[Points.Length];
             for (var i = 0; i < Points.Length; i++) flatPlaced[i] = flat.TransformPoint(Points[i]);
-            AttachmentPainter.Stroke(mesh, flatPlaced[..Points.Length], Material);
+            AttachmentPainter.Stroke(mesh, flatPlaced[..Points.Length], Material, flat.YAxis);
             return;
         }
         var place = pose.MountFrame(Mount);
         Span<Vector3f> placed = Points.Length <= 64 ? stackalloc Vector3f[64] : new Vector3f[Points.Length];
         for (var i = 0; i < Points.Length; i++) placed[i] = place.TransformPoint(new(Points[i], 0));
-        AttachmentPainter.Stroke(mesh, placed[..Points.Length], Material);
+        AttachmentPainter.Stroke(mesh, placed[..Points.Length], Material, place.YAxis);
     }
 }
 
@@ -401,6 +431,7 @@ public sealed record MountedSolid(string Name, int Mount, IndexedMesh3D Solid, R
     {
         mesh.Layer = pose.MountLayer(Mount) + Layer;
         var edge = AttachmentPainter.Edge(Material);
-        mesh.Solid(Solid, pose.MountFrame(Mount), AttachmentPainter.Fill(Material), edge?.Color, edge?.Width ?? 0, DirectionalLight3D.Props);
+        mesh.Solid(Solid, pose.MountFrame(Mount), AttachmentPainter.Fill(Material), edge?.Color, edge?.Width ?? 0, DirectionalLight3D.Props,
+            gradientEnd: Material.GradientEndColor);
     }
 }

@@ -34,6 +34,14 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     public long Version { get; private set; }
     /// <summary>Returns the backing array for submission. Callers must not modify it.</summary>
     public TVertex[] GetBuffer() => _vertices;
+
+    /// <summary>Edits attributes of emitted vertices. Their positions must stay fixed so the accumulated bounds remain valid.</summary>
+    internal Span<TVertex> EditAttributes(int first)
+    {
+        var vertices = _vertices.AsSpan(first, Count - first);
+        Version++;
+        return vertices;
+    }
     public int Count { get; private set; }
     public int TriangleCount => Count / 3;
     public Vector3f Min { get; private set; }

@@ -21,11 +21,8 @@ public sealed class HeroView : IDisposable
 {
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
-    private readonly PlantedLimbs _planted = new();
-    private readonly PoseTransition _transition;
-    // One pose, sampled into again every frame.
-    private readonly CharacterPose _pose;
-    private bool _posed;
+    private readonly HeroBodyPose _body;
+    internal Arsenal? Arsenal { get; init; }
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
     private readonly HeroAttachmentReactions _reactions = new();
@@ -38,9 +35,7 @@ public sealed class HeroView : IDisposable
     private const float GuardAlongBlade = .07f;
     private readonly float _halfHeight, _worldUnitsPerModelUnit;
     private PlayerState _state;
-    private double _clock, _stateClock = double.NaN, _transitionClock = double.NaN;
-    private string _drawnKey = "";
-    private SkeletonClip2D? _drawnOverlay;
+    private double _clock, _stateClock = double.NaN;
     private bool _enabled = true;
     public bool Enabled
     {
@@ -54,9 +49,8 @@ public sealed class HeroView : IDisposable
     public HeroView(Scene2D scene, HeroMoves moves, Traversal traversal)
     {
         _scene = scene;
-        _transition = new(moves.Hero.Skeleton);
+        _body = new(moves.Hero.Skeleton);
         _attachments = new(moves.Hero);
-        _pose = CharacterPose.Rest(moves.Hero.Skeleton);
         _halfHeight = traversal.PlayerColliderSize.Y / 2;
         _worldUnitsPerModelUnit = traversal.PlayerColliderSize.Y / moves.Hero.Height;
         Director = new(moves, _worldUnitsPerModelUnit)
@@ -75,7 +69,7 @@ public sealed class HeroView : IDisposable
 
     public HeroDirector Director { get; }
     /// <summary>The hero as last drawn, or null before the first frame. It is the same pose every frame, sampled again in place.</summary>
-    public CharacterPose? Pose => _posed ? _pose : null;
+    public CharacterPose? Pose => _visual.Pose;
     internal Wardrobe Wardrobe { get; }
 
     public void PresentContact(CombatDamage damage, EntityId2D playerId, long tick) => _hitstop.Present(damage, playerId, tick / 120.0);
@@ -110,16 +104,12 @@ public sealed class HeroView : IDisposable
     {
         ResetContact();
         Director.Reset();
-        _planted.Clear();
-        _transition.Clear();
+        _body.Clear();
         _reactions.Reset();
         _attachments.Reset();
         _swoosh.Reset();
-        _drawnKey = "";
-        _drawnOverlay = null;
         _stateClock = double.NaN;
-        _transitionClock = double.NaN;
-        _posed = false;
+        _visual.Pose = null;
     }
 
     public void ApplyState(PlayerState state, long tick, HeroFrame? animationSample = null)
@@ -128,7 +118,7 @@ public sealed class HeroView : IDisposable
         var elapsed = double.IsNaN(_stateClock) ? 0 : (float)Math.Clamp(tick / 120.0 - _stateClock, 0, .1);
         if (state.IsGrounded && state.GroundVelocity != Vector2f.Zero)
         {
-            _planted.Shift(state.GroundVelocity * (float)elapsed / _worldUnitsPerModelUnit);
+            _body.ShiftGround(state.GroundVelocity * (float)elapsed / _worldUnitsPerModelUnit);
         }
 
         _state = state;
@@ -154,42 +144,25 @@ public sealed class HeroView : IDisposable
         var s = _state;
         _reactions.Update(s, 0);
         var frame = animationSample ?? Director.Frame();
-        PoseTransition? transition = null;
         if (animationSample is null)
         {
             _history.Record(_clock, frame);
             frame = _hitstop.Sample(_history, _clock, frame);
-            transition = _transition;
-            var dt = double.IsNaN(_transitionClock) ? 0f : (float)Math.Max(0, _clock - _transitionClock);
-            _transitionClock = double.IsNaN(_transitionClock) ? _clock : Math.Max(_transitionClock, _clock);
-            var overlayClip = frame.Overlay?.Clip;
-            // A new clip starts with nothing planted; feet are planted again from its first pose, while the jump eases out.
-            if (frame.Key != _drawnKey)
-            {
-                if (_posed) _transition.Begin(BlendDuration(frame));
-                _drawnKey = frame.Key;
-                _drawnOverlay = overlayClip;
-                _planted.Clear();
-            }
-            else if (overlayClip != _drawnOverlay)
-            {
-                if (_posed) _transition.Begin(BlendDuration(frame));
-                _drawnOverlay = overlayClip;
-            }
-            _transition.Advance(dt);
         }
-        else if (frame.Key != _drawnKey)
+        var body = _body;
+        if (s.IsAlive && Arsenal?.Shield is { HasPose: true } shield && animationSample is null)
         {
-            _drawnKey = frame.Key;
-            _drawnOverlay = frame.Overlay?.Clip;
-            _planted.Clear();
+            // The physical shell and the hand carrying it share the skeleton sampled on the latest combat tick.
+            body = shield.Body;
+            frame = body.Frame;
         }
-        var facing = s.Facing < 0 ? -1 : 1;
-        var pose = _planted.Sample(_pose, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat, Feet(s) / _worldUnitsPerModelUnit, facing, frame.Overlay, hold: frame.Planted, transition: transition)
-            .SetAttachmentState(PersonFace.Slot, _reactions.State);
+        else
+        {
+            body.Sample(frame, Feet(s) / _worldUnitsPerModelUnit, s.Facing, _clock, blend: animationSample is null);
+        }
+        var pose = body.Pose.SetAttachmentState(PersonFace.Slot, _reactions.State);
         pose.Clock = _clock;
         _attachments.Sample(pose);
-        _posed = true;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);
@@ -197,8 +170,6 @@ public sealed class HeroView : IDisposable
         _visual.Position = Feet(s);
         _visual.IsVisible = _enabled && Visible();
     }
-
-    private static float BlendDuration(HeroFrame frame) => frame.PropClip.Duration <= .3f ? .04f : .085f;
 
     /// <summary>The held sword's blade, guard to tip, in the character's own space: along the sword's own axis from the hand.</summary>
     private static (Vector3f Guard, Vector3f Tip) Blade(CharacterPose pose, int mount, float reach)

@@ -86,6 +86,27 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     public Vector3f Min => _geometry.Min;
     public Vector3f Max => _geometry.Max;
 
+    /// <summary>Colours one freshly emitted fill or stroke along its local up axis, including the sides of wide strokes.</summary>
+    internal void ApplyGradient(int first, RenderMaterial2D material, Color4b top, Vector3f up)
+    {
+        if (first == Count || material.GradientEndColor is not { } bottom) return;
+        var vertices = _geometry.EditAttributes(first);
+        var origin = vertices[0].Position;
+        var min = 0f;
+        var max = 0f;
+        foreach (var vertex in vertices)
+        {
+            var y = Vector3f.Dot(vertex.Position - origin, up);
+            min = MathF.Min(min, y);
+            max = MathF.Max(max, y);
+        }
+        foreach (ref var vertex in vertices)
+        {
+            var y = Vector3f.Dot(vertex.Position - origin, up);
+            vertex = vertex with { Color = LinearGradientShader.SampleY(top, bottom, y, min, max) };
+        }
+    }
+
     public void Clear() { _geometry.Clear(); Layer = 0; }
     public void Vertex(Vector2f point, Color4b color, Vector2f uv = default, float layer = 0) => Vertex(new Vector3f(point, 0), color, uv, layer);
     [OverloadResolutionPriority(1)]
@@ -266,7 +287,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     /// A placed solid with one shade per face and ink on the silhouette and creases a camera looking down -Z sees. Coplanar
     /// triangulation never becomes ink. <paramref name="tint"/> multiplies after shading. A collapsed placement draws nothing.
     /// </summary>
-    public void Solid(IndexedMesh3D solid, Frame3D placement, Color4b? fill, Color4b? ink, float inkWidth, DirectionalLight3D light, Color4b? tint = null)
+    public void Solid(IndexedMesh3D solid, Frame3D placement, Color4b? fill, Color4b? ink, float inkWidth, DirectionalLight3D light, Color4b? tint = null, Color4b? gradientEnd = null)
     {
         if (!Orientation3D.TryGetHandedness(placement.XAxis, placement.YAxis, placement.ZAxis, out var handedness))
         {
@@ -283,11 +304,34 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         topology.FaceNormals(vertices, handedness, normals, faces);
         if (fill is { } color)
         {
+            var minY = float.PositiveInfinity;
+            var maxY = float.NegativeInfinity;
+            if (gradientEnd.HasValue)
+            {
+                for (var i = 0; i < solid.Vertices.Count; i++)
+                {
+                    minY = MathF.Min(minY, solid.Vertices[i].Y);
+                    maxY = MathF.Max(maxY, solid.Vertices[i].Y);
+                }
+            }
             for (var face = 0; face < faces.Length; face++)
             {
                 if (faces[face])
                 {
-                    Triangle(vertices[triangles[face * 3]], vertices[triangles[face * 3 + 1]], vertices[triangles[face * 3 + 2]], color.ScaleRgb(light.Shade(normals[face])).Multiply(tint));
+                    var brightness = light.Shade(normals[face]);
+                    if (gradientEnd is { } bottom)
+                    {
+                        for (var corner = 0; corner < 3; corner++)
+                        {
+                            var index = triangles[face * 3 + corner];
+                            var paint = LinearGradientShader.SampleY(color, bottom, solid.Vertices[index].Y, minY, maxY);
+                            Vertex(vertices[index], paint.ScaleRgb(brightness).Multiply(tint));
+                        }
+                    }
+                    else
+                    {
+                        Triangle(vertices[triangles[face * 3]], vertices[triangles[face * 3 + 1]], vertices[triangles[face * 3 + 2]], color.ScaleRgb(brightness).Multiply(tint));
+                    }
                 }
             }
         }

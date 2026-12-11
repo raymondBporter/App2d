@@ -479,10 +479,15 @@ public sealed partial class PlayerLocomotion
             if (collider.UserData is not RigidBody2D other ||
                 ReferenceEquals(other, _body) ||
                 other.MotionType == BodyMotionType2D.Dynamic ||
-                _platformRules.Surface(other).OneWaySurfaceNormal is { Y: >= GroundSupport.MinimumNormalY } ||
-                !_platformRules.Surface(other).IsWallGrippable ||
                 other.IsSensor ||
                 !_physics.CanCollide(_body, other))
+            {
+                continue;
+            }
+
+            var surface = _platformRules.Surface(other);
+            if (!surface.IsWallGrippable || surface.OneWaySurfaceNormal is { } normal &&
+                (normal.Y >= GroundSupport.MinimumNormalY || -direction * normal.X < GroundSupport.MinimumNormalY))
             {
                 continue;
             }

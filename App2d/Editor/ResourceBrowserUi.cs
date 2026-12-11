@@ -9,7 +9,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.EditorUi;
-using App2d.Simulation.Level;
+using App2d.Core.Objects;
 using App2d.Simulation.Player;
 using ImGuiNET;
 using System.Numerics;
@@ -28,6 +28,7 @@ internal sealed class ResourceBrowserUi(GameResources resources)
 
     private string _filter = "";
     private string? _selectedKey;
+    private string? _discoveryError;
     private string? _error;
     private string? _copiedNote;
     private bool _discovered;
@@ -40,8 +41,16 @@ internal sealed class ResourceBrowserUi(GameResources resources)
 
     public void Refresh()
     {
-        resources.DiscoverFiles();
         _discovered = true;
+        try
+        {
+            resources.DiscoverFiles();
+            _discoveryError = null;
+        }
+        catch (Exception error) when (IsResourceError(error))
+        {
+            _discoveryError = error.Message;
+        }
         _error = null;
         _copiedNote = null;
     }
@@ -73,6 +82,7 @@ internal sealed class ResourceBrowserUi(GameResources resources)
         ImGui.TextDisabled($"{snapshot.Count} registered ({snapshot.Count(r => r.IsLoaded)} loaded)");
         ImGui.SameLine();
         Ui.Button("Refresh disk", Refresh);
+        if (_discoveryError is not null) Ui.Problem(_discoveryError);
         Ui.Text("Filter", ref _filter, 120);
         ImGui.Separator();
 
@@ -127,7 +137,7 @@ internal sealed class ResourceBrowserUi(GameResources resources)
             loaded = resources.Load(info.Key);
             _error = null;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException or KeyNotFoundException)
+        catch (Exception ex) when (IsResourceError(ex))
         {
             _error = ex.Message;
         }
@@ -145,7 +155,16 @@ internal sealed class ResourceBrowserUi(GameResources resources)
         if (CanExportJson(loaded))
         {
             ImGui.Separator();
-            var json = JsonSerializer.Serialize(loaded, loaded.GetType(), JsonProfiles.Objects);
+            string json;
+            try
+            {
+                json = JsonSerializer.Serialize(loaded, loaded.GetType(), JsonProfiles.Objects);
+            }
+            catch (Exception error) when (IsResourceError(error))
+            {
+                Ui.Problem(error.Message);
+                return;
+            }
             Ui.Button("Copy JSON", () =>
             {
                 ImGui.SetClipboardText(json);
@@ -156,6 +175,10 @@ internal sealed class ResourceBrowserUi(GameResources resources)
             ImGui.TextWrapped(json);
         }
     }
+
+    private static bool IsResourceError(Exception error) =>
+        error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException
+            or ArgumentException or KeyNotFoundException or JsonException or NotSupportedException or FormatException;
 
     private static void DrawTypedSummary(object value)
     {

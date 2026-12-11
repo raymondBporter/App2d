@@ -22,11 +22,10 @@ public sealed class LevelObject : IDisposable
     {
         Ensure.ThrowIf(!id.IsValid, "An object needs a valid entity id.", nameof(id));
         Ensure.ThrowIfNull(placement);
-        placement.Validate();
         _physics = Ensure.RequireNotNull(physics);
         Id = id;
-        Placement = placement;
-        var asset = placement.Asset;
+        Placement = GameResources.Shared.ResolvePlacement(placement);
+        var asset = Placement.Asset;
         _motion = asset.Motion?.CreateMotion(placement.Position, placement.Rotation);
         _position = _motion?.Position(0) ?? placement.Position;
         Body = asset.Physics?.CreateBody(physics, asset.Outline(), placement.Pose.WithTranslation(_position));
@@ -40,20 +39,11 @@ public sealed class LevelObject : IDisposable
                 var settings = PlatformRules.Attach(physics).Surface(Body);
                 if (surface.OneWayNormal is { } normal) settings.SetLocalOneWayNormal(Body, normal);
                 settings.OneWaySlop = surface.OneWaySlop;
-                if (surface.MaterialKey is { } surfaceKey)
+                if (surface.Material is { } material)
                 {
-                    var material = GameResources.Shared.Get<SurfaceMaterial>(surfaceKey);
                     settings.Material = material;
                     settings.IsWallGrippable = material.IsWallGrippable;
-                    if (asset.Physics is { Material: null, MaterialKey: null })
-                    {
-                        GameResources.Shared.Get<PhysicsMaterial2D>(material.Physics).ApplyTo(Body);
-                    }
                 }
-            }
-            if (asset.Physics is { Material: null, MaterialKey: { } physicsKey })
-            {
-                GameResources.Shared.Get<PhysicsMaterial2D>(physicsKey).ApplyTo(Body);
             }
         }
     }

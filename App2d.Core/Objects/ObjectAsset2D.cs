@@ -8,6 +8,7 @@ using App2d.Core.Physics.Motion;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Objects;
 
@@ -17,19 +18,25 @@ public sealed record ObjectShape2D
     public required Shape2D Shape { get; init; }
     /// <summary>Key of a shared <see cref="RenderMaterial2D"/> in the resource catalog.</summary>
     public string? MaterialKey { get; init; }
-    /// <summary>Shared or structured paint; takes precedence over inline <see cref="Fill"/> and <see cref="Outline"/> when set.</summary>
-    public RenderMaterial2D? Material { get; init; }
+    /// <summary>Paint authored directly in the object file.</summary>
+    [JsonInclude, JsonPropertyName("material")]
+    internal RenderMaterial2D? InlineMaterial { get; init; }
+    internal RenderMaterial2D? CatalogMaterial { get; init; }
+    /// <summary>The paint used at runtime. Assigning it authors an inline material.</summary>
+    [JsonIgnore]
+    public RenderMaterial2D? Material { get => CatalogMaterial ?? InlineMaterial; init => InlineMaterial = value; }
     /// <summary>The fill colour, as "#rrggbb", when <see cref="Material"/> is omitted.</summary>
     public string? Fill { get; init; }
     /// <summary>A line drawn round the shape, or null for none, when <see cref="Material"/> is omitted.</summary>
     public RenderOutline2D? Outline { get; init; }
     public bool Collides { get; init; } = true;
 
-    public RenderMaterial2D ResolvedMaterial() => Material ?? new RenderMaterial2D
+    public RenderMaterial2D ResolvedMaterial()
     {
-        Fill = Fill ?? "#b8bdc5",
-        Outline = Outline
-    };
+        if (MaterialKey is { } key && CatalogMaterial is null)
+            throw new InvalidOperationException($"Render material '{key}' must be resolved before drawing.");
+        return Material ?? new RenderMaterial2D { Fill = Fill ?? "#b8bdc5", Outline = Outline };
+    }
 }
 
 /// <summary>
@@ -63,7 +70,8 @@ public sealed record ObjectAsset2D
             if (!ShapeBounds2D.Calculate(item.Shape).IsFinite) throw new InvalidDataException($"Object '{Id}' needs shapes of finite size.");
             if (item.MaterialKey is not null && string.IsNullOrWhiteSpace(item.MaterialKey))
                 throw new InvalidDataException($"Object '{Id}' has an empty render material key.");
-            item.ResolvedMaterial().Validate();
+            if (item.MaterialKey is null) item.ResolvedMaterial().Validate();
+            else item.Material?.Validate();
         }
         Physics?.Validate();
         Surface?.Validate();

@@ -161,6 +161,57 @@ public sealed class LayeredMeshShapeTests
     }
 
     [Fact]
+    public void CharacterPieceGradientsTurnWithTheirGeometryAndLeaveOutlinesSolid()
+    {
+        var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, new(new(3, 5), MathF.PI / 2)))
+        {
+            Mounts = [Mount2D.On("item", 0)]
+        };
+        var pose = CharacterPose.Rest(skeleton);
+        RenderMaterial2D material = new() { Fill = "#ff0000", GradientEnd = "#0000ff", StrokeWidth = .3f, Outline = new("#00ff00", .1f) };
+        Vector2f[] corners = [new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)];
+        var shape = new MountedShape("plate", 0, Rectangle2D.FromSize(2, 2), material);
+        var skin = SimplePolygon2D.Create(corners);
+        Attachment[] pieces =
+        [
+            shape,
+            shape with { Thickness = .15f },
+            new MountedPath("stripe", 0, [new(0, -1), new(0, 1)], material),
+            MountedSolid.Extruded("solid", 0, corners.AsSpan(), .15f, material),
+            new SkinnedShape("skin", skin, [.. skin.Vertices.ToArray().Select(point => new SkinCorner(0, point))], material)
+        ];
+        foreach (var piece in pieces)
+        {
+            var mesh = new LayeredMesh(128);
+            piece.Paint(mesh, pose.Posed);
+            var vertices = mesh.Vertices.ToArray();
+            // The mount's up direction points left. Shaded solid faces can darken either endpoint.
+            Assert.Contains(vertices, v => v.Color.R > 0 && v.Color.G == 0 && v.Color.B == 0 && v.Position.X < 2.1f);
+            Assert.Contains(vertices, v => v.Color.B > 0 && v.Color.G == 0 && v.Color.R == 0 && v.Position.X > 3.9f);
+            Assert.Contains(vertices, v => v.Color == Color4b.Lime);
+        }
+    }
+
+    [Fact]
+    public void JointPathGradientsInterpolateAlongThePosedSkeleton()
+    {
+        var skeleton = new Skeleton2D(new Joint2D("base", Skeleton2D.NoParent, default),
+            new Joint2D("bend", 0, new(new(1, 2))), new Joint2D("tip", 1, new(new(-1, 2))));
+        var pose = CharacterPose.Rest(skeleton);
+        RenderMaterial2D material = new() { Fill = "#ff0000", GradientEnd = "#0000ff", StrokeWidth = .5f };
+        JointPath[] paths = [new("straight", [0, 2], material), new("bent", [0, 1, 2], material)];
+        foreach (var path in paths)
+        {
+            var mesh = new LayeredMesh(128);
+            path.Paint(mesh, pose.Posed);
+            var vertices = mesh.Vertices.ToArray();
+            Assert.Contains(vertices, v => v.Color == Color4b.Red && v.Position.Y >= 4f);
+            Assert.Contains(vertices, v => v.Color == Color4b.Blue && v.Position.Y <= 0f);
+            Assert.Contains(vertices, v => v.Color.R > 0 && v.Color.B > 0);
+        }
+    }
+
+    [Fact]
     public void ARoundPieceIsCutIntoFewerSidesTheSmallerItWillBeSeen()
     {
         var skeleton = new Skeleton2D(new Joint2D("item", Skeleton2D.NoParent, default)) { Mounts = [Mount2D.On("item", 0)] };

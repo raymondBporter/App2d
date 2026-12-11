@@ -38,9 +38,10 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
-                new("sword", PersonSkeleton.SwordHand, PersonWardrobe.Sword(PersonSkeleton.SwordHand)),
+                resources.Get<CharacterPart>("weapons/sword").Wear(PersonSkeleton.SwordHand, "sword"),
                 new("bow", PersonSkeleton.GunHand, PersonWardrobe.Bow(PersonSkeleton.GunHand), PersonWardrobe.ArrowRest),
-                new("hair-short", PersonSkeleton.HeadArt, PersonWardrobe.HairShort(PersonSkeleton.HeadArt), Behind: PersonWardrobe.HairShortBack(PersonSkeleton.HeadArt)),
+                new("hair-short", PersonSkeleton.HeadArt, resources.Get<CharacterPart>("gear/hair-short").Bind(PersonSkeleton.HeadArt),
+                    Behind: resources.Get<CharacterPart>("gear/hair-short-back").Bind(PersonSkeleton.HeadArt)),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
