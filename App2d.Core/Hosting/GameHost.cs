@@ -136,7 +136,7 @@ public sealed class GameHost : IDisposable
         }
 
         _renderer ??= new Renderer2D(_game.Camera, device);
-        _renderer.BeginFrame(width, height);
+        _renderer.BeginFrame(width, height, (float)_renderFrameTime.TotalSeconds);
         try
         {
             _game.RenderFrame(_renderer, _renderFrameTime);

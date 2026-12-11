@@ -1,5 +1,3 @@
-using App2d.Core.Characters.Attachments;
-using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Validation;
@@ -22,7 +20,7 @@ public sealed partial class Renderer2D
     {
         RequireFrame();
         Ensure.NotNull(character);
-        if (!character.IsVisible || character.Pose is not { } pose || !character.WorldBounds.Intersects(View.VisibleWorldBounds))
+        if (!character.IsVisible || character.Pose is not { } pose || !character.MayDrawIn(View.VisibleWorldBounds))
         {
             return;
         }
@@ -34,7 +32,7 @@ public sealed partial class Renderer2D
         (_characterMesh ??= new()).Clear();
         // Device pixels per character unit, so round pieces are cut only as fine as they will be seen.
         _characterMesh.PixelsPerUnit = MathF.Sqrt(MathF.Abs(localToDevice.GetDeterminant()));
-        AttachmentPainter.Paint(_characterMesh, pose.Posed, CollectionsMarshal.AsSpan(character.Drawn));
+        AttachmentPainter.Paint(_characterMesh, pose.Posed, CollectionsMarshal.AsSpan(character.Drawn), _effectTime);
         var world = LayeredMeshRenderer.ToXnaMatrix(localToDevice);
         var projection = LayeredMeshRenderer.DeviceProjection(_device.Viewport.Width, _device.Viewport.Height);
         LayeredMesh? swoosh = null;

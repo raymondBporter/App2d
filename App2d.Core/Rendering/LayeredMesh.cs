@@ -27,7 +27,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     public const float PhysicalDepthScale = .006f;
 
     /// <summary>How much nearer the viewer an outline sits than what it goes round, so it never fights the fill for the same depth.</summary>
-    private const float InkLift = .0005f;
+    internal const float InkLift = .0005f;
     /// <summary>Fine outline lift for 3D solids so coplanar edges sit on their faces while nearer solid parts still occlude recessed ink.</summary>
     private const float SolidInkLift = .00008f;
     // Working room for sampling a shape's outline and placing it, and for a solid's placed vertices, face normals and inked
@@ -197,6 +197,9 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         if (buffer.Length < count) buffer = new T[Math.Max(count, buffer.Length * 2)];
         return buffer;
     }
+
+    /// <summary>Temporary surface positions, valid until another shape uses this mesh's placement buffer.</summary>
+    internal Span<Vector3f> SurfacePoints(int count) => Scratch(ref _placed, count)[..count];
 
     /// <summary>A fan-filled polygon and/or its outline, all on the current layer.</summary>
     public void Polygon(IReadOnlyList<Vector3f> points, Color4b? fill, Color4b? ink, float width) => Polygon(new LayeredContour(points), fill, ink, width);

@@ -33,6 +33,7 @@ public sealed partial class Renderer2D : IDisposable
     private long _textureBytes;
     private bool _frameActive;
     private bool _disposed;
+    private float _effectTime;
 
     /// <summary>The view captured at the start of the frame, or the current parallax view while drawing a layer.</summary>
     public FrameView2D View { get; private set; }
@@ -44,12 +45,16 @@ public sealed partial class Renderer2D : IDisposable
         _effect = new BasicEffect(device) { VertexColorEnabled = true, World = XnaMatrix.Identity, View = XnaMatrix.Identity };
     }
 
-    public void BeginFrame(int width, int height)
+    public void BeginFrame(int width, int height) => BeginFrame(width, height, 0f);
+
+    /// <summary>Captures the view and the time in seconds used by this frame's animated render effects.</summary>
+    public void BeginFrame(int width, int height, float timeSeconds)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Ensure.ThrowIf(_frameActive, "EndFrame must be called before beginning another frame.");
         Ensure.Positive(width);
         Ensure.Positive(height);
+        _effectTime = Ensure.Finite(timeSeconds);
         _camera.SetViewport(width, height);
         View = _camera.GetFrameView();
         _device.Viewport = new Viewport(0, 0, width, height);

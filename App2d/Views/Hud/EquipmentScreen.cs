@@ -363,7 +363,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         pose.Clock = _clock;
         _drawing.Clear();
         wardrobe.Dress(_dressed, pose, idle, (float)(_clock % idle.Duration), WeaponId.None);
-        AttachmentPainter.Paint(_drawing, pose.Posed, CollectionsMarshal.AsSpan(_dressed));
+        AttachmentPainter.Paint(_drawing, pose.Posed, CollectionsMarshal.AsSpan(_dressed), (float)_clock);
         RenderDrawing(device, _preview, _drawing, .91f);
     }
 

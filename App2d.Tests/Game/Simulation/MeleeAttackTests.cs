@@ -152,8 +152,8 @@ public sealed class MeleeAttack2DTests
     [InlineData("axe", 3)]
     [InlineData("hammer", 5)]
     [InlineData("wooden-club", 3)]
-    [InlineData("scavenged-shell", 2)]
-    public void EachMeleeWeaponDamagesAnEnemyOnce(string weaponKey, int damage)
+    [InlineData("scavenged-shell", 2, 26)] // The shield bashes with the rim at the hand.
+    public void EachMeleeWeaponDamagesAnEnemyOnce(string weaponKey, int damage, int targetX = 34)
     {
         WeaponId weapon = weaponKey;
         var map = TestLevels.Map();
@@ -161,7 +161,7 @@ public sealed class MeleeAttack2DTests
         using var world = new World(new(TestLevels.Body(), map,
         [
             new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28)),
-            new(2, ThingKind.Enemy, "Target", true, new(34, 36)) { Enemy = Roster.ClubCaveman }
+            new(2, ThingKind.Enemy, "Target", true, new(targetX, 36)) { Enemy = Roster.ClubCaveman }
         ]));
         world.Arsenal.EquipWeapons(new(weapon, WeaponId.None));
         world.Step(new() { LeftWeaponHeld = true });

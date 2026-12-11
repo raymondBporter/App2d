@@ -2,6 +2,7 @@ using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Rendering;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
@@ -130,7 +131,9 @@ public static partial class Roster
         MountedShape { Material.Fill: "#79bdb0" } horse => horse with
         {
             Material = horse.Material with { Fill = "#b67f61" },
-            Patches = [.. horse.Patches.Select(patch => patch with { Fill = "#7b5248" })],
+            Effects = [.. horse.Effects.Select(effect => effect is ClippedMarkingsEffect coat
+                ? coat with { Markings = [.. coat.Markings.Select(mark => mark with { Fill = "#7b5248" })] }
+                : effect)],
         },
         MountedShape { Material.Fill: "#527f78" } horse => horse with { Material = horse.Material with { Fill = "#775348" } },
         _ => piece,

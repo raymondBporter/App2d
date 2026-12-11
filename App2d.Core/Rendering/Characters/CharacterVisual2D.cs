@@ -31,7 +31,7 @@ public sealed class CharacterVisual2D : IRenderable2D
         set => field = Ensure.Positive(value);
     } = 1f;
     public bool IsVisible { get; set; } = true;
-    /// <summary>The space round the feet the character is taken to fill, in its own units; it is not drawn while none of that is in view.</summary>
+    /// <summary>The character's undeformed drawing extent around its feet, in its own units.</summary>
     public Rect2f Extent { get; set; } = Rect2f.Create(new(-6, -4), new(6, 8));
 
     /// <summary>Places the character's own space into world units: its pose transform scaled by <see cref="Scale"/>.</summary>
@@ -41,6 +41,24 @@ public sealed class CharacterVisual2D : IRenderable2D
 
     /// <summary>The part of the world <see cref="Extent"/> covers.</summary>
     public Rect2f WorldBounds => Extent.TransformedBy(LocalToWorld.ToMatrix());
+
+    internal bool MayDrawIn(Rect2f visibleBounds)
+    {
+        if (WorldBounds.Intersects(visibleBounds)) return true;
+        // A vertex effect may move artwork arbitrarily far outside the authored extent.
+        foreach (var piece in Drawn)
+        {
+            ReadOnlySpan<RenderEffect2D> effects = piece switch
+            {
+                MountedShape shape => shape.Effects.AsSpan(),
+                SkinnedShape skin => skin.Effects.AsSpan(),
+                _ => []
+            };
+            foreach (var effect in effects)
+                if (effect is VertexEffect2D) return true;
+        }
+        return false;
+    }
 
     public void Draw(Renderer2D renderer) => Ensure.RequireNotNull(renderer).Draw(this);
 }

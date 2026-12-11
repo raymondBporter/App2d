@@ -245,7 +245,7 @@ public sealed class LayeredMeshShapeTests
         var red = ColorExtensions.FromHexRgb("#ff0000");
         var piece = new MountedShape("hide", 0, Rectangle2D.Create(new(-2, -1), new(2, 1)), new() { Fill = "#ffffff" })
         {
-            Patches = [new("#ff0000", [new(1, -3), new(5, -3), new(5, 3), new(1, 3)])],
+            Effects = [new ClippedMarkingsEffect([new("#ff0000", [new(1, -3), new(5, -3), new(5, 3), new(1, 3)])])],
         };
         LayeredMesh Painted(MountedShape shape)
         {
@@ -264,5 +264,23 @@ public sealed class LayeredMeshShapeTests
         var wider = piece with { Shape = Rectangle2D.Create(new(-4, -1), new(4, 1)) };
         Assert.Equal(6f, Measure(Painted(wider), red, _ => true).Area, 4);
         Assert.Equal(2f, Measure(Painted(piece), red, _ => true).Area, 4);
+    }
+
+    [Fact]
+    public void DenseMarkingsStayInPaintOrderBetweenFillAndOutline()
+    {
+        var mesh = new LayeredMesh();
+        var shape = Rectangle2D.FromSize(2, 2);
+        var mark = new PaintPatch("#ff0000", [new(-1, -1), new(1, -1), new(0, 1)]);
+        var material = new RenderMaterial2D { Fill = "#ffffff", Outline = new("#000000", .1f) };
+        ShapePainter2D.Paint(mesh, shape, material, Placed,
+            [new ClippedMarkingsEffect([.. Enumerable.Repeat(mark, 64)])]);
+
+        var vertices = mesh.Vertices.ToArray();
+        var layers = vertices.Where(v => v.Color == Color4b.Red).Select(v => v.Layer).Distinct().ToArray();
+        Assert.Equal(64, layers.Length);
+        Assert.True(vertices.First(v => v.Color == Color4b.White).Layer > layers[0]);
+        for (var i = 1; i < layers.Length; i++) Assert.True(layers[i - 1] > layers[i]);
+        Assert.True(layers[^1] > vertices.First(v => v.Color == Color4b.Black).Layer);
     }
 }

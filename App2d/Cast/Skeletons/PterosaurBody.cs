@@ -1,5 +1,6 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Characters.Attachments.Paints;
 using static App2d.Cast.Skeletons.PterosaurSkeleton;
@@ -17,7 +18,7 @@ public static class PterosaurBody
                 new(FarShoulderUpright, new(0f, 0f), -0.12f), new(FarShoulderToFarBend, new(0.2515f, 0.0206f), -0.12f),
                 new(FarBendToFarTip, new(0.4969f, -0.0554f), -0.12f), new(FarTipToFarBend, new(-0.35f, 0.46f), -0.12f),
                 new(FarTipUpright, new(0f, 0f), -0.12f), new(FarBendUpright, new(0f, 0f), -0.12f)],
-            Paint("#9e5f7e", 0.028f, "#302632"), 0.12f) { Patches = [new("#80506d", [new(0.15f, 0.15f), new(0.18f, 0.15f), new(0.53f, 0.59f), new(0.48f, 0.6f)])] },
+            Paint("#9e5f7e", 0.028f, "#302632"), 0.12f) { Effects = [new ClippedMarkingsEffect([new("#80506d", [new(0.15f, 0.15f), new(0.18f, 0.15f), new(0.53f, 0.59f), new(0.48f, 0.6f)])])] },
         new JointPath("far-leg", [FarLeg, FarFoot], Paint("#302632", 0.028f, "#302632", stroke: 0.025f), 0.12f),
         new JointPath("far-toe-0", [FarFoot, FarToe0], Paint("#302632", 0.028f, "#302632", stroke: 0.021f), 0.12f),
         new JointPath("far-toe-1", [FarFoot, FarToe1], Paint("#302632", 0.028f, "#302632", stroke: 0.021f), 0.12f),
@@ -27,7 +28,7 @@ public static class PterosaurBody
                 new(NearShoulderUpright, new(0f, 0f), 0.02f), new(NearShoulderToNearBend, new(-0.2515f, 0.0206f), 0.02f),
                 new(NearBendToNearTip, new(-0.4969f, -0.0554f), 0.02f), new(NearTipToNearBend, new(0.35f, 0.46f), 0.02f),
                 new(NearTipUpright, new(0f, 0f), 0.02f), new(NearBendUpright, new(0f, 0f), 0.02f)],
-            Paint("#b56e8b", 0.028f, "#302632"), -0.02f) { Patches = [new("#80506d", [new(-0.15f, 0.15f), new(-0.18f, 0.15f), new(-0.53f, 0.59f), new(-0.48f, 0.6f)])] },
+            Paint("#b56e8b", 0.028f, "#302632"), -0.02f) { Effects = [new ClippedMarkingsEffect([new("#80506d", [new(-0.15f, 0.15f), new(-0.18f, 0.15f), new(-0.53f, 0.59f), new(-0.48f, 0.6f)])])] },
         new JointPath("near-leg", [NearLeg, NearFoot], Paint("#302632", 0.028f, "#302632", stroke: 0.025f), -0.02f),
         new JointPath("near-toe-0", [NearFoot, NearToe0], Paint("#302632", 0.028f, "#302632", stroke: 0.021f), -0.02f),
         new JointPath("near-toe-1", [NearFoot, NearToe1], Paint("#302632", 0.028f, "#302632", stroke: 0.021f), -0.02f),

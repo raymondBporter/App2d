@@ -81,7 +81,7 @@ public static class PersonPlateArmor
             [
                 new PartShape(pieceName, SimplePolygon2D.Create(outline), resources.Get<RenderMaterial2D>(SteelMaterialKey), layer)
                 {
-                    Patches = [.. patches]
+                    Effects = [new ClippedMarkingsEffect([.. patches])]
                 }
             ]), source);
         }

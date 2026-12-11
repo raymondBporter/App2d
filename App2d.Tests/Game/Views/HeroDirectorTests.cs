@@ -11,6 +11,7 @@ public sealed class PersonAnimationDirectorTests
 {
     private static readonly HeroMoves Moves = new(Roster.Hero);
     private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
+    private static PlayerState StandingWithBow => Standing with { Weapons = new(WeaponId.Sword, WeaponId.Bow) };
 
     [Theory]
     [InlineData("sword", "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
@@ -46,7 +47,7 @@ public sealed class PersonAnimationDirectorTests
     public void SpellsTemporarilyShowBowOrHealingPose()
     {
         var d = new Driver();
-        var state = Standing with
+        var state = StandingWithBow with
         {
             IsDrawingBow = true,
             Spells = new(90, 90, 30, 30, false, 0, .6f, 1, .25f)
@@ -55,9 +56,9 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(WeaponId.Bow, charging.Gear);
         Assert.Equal(Moves[HeroMoves.BowDraw].Name, charging.Overlay!.Value.Clip.Name);
         Assert.Equal(.6 * EnemyClips.BowReleaseTime, charging.Overlay!.Value.Seconds, 5);
-        var firing = d.Step(Standing with
+        var firing = d.Step(StandingWithBow with
         {
-            Action = new(AttackKind.Shot, .03f, .2f)
+            Action = new(AttackKind.Shot, .03f, .2f, null, WeaponId.Bow)
         });
         Assert.Equal(WeaponId.Bow, firing.Gear);
         Assert.Equal(Moves[HeroMoves.BowShot].Name, firing.Overlay!.Value.Clip.Name);
@@ -320,19 +321,20 @@ public sealed class PersonAnimationDirectorTests
     public void BowShotsLayerTheArmsOverWhateverTheLegsAreDoing()
     {
         var d = new Driver();
-        var walking = d.Step(Standing with
+        var shot = new AttackState(AttackKind.Shot, .05f, .2f, null, WeaponId.Bow);
+        var walking = d.Step(StandingWithBow with
         {
             LinearVelocity = new(.3f, 0),
-            Action = new(AttackKind.Shot, .05f, .2f)
+            Action = shot
         });
         Assert.Equal(HeroMoves.Walk, walking.Key);
         Assert.Equal(Moves[HeroMoves.BowShot].Name, walking.Overlay!.Value.Clip.Name);
         Assert.Same(PersonSkeleton.UpperBody, walking.Overlay!.Value.Mask);
-        var wall = d.Step(Standing with
+        var wall = d.Step(StandingWithBow with
         {
             IsGrounded = false,
             IsWallGripping = true,
-            Action = new(AttackKind.Shot, .05f, .2f)
+            Action = shot
         });
         Assert.Equal(HeroMoves.BowWallShot, wall.Key);
     }

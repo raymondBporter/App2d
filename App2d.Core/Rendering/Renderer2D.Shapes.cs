@@ -12,12 +12,41 @@ using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
+using System.Collections.Immutable;
 using System.Numerics;
 
 namespace App2d.Rendering;
 
 public sealed partial class Renderer2D
 {
+    private LayeredMesh? _surfaceMesh;
+
+    /// <summary>Draws a single finite outline, with optional local markings and vertex effects, in scene order.</summary>
+    public void Draw(Shape2D shape, RenderMaterial2D material, Matrix3x2 localToWorld,
+        ImmutableArray<RenderEffect2D> effects = default)
+    {
+        RequireFrame();
+        Ensure.NotNull(shape);
+        Ensure.NotNull(material);
+        Ensure.Finite(localToWorld);
+        var matrix = View.LocalToDevice(localToWorld);
+        var surface = _surfaceMesh ??= new(256);
+        surface.Clear();
+        surface.PixelsPerUnit = MathF.Max(matrix.X.Length(), matrix.Y.Length());
+        ShapePainter2D.Paint(surface, shape, material, Frame2D.Identity, effects, _effectTime);
+        SelectBatch(null, null);
+        var vertices = surface.Vertices;
+        for (var i = 0; i < vertices.Length; i += 3)
+            Triangle(Placed(vertices[i]), Placed(vertices[i + 1]), Placed(vertices[i + 2]));
+
+        VertexPositionColorTexture Placed(LayeredVertex vertex) =>
+            Vertex(Vector2f.Transform(vertex.Position.XY, matrix), vertex.Color);
+    }
+
+    /// <summary>Draws a shape authored directly in world coordinates.</summary>
+    public void Draw(Shape2D shape, RenderMaterial2D material, ImmutableArray<RenderEffect2D> effects = default) =>
+        Draw(shape, material, Matrix3x2.Identity, effects);
+
     /// <summary>Draws a local shape with the same material and placement it would have in a scene.</summary>
     public void Draw(Shape2D shape, Matrix3x2 localToWorld, IShader2D material)
     {

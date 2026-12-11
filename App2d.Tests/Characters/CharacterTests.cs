@@ -293,14 +293,16 @@ public sealed class CharacterTests
         var circle = Circle2D.Create(2, new(3, 4));
         var piece = new MountedShape("mark", 0, circle, new())
         {
-            Patches = [new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])]
+            Effects = [new ClippedMarkingsEffect([new("#ffffff", [new(3, 4), new(4, 4), new(3, 5)])])]
         };
         var mirrored = Assert.IsType<MountedShape>(piece.Mirrored());
         var map = new SkeletonMap2D([], [], [(MountId)7]);
         var scaled = Assert.IsType<MountedShape>(mirrored.Renumbered(map, 2));
         Assert.Equal((MountId)7, scaled.Mount);
         Assert.Equal(Circle2D.Create(4, new(-6, 8)), Assert.IsType<Circle2D>(scaled.Shape));
-        Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], scaled.Patches.Single().Corners.ToArray());
+        var markings = Assert.IsType<ClippedMarkingsEffect>(Assert.Single(scaled.Effects));
+        var polygon = Assert.IsType<ConvexPolygon2D>(Assert.Single(markings.Markings).Shape);
+        Assert.Equal([new(-6, 8), new(-8, 8), new(-6, 10)], polygon.Vertices.ToArray());
         Assert.Same(piece.Shape, Assert.IsType<MountedShape>(piece.Renumbered(map)).Shape);
     }
 

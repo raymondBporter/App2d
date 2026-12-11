@@ -27,7 +27,7 @@ dotnet run --project App2d -- --level cavern
 
 `A`/`D` move, `Space` jumps, `Shift` dashes, hold `R` to heal, and `P` pauses.
 Use the left weapon with `F`, left click, or `LT`. Use the right weapon with `Q`, right click, or `RT`. Either bumper dashes in the usual movement or facing direction.
-The hero starts with a sword and bow. Hold the bow button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
+The hero starts with a sword and shell shield. With a bow equipped, hold its button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
 The sword and falchion share a three-cut combo, the spear and short spear share a thrust, and the bearded axe and war hammer share an overhead swing. The weapon catalog sets each item's art, reach, damage and swing speed.
 Tap `C` or gamepad `X` for Energy Blast. Stand still for 0.6 seconds to launch a lightning orb in the direction you face. Hold `R` or gamepad `B` for one second to heal 20% of maximum health. Each completed cast costs 30 energy. Moving, using a weapon, or taking damage interrupts the cast and preserves the energy.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
@@ -82,6 +82,25 @@ binds that shared part to its own mount.
 
 Level objects save a named material as `materialKey`. Loading resolves the key to a shared definition in the catalog.
 An object with its own inline `material` saves that definition directly.
+
+### Drawing shapes with effects
+
+`renderer.Draw(shape, material, localToWorld)` draws a flat shape. Pass an ordered array of effects as the fourth
+argument to decorate or deform it. Keep that array with the artwork so repeated draws share the prepared geometry.
+Character `PartShape`, `MountedShape`, and `SkinnedShape` accept the same array through `Effects`.
+
+```csharp
+ImmutableArray<RenderEffect2D> hide = [
+    new EllipticalSpotsEffect("#765033", Seed: 17, Count: 3, Radii: new(.04f, .03f))
+];
+renderer.Draw(torso, yellowMaterial, localToWorld, hide);
+```
+
+A `MarkingEffect2D.Prepare` callback appends colored shapes in rest coordinates. The painter clips them to the
+surface and caches the cuts for that shape, effect array, and tessellation detail. A `VertexEffect2D.Deform`
+callback receives a surface vertex and frame time in seconds and returns its new position. Effects run in list order
+within each stage. Markings follow their parent triangles and the outline follows the displaced boundary.
+`WaveEffect2D` moves existing vertices, so the geometry needs vertices wherever you want it to bend.
 
 ## Tests
 

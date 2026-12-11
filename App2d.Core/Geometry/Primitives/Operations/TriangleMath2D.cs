@@ -67,13 +67,14 @@ public static class TriangleMath2D
     /// </summary>
     public static Vector3f Barycentric(Vector2f a, Vector2f b, Vector2f c, Vector2f point)
     {
-        var ab = b - a;
-        var ac = c - a;
+        var origin = a.ToVector2d();
+        var ab = b.ToVector2d() - origin;
+        var ac = c.ToVector2d() - origin;
         var determinant = ab.Cross(ac);
-        var d = point - a;
+        var d = point.ToVector2d() - origin;
         var u = d.Cross(ac) / determinant;
         var v = ab.Cross(d) / determinant;
-        return new(1 - u - v, u, v);
+        return new((float)(1 - u - v), (float)u, (float)v);
     }
 
     public static TTriangle Reversed<TTriangle>(this TTriangle triangle)

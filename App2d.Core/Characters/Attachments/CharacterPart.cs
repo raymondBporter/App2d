@@ -69,7 +69,8 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
     private Shape2D? _collisionShape;
 
     public float Thickness { get; init; }
-    public ImmutableArray<PaintPatch> Patches { get; init; } = [];
+    /// <summary>Ordered effects on this flat surface, shared by every binding of the part.</summary>
+    public ImmutableArray<RenderEffect2D> Effects { get; init; } = [];
 
     /// <summary>The shared extruded mesh when <see cref="Thickness"/> is positive, or null when flat.</summary>
     public IndexedMesh3D? ExtrudedSolid => Thickness > 0 ? _extruded ??= MeshGenerators3D.Extrude(Shape, Thickness) : null;
@@ -78,7 +79,7 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
         new MountedShape(Name, mount, Shape, Material, Layer + layerOffset)
         {
             Thickness = Thickness,
-            Patches = Patches,
+            Effects = Effects,
             ExtrudedSolid = ExtrudedSolid
         };
 
@@ -110,7 +111,8 @@ public sealed record PartShape(string Name, Shape2D Shape, RenderMaterial2D Mate
         Ensure.NotNull(Shape);
         Shape.Validate();
         Ensure.NonNegative(Thickness, nameof(Thickness));
-        foreach (var patch in Patches) ColorExtensions.FromHexRgb(patch.Fill);
+        Ensure.ThrowIf(Thickness > 0 && !Effects.IsDefaultOrEmpty, "Render effects require a flat surface.");
+        foreach (var effect in Effects.AsSpan()) Ensure.RequireNotNull(effect).Validate();
     }
 }
 

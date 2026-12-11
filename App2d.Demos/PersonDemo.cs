@@ -91,7 +91,7 @@ internal sealed class PersonDemo
         skeleton.ToWorld(local, world);
         skeleton.ToLayers(keyed, layers);
         _mesh.Clear();
-        AttachmentPainter.Paint(_mesh, new(skeleton, world, layers, mounts), PersonBody.Build(_torso, _width, _head));
+        AttachmentPainter.Paint(_mesh, new(skeleton, world, layers, mounts), PersonBody.Build(_torso, _width, _head), _seconds);
         DrawMesh(canvas, _mesh);
     }
 

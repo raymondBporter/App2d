@@ -31,12 +31,12 @@ public static class PersonBody
     ];
 
     // A hide worn over one shoulder: bare skin above a slanting edge, and three dark spots. In the same unit box as the torso.
-    private static readonly PaintPatch[] SpottedHide =
+    private static readonly (string Fill, Vector2f[] Corners)[] SpottedHide =
     [
-        new("#f3dcc6", [new(-0.35f, 0.65f), new(0.8f, 0.65f), new(0.8f, -0.04f)]),
-        new("#765033", [new(-0.165f, 0.2f), new(-0.197f, 0.243f), new(-0.2689f, 0.2536f), new(-0.3266f, 0.2239f), new(-0.3266f, 0.1761f), new(-0.2689f, 0.1464f), new(-0.197f, 0.157f)]),
-        new("#765033", [new(0.28f, -0.07f), new(0.2423f, -0.0192f), new(0.1577f, -0.0066f), new(0.0899f, -0.0418f), new(0.0899f, -0.0982f), new(0.1577f, -0.1334f), new(0.2423f, -0.1208f)]),
-        new("#765033", [new(-0.16f, -0.3f), new(-0.1864f, -0.2648f), new(-0.2456f, -0.2561f), new(-0.2931f, -0.2805f), new(-0.2931f, -0.3195f), new(-0.2456f, -0.3439f), new(-0.1864f, -0.3352f)]),
+        ("#f3dcc6", [new(-0.35f, 0.65f), new(0.8f, 0.65f), new(0.8f, -0.04f)]),
+        ("#765033", [new(-0.165f, 0.2f), new(-0.197f, 0.243f), new(-0.2689f, 0.2536f), new(-0.3266f, 0.2239f), new(-0.3266f, 0.1761f), new(-0.2689f, 0.1464f), new(-0.197f, 0.157f)]),
+        ("#765033", [new(0.28f, -0.07f), new(0.2423f, -0.0192f), new(0.1577f, -0.0066f), new(0.0899f, -0.0418f), new(0.0899f, -0.0982f), new(0.1577f, -0.1334f), new(0.2423f, -0.1208f)]),
+        ("#765033", [new(-0.16f, -0.3f), new(-0.1864f, -0.2648f), new(-0.2456f, -0.2561f), new(-0.2931f, -0.2805f), new(-0.2931f, -0.3195f), new(-0.2456f, -0.3439f), new(-0.1864f, -0.3352f)]),
     ];
 
     /// <summary>The standard body.</summary>
@@ -67,7 +67,8 @@ public static class PersonBody
             new JointPath("right-leg", [RightHip, RightKnee, RightFoot], limbInk),
             new MountedShape("body", BodyArt, SimplePolygon2D.Create(Torso.Select(corner => corner * size + lift)), Filled(shirt, 0.045f))
             {
-                Patches = spottedHide ? [.. SpottedHide.Select(patch => patch with { Corners = [.. patch.Corners.Select(corner => corner * size + lift)] })] : [],
+                Effects = spottedHide ? [new ClippedMarkingsEffect([.. SpottedHide.Select(mark =>
+                    new PaintPatch(mark.Fill, [.. mark.Corners.Select(corner => corner * size + lift)]))])] : [],
             },
             new MountedShape("head", HeadArt, Ellipse2D.Create(new Vector2f(0.28f, 0.29f) * head), Filled(skin, 0.045f), -0.12f),
             new MountedShape("left-hand", LeftHandArt, hand, Filled(skin, 0.012f), -0.004f),

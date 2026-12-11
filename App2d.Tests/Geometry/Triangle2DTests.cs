@@ -114,4 +114,13 @@ public sealed class Triangle2DTests
         Assert.True(Vector2f.Distance(point, a * w.X + b * w.Y + c * w.Z) < 1e-5f);
         Assert.True(TriangleMath2D.Barycentric(a, b, c, new(-5, -5)).X > 1);
     }
+
+    [Fact]
+    public void BarycentricWeightsRemainFiniteForThinTriangles()
+    {
+        Vector2f b = new(10000, 10001), c = new(10001, 10002);
+        // The two determinant products round to the same float; their actual difference is -1.
+        var point = (b + c) * .25f;
+        Assert.Equal(new Vector3f(.5f, .25f, .25f), TriangleMath2D.Barycentric(Vector2f.Zero, b, c, point));
+    }
 }

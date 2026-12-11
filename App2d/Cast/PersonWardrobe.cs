@@ -503,7 +503,7 @@ public static class PersonWardrobe
         [
             new MountedShape("hide-wrap/body", mount, wide ? HideWrapBodyWide : HideWrapBody, Paint(color, 0.045f), wrapLayer)
             {
-                Patches = wide ? HideWrapSpotsWide : HideWrapSpots,
+                Effects = [new ClippedMarkingsEffect(wide ? HideWrapSpotsWide : HideWrapSpots)],
             },
             new MountedShape("hide-wrap/belt", mount, wide ? HideWrapBeltWide : HideWrapBelt, Paint("#705039", 0.045f), wrapLayer - 0.004f),
         ];
