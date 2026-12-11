@@ -191,7 +191,7 @@ internal sealed class Wardrobe
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
-                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.Turns[(int)RightGrip].Y > -1.08f;
+                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.MountTilt(RightGrip) < 1.08f;
                     pieces = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
                     if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {

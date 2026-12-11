@@ -6,16 +6,15 @@ namespace App2d.Core.Characters.Attachments;
 
 /// <summary>
 /// A skeleton in a pose, as painting needs it: every joint's transform in the skeleton's own space, and optionally each
-/// joint's place in the drawing order and how far each mount is turned out of the plane. Leave either of those out and the
+/// joint's place in the drawing order and how each mount is turned out of the plane. Leave either of those out and the
 /// joints keep their resting layers and the mounts lie flat.
 /// </summary>
-public readonly ref struct PosedSkeleton2D(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> world,
-    ReadOnlySpan<float> layers = default, ReadOnlySpan<Vector3f> turns = default, ReadOnlySpan<Quaternion> mountRotations = default)
+public readonly ref struct PosedSkeleton2D(Skeleton2D skeleton, ReadOnlySpan<RigidTransform2D> world, ReadOnlySpan<float> layers = default, ReadOnlySpan<Quaternion> mountRotations = default)
 {
     public Skeleton2D Skeleton { get; } = skeleton;
     public ReadOnlySpan<RigidTransform2D> World { get; } = world;
     public ReadOnlySpan<float> Layers { get; } = layers;
-    public ReadOnlySpan<Vector3f> Turns { get; } = turns;
+    /// <summary>Each mount's rotation out of the plane, as a unit quaternion; the identity lies flat.</summary>
     public ReadOnlySpan<Quaternion> MountRotations { get; } = mountRotations;
 
     /// <summary>A joint's place in the drawing order; smaller is nearer the viewer.</summary>
@@ -28,22 +27,21 @@ public readonly ref struct PosedSkeleton2D(Skeleton2D skeleton, ReadOnlySpan<Rig
     public Frame2D MountFrame2D(MountId mount) => Skeleton.Mounts[(int)mount].World(World).ToFrame();
 
     /// <summary>Whether a mount lies flat in the skeleton's plane rather than being turned out into 3D.</summary>
-    public bool IsMountPlanar(MountId mount) => !MountRotations.IsEmpty
-        ? MountRotations[(int)mount] == Quaternion.Identity
-        : Turns.IsEmpty || (Turns[(int)mount].X == 0 && Turns[(int)mount].Y == 0 && Turns[(int)mount].Z == 0);
+    public bool IsMountPlanar(MountId mount) => MountRotations.IsEmpty || MountRotations[(int)mount] == Quaternion.Identity;
 
     /// <summary>
-    /// A mount's frame for drawing: flat in the skeleton's plane, unless its turn tips it out. This is the only place a pose
-    /// becomes 3D, and only for what is drawn on that mount.
+    /// How far a mount's face is tipped away from the viewer, in radians: 0 lies flat in the skeleton's plane, a quarter turn
+    /// is edge-on. Spinning the mount within the plane does not change it.
+    /// </summary>
+    public float MountTilt(MountId mount) => IsMountPlanar(mount) ? 0 : MathF.Acos(Math.Clamp(Vector3.Transform(Vector3.UnitZ, MountRotations[(int)mount]).Z, -1, 1));
+
+    /// <summary>
+    /// A mount's frame for drawing: flat in the skeleton's plane, unless its rotation tips it out. This is the only place a
+    /// pose becomes 3D, and only for what is drawn on that mount.
     /// </summary>
     public Frame3D MountFrame(MountId mount)
     {
         var flat = Frame3D.FromPlanar(MountFrame2D(mount));
-        var index = (int)mount;
-        if (!MountRotations.IsEmpty)
-        {
-            return MountRotations[index] == Quaternion.Identity ? flat : Frame3D.FromQuaternion(MountRotations[index]).Then(flat);
-        }
-        return Turns.IsEmpty || Turns[index] == Vector3f.Zero ? flat : Frame3D.FromRotation(Turns[index]).Then(flat);
+        return IsMountPlanar(mount) ? flat : Frame3D.FromQuaternion(MountRotations[(int)mount]).Then(flat);
     }
 }

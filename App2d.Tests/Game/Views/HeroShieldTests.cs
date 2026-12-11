@@ -48,7 +48,7 @@ public sealed class HeroShieldTests
         Step();
         Assert.Null(world.Arsenal.ActiveGuard);
         Assert.False(world.Player.CaptureState().IsGuarding);
-        Assert.InRange(visual.Pose!.Turns[(int)guardMount].Y, -1.05f, -0.50f);
+        Assert.InRange(visual.Pose!.MountTilt(guardMount), 0.50f, 1.05f);
         if (!left)
         {
             var restPosed = visual.Pose.Posed;
@@ -173,7 +173,7 @@ public sealed class HeroShieldTests
             var shellPieces = visual.Drawn.OfType<MountedSolid>().Where(p => p.Mount == guardMount).ToArray();
             Assert.Equal(6, shellPieces.Length);
             var rim = Assert.Single(shellPieces, p => p.Name == guard.Name);
-            Assert.True(visual.Pose!.Turns[(int)guardMount].Y <= -1.10f);
+            Assert.True(visual.Pose!.MountTilt(guardMount) >= 1.10f);
             var posed = visual.Pose.Posed;
             var rimLayer = posed.MountLayer(rim.Mount) + rim.Layer;
             var handMount = left ? PersonSkeleton.LeftHandArt : PersonSkeleton.RightHandArt;

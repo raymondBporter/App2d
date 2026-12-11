@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
+using System.Numerics;
 
 namespace App2d.Tests.Game.Simulation;
 
@@ -84,7 +85,9 @@ public sealed class EmberCrossingTests
                 var footY = pose.World[(int)frontHoof].Translation.Y;
                 lowestHoof = MathF.Min(lowestHoof, footY);
                 highestHoof = MathF.Max(highestHoof, footY);
-                sawSpearDuringGallop |= centaur.Colliders.Find("spear-tip")!.Enabled && pose.Turns[(int)mountedSpear].Z < -.7f;
+                // The spear is aimed down: its mount is spun within the plane by more than .7 radians.
+                var aim = Vector3.Transform(Vector3.UnitX, pose.MountRotations[(int)mountedSpear]);
+                sawSpearDuringGallop |= centaur.Colliders.Find("spear-tip")!.Enabled && MathF.Atan2(aim.Y, aim.X) < -.7f;
             }
 
             if (tick < 60)

@@ -5,6 +5,7 @@ using App2d.Core.Json;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using System.Text.Json;
+using System.Numerics;
 
 namespace App2d.Tests.Animation;
 
@@ -200,17 +201,25 @@ public sealed class SkeletonClip2DTests
     {
         var swing = new SkeletonClip2D("swing", 2) { Mounts = [new((MountId)1, Track.Of<Vector3f>(new(0, default), new(2, new(1, 0, 2))))] };
         var hold = new SkeletonClip2D("hold", 1) { Mounts = [new(0, Track.Constant(new Vector3f(9, 9, 9))), new((MountId)1, Track.Constant(new Vector3f(0, 1, 0)))] };
-        Vector3f[] turns = new Vector3f[2], layer = new Vector3f[2];
+        Quaternion[] mounts = new Quaternion[2], layer = new Quaternion[2];
 
-        swing.SampleMounts(1, turns);
+        // Keys are angles; sampling turns them into rotations. A mount with no keys lies flat.
+        swing.SampleMounts(1, mounts);
         hold.SampleMounts(0, layer);
-        Assert.Equal(default, turns[0]);
-        Assert.Equal(new Vector3f(.5f, 0, 1), turns[1]);
+        Assert.Equal(Quaternion.Identity, mounts[0]);
+        Assert.Equal(Frame3D.Rotation(new(.5f, 0, 1)), mounts[1]);
+        var under = mounts[1];
 
-        // Only the masked mount moves toward the layer; the other keeps what was underneath.
-        SkeletonClip2D.OverlayMounts(turns, layer, new SkeletonMask2D([], [], [(MountId)1]), .5f);
-        Assert.Equal(default, turns[0]);
-        Assert.Equal(new Vector3f(.25f, .5f, .5f), turns[1]);
+        // Only the masked mount turns toward the layer, half way along the shortest arc; the other keeps what was underneath.
+        SkeletonClip2D.OverlayMounts(mounts, layer, new SkeletonMask2D([], [], [(MountId)1]), .5f);
+        Assert.Equal(Quaternion.Identity, mounts[0]);
+        Assert.Equal(1f, mounts[1].Length(), 5);
+        Assert.Equal(Quaternion.Dot(mounts[1], under), Quaternion.Dot(mounts[1], layer[1]), 5);
+        Assert.True(Quaternion.Dot(mounts[1], under) > Quaternion.Dot(under, layer[1]));
+
+        // At full weight the layer replaces what was underneath.
+        SkeletonClip2D.OverlayMounts(mounts, layer, new SkeletonMask2D([], [], [(MountId)1]));
+        Assert.Equal(layer[1], mounts[1]);
     }
 
     [Fact]

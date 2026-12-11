@@ -24,7 +24,6 @@ public sealed class CharacterPose
 {
     private readonly RigidTransform2D[] _local, _world;
     private readonly float[] _layers;
-    private readonly Vector3f[] _turns;
     private readonly Quaternion[] _mountRotations;
     private Similarity2D _transform = Similarity2D.Identity;
     // Most poses select no state and play no attachment clip, so these are made when first needed.
@@ -37,7 +36,6 @@ public sealed class CharacterPose
         _local = skeleton.RestPose();
         _world = new RigidTransform2D[skeleton.Count];
         _layers = new float[skeleton.Count];
-        _turns = new Vector3f[skeleton.Mounts.Length];
         _mountRotations = new Quaternion[skeleton.Mounts.Length];
         Array.Fill(_mountRotations, Quaternion.Identity);
         skeleton.ToWorld(_local, _world);
@@ -51,9 +49,7 @@ public sealed class CharacterPose
     public ReadOnlySpan<RigidTransform2D> World => _world;
     /// <summary>Each joint's place in the drawing order; smaller is nearer the viewer.</summary>
     public ReadOnlySpan<float> Layers => _layers;
-    /// <summary>How far each mount is turned out of the plane, in radians.</summary>
-    public ReadOnlySpan<Vector3f> Turns => _turns;
-    /// <summary>Each mount's out-of-plane rotation as a unit quaternion.</summary>
+    /// <summary>Each mount's rotation out of the plane, as a unit quaternion; the identity lies flat.</summary>
     public ReadOnlySpan<Quaternion> MountRotations => _mountRotations;
     /// <summary>Places the character's own space in the world (in the skeleton's units), including mirror, rotation, and scale.</summary>
     public Similarity2D Transform
@@ -76,7 +72,7 @@ public sealed class CharacterPose
     /// <summary>Whether the clip shows the character from behind at this moment.</summary>
     public bool SeenFromBehind { get; private set; }
 
-    public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _turns, _mountRotations);
+    public PosedSkeleton2D Posed => new(Skeleton, _world, _layers, _mountRotations);
 
     /// <summary>A point of the character's own space, in the world.</summary>
     public Vector2f Place(Vector2f point) => _transform.TransformPoint(point);
@@ -86,6 +82,9 @@ public sealed class CharacterPose
 
     /// <summary>A mount's frame in the character's own space, turned out of the plane as the clip turns it.</summary>
     public Frame3D MountFrame(MountId mount) => Posed.MountFrame(mount);
+
+    /// <summary>How far a mount's face is tipped away from the viewer, in radians: 0 lies flat, a quarter turn is edge-on.</summary>
+    public float MountTilt(MountId mount) => Posed.MountTilt(mount);
 
     /// <summary>A point given in a mount's own axes, such as a blade's tip, in the character's own space. The depth is dropped.</summary>
     public Vector2f MountPoint(MountId mount, Vector2f point) => MountFrame(mount).TransformPoint(new(point, 0)).XY;
@@ -148,7 +147,6 @@ public sealed class CharacterPose
         _local.CopyTo(copy._local, 0);
         _world.CopyTo(copy._world, 0);
         _layers.CopyTo(copy._layers, 0);
-        _turns.CopyTo(copy._turns, 0);
         _mountRotations.CopyTo(copy._mountRotations, 0);
         return copy.CopyAttachmentsFrom(this);
     }
@@ -179,20 +177,18 @@ public sealed class CharacterPose
         var time = Time(clip, seconds, repeat && clip.Loop);
         Span<RigidTransform2D> local = _local;
         Span<float> keyed = _layers;
-        Span<Vector3f> turns = _turns;
         Span<Quaternion> mounts = _mountRotations;
         Span<LimbSample2D> limbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
         clip.Sample(skeleton, time, local, limbs, reversed);
         clip.SampleLayers(time, keyed);
-        clip.SampleMounts(time, turns, reversed);
-        for (var i = 0; i < mounts.Length; i++) mounts[i] = Frame3D.Rotation(turns[i]);
+        clip.SampleMounts(time, mounts, reversed);
         if (overlay is { Weight: > 0 } over)
         {
-            ApplyOverlay(skeleton, over, reversed, local, limbs, keyed, turns, mounts);
+            ApplyOverlay(skeleton, over, reversed, local, limbs, keyed, mounts);
         }
         if (secondOverlay is { Weight: > 0 } second)
         {
-            ApplyOverlay(skeleton, second, reversed, local, limbs, keyed, turns, mounts);
+            ApplyOverlay(skeleton, second, reversed, local, limbs, keyed, mounts);
         }
         if (plant is not null)
         {
@@ -204,7 +200,7 @@ public sealed class CharacterPose
         }
         Span<LimbGoal2D> goals = stackalloc LimbGoal2D[skeleton.Limbs.Length];
         SkeletonClip2D.FrameGoals(skeleton, local, limbs, goals);
-        transition?.Apply(local, goals, keyed, turns, mounts);
+        transition?.Apply(local, goals, keyed, mounts);
         SkeletonClip2D.WorldGoals(skeleton, local, goals);
         SkeletonIk2D.Place(skeleton, local, goals);
         skeleton.ToWorld(local, _world);
@@ -223,27 +219,20 @@ public sealed class CharacterPose
         return this;
     }
 
-    private static void ApplyOverlay(Skeleton2D skeleton, PoseOverlay over, bool reversed, Span<RigidTransform2D> local,
-        Span<LimbSample2D> limbs, Span<float> keyed, Span<Vector3f> turns, Span<Quaternion> mounts)
+    private static void ApplyOverlay(Skeleton2D skeleton, PoseOverlay over, bool reversed, Span<RigidTransform2D> local, Span<LimbSample2D> limbs, Span<float> keyed, Span<Quaternion> mounts)
     {
         var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
         var overWeight = MathF.Min(over.Weight, 1);
         Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
         Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
         Span<float> overKeyed = stackalloc float[skeleton.Count];
-        Span<Vector3f> overTurns = stackalloc Vector3f[skeleton.Mounts.Length];
+        Span<Quaternion> overMounts = stackalloc Quaternion[skeleton.Mounts.Length];
         over.Clip.Sample(skeleton, overTime, overLocal, overLimbs, reversed);
         over.Clip.SampleLayers(overTime, overKeyed);
-        over.Clip.SampleMounts(overTime, overTurns, reversed);
+        over.Clip.SampleMounts(overTime, overMounts, reversed);
         SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, over.Mask, overWeight);
         SkeletonClip2D.OverlayLayers(keyed, overKeyed, over.Mask, overWeight);
-        SkeletonClip2D.OverlayMounts(turns, overTurns, over.Mask, overWeight);
-        foreach (var id in over.Mask.Mounts)
-        {
-            var mount = (int)id;
-            var target = Frame3D.Rotation(overTurns[mount]);
-            mounts[mount] = overWeight >= 1 ? target : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], target, overWeight));
-        }
+        SkeletonClip2D.OverlayMounts(mounts, overMounts, over.Mask, overWeight);
     }
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>

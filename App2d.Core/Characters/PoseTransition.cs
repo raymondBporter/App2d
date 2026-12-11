@@ -22,7 +22,6 @@ public sealed class PoseTransition
     private readonly RigidTransform2D[] _lastLocal;
     private readonly LimbGoal2D[] _lastGoals;
     private readonly float[] _lastKeyed;
-    private readonly Vector3f[] _lastTurns;
     private readonly Quaternion[] _lastMounts;
 
     private readonly Vector2f[] _deltaMove;
@@ -31,7 +30,6 @@ public sealed class PoseTransition
     private readonly float[] _deltaLimbTurn;
     private readonly int[] _fromBend;
     private readonly float[] _deltaKeyed;
-    private readonly Vector3f[] _deltaMountEuler;
     private readonly Quaternion[] _deltaMount;
 
     private bool _hasPose;
@@ -48,7 +46,6 @@ public sealed class PoseTransition
         _lastLocal = new RigidTransform2D[joints];
         _lastGoals = new LimbGoal2D[limbs];
         _lastKeyed = new float[joints];
-        _lastTurns = new Vector3f[mounts];
         _lastMounts = new Quaternion[mounts];
 
         _deltaMove = new Vector2f[joints];
@@ -57,7 +54,6 @@ public sealed class PoseTransition
         _deltaLimbTurn = new float[limbs];
         _fromBend = new int[limbs];
         _deltaKeyed = new float[joints];
-        _deltaMountEuler = new Vector3f[mounts];
         _deltaMount = new Quaternion[mounts];
     }
 
@@ -95,12 +91,11 @@ public sealed class PoseTransition
         _stepSeconds += deltaSeconds;
     }
 
-    internal void Apply(Span<RigidTransform2D> local, Span<LimbGoal2D> frameGoals, Span<float> keyed,
-        Span<Vector3f> turns, Span<Quaternion> mounts)
+    internal void Apply(Span<RigidTransform2D> local, Span<LimbGoal2D> frameGoals, Span<float> keyed, Span<Quaternion> mounts)
     {
         if (_pending > 0 && _hasPose)
         {
-            Capture(local, frameGoals, keyed, turns, mounts);
+            Capture(local, frameGoals, keyed, mounts);
             _duration = _pending;
             _elapsed = 0;
             _pending = 0;
@@ -114,7 +109,7 @@ public sealed class PoseTransition
             if (_elapsed < _duration)
             {
                 var weight = Easingf.SmoothStepValue(Realf.Clamp01(_elapsed / _duration));
-                Blend(local, frameGoals, keyed, turns, mounts, weight);
+                Blend(local, frameGoals, keyed, mounts, weight);
             }
             else
             {
@@ -125,13 +120,11 @@ public sealed class PoseTransition
         local.CopyTo(_lastLocal);
         frameGoals.CopyTo(_lastGoals);
         keyed.CopyTo(_lastKeyed);
-        turns.CopyTo(_lastTurns);
         mounts.CopyTo(_lastMounts);
         _hasPose = true;
     }
 
-    private void Capture(ReadOnlySpan<RigidTransform2D> local, ReadOnlySpan<LimbGoal2D> frameGoals, ReadOnlySpan<float> keyed,
-        ReadOnlySpan<Vector3f> turns, ReadOnlySpan<Quaternion> mounts)
+    private void Capture(ReadOnlySpan<RigidTransform2D> local, ReadOnlySpan<LimbGoal2D> frameGoals, ReadOnlySpan<float> keyed, ReadOnlySpan<Quaternion> mounts)
     {
         for (var i = 0; i < local.Length; i++)
         {
@@ -147,15 +140,12 @@ public sealed class PoseTransition
         }
         for (var i = 0; i < mounts.Length; i++)
         {
-            var raw = _lastTurns[i] - turns[i];
-            _deltaMountEuler[i] = new(Angles.WrapSigned(raw.X), Angles.WrapSigned(raw.Y), Angles.WrapSigned(raw.Z));
             // Concatenate(mounts[i], delta) == delta * mounts[i] == _lastMounts[i] at full residual.
             _deltaMount[i] = Quaternion.Normalize(_lastMounts[i] * Quaternion.Inverse(mounts[i]));
         }
     }
 
-    private void Blend(Span<RigidTransform2D> local, Span<LimbGoal2D> frameGoals, Span<float> keyed,
-        Span<Vector3f> turns, Span<Quaternion> mounts, float weight)
+    private void Blend(Span<RigidTransform2D> local, Span<LimbGoal2D> frameGoals, Span<float> keyed, Span<Quaternion> mounts, float weight)
     {
         var residual = 1f - weight;
         for (var i = 0; i < local.Length; i++)
@@ -172,7 +162,6 @@ public sealed class PoseTransition
         }
         for (var i = 0; i < mounts.Length; i++)
         {
-            turns[i] += _deltaMountEuler[i] * residual;
             if (_deltaMount[i] != Quaternion.Identity)
             {
                 var decay = Quaternion.Slerp(Quaternion.Identity, _deltaMount[i], residual);

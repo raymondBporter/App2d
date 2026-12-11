@@ -2,6 +2,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using System.Numerics;
 
 namespace App2d.Core.Animation;
 
@@ -222,24 +223,29 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
     }
 
     /// <summary>
-    /// Writes how far each mount is turned out of the plane, in the order of <see cref="Skeleton2D.Mounts"/>. A mount with no
-    /// keys lies flat.
+    /// Writes how each mount is turned out of the plane, in the order of <see cref="Skeleton2D.Mounts"/>. A mount with no keys
+    /// lies flat. Keys are angles because angles are easy to write; this is where they become rotations, and everything after
+    /// it (laying clips over each other, easing between them, drawing) works on the rotation alone.
     /// </summary>
-    public void SampleMounts(float time, Span<Vector3f> turns, bool reversed = false)
+    public void SampleMounts(float time, Span<Quaternion> mounts, bool reversed = false)
     {
-        turns.Clear();
+        mounts.Fill(Quaternion.Identity);
         foreach (var track in Mounts)
         {
             var turn = track.Turn.Sample(time);
-            turns[(int)track.Mount] = reversed ? new(turn.X, -turn.Y, -turn.Z) : turn;
+            mounts[(int)track.Mount] = Frame3D.Rotation(reversed ? new(turn.X, -turn.Y, -turn.Z) : turn);
         }
     }
 
-    /// <summary>Lays one clip's mount turns over another's: the mounts in <paramref name="mask"/> move toward the clip on top by <paramref name="weight"/>.</summary>
-    public static void OverlayMounts(Span<Vector3f> turns, ReadOnlySpan<Vector3f> overTurns, SkeletonMask2D mask, float weight = 1)
+    /// <summary>Lays one clip's mount rotations over another's: the mounts in <paramref name="mask"/> turn toward the clip on top by <paramref name="weight"/>, the short way round.</summary>
+    public static void OverlayMounts(Span<Quaternion> mounts, ReadOnlySpan<Quaternion> overMounts, SkeletonMask2D mask, float weight = 1)
     {
         weight = MathF.Min(weight, 1);
-        foreach (var mount in mask.Mounts) turns[(int)mount] = Vector3f.Lerp(turns[(int)mount], overTurns[(int)mount], weight);
+        foreach (var id in mask.Mounts)
+        {
+            var mount = (int)id;
+            mounts[mount] = weight >= 1 ? overMounts[mount] : Quaternion.Normalize(Quaternion.Slerp(mounts[mount], overMounts[mount], weight));
+        }
     }
 
     /// <summary>

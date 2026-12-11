@@ -5,6 +5,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.EditorUi;
 using ImGuiNET;
+using System.Numerics;
 
 namespace App2d.Demos;
 
@@ -69,28 +70,28 @@ internal sealed class PersonDemo
         Span<RigidTransform2D> local = stackalloc RigidTransform2D[skeleton.Count], world = stackalloc RigidTransform2D[skeleton.Count];
         Span<LimbSample2D> limbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
         Span<float> keyed = stackalloc float[skeleton.Count], layers = stackalloc float[skeleton.Count];
-        Span<Vector3f> turns = stackalloc Vector3f[skeleton.Mounts.Length];
+        Span<Quaternion> mounts = stackalloc Quaternion[skeleton.Mounts.Length];
         clip.Sample(skeleton, time, local, limbs);
         clip.SampleLayers(time, keyed);
-        clip.SampleMounts(time, turns);
+        clip.SampleMounts(time, mounts);
         if (over is not null)
         {
             Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
             Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];
             Span<float> overKeyed = stackalloc float[skeleton.Count];
-            Span<Vector3f> overTurns = stackalloc Vector3f[skeleton.Mounts.Length];
+            Span<Quaternion> overMounts = stackalloc Quaternion[skeleton.Mounts.Length];
             over.Sample(skeleton, overTime, overLocal, overLimbs);
             over.SampleLayers(overTime, overKeyed);
-            over.SampleMounts(overTime, overTurns);
+            over.SampleMounts(overTime, overMounts);
             SkeletonClip2D.Overlay(local, limbs, overLocal, overLimbs, PersonSkeleton.UpperBody, _weight);
             SkeletonClip2D.OverlayLayers(keyed, overKeyed, PersonSkeleton.UpperBody, _weight);
-            SkeletonClip2D.OverlayMounts(turns, overTurns, PersonSkeleton.UpperBody, _weight);
+            SkeletonClip2D.OverlayMounts(mounts, overMounts, PersonSkeleton.UpperBody, _weight);
         }
         SkeletonClip2D.Place(skeleton, local, limbs);
         skeleton.ToWorld(local, world);
         skeleton.ToLayers(keyed, layers);
         _mesh.Clear();
-        AttachmentPainter.Paint(_mesh, new(skeleton, world, layers, turns), PersonBody.Build(_torso, _width, _head));
+        AttachmentPainter.Paint(_mesh, new(skeleton, world, layers, mounts), PersonBody.Build(_torso, _width, _head));
         DrawMesh(canvas, _mesh);
     }
 
