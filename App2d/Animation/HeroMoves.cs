@@ -26,6 +26,7 @@ public sealed class HeroMoves
     ];
 
     private readonly Dictionary<string, SkeletonClip2D> _clips = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<SkeletonClip2D, string> _roles = [];
     private readonly LeftWeaponPoses _leftHanded;
 
     public HeroMoves(Combatant hero)
@@ -34,7 +35,12 @@ public sealed class HeroMoves
         _leftHanded = new(hero.Skeleton);
         var missing = All.Where(role => hero.Clip(role) is null).ToList();
         if (missing.Count > 0) throw new InvalidDataException($"'{hero.Name}' cannot be the player; it has no clip for: {string.Join(", ", missing)}.");
-        foreach (var role in All) _clips[role] = hero.Clip(role)!;
+        foreach (var role in All)
+        {
+            var clip = hero.Clip(role)!;
+            _clips[role] = clip;
+            _roles.TryAdd(clip, role);
+        }
         foreach (var action in hero.Actions)
         {
             _clips[action.Clip.Name] = action.Clip;
@@ -44,8 +50,11 @@ public sealed class HeroMoves
 
     public Combatant Hero { get; }
     public Skeleton2D Skeleton => Hero.Skeleton;
-    /// <summary>The action a sword swing plays: the one named, or the first of the chain.</summary>
-    public CharacterAction Swing(string? action) => Hero.Action(action ?? CharacterAnimator.Attack)!;
+    /// <summary>Actions and recoveries can double as roles. Use the role key when one exists.</summary>
+    internal string KeyFor(SkeletonClip2D clip) => _roles.GetValueOrDefault(clip, clip.Name);
+
+    public CharacterAction Action(string? name) => Hero.Action(name ?? CharacterAnimator.Attack)
+        ?? throw new InvalidOperationException($"'{Hero.Name}' has no '{name ?? CharacterAnimator.Attack}' action.");
     public SkeletonClip2D this[string name] => _clips[name];
 
     internal CharacterFrame EquipHand(CharacterFrame frame, WeaponId leftWeapon)

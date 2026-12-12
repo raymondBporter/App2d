@@ -29,7 +29,8 @@ public sealed class HeroCombat
     public const string EnergyBlast = "energy-blast";
     public const string Throw = "throw";
     public const string LeftPunch = "left-punch", RightPunch = "right-punch";
-    private const string Attack = "attack", Shoot = "shoot", WallShot = "wall-shot", Launch = "launch";
+    public const string Shoot = "shoot", WallShot = "wall-shot";
+    private const string Attack = "attack", Launch = "launch";
     private readonly float _halfHeight;
     private Vector2f? _standingBow, _wallBow;
     private readonly Dictionary<WeaponId, ThrowProfile> _throws = [];

@@ -20,7 +20,7 @@ public sealed partial class Arsenal
     private readonly HeroCombat _hero;
     private readonly PlayerShots _shots;
     private readonly Func<PlayerState>? _playerState;
-    internal HeroAnimator Animator { get; }
+    internal HeroDirector Director { get; }
     private HeldShield? Shield { get; set; }
     private Collider2D? _guard;
     private bool _shieldHeld;
@@ -36,22 +36,22 @@ public sealed partial class Arsenal
         _ownerFaction = ownerFaction;
         _hero = hero;
         _playerState = playerState;
-        Animator = new(hero, hardLandingSpeed);
+        Director = new(new(hero.Character), hero.WorldUnitsPerModelUnit) { HardLandingSpeed = hardLandingSpeed };
         _spellHealth = health;
         _spellTuning = spells.Validate();
         _spellPosition = () => ownerBody.Position;
         _energy = _spellTuning.StartingEnergy;
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
-            duration => { Animator.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
-            duration => { Animator.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
+            duration => { Director.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
+            duration => { Director.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
             hero, Throw);
         // Arrows and what is thrown fly together; each launch says what it is.
         _shots = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, pointed) => Publish(new ShotLanded(position, pointed)));
         _bow = new((from, facing) => _shots.Launch(Launched(WeaponId.Bow), ownerBody.Position, from, facing), bowLaunchPoint, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
-            () => { Animator.ResetContact(); ShotStarted?.Invoke(); }, Publish);
+            () => { Director.ResetContact(); ShotStarted?.Invoke(); }, Publish);
         _blasts = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, _) => Publish(new EnergyBlastImpact(position)));
         _blastLaunchPoint = hero.BlastLaunchPoint();
@@ -161,7 +161,7 @@ public sealed partial class Arsenal
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
-        Animator.Reset();
+        Director.Reset();
         CancelCast();
         _healNeedsRelease = true;
         _energy = _spellTuning.StartingEnergy;
@@ -211,7 +211,7 @@ public sealed partial class Arsenal
     private void BindEquipment()
     {
         Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
-        Animator.EquipmentStance = Shield is { } shield ? shield.Stance : null;
+        Director.EquipmentStance = Shield is { } shield ? shield.Stance : null;
     }
 
     private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>
@@ -228,14 +228,14 @@ public sealed partial class Arsenal
             IsDrawingBow = IsDrawingBow, IsGuarding = IsGuarding,
             Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
         };
-        Animator.Step(state with { Facing = facing, IsGuarding = IsGuarding }, deltaSeconds);
+        Director.Step(state with { Facing = facing, IsGuarding = IsGuarding }, _hero.Feet(state.Position), deltaSeconds);
         if (Shield is not { } shield || !_spellHealth.IsAlive)
         {
             DisableGuard();
             return;
         }
 
-        var pose = Animator.Pose;
+        var pose = Director.Animator.Pose;
         var scale = _hero.WorldUnitsPerModelUnit;
         var bashLive = swingingGuardWeapon && _melee.ActiveHitbox is not null;
         if (bashLive && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)

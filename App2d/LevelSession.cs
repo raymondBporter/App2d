@@ -58,7 +58,7 @@ internal sealed class LevelSession : IDisposable
 
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
-        _hero = new(scene, World.Arsenal.Animator);
+        _hero = new(scene, World.Arsenal.Director);
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
         _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
@@ -223,7 +223,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Advance(deltaSeconds);
         _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         _spells.Advance(deltaSeconds);
-        if (Paused) World.Arsenal.Animator.AdvancePresentation(deltaSeconds);
+        if (Paused) World.Arsenal.Director.AdvancePresentation(deltaSeconds);
         _hero.Advance(deltaSeconds);
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
     }
@@ -241,7 +241,7 @@ internal sealed class LevelSession : IDisposable
         World.Level.UpdateStreaming(focus);
         World.Level.FlushDirtyChunks();
         _enemies.ResetContact();
-        World.Arsenal.Animator.ResetContact();
+        World.Arsenal.Director.ResetContact();
         _level.Sync();
         _enemies.Sync();
     }
@@ -261,7 +261,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Reset();
         _jumpCloud.Reset();
         _enemies.ResetContact();
-        World.Arsenal.Animator.ResetContact();
+        World.Arsenal.Director.ResetContact();
         _input.Reset();
     }
 

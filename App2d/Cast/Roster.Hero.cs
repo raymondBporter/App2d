@@ -84,9 +84,10 @@ public static partial class Roster
                 },
                 new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", 4, new(1))] },
                 new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", 5, new(1))] },
-                new("shoot", HeroClips.BowShot) { Cues = [Cue("launch", HeroClips.BowShot, "release", "shot")] },
+                new("down-attack", HeroClips.SwordDownAttack) { Recovery = HeroClips.SwordSheathe },
+                new(HeroCombat.Shoot, HeroClips.BowShot) { Cues = [Cue("launch", HeroClips.BowShot, "release", "shot")] },
                 new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("launch", HeroClips.EnergyBlast, "release", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
-                new("wall-shot", HeroClips.BowWallShot) { Cues = [Cue("launch", HeroClips.BowWallShot, "release", "shot")] },
+                new(HeroCombat.WallShot, HeroClips.BowWallShot) { Cues = [Cue("launch", HeroClips.BowWallShot, "release", "shot")] },
                 // What the bow shoots and what a throw throws belong to the weapon: see the ranged rows of WeaponCatalog.
                 new(HeroCombat.Throw, EnemyClips.RockThrowerThrow) { Cues = [Cue("launch", EnemyClips.RockThrowerThrow, "release", "throw")] },
             ],

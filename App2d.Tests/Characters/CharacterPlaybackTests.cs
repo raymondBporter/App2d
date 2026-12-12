@@ -14,7 +14,7 @@ public sealed class CharacterPlaybackTests
     {
         var hero = Roster.Hero;
         var combat = new HeroCombat(hero, new(26, 72));
-        var player = new HeroAnimator(combat, 0);
+        var player = new HeroDirector(new(hero), combat.WorldUnitsPerModelUnit);
         var actor = new CharacterAnimator(hero);
         var events = new List<CharacterEvent>();
         var state = new PlayerState
@@ -28,10 +28,10 @@ public sealed class CharacterPlaybackTests
             var velocity = i == 0 ? Vector2f.Zero : new Vector2f(18, -6);
             var delta = velocity * dt;
             state = state with { Position = state.Position + delta, GroundVelocity = velocity };
-            player.Step(state, dt);
+            player.Step(state, combat.Feet(state.Position), dt);
             actor.Carry(delta / combat.WorldUnitsPerModelUnit);
             actor.Step(dt, combat.Feet(state.Position), facing, CharacterAnimator.Idle, 0, false, events);
-            AssertSamePose(player.Pose, actor.Pose);
+            AssertSamePose(player.Animator.Pose, actor.Pose);
         }
     }
 
@@ -43,7 +43,7 @@ public sealed class CharacterPlaybackTests
         var hero = Roster.Hero;
         var combat = new HeroCombat(hero, new(26, 72));
         var stance = HeldShield.RestOverlay(PersonSkeleton.LeftGrip);
-        var player = new HeroAnimator(combat, 0) { EquipmentStance = (_, _) => stance };
+        var player = new HeroDirector(new(hero), combat.WorldUnitsPerModelUnit) { EquipmentStance = (_, _) => stance };
         var actor = new CharacterAnimator(hero);
         var events = new List<CharacterEvent>();
         var state = new PlayerState
@@ -53,9 +53,9 @@ public sealed class CharacterPlaybackTests
             LinearVelocity = moving ? new(combat.WorldUnitsPerModelUnit * .5f, 0) : default
         };
         var role = moving ? CharacterAnimator.Walk : CharacterAnimator.Idle;
-        player.Step(state, 0);
+        player.Step(state, combat.Feet(state.Position), 0);
         actor.Step(0, default, 1, role, 0, false, events, equipment: [stance]);
-        AssertSamePose(player.Pose, actor.Pose);
+        AssertSamePose(player.Animator.Pose, actor.Pose);
 
         Assert.True(actor.TryStart(CharacterAnimator.Attack, moving ? PersonSkeleton.UpperBody : null));
         var attack = actor.Action!;
@@ -69,12 +69,97 @@ public sealed class CharacterPlaybackTests
                 Action = new(AttackKind.Melee, tick * dt, attack.Clip.Duration, attack.Name, WeaponId.Sword)
             };
             var feet = combat.Feet(state.Position);
-            player.Step(state, dt);
+            player.Step(state, feet, dt);
             actor.Step(dt, feet, 1, role, feet.X - previous.X, false, events, equipment: [stance]);
+            Assert.Same(actor.Action, player.Animator.Action);
+            Assert.Equal(actor.ActionSequence, player.Animator.ActionSequence);
+            Assert.Equal(actor.ActionTime, player.Animator.ActionTime, 7);
+            Assert.Equal(actor.PreviousActionTime, player.Animator.PreviousActionTime, 7);
             Assert.Same(attack.Clip, actor.Frame.PropClip);
-            Assert.Same(attack.Clip, player.Frame.PropClip);
+            Assert.Same(attack.Clip, player.Animator.Frame.PropClip);
             Assert.Equal(moving, actor.Frame.Overlay.HasValue);
-            AssertSamePose(player.Pose, actor.Pose);
+            AssertSamePose(player.Animator.Pose, actor.Pose);
+        }
+    }
+
+    [Fact]
+    public void MovementChangesTheMaskButOnlyANewPlayRestartsTheClock()
+    {
+        var director = new HeroDirector(new(Roster.Hero));
+        var animator = director.Animator;
+        var state = new PlayerState
+        {
+            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.Sword)
+        };
+        void Tick(float elapsed, float speed = 0) => director.Step(state with
+        {
+            Action = new(AttackKind.Melee, elapsed, 1, CharacterAnimator.Attack, WeaponId.Sword),
+            LinearVelocity = new(speed, 0)
+        }, default, World.TickSeconds);
+
+        Tick(.1f);
+        Assert.False(animator.Locomoting);
+        Tick(.2f, .5f);
+        Tick(.3f);
+        Assert.True(animator.Locomoting);
+        Assert.Equal(1, animator.ActionSequence);
+        Assert.Equal(.3 * animator.Action!.Clip.Duration, animator.ActionTime, 6);
+        var time = animator.ActionTime;
+        director.AdvancePresentation(.05f);
+        Assert.True(animator.Frame.PropSeconds > time);
+        Assert.Equal(time, animator.ActionTime);
+        Tick(.31f);
+        Assert.Equal(1, animator.ActionSequence);
+        Tick(0);
+        Assert.Equal(2, animator.ActionSequence);
+        Assert.False(animator.Locomoting);
+        Assert.Equal(0, animator.PreviousActionTime);
+        Assert.Equal(0, animator.ActionTime);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReactionInterruptsAnActionWithoutStartingItsRecovery(bool dead)
+    {
+        var director = new HeroDirector(new(Roster.Hero));
+        var state = new PlayerState
+        {
+            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.Sword),
+            Action = new(AttackKind.Melee, .1f, .5f, CharacterAnimator.Attack, WeaponId.Sword)
+        };
+        director.Step(state, default, 0);
+        Assert.NotNull(director.Animator.Action?.Recovery);
+        if (dead) director.PlayDeath();
+        else director.PlayHit();
+        director.Step(state with { HitPoints = dead ? 0 : 4 }, default, 0);
+        Assert.Null(director.Animator.Action);
+        Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Hit, director.Animator.Frame.Key);
+        director.Step(state with { HitPoints = dead ? 0 : 4, Action = default }, default, .01f);
+        director.AdvancePresentation(2);
+        Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Idle, director.Animator.Frame.Key);
+        Assert.Null(director.Animator.Frame.Overlay);
+    }
+
+    [Fact]
+    public void AZeroTimeFirstStepReportsTheStartingMarkerAndCueExactlyOncePerPlay()
+    {
+        var animator = new CharacterAnimator(Roster.Hero);
+        var events = new List<CharacterEvent>();
+        for (var play = 1; play <= 2; play++)
+        {
+            Assert.True(animator.TryStart(HeroCombat.Shoot));
+            animator.Step(0, default, 1, CharacterAnimator.Idle, 0, false, events);
+            var marker = Assert.Single(events, e => !e.IsCue && e.Name == "release");
+            var cue = Assert.Single(events, e => e.IsCue && e.Name == CharacterAnimator.Launch);
+            Assert.Equal(play, marker.Sequence);
+            Assert.Equal(play, cue.Sequence);
+            events.Clear();
+            animator.Step(0, default, 1, CharacterAnimator.Idle, 0, false, events);
+            animator.Step(World.TickSeconds, default, 1, CharacterAnimator.Idle, 0, false, events);
+            Assert.Empty(events);
         }
     }
 

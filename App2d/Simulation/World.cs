@@ -137,7 +137,7 @@ public sealed class World : IDisposable
 
         Combat.DamageResolved += damage =>
         {
-            Arsenal.Animator.PresentContact(damage, Player.Id);
+            Arsenal.Director.PresentContact(damage, Player.Id);
             _events.Add(new DamageDealt(damage));
         };
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
@@ -146,12 +146,12 @@ public sealed class World : IDisposable
         Player.Footstep += () => _events.Add(new PlayerStepped());
         Player.Damaged += () =>
         {
-            Arsenal.Animator.PlayHit();
+            Arsenal.Director.PlayHit();
             _events.Add(new PlayerDamaged());
         };
         Player.Died += () =>
         {
-            Arsenal.Animator.PlayDeath();
+            Arsenal.Director.PlayDeath();
             Arsenal.SyncPose(0, Player.Facing);
             _events.Add(new PlayerDied());
         };
@@ -287,7 +287,7 @@ public sealed class World : IDisposable
         else if (_goalEligible && !ReachedGoal && touchingGoal)
         {
             ReachedGoal = true;
-            Arsenal.Animator.PlayCelebrate();
+            Arsenal.Director.PlayCelebrate();
             _events.Add(new GoalReached());
         }
     }

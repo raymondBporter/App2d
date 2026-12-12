@@ -18,7 +18,7 @@ public sealed class HeroView : IDisposable
 {
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
-    private readonly HeroAnimator _animator;
+    private readonly CharacterAnimator _animator;
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -37,18 +37,18 @@ public sealed class HeroView : IDisposable
         }
     }
 
-    internal HeroView(Scene2D scene, HeroAnimator animator)
+    internal HeroView(Scene2D scene, HeroDirector director)
     {
         _scene = scene;
-        _animator = animator;
+        _animator = director.Animator;
         _visual = new()
         {
             Swoosh = _swoosh,
-            Scale = animator.Scale,
+            Scale = director.Scale,
             Extent = Rect2f.Create(new(-5, -3), new(5, 7))
         };
         scene.Add(_visual, DrawLayers.Hero);
-        Wardrobe = new(animator.Moves);
+        Wardrobe = new(director.Moves);
     }
 
     /// <summary>The hero as last drawn, or null before the first frame. It is the same pose every frame, sampled again in place.</summary>
@@ -123,7 +123,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(_animator.Moves.Skeleton, clip, time), mount, PersonWardrobe.SwordTip.X);
+                var (guard, tip) = Blade(CharacterPose.Sample(_animator.Character.Skeleton, clip, time), mount, PersonWardrobe.SwordTip.X);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;

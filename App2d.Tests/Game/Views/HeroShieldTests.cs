@@ -20,15 +20,17 @@ public sealed class HeroShieldTests
     [Fact]
     public void DrawingPreservesTheFaceKeyedByTheShieldBash()
     {
-        var animator = new HeroAnimator(new(Roster.Hero, new(26, 72)), 0);
-        using var view = new HeroView(new Scene2D(), animator);
+        var combat = new HeroCombat(Roster.Hero, new(26, 72));
+        var director = new HeroDirector(new(Roster.Hero), combat.WorldUnitsPerModelUnit);
+        var animator = director.Animator;
+        using var view = new HeroView(new Scene2D(), director);
         var state = new PlayerState
         {
             HitPoints = 5, MaximumHitPoints = 5, Facing = 1, IsGrounded = true,
             Weapons = WeaponLoadout.Starting,
             Action = new(AttackKind.Melee, .15f, .38f, HeroCombat.ShieldBash, WeaponId.ScavengedShell)
         };
-        animator.Step(state, World.TickSeconds);
+        director.Step(state, combat.Feet(state.Position), World.TickSeconds);
         Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
         view.ApplyState(state);
         view.Advance(.02f);
@@ -42,16 +44,17 @@ public sealed class HeroShieldTests
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
         using var world = new World(new(Traversal.ForBody(new(26, 72)), map,
             [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
-        var animator = world.Arsenal.Animator;
-        using var view = new HeroView(new Scene2D(), animator);
+        var director = world.Arsenal.Director;
+        var animator = director.Animator;
+        using var view = new HeroView(new Scene2D(), director);
         for (var i = 0; i < 10; i++) world.Step(default);
         view.ApplyState(world.Player.CaptureState());
         Assert.Same(animator.Pose, view.Pose);
-        animator.PlayCelebrate();
-        animator.AdvancePresentation(.05f);
+        director.PlayCelebrate();
+        director.AdvancePresentation(.05f);
         Assert.Equal(HeroMoves.Celebrate, animator.Frame.Key);
         var first = animator.Frame.Seconds;
-        animator.AdvancePresentation(.05f);
+        director.AdvancePresentation(.05f);
         Assert.True(animator.Frame.Seconds > first);
 
         Assert.True(world.Player.TakeDamage(world.Player.Health.Current, default));
@@ -76,7 +79,7 @@ public sealed class HeroShieldTests
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
         using var world = new World(new(traversal, map, [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
         var scene = new Scene2D();
-        using var view = new HeroView(scene, world.Arsenal.Animator);
+        using var view = new HeroView(scene, world.Arsenal.Director);
         var visual = Assert.Single(scene.OfType<CharacterVisual2D>());
         var wardrobe = view.Wardrobe;
         // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
@@ -161,14 +164,14 @@ public sealed class HeroShieldTests
         } while (world.Arsenal.IsMeleeAttackActive);
 
         // Chaining a second sword swing clears any active shield-pose hitstop from an earlier blow.
-        world.Arsenal.Animator.PresentContact(
+        world.Arsenal.Director.PresentContact(
             new(new(999), App2d.Simulation.Combat.Faction.Enemy, world.Player.Position, false)
             {
                 Contact = new(world.Player.Id, 1, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
             },
             world.Player.Id);
         Step(holdShieldAndSwingSword);
-        Assert.Equal("player-sword-backhand", world.Arsenal.Animator.Frame.PropClip.Name);
+        Assert.Equal("player-sword-backhand", world.Arsenal.Director.Animator.Frame.PropClip.Name);
         do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
 
         // Releasing the shield button immediately drops guard and returns the shield to rest.

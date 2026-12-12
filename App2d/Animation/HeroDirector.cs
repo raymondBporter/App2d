@@ -8,7 +8,7 @@ namespace App2d.Animation;
 /// Selects one frame per update. Movement advances by the distance the feet travel in model units.
 /// Player velocities are in world units per second. Attack progress comes from the current player action.
 /// </summary>
-public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit = 1)
+public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit = 1)
 {
     /// <summary>Height climbed per climb cycle: two rungs of the ladder the clip is keyed against.</summary>
     public const float ClimbRise = 1.1f;
@@ -23,8 +23,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private bool _outpaced;
     private string? _reaction;
     private CharacterFrame _frame;
-    private CharacterAction? _swing;
-    private bool _swingLayered;
+    internal CharacterAnimator Animator { get; } = new(moves.Hero);
     private Recovery? _recovery;
     private readonly record struct Recovery(string Key, WeaponId Weapon, double Start);
 
@@ -36,6 +35,9 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
 
     public void PlayHit()
     {
+        ResetContact();
+        _face.Hit();
+        Interrupt();
         _reaction = HeroMoves.Hit;
         _reactionStart = Clock;
         RefreshFrame();
@@ -43,6 +45,8 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
 
     public void PlayDeath()
     {
+        ResetContact();
+        Interrupt();
         _reaction = HeroMoves.Death;
         _reactionStart = Clock;
         RefreshFrame();
@@ -52,18 +56,22 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     {
         // The level stops ticking at the goal. A held action must not mask the celebration forever.
         State = State with { Action = default, IsDrawingBow = false, IsDashing = false, Spells = default, IsGuarding = false };
-        _swing = null;
-        _recovery = null;
+        Interrupt();
+        _face.Celebrate();
         _celebrateStart = Clock;
         RefreshFrame();
     }
 
     public void Reset()
     {
+        Clock = _stateClock = 0;
         _reaction = null;
         _reactionStart = _celebrateStart = _climbStart = _climbEnd = _landUntil = double.NegativeInfinity;
-        _swing = null;
         _recovery = null;
+        _face.Reset();
+        Animator.Reset();
+        ResetContact();
+        _history.Clear();
         _frame = default;
         State = default;
         _hasState = false;
@@ -73,7 +81,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     public void ApplyState(PlayerState state, Vector2f feet, double clock)
     {
         if (_hasState) AdvanceGait(state, feet, Math.Max(0, clock - _stateClock));
-        UpdateSwing(state, clock);
+        UpdateAction(state, clock);
         if (state.LandingSpeedThisFrame > 0)
         {
             _landUntil = state.LandingSpeedThisFrame >= HardLandingSpeed
@@ -108,36 +116,57 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         _cycle += Math.Min(matched, limit);
     }
 
-    private void UpdateSwing(PlayerState state, double clock)
+    private void Interrupt()
     {
+        Animator.EndAction();
+        _recovery = null;
+    }
+
+    private bool HitActive(double clock) => _reaction == HeroMoves.Hit && clock - _reactionStart < moves[HeroMoves.Hit].Duration;
+
+    private void UpdateAction(PlayerState state, double clock)
+    {
+        if (!state.IsAlive || HitActive(clock))
+        {
+            Interrupt();
+            return;
+        }
+        if (state.Weapons != State.Weapons) Interrupt();
+
         var action = state.Action;
         var previous = State.Action;
-        if (state.Weapons != State.Weapons)
+        if (state.Spells.IsCastingBlast)
         {
-            _swing = null;
+            Animator.FollowAction(moves.Action(HeroCombat.EnergyBlast), state.Spells.BlastProgress);
             _recovery = null;
+            return;
         }
 
-        if (action.IsActive && action.Kind is AttackKind.Melee or AttackKind.Downward or AttackKind.Punch or AttackKind.Throw)
+        var selected = action.IsActive ? action.Kind switch
         {
-            // A combo can start the next swing without an idle tick between them.
-            if (_swing is null || action.Swing != previous.Swing || action.Weapon != previous.Weapon ||
-                action.Kind != previous.Kind || action.ElapsedSeconds < previous.ElapsedSeconds)
-            {
-                _swing = moves.Swing(action.Swing);
-                _swingLayered = false;
-                _recovery = null;
-            }
-            // Once moving, keep the legs free until this swing ends.
-            _swingLayered |= !state.IsGrounded || state.IsClimbingLadder || state.IsWallGripping ||
-                Speed(state) > WalkSpeedThreshold;
-        }
-        else if (_swing is { } finished)
+            AttackKind.Shot when state.Weapons.Contains(WeaponId.Bow) => moves.Action(state.IsWallGripping ? HeroCombat.WallShot : HeroCombat.Shoot),
+            AttackKind.Downward => moves.Action(HeroMoves.DownAttack),
+            AttackKind.Melee or AttackKind.Punch or AttackKind.Throw => moves.Action(action.Swing),
+            _ => null
+        } : null;
+
+        if (selected is null)
         {
-            var clip = previous.Kind == AttackKind.Downward ? HeroMoves.Sheathe : finished.Recovery?.Name;
-            _recovery = clip is null ? null : new(clip, previous.Weapon, clock);
-            _swing = null;
+            if (Animator.Action?.Recovery is { } clip) _recovery = new(moves.KeyFor(clip), previous.Weapon, clock);
+            Animator.EndAction();
+            return;
         }
+
+        var upperBody = action.Kind switch
+        {
+            AttackKind.Downward => false,
+            AttackKind.Shot => !state.IsWallGripping,
+            _ => !state.IsGrounded || state.IsClimbingLadder || state.IsWallGripping || Speed(state) > WalkSpeedThreshold
+        };
+        var restart = action.Weapon != previous.Weapon || action.Kind != previous.Kind;
+        Animator.FollowAction(selected, (double)action.ElapsedSeconds / action.DurationSeconds,
+            upperBody ? PersonSkeleton.UpperBody : null, restart);
+        _recovery = null;
     }
 
     public void Advance(float dt)
@@ -155,7 +184,10 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         if (_recovery is { } recovery && Clock - recovery.Start >= moves[recovery.Key].Duration)
             _recovery = null;
 
-        var frame = SelectFrame();
+        // Presentation can run ahead between ticks. Keep the combat clock authoritative.
+        var extra = State.Action.IsActive ? (Clock - _stateClock) / State.Action.DurationSeconds : 0;
+        var frame = Animator.Compose(SelectFrame(), extra);
+        if (!Animator.Locomoting) frame = frame with { Key = moves.KeyFor(frame.Clip) };
         if (frame.Key != Key)
         {
             _keyStart = Clock;
@@ -173,44 +205,37 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         return new(id, clip, seconds, clip.Loop, overlay, gear);
     }
 
-    private double ActionTime(string id) =>
-        Reald.Clamp01((State.Action.ElapsedSeconds + (Clock - _stateClock)) / State.Action.DurationSeconds) * moves[id].Duration;
-
-    private CharacterFrame OverLegs(string id, double seconds, WeaponId gear) =>
-        Locomotion(gear) with { Overlay = new(moves[id], seconds, PersonSkeleton.UpperBody) };
-
     private CharacterFrame SelectFrame()
     {
         var s = State;
-        var gear = _swing is not null ? s.Action.Weapon : _recovery?.Weapon ??
+        var gear = _recovery?.Weapon ??
             (s.Weapons.Contains(WeaponId.Sword) ? WeaponId.Sword : WeaponId.None);
 
         if (!s.IsAlive)
             return Play(HeroMoves.Death, _reaction == HeroMoves.Death ? Clock - _reactionStart : moves[HeroMoves.Death].Duration, gear);
-        if (_reaction == HeroMoves.Hit && Clock - _reactionStart < moves[HeroMoves.Hit].Duration)
+        if (HitActive(Clock))
             return Play(HeroMoves.Hit, Clock - _reactionStart, gear);
 
-        if (s.Action.IsActive && s.Action.Kind == AttackKind.Shot && s.Weapons.Contains(WeaponId.Bow))
-            return s.IsWallGripping
-                ? Play(HeroMoves.BowWallShot, ActionTime(HeroMoves.BowWallShot), WeaponId.Bow)
-                : OverLegs(HeroMoves.BowShot, ActionTime(HeroMoves.BowShot), WeaponId.Bow);
-        if (s.Spells.IsCastingBlast)
-            return Play(HeroCombat.EnergyBlast, s.Spells.BlastProgress * moves[HeroCombat.EnergyBlast].Duration, WeaponId.None);
+        if (Animator.Action is { } action)
+        {
+            gear = action.Name switch
+            {
+                HeroCombat.Shoot or HeroCombat.WallShot => WeaponId.Bow,
+                HeroCombat.EnergyBlast or HeroCombat.LeftPunch or HeroCombat.RightPunch => WeaponId.None,
+                _ => s.Action.Weapon
+            };
+            return Locomotion(gear);
+        }
         if (s.Spells.IsHealing)
             return Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration, gear);
         if (s.IsDrawingBow)
         {
             var progress = s.Spells.Enabled ? s.Spells.ChargeProgress : .5f;
             return s.IsWallGripping ? Play(HeroMoves.BowWallShot, 0, WeaponId.Bow)
-                : OverLegs(HeroMoves.BowDraw, progress * moves[HeroMoves.BowDraw].Duration, WeaponId.Bow);
-        }
-        if (_swing is { } swing)
-        {
-            if (s.Action.Kind == AttackKind.Downward)
-                return Play(HeroMoves.DownAttack, ActionTime(HeroMoves.DownAttack), gear);
-            if (s.Action.Kind == AttackKind.Punch) gear = WeaponId.None;
-            var mask = _swingLayered ? PersonSkeleton.UpperBody : null;
-            return Locomotion(gear).WithAction(swing, ActionTime(swing.Clip.Name), mask);
+                : Locomotion(WeaponId.Bow) with
+                {
+                    Overlay = new(moves[HeroMoves.BowDraw], progress * moves[HeroMoves.BowDraw].Duration, PersonSkeleton.UpperBody)
+                };
         }
         if (s.IsDashing) return Play(HeroMoves.Dash, Clock - _dashStart, gear);
         if (s.IsGrounded && Clock - _celebrateStart < moves[HeroMoves.Celebrate].Duration)

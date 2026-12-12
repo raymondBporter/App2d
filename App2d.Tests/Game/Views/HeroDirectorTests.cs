@@ -54,7 +54,7 @@ public sealed class PersonAnimationDirectorTests
     public void EitherHandCarriesTheWeaponThroughItsAuthoredStrike(string weaponKey, string action, MountId rightGrip, MountId leftGrip)
     {
         WeaponId weapon = weaponKey;
-        var clip = Moves.Swing(action).Clip;
+        var clip = Moves.Action(action).Clip;
         var kind = weapon == WeaponId.Bow ? AttackKind.Shot : action == HeroCombat.Throw ? AttackKind.Throw : AttackKind.Melee;
         var elapsed = clip.Duration * .55f;
         var state = Standing with { Action = new(kind, elapsed, clip.Duration, action, weapon) };
@@ -227,7 +227,7 @@ public sealed class PersonAnimationDirectorTests
     public void RecoveryStartsOnTheTickEvenWhenNobodyReadsTheSwing()
     {
         var director = new HeroDirector(Moves);
-        var cut = Moves.Swing(null);
+        var cut = Moves.Action(null);
         director.ApplyState(Standing with { Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name) }, default, 1);
         director.ApplyState(Standing, default, 1.1);
         director.ApplyState(Standing, default, 1.2);
@@ -267,9 +267,9 @@ public sealed class PersonAnimationDirectorTests
     {
         var d = new Driver();
         d.Step(Standing, 5);
-        var cut = Moves.Swing(null);
-        var backhand = Moves.Swing(cut.Next);
-        var forehand = Moves.Swing(backhand.Next);
+        var cut = Moves.Action(null);
+        var backhand = Moves.Action(cut.Next);
+        var forehand = Moves.Action(backhand.Next);
         static PlayerState Swinging(CharacterAction action, float elapsed = 0) => Standing with
         {
             Action = new(AttackKind.Melee, elapsed, action.Clip.Duration, action.Name)
@@ -296,7 +296,7 @@ public sealed class PersonAnimationDirectorTests
         {
             LandingSpeedThisFrame = 8
         });
-        var cut = Moves.Swing(null);
+        var cut = Moves.Action(null);
         d.Step(Standing with
         {
             Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name)
@@ -314,7 +314,7 @@ public sealed class PersonAnimationDirectorTests
     public void SwordRecoveryKeepsItsClockAndAttachmentThroughMovementAndLanding()
     {
         var d = new Driver();
-        var cut = Moves.Swing(null);
+        var cut = Moves.Action(null);
         d.Step(Standing with
         {
             Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name)
@@ -356,7 +356,7 @@ public sealed class PersonAnimationDirectorTests
     public void SwordSwingsLayerOverTheLegsOnceTheBodyMoves()
     {
         var d = new Driver();
-        var cut = Moves.Swing(null);
+        var cut = Moves.Action(null);
         PlayerState Swinging(PlayerState state, float elapsed) => state with
         {
             Action = new(AttackKind.Melee, elapsed, cut.Clip.Duration, cut.Name)

@@ -166,7 +166,7 @@ public sealed class CharacterTests
         Assert.Equal("throwing-rock", rock.Name);
 
         var idle = moves[HeroMoves.Idle];
-        var toss = moves.Swing(HeroCombat.Throw).Clip;
+        var toss = moves.Action(HeroCombat.Throw).Clip;
         var drawn = new List<Attachment>();
         wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, idle, .5), idle, .5f, WeaponId.None);
         Assert.All(bag, piece => Assert.DoesNotContain(piece, drawn));
