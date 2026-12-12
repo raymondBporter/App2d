@@ -833,7 +833,8 @@ public static class HeroClips
                 new(0f, new(1.1345f, 0.2618f, 0f)), new(0.04f, new(0.2618f, 0f, 0f)), new(0.18f, new(0.2618f, 0f, 0f)),
                 new(0.25f, new(0.5236f, 0f, 0f)))),
         ],
-        Markers = [new("sword-draw", 0f), new("strike", 0.02f), new("recover", 0.083f)],
+        // Downward contact starts immediately and lasts for the first two authored poses.
+        Markers = [new("sword-draw", 0f), new("strike", 0f), new("recover", 2f / 24f)],
         AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 

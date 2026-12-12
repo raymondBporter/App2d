@@ -11,9 +11,6 @@ using App2d.Simulation.Combat;
 
 namespace App2d.Simulation.Player;
 
-/// <summary>A throw with a weapon: how long it lasts, when what is thrown leaves the hand, and where from as an offset from the player's centre, facing right.</summary>
-internal readonly record struct ThrowProfile(float Duration, float Release, Vector2f LaunchPoint);
-
 /// <summary>
 /// The player's action timing and geometry, read from its <see cref="Character"/>. The sword swings are the "attack" action
 /// and the actions its <see cref="CharacterAction.Next"/> chain reaches: each takes its length and its hit's times from its
@@ -23,6 +20,7 @@ internal readonly record struct ThrowProfile(float Duration, float Release, Vect
 /// </summary>
 public sealed class HeroCombat
 {
+    public const string DownAttack = "down-attack";
     public const string Overhead = "overhead";
     public const string SpearThrust = "spear-thrust";
     public const string ShieldBash = "shield-bash";
@@ -79,9 +77,18 @@ public sealed class HeroCombat
     {
         if (weapon.IsNone && name is not (LeftPunch or RightPunch)) weapon = WeaponId.Sword;
         var swing = Swing(name);
-        var hit = swing.Hits[0];
-        if (_profiles.TryGetValue((swing.Name, weapon), out var profile)) return profile;
+        var key = (swing.Name, weapon);
+        if (_profiles.TryGetValue(key, out var profile)) return profile;
         var item = WeaponCatalog.Get(weapon);
+        if (swing.Name == DownAttack)
+        {
+            // The bounce uses a fixed world-space probe and must recheck airborne eligibility on every press.
+            var down = new ActionTiming(swing, 1);
+            var window = down.Window(new(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value));
+            return _profiles[key] = new(down, weapon, AttackKind.Downward, window, 0,
+                AxisAlignedRectangle2D.FromSize(64, 48), new(0, -32), "", ImpactKind.Sword);
+        }
+        var hit = swing.Hits[0];
         var centre = ToWorld(Character.Colliders[hit.Collider].Offset);
         var shape = _shapes[swing.Name];
         var extraReach = item.Style switch
@@ -104,10 +111,10 @@ public sealed class HeroCombat
             shape = bash.Shape;
             centre = Vector2f.Zero;
         }
-        var duration = swing.Clip.Duration / item.Speed;
-        return _profiles[(swing.Name, weapon)] = new(duration, hit.Start / item.Speed, hit.Finish / item.Speed,
-            duration, centre.X, centre.Y)
-        { Shape = shape };
+        var timing = new ActionTiming(swing, item.Speed);
+        var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
+        return _profiles[key] = new(timing, weapon, kind, timing.Window(hit.Window), timing.Duration,
+            shape, centre, hit.Group, Impact(swing.Name));
     }
 
     /// <summary>
@@ -116,10 +123,7 @@ public sealed class HeroCombat
     /// </summary>
     public string Chain(string? last, float sinceEnd)
     {
-        if (last is null || Swing(last).Next is not { } next) return Attack;
-        var recovery = Swing(last).Recovery;
-        var window = recovery is null ? 0 : recovery.Marker(ClipMarkers.Sheathe) ?? recovery.Duration;
-        return sinceEnd <= window ? next : Attack;
+        return last is null ? Attack : Swing(last).FollowUp(sinceEnd) ?? Attack;
     }
 
     /// <summary>What the energy blast launches.</summary>
@@ -138,7 +142,8 @@ public sealed class HeroCombat
         var action = Swing(Throw);
         var item = WeaponCatalog.Get(weapon);
         var held = item.Part is { } part ? part.LaunchPoint ?? part.Bounds().Center : default;
-        return _throws[weapon] = new(action.Clip.Duration / item.Speed, action.Cue(Launch)!.Seconds / item.Speed, LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
+        var timing = new ActionTiming(action, item.Speed);
+        return _throws[weapon] = new(timing, weapon, timing.Cue(Launch), LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
     }
 
     /// <summary>A point on what a hand holds, at the moment an action launches.</summary>

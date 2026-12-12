@@ -79,8 +79,42 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
 /// </summary>
 public sealed record HitWindow(string Group, float Start, float Finish, int Collider, Strike Strike)
 {
-    /// <summary>Whether the window is open at any moment of a step, so a window shorter than the step is never missed.</summary>
+    public ActionWindow Window => new(Start, Finish);
+    public bool Active(double previous, double now) => Window.Active(previous, now);
+}
+
+/// <summary>Open from Start up to but excluding Finish. A step can cross the whole window.</summary>
+public readonly record struct ActionWindow(float Start, float Finish)
+{
     public bool Active(double previous, double now) => previous < Finish && now >= Start;
+}
+
+/// <summary>Convert one action's authored times to gameplay seconds at a fixed playback speed.</summary>
+internal readonly record struct ActionTiming
+{
+    public CharacterAction Action { get; }
+    public float Speed { get; }
+    public float Duration => Seconds(Action.Clip.Duration);
+
+    public ActionTiming(CharacterAction action, float speed)
+    {
+        Ensure.Positive(speed);
+        Action = action;
+        Speed = speed;
+    }
+
+    private float Seconds(float clipSeconds) => clipSeconds / Speed;
+
+    public ActionWindow Window(ActionWindow window)
+    {
+        Ensure.NonNegative(window.Start);
+        Ensure.GreaterThan(window.Finish, window.Start);
+        Ensure.LessThanOrEqual(window.Finish, Action.Clip.Duration);
+        return new(Seconds(window.Start), Seconds(window.Finish));
+    }
+
+    public float Cue(string name) => Seconds(Action.Cue(name)?.Seconds
+        ?? throw new InvalidDataException($"Action '{Action.Name}' has no '{name}' cue."));
 }
 
 /// <summary>Something that happens at a moment of an action: a sound, a shot leaving the hand, a guard opening.</summary>
@@ -115,6 +149,14 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
     public string? Next { get; init; }
     /// <summary>The clip played once the action ends, when nothing else takes over.</summary>
     public SkeletonClip2D? Recovery { get; init; }
+
+    /// <summary>A combo can continue until the recovery puts the item away.</summary>
+    public string? FollowUp(float sinceEnd)
+    {
+        if (Next is null) return null;
+        var window = Recovery is null ? 0 : Recovery.Marker(ClipMarkers.Sheathe) ?? Recovery.Duration;
+        return sinceEnd <= window ? Next : null;
+    }
 
     /// <summary>The first cue with this name, or null. It is asked every step, so it is found without a query that would allocate.</summary>
     public ActionCue? Cue(string name)

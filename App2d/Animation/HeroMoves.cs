@@ -15,7 +15,7 @@ public sealed class HeroMoves
     public const string Idle = CharacterAnimator.Idle, Walk = CharacterAnimator.Walk, Run = CharacterAnimator.Run, Jump = "jump", Fall = "fall", Land = "land", Dash = "dash";
     public const string ClimbOn = "climb-on", Climb = "climb", ClimbOff = "climb-off", WallGrip = "wall-grip";
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
-    public const string Hit = CharacterAnimator.Hit, Death = CharacterAnimator.Death, Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = "down-attack";
+    public const string Hit = CharacterAnimator.Hit, Death = CharacterAnimator.Death, Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = HeroCombat.DownAttack;
     public const string BowShot = "bow-shot", BowWallShot = "bow-wall-shot", BowDraw = "bow-draw", HealGather = "heal-gather";
 
     /// <summary>Every role the player's character must have a clip for.</summary>

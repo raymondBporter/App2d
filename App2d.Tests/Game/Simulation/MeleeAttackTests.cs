@@ -5,6 +5,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Tiles;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
 
@@ -257,86 +258,160 @@ public sealed class MeleeAttack2DTests
     [Fact]
     public void DamageWindowTracksTheVisibleMiddleOfTheSwing()
     {
-        var attack = CreateAttack();
+        var attack = new AttackPlayback();
+        var profile = TestSwing();
 
-        Assert.True(attack.TryStart());
+        Assert.True(attack.TryStart(profile, 1));
         Assert.True(attack.IsInProgress);
-        Assert.False(attack.IsDamageActive);
+        Assert.Null(attack.Hit);
 
-        Assert.False(attack.Update(0.09f, Vector2f.Zero, 1f));
-        Assert.False(attack.IsDamageActive);
+        Assert.False(attack.Update(0.09f));
+        Assert.Null(attack.Hit);
 
-        Assert.False(attack.Update(0.02f, Vector2f.Zero, 1f));
-        Assert.True(attack.IsDamageActive);
+        Assert.False(attack.Update(0.02f));
+        Assert.NotNull(attack.Hit);
 
-        Assert.False(attack.Update(0.15f, Vector2f.Zero, 1f));
-        Assert.True(attack.IsDamageActive);
+        Assert.False(attack.Update(0.15f));
+        Assert.NotNull(attack.Hit);
 
-        Assert.False(attack.Update(0.02f, Vector2f.Zero, 1f));
-        Assert.True(attack.IsDamageActive);
+        Assert.False(attack.Update(0.02f));
+        Assert.NotNull(attack.Hit);
 
-        Assert.False(attack.Update(0.01f, Vector2f.Zero, 1f));
-        Assert.False(attack.IsDamageActive);
+        Assert.False(attack.Update(0.01f));
+        Assert.Null(attack.Hit);
         Assert.True(attack.IsInProgress);
     }
 
     [Fact]
     public void LatePressStartsBufferedSwingAfterRecovery()
     {
-        var attack = CreateAttack();
-        attack.TryStart();
-        attack.Update(0.27f, Vector2f.Zero, 1f);
+        var attack = new AttackPlayback();
+        var profile = TestSwing();
+        attack.TryStart(profile, 1);
+        attack.Update(0.27f);
 
-        Assert.False(attack.TryStart());
+        Assert.False(attack.TryStart(profile, 1));
         Assert.Equal(1, attack.AttackId);
 
-        Assert.True(attack.Update(0.081f, Vector2f.Zero, 1f));
+        Assert.True(attack.Update(0.081f));
         Assert.Equal(2, attack.AttackId);
         Assert.True(attack.IsInProgress);
-        Assert.False(attack.IsDamageActive);
+        Assert.Null(attack.Hit);
     }
 
     [Fact]
     public void EarlyPressExpiresInsteadOfRestartingTheAnimation()
     {
-        var attack = CreateAttack();
-        attack.TryStart();
+        var attack = new AttackPlayback();
+        var profile = TestSwing();
+        attack.TryStart(profile, 1);
 
-        Assert.False(attack.TryStart());
-        Assert.False(attack.Update(0.11f, Vector2f.Zero, 1f));
+        Assert.False(attack.TryStart(profile, 1));
+        Assert.False(attack.Update(0.11f));
         Assert.Equal(1, attack.AttackId);
 
-        Assert.False(attack.Update(0.25f, Vector2f.Zero, 1f));
+        Assert.False(attack.Update(0.25f));
         Assert.Equal(1, attack.AttackId);
         Assert.False(attack.IsInProgress);
 
-        Assert.False(attack.Update(0.001f, Vector2f.Zero, 1f));
-        Assert.False(attack.IsDamageActive);
+        Assert.False(attack.Update(0.001f));
+        Assert.Null(attack.Hit);
     }
 
     [Fact]
     public void DamageWindowUsesOneAttackIdAcrossMultipleUpdates()
     {
-        var attack = CreateAttack();
-        attack.TryStart();
-        attack.Update(0.11f, Vector2f.Zero, 1f);
+        var attack = new AttackPlayback();
+        var profile = TestSwing();
+        attack.TryStart(profile, 1);
+        attack.Update(0.11f);
 
         var attackId = attack.AttackId;
-        Assert.True(attack.IsDamageActive);
+        Assert.NotNull(attack.Hit);
 
-        attack.Update(0.05f, Vector2f.Zero, 1f);
+        attack.Update(0.05f);
 
-        Assert.True(attack.IsDamageActive);
+        Assert.NotNull(attack.Hit);
         Assert.Equal(attackId, attack.AttackId);
     }
 
-    private static MeleeAttack CreateAttack() =>
-        new(
-            AxisAlignedRectangle2D.FromSize(56f, 72f),
-            new MeleeAttackProfile(
-                durationSeconds: 0.35f,
-                damageStartSeconds: 0.10f,
-                damageEndSeconds: 0.27f,
-                inputBufferSeconds: 0.10f,
-                forwardOffset: 52f));
+    [Fact]
+    public void BufferedHandStartsEvenWhenOneLongStepCrossesTheWholeFirstSwing()
+    {
+        var hero = new HeroCombat(Roster.Hero, new(22, 56));
+        var first = hero.Profile(null, WeaponId.Sword);
+        var second = hero.Profile(null, WeaponId.Falchion);
+        var playback = new AttackPlayback();
+        Assert.True(playback.TryStart(first, 1));
+        Assert.False(playback.TryStart(second, -1));
+        Assert.True(playback.Update(first.Timing.Duration + .01f));
+        Assert.Same(second, playback.Profile);
+        Assert.Equal(0, playback.ElapsedSeconds);
+        var contact = playback.Hit!.Value;
+        Assert.Same(first, contact.Profile);
+        Assert.Equal(1, contact.Sequence);
+        Assert.Equal(1, contact.Facing);
+        playback.Update(second.Damage.Start);
+        Assert.Same(second, playback.Hit!.Value.Profile);
+        Assert.Equal(2, playback.Hit.Value.Sequence);
+        Assert.Equal(-1, playback.Hit.Value.Facing);
+    }
+
+    [Fact]
+    public void InterruptingAQueuedThrowClearsBothThePressAndTheRelease()
+    {
+        var hero = new HeroCombat(Roster.Hero, new(22, 56));
+        var playback = new AttackPlayback();
+        var rock = hero.ThrowProfile(WeaponId.RockBag);
+        var spear = hero.ThrowProfile(WeaponId.ThrowingSpears);
+        playback.TryStart(rock, 1);
+        playback.TryStart(spear, -1);
+        playback.Update(rock.Release);
+        Assert.Same(rock, playback.Released);
+        playback.Cancel();
+        Assert.Null(playback.Released);
+        Assert.False(playback.Update(2));
+        Assert.False(playback.IsInProgress);
+        Assert.Null(playback.Released);
+        Assert.True(playback.TryStart(rock, 1));
+        Assert.False(playback.Update(rock.Timing.Duration));
+        Assert.Same(rock, playback.Released);
+        playback.Update(0);
+        Assert.Null(playback.Released);
+    }
+
+    [Fact]
+    public void DownwardContactStartsImmediatelyAndEndsAtTheClipsRecoveryMarker()
+    {
+        var hero = new HeroCombat(Roster.Hero, new(22, 56));
+        var playback = new AttackPlayback();
+        var down = hero.Profile(HeroCombat.DownAttack, WeaponId.Sword);
+        var clip = Roster.Hero.Action(HeroCombat.DownAttack)!.Clip;
+        playback.TryStart(down, 1);
+        Assert.Equal(clip.Duration, playback.CaptureActionState().DurationSeconds);
+        Assert.Equal(AttackKind.Downward, playback.CaptureActionState().Kind);
+        playback.Update(0);
+        Assert.NotNull(playback.Hit);
+        playback.Update(clip.Marker("recover")!.Value);
+        Assert.NotNull(playback.Hit);
+        playback.Update(0);
+        Assert.Null(playback.Hit);
+    }
+
+    [Fact]
+    public void AComboCanContinueExactlyUntilItsRecoveryPutsTheBladeAway()
+    {
+        var cut = Roster.Hero.Action("attack")!;
+        var end = cut.Recovery!.Marker(ClipMarkers.Sheathe)!.Value;
+        Assert.NotNull(cut.Next);
+        Assert.Equal(cut.Next, cut.FollowUp(end));
+        Assert.Null(cut.FollowUp(MathF.BitIncrement(end)));
+    }
+
+    private static MeleeAttackProfile TestSwing()
+    {
+        var action = new CharacterAction("test", new("swing", .35f));
+        return new(new(action, 1), WeaponId.Sword, AttackKind.Melee, new(.1f, .27f), .1f,
+            AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0), "blade", ImpactKind.Sword);
+    }
 }

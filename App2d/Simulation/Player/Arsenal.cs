@@ -131,7 +131,6 @@ public sealed partial class Arsenal
 
     public void BeginFrame(float deltaSeconds)
     {
-        _melee.BeginFrame(deltaSeconds);
         _bow.BeginFrame(deltaSeconds);
     }
 
@@ -199,13 +198,13 @@ public sealed partial class Arsenal
     /// <summary>What a ranged weapon launches.</summary>
     private static Projectile Launched(WeaponId weapon) => WeaponCatalog.Get(weapon).Projectile ?? throw new InvalidDataException($"Weapon '{weapon}' launches nothing.");
 
-    private void Throw(WeaponId weapon, float facing)
+    private void Throw(ThrowProfile toss, float facing)
     {
         var owner = _ownerBody.Position;
-        var point = _hero.ThrowProfile(weapon).LaunchPoint;
+        var point = toss.LaunchPoint;
         var from = owner + new Vector2f(facing * point.X, point.Y);
         Publish(new WeaponThrown(from));
-        _shots.Launch(Launched(weapon), owner, from, facing);
+        _shots.Launch(Launched(toss.Weapon), owner, from, facing);
     }
 
     private void BindEquipment()
@@ -237,10 +236,10 @@ public sealed partial class Arsenal
 
         var pose = Director.Animator.Pose;
         var scale = _hero.WorldUnitsPerModelUnit;
-        var bashLive = swingingGuardWeapon && _melee.ActiveHitbox is not null;
+        var bashLive = _melee.ContactWeapon == shield.Weapon;
         if (bashLive && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)
             hitbox.Pose = bash.Place(pose, scale);
-        var guardActive = bashLive || (_shieldHeld && (!swingingGuardWeapon || _melee.CaptureActionState().ElapsedSeconds >= _hero.Profile(HeroCombat.ShieldBash, shield.Weapon).DamageEndSeconds));
+        var guardActive = bashLive || (_shieldHeld && (!swingingGuardWeapon || _melee.PastDamageWindow));
         if (guardActive)
         {
             var guard = shield.Guard;
