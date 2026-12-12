@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;
@@ -69,7 +70,7 @@ internal sealed class PlayerMelee
             SwingStyle.Throw => HeroCombat.Throw,
             _ => throw new ArgumentOutOfRangeException(nameof(weapon))
         };
-        AttackProfile profile = style == SwingStyle.Throw ? _hero.ThrowProfile(weapon) : _hero.Profile(action, weapon);
+        AttackProfile profile = style == SwingStyle.Throw ? _hero.ThrowProfile(weapon) : _hero.Profile(action, weapon, hand);
         if (_attack.TryStart(profile, MathF.Sign(facing))) Started(profile);
         return facing;
     }
@@ -89,8 +90,17 @@ internal sealed class PlayerMelee
         var started = _attack.Update(deltaSeconds);
         if (_attack.Released is { } toss) _thrown(toss, facing);
         if (started) Started(_attack.Profile!);
-        _hitbox.Sync(_attack.Hit);
-        if (!_hasBounced && _attack.Hit?.Profile.Kind == AttackKind.Downward &&
+    }
+
+    public void SyncHitbox(CharacterPose pose)
+    {
+        if (_attack.Hit is not { } contact)
+        {
+            _hitbox.Disable();
+            return;
+        }
+        _hitbox.Sync(contact, pose, _hero.WorldUnitsPerModelUnit);
+        if (!_hasBounced && contact.Profile.Kind == AttackKind.Downward &&
             ActiveHitbox is { } hit && _overlapsSpikes(hit.WorldBounds))
         {
             _publish(new SwordImpact(_owner.Position));
@@ -114,7 +124,7 @@ internal sealed class PlayerMelee
     public void Reset()
     {
         _attack.Cancel();
-        _hitbox.Sync(null);
+        _hitbox.Disable();
         _hasBounced = _bouncePending = false;
     }
 }

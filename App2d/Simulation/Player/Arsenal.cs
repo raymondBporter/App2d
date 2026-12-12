@@ -228,30 +228,21 @@ public sealed partial class Arsenal
             Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
         };
         Director.Step(state with { Facing = facing, IsGuarding = IsGuarding }, _hero.Feet(state.Position), deltaSeconds);
+        var pose = Director.Animator.Pose;
+        _melee.SyncHitbox(pose);
         if (Shield is not { } shield || !_spellHealth.IsAlive)
         {
             DisableGuard();
             return;
         }
 
-        var pose = Director.Animator.Pose;
-        var scale = _hero.WorldUnitsPerModelUnit;
         var bashLive = _melee.ContactWeapon == shield.Weapon;
-        if (bashLive && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)
-            hitbox.Pose = bash.Place(pose, scale);
         var guardActive = bashLive || (_shieldHeld && (!swingingGuardWeapon || _melee.PastDamageWindow));
         if (guardActive)
         {
             var guard = shield.Guard;
-            if (_guard is null)
-            {
-                _guard = _collision.AddCollider(guard.Shape, ColliderMobility2D.Dynamic);
-                _guard.IsSensor = true;
-                _guard.EntityId = _ownerBody.EntityId;
-                _guard.CollisionLayer = _ownerFaction == Faction.Player ? Layers.PlayerGuard : Layers.EnemyGuard;
-                _guard.CollisionMask = _ownerFaction == Faction.Player ? Layers.EnemyAttack : Layers.PlayerAttack;
-            }
-            _guard.Pose = guard.Place(pose, scale);
+            _guard ??= CharacterSensors.Register(_collision, guard, _ownerBody.EntityId, _ownerFaction);
+            _guard.Pose = guard.Place(pose, _hero.WorldUnitsPerModelUnit);
             _guard.IsEnabled = true;
             ActiveGuard = _guard;
         }

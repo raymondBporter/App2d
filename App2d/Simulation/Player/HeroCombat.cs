@@ -12,11 +12,8 @@ using App2d.Simulation.Combat;
 namespace App2d.Simulation.Player;
 
 /// <summary>
-/// The player's action timing and geometry, read from its <see cref="Character"/>. The sword swings are the "attack" action
-/// and the actions its <see cref="CharacterAction.Next"/> chain reaches: each takes its length and its hit's times from its
-/// clip, and hits with a box fixed to the player. A press chains to the next swing while one runs or its recovery clip still
-/// holds the sword out. Where an arrow, a blast or a thrown thing leaves from comes from the same pose the player is drawn in. Sizes are scaled by the collider's
-/// height over the character's drawn height; positions are offsets from the collider's centre, Y up.
+/// Resolves character actions for the player's equipment. Melee colliders stay in model units until
+/// the animator has sampled the pose. Projectile launch offsets are relative to the player's centre.
 /// </summary>
 public sealed class HeroCombat
 {
@@ -32,31 +29,14 @@ public sealed class HeroCombat
     private readonly float _halfHeight;
     private Vector2f? _standingBow, _wallBow;
     private readonly Dictionary<WeaponId, ThrowProfile> _throws = [];
-    private readonly Dictionary<string, Shape2D> _shapes = [with(StringComparer.Ordinal)];
-
-    private readonly Dictionary<(string, WeaponId), MeleeAttackProfile> _profiles = [];
+    private readonly Dictionary<(string, WeaponId, WeaponHand), MeleeAttackProfile> _profiles = [];
 
     public HeroCombat(Combatant character, Vector2f colliderSize)
     {
         Character = character;
         WorldUnitsPerModelUnit = colliderSize.Y / character.Height;
         _halfHeight = colliderSize.Y / 2;
-        CacheChain(Swing(null));
-        foreach (var action in character.Actions.Where(action => action.Hits.Length > 0)) CacheChain(action);
-    }
-
-    private void CacheChain(CharacterAction swing)
-    {
-        while (!_shapes.ContainsKey(swing.Name))
-        {
-            if (swing.Hits is not [var hit] || Character.Colliders[hit.Collider] is not { Joint: JointId.None, Mount: MountId.None } collider)
-            {
-                throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs exactly one hit whose collider is fixed to the character.");
-            }
-            _shapes[swing.Name] = collider.Shape.Scale(WorldUnitsPerModelUnit);
-            if (swing.Next is not { } next) break;
-            swing = Swing(next);
-        }
+        Swing(null);
     }
 
     public Combatant Character { get; }
@@ -66,18 +46,19 @@ public sealed class HeroCombat
     /// <summary>The swing with a name, or the first swing of the chain.</summary>
     public CharacterAction Swing(string? name) => Character.Action(name ?? Attack) ?? throw new InvalidDataException($"'{Character.Name}' has no '{name ?? Attack}' action.");
 
-    public Shape2D Shape(string? swing = null) => _shapes[Swing(swing).Name];
+    /// <summary>The authored shape at world size, before equipment adjustments or pose placement.</summary>
+    public Shape2D Shape(string? swing = null) => Character.Colliders[Swing(swing).Hits[0].Collider].Shape.Scale(WorldUnitsPerModelUnit);
     public int Damage(string? swing = null) => Swing(swing).Hits[0].Strike.Damage;
     /// <summary>The group a swing's contacts are counted once in.</summary>
     public string HitGroup(string? swing = null) => Swing(swing).Hits[0].Group;
     public ImpactKind Impact(string? swing = null) => Swing(swing).Hits[0].Strike.Sword ? ImpactKind.Sword : ImpactKind.Generic;
 
     /// <summary>A swing's timing and its box, centred where the character puts it. A press at any time during the swing is kept for its end, so mashing never drops one.</summary>
-    internal MeleeAttackProfile Profile(string? name, WeaponId weapon = default)
+    internal MeleeAttackProfile Profile(string? name, WeaponId weapon = default, WeaponHand hand = WeaponHand.Left)
     {
         if (weapon.IsNone && name is not (LeftPunch or RightPunch)) weapon = WeaponId.Sword;
         var swing = Swing(name);
-        var key = (swing.Name, weapon);
+        var key = (swing.Name, weapon, hand);
         if (_profiles.TryGetValue(key, out var profile)) return profile;
         var item = WeaponCatalog.Get(weapon);
         if (swing.Name == DownAttack)
@@ -86,11 +67,13 @@ public sealed class HeroCombat
             var down = new ActionTiming(swing, 1);
             var window = new ActionWindow(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value).Validate(swing.Clip.Duration);
             return _profiles[key] = new(down, weapon, AttackKind.Downward, window, 0,
-                AxisAlignedRectangle2D.FromSize(64, 48), new(0, -32), "", ImpactKind.Sword);
+                CharacterCollider.OnBody(DownAttack, ColliderUse.Attack,
+                    AxisAlignedRectangle2D.FromSize(64 / WorldUnitsPerModelUnit, 48 / WorldUnitsPerModelUnit),
+                    new(0, (_halfHeight - 32) / WorldUnitsPerModelUnit)), "", ImpactKind.Sword);
         }
-        var hit = swing.Hits[0];
-        var centre = ToWorld(Character.Colliders[hit.Collider].Offset);
-        var shape = _shapes[swing.Name];
+        if (swing.Hits is not [var hit] || (uint)hit.Collider >= Character.Colliders.Length ||
+            Character.Colliders[hit.Collider] is not { Use: ColliderUse.Attack } collider)
+            throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs one attack collider window.");
         var extraReach = item.Style switch
         {
             SwingStyle.Slash => item.Tip.X - PersonWardrobe.SwordTip.X,
@@ -100,21 +83,22 @@ public sealed class HeroCombat
         };
         if (extraReach != 0f)
         {
-            var size = ShapeBounds2D.Calculate(shape).Size;
-            var extra = extraReach * WorldUnitsPerModelUnit;
-            shape = AxisAlignedRectangle2D.FromSize(size.X + extra, size.Y);
-            centre += new Vector2f(extra * .5f, 0);
+            var size = ShapeBounds2D.Calculate(collider.Shape).Size;
+            collider = collider with
+            {
+                Shape = AxisAlignedRectangle2D.FromSize(size.X + extraReach, size.Y),
+                Offset = collider.Offset + new Vector2f(extraReach * .5f, 0)
+            };
         }
         else if (item.Shield?.Bash is { } bash)
         {
-            // The live hand supplies position, facing and world scale before contacts are resolved.
-            shape = bash.Shape;
-            centre = Vector2f.Zero;
+            var grip = hand == WeaponHand.Left ? PersonSkeleton.LeftGrip : PersonSkeleton.RightGrip;
+            collider = CharacterCollider.OnMount(bash, grip);
         }
         var timing = new ActionTiming(swing, item.Speed);
         var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
         return _profiles[key] = new(timing, weapon, kind, hit.Window.Validate(swing.Clip.Duration), timing.Duration,
-            shape, centre, hit.Group, Impact(swing.Name));
+            collider, hit.Group, Impact(swing.Name));
     }
 
     /// <summary>

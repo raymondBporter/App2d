@@ -1,5 +1,4 @@
 using App2d.Animation;
-using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 
@@ -9,7 +8,7 @@ namespace App2d.Simulation.Player;
 internal abstract record AttackProfile(ActionTiming Timing, WeaponId Weapon, AttackKind Kind, float InputBufferSeconds);
 
 internal sealed record MeleeAttackProfile(ActionTiming Timing, WeaponId Weapon, AttackKind Kind,
-    ActionWindow Damage, float InputBufferSeconds, Shape2D Shape, Vector2f Offset, string Group, ImpactKind Impact)
+    ActionWindow Damage, float InputBufferSeconds, CharacterCollider Collider, string Group, ImpactKind Impact)
     : AttackProfile(Timing, Weapon, Kind, InputBufferSeconds);
 
 internal sealed record ThrowProfile(ActionTiming Timing, WeaponId Weapon, ActionCue Launch, Vector2f LaunchPoint)

@@ -3,7 +3,6 @@ using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
-using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 
 namespace App2d.Simulation.Player;
@@ -20,15 +19,11 @@ internal sealed class HeldShield
     public HeldShield(WeaponId weapon, MountId grip, WeaponGuard geometry, Skeleton2D skeleton)
     {
         Weapon = weapon;
-        Guard = Bind(geometry.Guard);
-        Bash = geometry.Bash is { } bash ? Bind(bash) : null;
+        Guard = CharacterCollider.OnMount(geometry.Guard, grip);
 
         // Carry the shell angled in 3D at the hero's side at rest, and swing it edge-on across the chest while guarding.
         _readyArm = GuardStance(skeleton, grip);
         _restMount = RestOverlay(grip);
-
-        CharacterCollider Bind(ResolvedPartCollider shape) =>
-            CharacterCollider.OnMount(shape.Name, shape.Use, shape.Shape, grip, shape.Offset);
     }
 
     internal static Vector3f GuardTurn(MountId grip) => grip == PersonSkeleton.LeftGrip
@@ -75,7 +70,6 @@ internal sealed class HeldShield
 
     public WeaponId Weapon { get; }
     public CharacterCollider Guard { get; }
-    public CharacterCollider? Bash { get; }
 
     public PoseOverlay? Stance(PlayerState state, CharacterFrame frame) =>
         IsGuardRaised(state, frame) ? _readyArm with { Seconds = frame.Seconds }

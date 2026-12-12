@@ -13,6 +13,63 @@ namespace App2d.Tests.Game.Simulation;
 
 public sealed class MeleeAttack2DTests
 {
+    [Theory]
+    [InlineData(WeaponHand.Left, 1)]
+    [InlineData(WeaponHand.Left, -1)]
+    [InlineData(WeaponHand.Right, 1)]
+    [InlineData(WeaponHand.Right, -1)]
+    public void PunchFollowsTheVisibleGripUntilCancelled(WeaponHand hand, int facing)
+    {
+        using var world = new World(new(TestLevels.Body(), TestLevels.Map(),
+            [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
+        var arsenal = world.Arsenal;
+        arsenal.EquipWeapons(default);
+        arsenal.UseWeapon(hand, facing);
+        var left = hand == WeaponHand.Left;
+        var grip = left ? PersonSkeleton.LeftGrip : PersonSkeleton.RightGrip;
+        var hit = Roster.Hero.Action(left ? HeroCombat.LeftPunch : HeroCombat.RightPunch)!.Hits[0];
+        arsenal.UpdateAfterPhysics(hit.Start, facing);
+        var sensor = Assert.Single(arsenal.GetActiveAttackHitboxes());
+        CheckPosition();
+        arsenal.UpdateAfterPhysics((hit.Finish - hit.Start) * .75f, facing);
+        Assert.Same(sensor, Assert.Single(arsenal.GetActiveAttackHitboxes()));
+        CheckPosition();
+        arsenal.Reset();
+        Assert.False(sensor.IsEnabled);
+
+        void CheckPosition()
+        {
+            var pose = arsenal.Director.Animator.Pose;
+            var expected = pose.Transform.TransformPoint(pose.MountPoint(grip, default)) * arsenal.Director.Scale;
+            Assert.InRange((sensor.Pose.Translation - expected).LengthSquared(), 0, .0001f);
+        }
+    }
+
+    [Theory]
+    [InlineData(56)]
+    [InlineData(72)]
+    public void DownwardBounceKeepsItsWorldSizeAndCentre(int height)
+    {
+        using var world = new World(new(Traversal.ForBody(new(22, height)), TestLevels.Map(),
+            [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
+        world.Arsenal.UseWeapon(WeaponHand.Left, -1, downward: true);
+        world.Arsenal.UpdateAfterPhysics(World.TickSeconds, -1);
+        var bounds = Assert.Single(world.Arsenal.GetActiveSwordHitboxes()).WorldBounds;
+        Assert.InRange((bounds.Size - new Vector2f(64, 48)).LengthSquared(), 0, .0001f);
+        Assert.InRange((bounds.Center - world.Player.Position + new Vector2f(0, 32)).LengthSquared(), 0, .0001f);
+    }
+
+    [Fact]
+    public void BodyAttackKeepsTheFacingOfThePressWhenThePoseTurns()
+    {
+        using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
+        world.Arsenal.UseWeapon(WeaponHand.Left, -1);
+        world.Arsenal.UpdateAfterPhysics(Roster.Hero.Action("attack")!.Hits[0].Start, 1);
+        var sensor = Assert.Single(world.Arsenal.GetActiveSwordHitboxes());
+        Assert.True(sensor.WorldBounds.Center.X < world.Player.Position.X);
+        Assert.False(world.Arsenal.Director.Animator.Pose.Transform.IsMirrored);
+    }
+
     [Fact]
     public void TheBowsLaunchPointMatchesTheReleasePoseForBothStancesAndFacings()
     {
@@ -412,6 +469,6 @@ public sealed class MeleeAttack2DTests
     {
         var action = new CharacterAction("test", new("swing", .35f));
         return new(new(action, 1), WeaponId.Sword, AttackKind.Melee, new(.1f, .27f), .1f,
-            AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0), "blade", ImpactKind.Sword);
+            CharacterCollider.OnBody("test", ColliderUse.Attack, AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0)), "blade", ImpactKind.Sword);
     }
 }

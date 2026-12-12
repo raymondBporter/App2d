@@ -55,17 +55,7 @@ public sealed class CharacterColliders
         Scale = scale;
         foreach (var definition in character.Colliders)
         {
-            var collider = system.AddCollider(definition.Shape, ColliderMobility2D.Dynamic);
-            collider.IsSensor = true;
-            collider.EntityId = owner;
-            collider.IsEnabled = false;
-            (collider.CollisionLayer, collider.CollisionMask) = definition.Use switch
-            {
-                ColliderUse.Hurt => (Layers.EnemyHurt, Layers.PlayerAttack),
-                ColliderUse.Guard => (Layers.EnemyGuard, Layers.PlayerAttack),
-                ColliderUse.Attack => (Layers.EnemyAttack, Layers.Targets(Faction.Enemy)),
-                _ => (CollisionMask.None, CollisionMask.None),
-            };
+            var collider = CharacterSensors.Register(system, definition, owner, Faction.Enemy);
             if (definition.Use == ColliderUse.Attack)
             {
                 // One ledger for the whole character: an action's hit group lands once however many of its colliders carry it.

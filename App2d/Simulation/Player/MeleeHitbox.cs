@@ -2,7 +2,7 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Physics;
-using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Characters;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 
@@ -30,28 +30,23 @@ internal sealed class MeleeHitbox
         };
     }
 
-    public void Sync(AttackPlayback.Contact? contact)
+    public void Disable()
     {
-        if (contact is not { } hit)
-        {
-            if (Active is not null) Active.IsEnabled = false;
-            Active = null;
-            return;
-        }
+        if (Active is not null) Active.IsEnabled = false;
+        Active = null;
+    }
 
+    public void Sync(AttackPlayback.Contact hit, CharacterPose pose, float scale)
+    {
         var profile = hit.Profile;
-        if (!_hitboxes.TryGetValue(profile.Shape, out var live))
+        var definition = profile.Collider;
+        if (!_hitboxes.TryGetValue(definition.Shape, out var live))
         {
-            live = _collision.AddCollider(profile.Shape, ColliderMobility2D.Dynamic);
-            live.IsSensor = true;
-            live.EntityId = _strike.Attacker;
-            live.CollisionLayer = Layers.Attack(_strike.Faction);
-            live.CollisionMask = Layers.Targets(_strike.Faction);
+            live = CharacterSensors.Register(_collision, definition, _strike.Attacker, _strike.Faction);
             live.UserData = _strike;
-            _hitboxes.Add(profile.Shape, live);
+            _hitboxes.Add(definition.Shape, live);
         }
-        var owner = Similarity2D.FromTranslation(_ownerBody.Position, hit.Facing < 0);
-        live.Pose = owner.WithTranslation(owner.TransformPoint(profile.Offset));
+        live.Pose = definition.Place(pose, scale, bodyMirror: hit.Facing < 0);
         _strike.Sequence = hit.Sequence;
         _strike.Group = profile.Group;
         _strike.Damage = WeaponCatalog.Get(profile.Weapon).Damage;

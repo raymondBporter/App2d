@@ -27,6 +27,9 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
     /// <summary>Follows a mount and turns with it; <paramref name="point"/> is a point on what the mount holds, such as a club's head.</summary>
     public static CharacterCollider OnMount(string name, ColliderUse use, Shape2D shape, MountId mount, Vector2f point = default) => new(name, use, shape, Mount: mount, Offset: point);
 
+    public static CharacterCollider OnMount(ResolvedPartCollider part, MountId mount) =>
+        OnMount(part.Name, part.Use, part.Shape, mount, part.Offset);
+
     /// <summary>Binds every functional collider carried by <paramref name="part"/> (including pieces tagged directly as colliders) onto <paramref name="mount"/>.</summary>
     public static ImmutableArray<CharacterCollider> FromPart(CharacterPart part, MountId mount, Similarity2D? localTransform = null)
     {
@@ -48,7 +51,7 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
         FromPart(part, mount, Similarity2D.FromScale(Ensure.Positive(scale)));
 
     /// <summary>Where the shape is in the world for a pose, with every length multiplied by <paramref name="scale"/>.</summary>
-    public Similarity2D Place(CharacterPose pose, float scale = 1)
+    public Similarity2D Place(CharacterPose pose, float scale = 1, bool? bodyMirror = null)
     {
         Similarity2D local;
         if (Mount == MountId.None)
@@ -67,7 +70,11 @@ public sealed record CharacterCollider(string Name, ColliderUse Use, Shape2D Sha
             var origin = frame.TransformPoint(new(Offset, 0)).XY;
             local = Similarity2D.FromAxis(origin, axis, mirror: flipped);
         }
-        var world = local.Then(pose.Transform);
+        // Body attacks can lock their facing at wind-up. Animated attachments always follow the visible pose.
+        var root = pose.Transform;
+        if (Joint == JointId.None && Mount == MountId.None && bodyMirror is { } mirror)
+            root = root.WithMirrored(mirror);
+        var world = local.Then(root);
         return scale == 1f ? world : world.ScaledBy(scale);
     }
 }

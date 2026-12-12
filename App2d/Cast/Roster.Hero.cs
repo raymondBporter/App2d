@@ -104,7 +104,7 @@ public static partial class Roster
                 CharacterCollider.OnJoint("head", ColliderUse.Hurt, Rectangle2D.FromSize(.6f, .6f), PersonSkeleton.Head),
                 CharacterCollider.OnJoint("legs", ColliderUse.Hurt, Rectangle2D.FromSize(.332f, .92f), PersonSkeleton.LeftHip, new(.096f, -.39f)),
                 OverheadCollider(skeleton),
-                ShieldBashCollider(skeleton, resources.Get<CharacterPart>("shields/scavenged-shell")),
+                ShieldBashCollider(resources.Get<CharacterPart>("shields/scavenged-shell")),
             ],
         };
         return character;
@@ -119,21 +119,13 @@ public static partial class Roster
             return CharacterCollider.OnBody("overhead-head", ColliderUse.Attack, Rectangle2D.FromSize(size), head.Midpoint(hand));
         }
 
-        static CharacterCollider ShieldBashCollider(Skeleton2D rig, CharacterPart shield)
+        static CharacterCollider ShieldBashCollider(CharacterPart shield)
         {
-            var clip = HeroClips.ShieldBash;
-            var pose = CharacterPose.Sample(rig, clip, clip.Marker("strike")!.Value);
             var attack = shield.EffectiveColliders().First(c => c.Use == ColliderUse.Attack);
-            var placed = CharacterCollider.OnMount(attack.Name, ColliderUse.Attack, attack.Shape, PersonSkeleton.LeftGrip, attack.Offset)
-                .Place(pose);
-            return CharacterCollider.OnBody("shield-bash-front", ColliderUse.Attack,
-                attack.Shape.Transform(placed.WithTranslation(Vector2f.Zero)), placed.Translation);
+            return CharacterCollider.OnMount("shield-bash-front", ColliderUse.Attack, attack.Shape, PersonSkeleton.LeftGrip, attack.Offset);
         }
 
-        static CharacterCollider Fist(SkeletonClip2D clip, MountId hand)
-        {
-            var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, clip, clip.Marker("strike")!.Value);
-            return CharacterCollider.OnBody(clip.Name, ColliderUse.Attack, Rectangle2D.FromSize(.36f, .32f), pose.MountPoint(hand, default));
-        }
+        static CharacterCollider Fist(SkeletonClip2D clip, MountId hand) =>
+            CharacterCollider.OnMount(clip.Name, ColliderUse.Attack, Rectangle2D.FromSize(.36f, .32f), hand);
     }
 }
