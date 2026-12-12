@@ -55,5 +55,15 @@ internal struct ActionClock
         return (_includesStart ? at >= Previous : at > Previous) && at <= Elapsed;
     }
 
+    public void ActiveHits(List<HitWindow> open)
+    {
+        open.Clear();
+        if (Action is not { } action) return;
+        foreach (var hit in action.Hits)
+        {
+            if (Overlaps(hit.Window)) open.Add(hit);
+        }
+    }
+
     public bool Overlaps(ActionWindow window) => Timing.Window(window).Active(Previous, Elapsed);
 }

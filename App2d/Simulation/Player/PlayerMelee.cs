@@ -10,8 +10,9 @@ namespace App2d.Simulation.Player;
 /// <summary>Chooses a hand action and applies its gameplay effects. AttackPlayback owns the timeline.</summary>
 internal sealed class PlayerMelee
 {
-    private readonly AttackPlayback _attack = new();
-    private readonly MeleeHitbox _hitbox;
+    private readonly AttackPlayback _playback = new();
+    private readonly AttackExecution _execution;
+    private Vector2f _knockback;
     private readonly HeroCombat _hero;
     private readonly Action<float> _attackStarted, _downAttackStarted;
     private readonly Action<ThrowProfile, float> _thrown;
@@ -24,7 +25,11 @@ internal sealed class PlayerMelee
         Action<float> attackStarted, Action<WeaponEvent> publish, Action<float> downAttackStarted,
         Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Action<ThrowProfile, float> thrown)
     {
-        _hitbox = new(collision, owner, faction, OnHit);
+        _execution = new(collision, owner.EntityId, faction, attack =>
+        {
+            attack.Knockback = _ => _knockback;
+            attack.Landed = _ => OnHit();
+        });
         _owner = owner;
         _hero = hero;
         _attackStarted = attackStarted;
@@ -34,27 +39,24 @@ internal sealed class PlayerMelee
         _thrown = thrown;
     }
 
-    public bool IsAttackActive => _attack.IsInProgress;
-    public AttackState CaptureActionState() => _attack.CaptureActionState();
-    public Collider2D? ActiveHitbox => _hitbox.Active;
-    public WeaponId ContactWeapon => _attack.Hit?.Profile.Weapon ?? WeaponId.None;
-    public bool PastDamageWindow => _attack.PastDamageWindow;
+    public bool IsAttackActive => _playback.IsInProgress;
+    public AttackState CaptureActionState() => _playback.CaptureActionState();
+    public WeaponId ContactWeapon => _playback.Hit?.Profile.Weapon ?? WeaponId.None;
+    public bool PastDamageWindow => _playback.PastDamageWindow;
 
-    public void AppendActiveHitboxes(List<Collider2D> hitboxes)
+    public void AppendActiveHitboxes(List<Collider2D> hitboxes, bool swordsOnly = false)
     {
-        if (ActiveHitbox is { } hit) hitboxes.Add(hit);
-    }
-
-    public void AppendSwordHitboxes(List<Collider2D> hitboxes)
-    {
-        if (_attack.Hit?.Profile.Impact == ImpactKind.Sword) AppendActiveHitboxes(hitboxes);
+        foreach (var sensor in _execution.Active)
+        {
+            if (!swordsOnly || sensor.Attack.Impact == ImpactKind.Sword) hitboxes.Add(sensor.Collider);
+        }
     }
 
     public float Use(WeaponId weapon, WeaponHand hand, float facing, bool downward)
     {
         var style = WeaponCatalog.Get(weapon).Style;
         var down = downward && style == SwingStyle.Slash;
-        var last = _attack.Profile;
+        var last = _playback.Profile;
         // A downward press must recheck airborne eligibility. Throws only buffer another throw.
         if (IsAttackActive && (down || last?.Kind == AttackKind.Downward ||
             (style == SwingStyle.Throw) != (last?.Kind == AttackKind.Throw))) return facing;
@@ -62,7 +64,7 @@ internal sealed class PlayerMelee
         var action = style switch
         {
             SwingStyle.Slash when down => HeroCombat.DownAttack,
-            SwingStyle.Slash => _hero.Chain(last?.Weapon == weapon ? last.Timing.Action.Name : null, _attack.SinceEnd),
+            SwingStyle.Slash => _hero.Chain(last?.Weapon == weapon ? last.Timing.Action.Name : null, _playback.SinceEnd),
             SwingStyle.Thrust => HeroCombat.SpearThrust,
             SwingStyle.Overhead => HeroCombat.Overhead,
             SwingStyle.Shield => HeroCombat.ShieldBash,
@@ -71,7 +73,7 @@ internal sealed class PlayerMelee
             _ => throw new ArgumentOutOfRangeException(nameof(weapon))
         };
         AttackProfile profile = style == SwingStyle.Throw ? _hero.ThrowProfile(weapon) : _hero.Profile(action, weapon, hand);
-        if (_attack.TryStart(profile, MathF.Sign(facing))) Started(profile);
+        if (_playback.TryStart(profile, MathF.Sign(facing))) Started(profile);
         return facing;
     }
 
@@ -87,30 +89,35 @@ internal sealed class PlayerMelee
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
-        var started = _attack.Update(deltaSeconds);
-        if (_attack.Released is { } toss) _thrown(toss, facing);
-        if (started) Started(_attack.Profile!);
+        var started = _playback.Update(deltaSeconds);
+        if (_playback.Released is { } toss) _thrown(toss, facing);
+        if (started) Started(_playback.Profile!);
     }
 
-    public void SyncHitbox(CharacterPose pose)
+    public void SyncHitboxes(CharacterPose pose)
     {
-        if (_attack.Hit is not { } contact)
+        if (_playback.Hit is not { } contact)
         {
-            _hitbox.Disable();
+            _execution.Disable();
             return;
         }
-        _hitbox.Sync(contact, pose, _hero.WorldUnitsPerModelUnit);
-        if (!_hasBounced && contact.Profile.Kind == AttackKind.Downward &&
-            ActiveHitbox is { } hit && _overlapsSpikes(hit.WorldBounds))
+        var down = contact.Profile.Kind == AttackKind.Downward;
+        _knockback = down ? new(0, -285f) : new(contact.Facing * 520f, 285f);
+        _execution.Sync(contact.Profile.Colliders, _playback.OpenHits, contact.Sequence, _owner.Position,
+            pose, _hero.WorldUnitsPerModelUnit, contact.Facing < 0, down ? new(0, -1) : new(contact.Facing, 0));
+        if (!down || _hasBounced) return;
+        foreach (var sensor in _execution.Active)
         {
+            if (!_overlapsSpikes(sensor.Collider.WorldBounds)) continue;
             _publish(new SwordImpact(_owner.Position));
             OnHit();
+            break;
         }
     }
 
     private void OnHit()
     {
-        if (_hasBounced || _attack.Hit?.Profile.Kind != AttackKind.Downward) return;
+        if (_hasBounced || _playback.Hit?.Profile.Kind != AttackKind.Downward) return;
         _hasBounced = _bouncePending = true;
     }
 
@@ -123,8 +130,8 @@ internal sealed class PlayerMelee
 
     public void Reset()
     {
-        _attack.Cancel();
-        _hitbox.Disable();
+        _playback.Cancel();
+        _execution.Disable();
         _hasBounced = _bouncePending = false;
     }
 }

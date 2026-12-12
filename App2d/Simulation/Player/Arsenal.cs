@@ -125,7 +125,7 @@ public sealed partial class Arsenal
     public IReadOnlyList<Collider2D> GetActiveSwordHitboxes()
     {
         _hitboxes.Clear();
-        _melee.AppendSwordHitboxes(_hitboxes);
+        _melee.AppendActiveHitboxes(_hitboxes, swordsOnly: true);
         return _hitboxes;
     }
 
@@ -229,7 +229,7 @@ public sealed partial class Arsenal
         };
         Director.Step(state with { Facing = facing, IsGuarding = IsGuarding }, _hero.Feet(state.Position), deltaSeconds);
         var pose = Director.Animator.Pose;
-        _melee.SyncHitbox(pose);
+        _melee.SyncHitboxes(pose);
         if (Shield is not { } shield || !_spellHealth.IsAlive)
         {
             DisableGuard();

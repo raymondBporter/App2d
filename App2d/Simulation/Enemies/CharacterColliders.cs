@@ -43,6 +43,7 @@ public sealed class PlacedCollider
 public sealed class CharacterColliders
 {
     private readonly List<PlacedCollider> _all = [];
+    private readonly AttackExecution _attacks;
     private bool _active = true;
 
     /// <param name="scale">Turns the skeleton's units into the collision system's.</param>
@@ -53,17 +54,12 @@ public sealed class CharacterColliders
         Character = character;
         Owner = owner;
         Scale = scale;
+        _attacks = new(system, owner, Faction.Enemy, prepare);
         foreach (var definition in character.Colliders)
         {
-            var collider = CharacterSensors.Register(system, definition, owner, Faction.Enemy);
-            if (definition.Use == ColliderUse.Attack)
-            {
-                // One ledger for the whole character: an action's hit group lands once however many of its colliders carry it.
-                var attack = new Attack(owner, Faction.Enemy, Ledger);
-                prepare?.Invoke(attack);
-                collider.UserData = attack;
-            }
-
+            var collider = definition.Use == ColliderUse.Attack
+                ? _attacks.Register(definition).Collider
+                : CharacterSensors.Register(system, definition, owner, Faction.Enemy);
             _all.Add(new(definition, _all.Count, collider));
         }
     }
@@ -71,7 +67,7 @@ public sealed class CharacterColliders
     public Combatant Character { get; }
     public EntityId2D Owner { get; }
     public float Scale { get; }
-    public HitLedger Ledger { get; } = new();
+    public HitLedger Ledger => _attacks.Ledger;
 
     public PlacedCollider? Find(string name) => _all.FirstOrDefault(c => c.Name == name);
     /// <summary>The placed copy of the character's collider at an index.</summary>
@@ -85,38 +81,18 @@ public sealed class CharacterColliders
     /// <param name="from">Where the character's blows come from, for a guard deciding whether it faces them.</param>
     public void Sync(CharacterPose pose, List<HitWindow>? activeHits, int sequence, Vector2f from, bool alive, bool guardUp = true)
     {
+        if (_active && alive && activeHits is { Count: > 0 })
+            _attacks.Sync(Character.Colliders, activeHits, sequence, from, pose, Scale);
+        else
+            _attacks.Disable();
+
         foreach (var placed in _all)
         {
+            // Keep inactive bounds available to callers inspecting the character.
+            if (placed.Use == ColliderUse.Attack && placed.Enabled) continue;
             placed.Place(placed.Definition.Place(pose, Scale));
-            // Every enemy does this every tick, so the hit is looked up without a query that would allocate.
-            HitWindow? hit = null;
-            if (placed.Use == ColliderUse.Attack && alive && activeHits is not null)
-            {
-                foreach (var open in activeHits)
-                {
-                    if (open.Collider == placed.Index)
-                    {
-                        hit = open;
-                        break;
-                    }
-                }
-            }
-
-            if (hit is not null && placed.Attack is { } attack)
-            {
-                attack.Sequence = sequence;
-                attack.Group = hit.Group;
-                attack.Damage = hit.Strike.Damage;
-                attack.Sound = hit.Strike.Sound;
-                attack.From = from;
-            }
-
-            placed.SetEnabled(_active && placed.Use switch
-            {
-                ColliderUse.Attack => hit is not null,
-                ColliderUse.Guard => alive && guardUp,
-                _ => alive,
-            });
+            if (placed.Use != ColliderUse.Attack)
+                placed.SetEnabled(_active && alive && (placed.Use != ColliderUse.Guard || guardUp));
         }
     }
 
@@ -126,6 +102,7 @@ public sealed class CharacterColliders
         _active = active;
         if (!active)
         {
+            _attacks.Disable();
             foreach (var placed in _all) placed.SetEnabled(false);
         }
     }

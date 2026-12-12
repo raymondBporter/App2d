@@ -1,6 +1,6 @@
 using App2d.Animation;
 using App2d.Core.Validation;
-using App2d.Simulation.Combat;
+using System.Collections.Immutable;
 
 namespace App2d.Simulation.Player;
 
@@ -8,8 +8,11 @@ namespace App2d.Simulation.Player;
 internal abstract record AttackProfile(ActionTiming Timing, WeaponId Weapon, AttackKind Kind, float InputBufferSeconds);
 
 internal sealed record MeleeAttackProfile(ActionTiming Timing, WeaponId Weapon, AttackKind Kind,
-    ActionWindow Damage, float InputBufferSeconds, CharacterCollider Collider, string Group, ImpactKind Impact)
-    : AttackProfile(Timing, Weapon, Kind, InputBufferSeconds);
+    float InputBufferSeconds, ImmutableArray<CharacterCollider> Colliders)
+    : AttackProfile(Timing, Weapon, Kind, InputBufferSeconds)
+{
+    public float DamageEnd { get; } = Timing.Seconds(Timing.Action.Hits.Max(hit => hit.Finish));
+}
 
 internal sealed record ThrowProfile(ActionTiming Timing, WeaponId Weapon, ActionCue Launch, Vector2f LaunchPoint)
     : AttackProfile(Timing, Weapon, AttackKind.Throw, Timing.Duration);
@@ -26,10 +29,11 @@ internal sealed class AttackPlayback
     public float ElapsedSeconds => (float)_clock.Elapsed;
     public float SinceEnd { get; private set; } = float.PositiveInfinity;
     public bool IsInProgress => Profile is not null && !_clock.Complete;
-    public bool PastDamageWindow => Profile is MeleeAttackProfile swing && _clock.Elapsed >= swing.Timing.Seconds(swing.Damage.Finish);
+    public bool PastDamageWindow => Profile is MeleeAttackProfile swing && _clock.Elapsed >= swing.DamageEnd;
 
     // The step can finish one action and start another. Contacts still belong to the action that made them.
     public readonly record struct Contact(MeleeAttackProfile Profile, int Sequence, float Facing);
+    public List<HitWindow> OpenHits { get; } = [];
     public Contact? Hit { get; private set; }
     public ThrowProfile? Released { get; private set; }
 
@@ -54,6 +58,7 @@ internal sealed class AttackPlayback
     public bool Update(float deltaSeconds)
     {
         Ensure.NonNegative(deltaSeconds);
+        OpenHits.Clear();
         Hit = null;
         Released = null;
         if (!IsInProgress || Profile is not { } current)
@@ -65,8 +70,9 @@ internal sealed class AttackPlayback
         _clock.Advance(deltaSeconds);
         switch (current)
         {
-            case MeleeAttackProfile swing when _clock.Overlaps(swing.Damage):
-                Hit = new(swing, AttackId, _facing);
+            case MeleeAttackProfile swing:
+                _clock.ActiveHits(OpenHits);
+                if (OpenHits.Count > 0) Hit = new(swing, AttackId, _facing);
                 break;
             case ThrowProfile toss when _clock.Crossed(toss.Launch.Seconds):
                 Released = toss;
@@ -82,6 +88,7 @@ internal sealed class AttackPlayback
     {
         Profile = null;
         _queued = null;
+        OpenHits.Clear();
         Hit = null;
         Released = null;
         _clock.Stop();

@@ -53,7 +53,7 @@ public sealed class HeroCombat
     public string HitGroup(string? swing = null) => Swing(swing).Hits[0].Group;
     public ImpactKind Impact(string? swing = null) => Swing(swing).Hits[0].Strike.Sword ? ImpactKind.Sword : ImpactKind.Generic;
 
-    /// <summary>A swing's timing and its box, centred where the character puts it. A press at any time during the swing is kept for its end, so mashing never drops one.</summary>
+    /// <summary>Bind the action and its hit windows to this hand's equipment once per loadout choice.</summary>
     internal MeleeAttackProfile Profile(string? name, WeaponId weapon = default, WeaponHand hand = WeaponHand.Left)
     {
         if (weapon.IsNone && name is not (LeftPunch or RightPunch)) weapon = WeaponId.Sword;
@@ -64,16 +64,45 @@ public sealed class HeroCombat
         if (swing.Name == DownAttack)
         {
             // The bounce uses a fixed world-space probe and must recheck airborne eligibility on every press.
-            var down = new ActionTiming(swing, 1);
             var window = new ActionWindow(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value).Validate(swing.Clip.Duration);
-            return _profiles[key] = new(down, weapon, AttackKind.Downward, window, 0,
-                CharacterCollider.OnBody(DownAttack, ColliderUse.Attack,
-                    AxisAlignedRectangle2D.FromSize(64 / WorldUnitsPerModelUnit, 48 / WorldUnitsPerModelUnit),
-                    new(0, (_halfHeight - 32) / WorldUnitsPerModelUnit)), "", ImpactKind.Sword);
+            var down = swing with { Hits = [new("", window.Start, window.Finish, 0, new(item.Damage, Sword: true))] };
+            var probe = CharacterCollider.OnBody(DownAttack, ColliderUse.Attack,
+                AxisAlignedRectangle2D.FromSize(64 / WorldUnitsPerModelUnit, 48 / WorldUnitsPerModelUnit),
+                new(0, (_halfHeight - 32) / WorldUnitsPerModelUnit));
+            return _profiles[key] = new(new(down, 1), weapon, AttackKind.Downward, 0, [probe]);
         }
-        if (swing.Hits is not [var hit] || (uint)hit.Collider >= Character.Colliders.Length ||
-            Character.Colliders[hit.Collider] is not { Use: ColliderUse.Attack } collider)
-            throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs one attack collider window.");
+
+        var colliders = Character.Colliders;
+        if (swing.Hits.IsDefaultOrEmpty)
+            throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs at least one hit.");
+        foreach (var hit in swing.Hits)
+        {
+            hit.Window.Validate(swing.Clip.Duration);
+            if ((uint)hit.Collider >= colliders.Length || colliders[hit.Collider].Use != ColliderUse.Attack)
+                throw new InvalidDataException($"'{Character.Name}' action '{swing.Name}' needs an attack collider at {hit.Collider}.");
+        }
+
+        // Equipment sets reach on the first collider and damage on its group. Other groups keep their strikes.
+        var primary = swing.Hits[0].Collider;
+        var collider = EquipCollider(colliders[primary], item, hand);
+        if (!ReferenceEquals(collider, colliders[primary])) colliders = colliders.SetItem(primary, collider);
+        var group = swing.Hits[0].Group;
+        if (swing.Hits.Any(hit => hit.Group == group && hit.Strike.Damage != item.Damage))
+        {
+            swing = swing with
+            {
+                Hits = [.. swing.Hits.Select(hit => hit.Group == group
+                    ? hit with { Strike = hit.Strike with { Damage = item.Damage } }
+                    : hit)]
+            };
+        }
+        var timing = new ActionTiming(swing, item.Speed);
+        var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
+        return _profiles[key] = new(timing, weapon, kind, timing.Duration, colliders);
+    }
+
+    private static CharacterCollider EquipCollider(CharacterCollider collider, WeaponDefinition item, WeaponHand hand)
+    {
         var extraReach = item.Style switch
         {
             SwingStyle.Slash => item.Tip.X - PersonWardrobe.SwordTip.X,
@@ -84,21 +113,18 @@ public sealed class HeroCombat
         if (extraReach != 0f)
         {
             var size = ShapeBounds2D.Calculate(collider.Shape).Size;
-            collider = collider with
+            return collider with
             {
                 Shape = AxisAlignedRectangle2D.FromSize(size.X + extraReach, size.Y),
                 Offset = collider.Offset + new Vector2f(extraReach * .5f, 0)
             };
         }
-        else if (item.Shield?.Bash is { } bash)
+        if (item.Shield?.Bash is { } bash)
         {
             var grip = hand == WeaponHand.Left ? PersonSkeleton.LeftGrip : PersonSkeleton.RightGrip;
-            collider = CharacterCollider.OnMount(bash, grip);
+            return CharacterCollider.OnMount(bash, grip);
         }
-        var timing = new ActionTiming(swing, item.Speed);
-        var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
-        return _profiles[key] = new(timing, weapon, kind, hit.Window.Validate(swing.Clip.Duration), timing.Duration,
-            collider, hit.Group, Impact(swing.Name));
+        return collider;
     }
 
     /// <summary>

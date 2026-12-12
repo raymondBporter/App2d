@@ -196,7 +196,7 @@ public sealed class CharacterPlaybackTests
         var player = new AttackPlayback();
         var swing = new HeroCombat(hero, new(22, 56)).Profile(null, WeaponId.Falchion);
         player.TryStart(swing, 1);
-        var start = swing.Timing.Seconds(swing.Damage.Start);
+        var start = swing.Timing.Seconds(swing.Timing.Action.Hits[0].Start);
         player.Update(start / 2);
         player.Update(start / 2);
         Assert.NotNull(player.Hit);
@@ -208,8 +208,8 @@ public sealed class CharacterPlaybackTests
         player.Update(swing.Timing.Duration);
         director.Step(state, default, 0);
         Assert.Same(swing.Timing.Action, director.Animator.Action);
-        Assert.Equal(swing.Damage.Start / 2, director.Animator.PreviousActionTime, 6);
-        Assert.Equal(swing.Damage.Start, director.Animator.ActionTime, 6);
+        Assert.Equal(swing.Timing.Action.Hits[0].Start / 2, director.Animator.PreviousActionTime, 6);
+        Assert.Equal(swing.Timing.Action.Hits[0].Start, director.Animator.ActionTime, 6);
         Assert.Same(swing.Timing.Action.Hits[0], Assert.Single(director.Animator.ActiveHits()));
     }
 

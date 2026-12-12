@@ -1,4 +1,7 @@
+using App2d.Animation;
 using App2d.Core;
+using App2d.Core.Characters;
+using App2d.Simulation.Enemies;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
@@ -192,6 +195,78 @@ public sealed class CombatTests
         Assert.True(world.Player.Body.LinearVelocity.Y > 0);
         Assert.True(enemy.Health.Current < enemy.Health.Maximum);
         Assert.Contains(world.Events, e => e is DamageDealt { Damage.Contact.Kind: ImpactKind.Sword });
+    }
+
+    [Theory]
+    [InlineData(Faction.Player)]
+    [InlineData(Faction.Enemy)]
+    public void OneLongStepLandsEachGroupOnceEvenWhenWindowsShareACollider(Faction side)
+    {
+        var arena = new Arena();
+        var owner = new Fighter(arena, side, default);
+        var player = side == Faction.Player;
+        var target = new Fighter(arena, player ? Faction.Enemy : Faction.Player, default);
+        if (player) arena.Hurt(target, default);
+
+        // Two boxes cover the first blow. The second blow reuses the first box.
+        var shape = AxisAlignedRectangle2D.FromSize(10, 10);
+        var action = new CharacterAction("attack", new("double", .5f))
+        {
+            Hits =
+            [
+                new("first", .1f, .2f, 0, new(2, Sword: true)),
+                new("first", .1f, .2f, 1, new(2, Sword: true)),
+                new("second", .3f, .4f, 0, new(3, "heavy"))
+            ]
+        };
+        var character = new Combatant
+        {
+            Name = "test", Skeleton = Roster.Hero.Skeleton, Roles = Roster.Hero.Roles, Movement = shape,
+            Actions = [action],
+            Colliders =
+            [
+                CharacterCollider.OnBody("one", ColliderUse.Attack, shape),
+                CharacterCollider.OnBody("two", ColliderUse.Attack, shape)
+            ]
+        };
+        var pose = CharacterPose.Sample(character.Skeleton, action.Clip, 0);
+        Action stop;
+        if (player)
+        {
+            var melee = new PlayerMelee(arena.Collision, owner.Body, side, _ => { }, _ => { }, _ => { },
+                _ => false, new(character, new(1, 1)), (_, _) => { });
+            melee.Use(WeaponId.Sword, WeaponHand.Left, 1, false);
+            melee.Use(WeaponId.Sword, WeaponHand.Left, -1, false);
+            melee.UpdateAfterPhysics(.5f, 1);
+            melee.SyncHitboxes(pose);
+            var sensors = new List<Collider2D>();
+            melee.AppendActiveHitboxes(sensors);
+            Assert.Equal(3, sensors.Count);
+            Assert.All(sensors, sensor => Assert.Equal(1, Assert.IsType<Attack>(sensor.UserData).Sequence));
+            sensors.Clear();
+            melee.AppendActiveHitboxes(sensors, swordsOnly: true);
+            Assert.Equal(2, sensors.Count);
+            stop = melee.Reset;
+        }
+        else
+        {
+            var animator = new CharacterAnimator(character);
+            animator.FollowAction(action, 1, null);
+            var open = new List<HitWindow>();
+            animator.ActiveHits(open);
+            var colliders = new CharacterColliders(character, arena.Collision, owner.Id);
+            colliders.Sync(pose, open, animator.ActionSequence, default, true);
+            stop = () => colliders.SetActive(false);
+        }
+
+        arena.Combat.Resolve();
+        arena.Combat.Resolve();
+        Assert.Equal(5, target.Health.Current);
+        stop();
+        var fresh = new Fighter(arena, target.Faction, default);
+        if (player) arena.Hurt(fresh, default);
+        arena.Combat.Resolve();
+        Assert.Equal(10, fresh.Health.Current);
     }
 
     [Fact]

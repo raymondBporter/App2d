@@ -241,15 +241,7 @@ public sealed class CharacterAnimator
     }
 
     /// <summary>Fills a list with the hits open during the last step, replacing what it held. Unlike the sequence, it allocates nothing.</summary>
-    public void ActiveHits(List<HitWindow> open)
-    {
-        open.Clear();
-        if (Action is not { } action) return;
-        foreach (var hit in action.Hits)
-        {
-            if (_action.Overlaps(hit.Window)) open.Add(hit);
-        }
-    }
+    public void ActiveHits(List<HitWindow> open) => _action.ActiveHits(open);
 
     public IEnumerable<HitWindow> ActiveHits()
     {

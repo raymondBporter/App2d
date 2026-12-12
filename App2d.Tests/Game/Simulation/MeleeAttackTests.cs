@@ -313,6 +313,28 @@ public sealed class MeleeAttack2DTests
     }
 
     [Fact]
+    public void RecoveryWaitsForTheLastWindowEvenWhenTheHitsAreListedOutOfOrder()
+    {
+        var action = new CharacterAction("double", new("double", 1))
+        {
+            Hits = [new("late", .6f, .8f, 0, new()), new("early", .1f, .2f, 0, new())]
+        };
+        var swing = new MeleeAttackProfile(new(action, 2), WeaponId.Sword, AttackKind.Melee, 0, TestSwing().Colliders);
+        var playback = new AttackPlayback();
+        playback.TryStart(swing, 1);
+        playback.Update(.125f);
+        Assert.Equal("early", Assert.Single(playback.OpenHits).Group);
+        playback.Update(.125f);
+        Assert.Empty(playback.OpenHits);
+        Assert.False(playback.PastDamageWindow);
+        playback.Update(.15f);
+        Assert.Equal("late", Assert.Single(playback.OpenHits).Group);
+        Assert.True(playback.PastDamageWindow);
+        playback.Cancel();
+        Assert.Empty(playback.OpenHits);
+    }
+
+    [Fact]
     public void DamageWindowTracksTheVisibleMiddleOfTheSwing()
     {
         var attack = new AttackPlayback();
@@ -408,7 +430,7 @@ public sealed class MeleeAttack2DTests
         Assert.Same(first, contact.Profile);
         Assert.Equal(1, contact.Sequence);
         Assert.Equal(1, contact.Facing);
-        playback.Update(second.Timing.Seconds(second.Damage.Start));
+        playback.Update(second.Timing.Seconds(second.Timing.Action.Hits[0].Start));
         Assert.Same(second, playback.Hit!.Value.Profile);
         Assert.Equal(2, playback.Hit.Value.Sequence);
         Assert.Equal(-1, playback.Hit.Value.Facing);
@@ -467,8 +489,11 @@ public sealed class MeleeAttack2DTests
 
     private static MeleeAttackProfile TestSwing()
     {
-        var action = new CharacterAction("test", new("swing", .35f));
-        return new(new(action, 1), WeaponId.Sword, AttackKind.Melee, new(.1f, .27f), .1f,
-            CharacterCollider.OnBody("test", ColliderUse.Attack, AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0)), "blade", ImpactKind.Sword);
+        var action = new CharacterAction("test", new("swing", .35f))
+        {
+            Hits = [new("blade", .1f, .27f, 0, new(Sword: true))]
+        };
+        return new(new(action, 1), WeaponId.Sword, AttackKind.Melee, .1f,
+            [CharacterCollider.OnBody("test", ColliderUse.Attack, AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0))]);
     }
 }
