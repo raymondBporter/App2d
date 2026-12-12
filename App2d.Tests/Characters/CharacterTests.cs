@@ -171,9 +171,21 @@ public sealed class CharacterTests
             return drawn.Contains(rock);
         }
         Assert.False(RockInHand(idle, .5f, WeaponId.None));
-        Assert.False(RockInHand(toss, toss.Marker("search")!.Value, WeaponId.RockBag));
-        Assert.True(RockInHand(toss, toss.Marker("aim")!.Value, WeaponId.RockBag));
-        Assert.False(RockInHand(toss, toss.Marker("release")!.Value, WeaponId.RockBag));
+        var enemy = Roster.RockThrower.Character;
+        var attack = enemy.Action(CharacterAnimator.Attack)!;
+        Assert.Same(toss, attack.Clip);
+        var grab = toss.Marker("grab")!.Value;
+        var release = toss.Marker("release")!.Value;
+        Assert.Equal(release, attack.Cue(CharacterAnimator.Launch)!.Seconds);
+        foreach (var seconds in new[] { 0, MathF.BitDecrement(grab), grab, toss.Marker("aim")!.Value, MathF.BitDecrement(release), release })
+        {
+            var held = seconds >= grab && seconds < release;
+            Assert.Equal(held, RockInHand(toss, seconds, WeaponId.RockBag));
+            var pose = CharacterPose.Sample(enemy.Skeleton, attack.Clip, seconds);
+            Assert.Equal(held, enemy.Drawn(pose).Any(piece => piece.Name == rock.Name));
+        }
+        var idlePose = CharacterPose.Sample(enemy.Skeleton, enemy.Clip(CharacterAnimator.Idle)!, 0);
+        Assert.DoesNotContain(enemy.Drawn(idlePose), piece => piece.Name == rock.Name);
     }
 
     [Theory]

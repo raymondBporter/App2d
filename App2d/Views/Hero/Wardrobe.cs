@@ -198,8 +198,7 @@ internal sealed class Wardrobe
                 var inHand = style == SwingStyle.Shield || (weapon.Kind == gear && style switch
                 {
                     SwingStyle.Slash => clip.SwordInHand(seconds),
-                    // What is thrown is in the hand from where it is carried until the throw lets it go.
-                    SwingStyle.Throw => clip.Marker("grab") <= seconds && seconds < clip.Marker("release"),
+                    SwingStyle.Throw => pose.AttachmentState(ThrownItem.Slot) == ThrownItem.Held,
                     _ => true
                 });
                 if (inHand)
@@ -215,7 +214,7 @@ internal sealed class Wardrobe
                         pieces = frames[(int)MathF.Round(Realf.Clamp01(seconds / EnemyClips.BowReleaseTime) * (frames.Length - 1))];
                     }
                 }
-                else if (clip.SeenFromBehind(seconds))
+                else if (pose.SeenFromBehind)
                 {
                     pieces = weapon.StowedFromBehind;
                 }

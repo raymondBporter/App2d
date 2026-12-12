@@ -27,7 +27,7 @@ public class Character
     public required Skeleton2D Skeleton { get; init; }
     /// <summary>The body itself.</summary>
     public ImmutableArray<Attachment> Body { get; init; } = [];
-    /// <summary>What it wears and holds. Whoever draws the character may leave some out at a moment: a rock already thrown.</summary>
+    /// <summary>What it wears and holds. A wardrobe can replace individual items when drawing the pose.</summary>
     public ImmutableArray<Worn> Worn { get; init; } = [];
     /// <summary>The clip for each thing it does on its own: "idle", "walk", "hit", "death".</summary>
     public required IReadOnlyDictionary<string, SkeletonClip2D> Roles { get; init; }
@@ -71,6 +71,12 @@ public class Character
             else if (worn.Animation is { } animation) animation.AppendSample(drawn, pose.AttachmentState(worn.Name), pose.Clock);
             else drawn.AddRange(worn.Pieces.AsSpan());
         }
+    }
+
+    /// <summary>Apply a reaction only when the character wears an item that supports it.</summary>
+    public void ApplyAttachmentState(CharacterPose pose, string slot, string state)
+    {
+        if (HasAttachmentState(slot, state)) pose.SetAttachmentState(slot, state);
     }
 
     /// <summary>Whether a worn item defines this state.</summary>

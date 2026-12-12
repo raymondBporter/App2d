@@ -208,7 +208,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                resources.Get<CharacterPart>("weapons/throwing-rock").Wear(PersonSkeleton.SwordHand, "throwing-rock"),
+                ThrownItem.Wear(resources.Get<CharacterPart>("weapons/throwing-rock"), PersonSkeleton.SwordHand),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 resources.Get<CharacterPart>("props/rock-thrower-bag").Wear(PersonSkeleton.BodyArt, "rock-thrower-bag"),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown, large: true)),

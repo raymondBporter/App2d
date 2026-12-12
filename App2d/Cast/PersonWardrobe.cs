@@ -569,3 +569,19 @@ public static class PersonWardrobe
     public static ImmutableArray<Attachment> ThrowingRock(MountId mount, float layer = 0) => BindPart("weapons/throwing-rock", mount, layer);
     public static ImmutableArray<Attachment> WoodenClub(MountId mount, float layer = 0) => BindPart("weapons/wooden-club", mount, layer);
 }
+
+/// <summary>The clip decides when the item is in hand. With no throw playing it stays in its carrier.</summary>
+internal static class ThrownItem
+{
+    public const string Slot = "thrown-item";
+    public const string Held = "held";
+
+    public static Worn Wear(CharacterPart part, MountId mount)
+    {
+        var item = part.Wear(mount, Slot);
+        var states = ImmutableDictionary<string, AttachmentState>.Empty
+            .Add("stowed", new([]))
+            .Add(Held, new(item.Pieces));
+        return item with { Animation = new("stowed", states) };
+    }
+}

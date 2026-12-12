@@ -104,8 +104,8 @@ public sealed class EnemyHitstop(ReactionTimeCurve curve)
         reaction.Reverse ??= live.Transform.InverseTransformDirection(new(reaction.Direction, 0)).X > 0;
         var delayed = reaction.Pose ??= CharacterPose.Rest(enemy.Character.Skeleton);
         reaction.Planted.Sample(delayed, clip, curve.Sample(seconds), false, live.Transform, reversed: reaction.Reverse.Value);
-        return delayed.CopyAttachmentsFrom(live)
-            .SetAttachmentState(PersonFace.Slot, reaction.Role == CharacterAnimator.Death ? "knocked-out" : "hurt");
+        // Only the body is delayed. Keep the live character's expression and equipment.
+        return delayed.CopyAttachmentsFrom(live);
     }
 
     private sealed class Reaction(string role, float direction)

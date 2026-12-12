@@ -1,3 +1,6 @@
+using App2d.Animation;
+using App2d.Cast.Skeletons;
+using App2d.Simulation.Enemies;
 using App2d.Core.Rendering;
 using App2d.Simulation.Combat;
 using App2d.Views.Combat;
@@ -10,6 +13,25 @@ public sealed class CombatContactPresentationTests
     {
         Contact = new(new(1), 4, new(90, 60), direction, ImpactKind.Sword)
     };
+
+    [Theory]
+    [InlineData(true, false, "hurt")]
+    [InlineData(true, true, "knocked-out")]
+    [InlineData(false, false, null)]
+    [InlineData(false, true, null)]
+    public void HitstopKeepsTheLiveExpressionOnlyOnCharactersWithFaces(bool person, bool kill, string? expression)
+    {
+        var damage = Hit(Vector2f.UnitX, kill);
+        var enemy = new Enemy(damage.TargetId, person ? Roster.ClubCaveman : Roster.StalkerPest, new(), default, default);
+        enemy.SetSimulationEnabled(true);
+        Assert.True(enemy.TakeDamage(kill ? enemy.Health.Maximum : 1, Vector2f.UnitX));
+        var hitstop = new EnemyHitstop(Hitstop.Curve);
+        hitstop.Present(damage);
+        var delayed = hitstop.Sample(enemy);
+        Assert.NotSame(enemy.Pose, delayed);
+        Assert.Equal(expression, enemy.Pose.AttachmentState(PersonFace.Slot));
+        Assert.Equal(expression, delayed.AttachmentState(PersonFace.Slot));
+    }
 
     [Fact]
     public void BurstsFollowContactDirectionExpireAndReuseTheirSceneObjects()

@@ -58,7 +58,7 @@ internal sealed class HeroAnimator(HeroCombat hero, float hardLandingSpeed)
         // Falling starts with the clip's expression, then escalates with time in the air.
         var authored = Pose.AttachmentState(PersonFace.Slot);
         _face.Update(state, dt, authored, falling: frame.Key == HeroMoves.Fall && frame.Overlay is null);
-        Pose.SetAttachmentState(PersonFace.Slot, _face.State);
+        hero.Character.ApplyAttachmentState(Pose, PersonFace.Slot, _face.State);
     }
 
     public void PresentContact(CombatDamage damage, EntityId2D playerId) => _hitstop.Present(damage, playerId, _director.Clock);

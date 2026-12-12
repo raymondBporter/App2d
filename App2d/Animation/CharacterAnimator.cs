@@ -1,3 +1,4 @@
+using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Timing;
@@ -178,8 +179,7 @@ public sealed class CharacterAnimator
         var frame = new CharacterFrame(Role, _roleClip, RoleTime, _roleClip.Loop, Planted: planted, ReverseMotion: _reversed);
         if (Action is { } active) frame = frame.WithAction(active, ActionTime, _actionMask);
         _playback.Sample(frame, dt, Clock + dt, position, Facing < 0, equipment);
-        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State))
-            Pose.SetAttachmentState(state.Slot, state.State);
+        if (attachmentState is { } state) Character.ApplyAttachmentState(Pose, state.Slot, state.State);
     }
 
     /// <summary>Fills a list with the hits open during the last step, replacing what it held. Unlike the sequence, it allocates nothing.</summary>
@@ -222,6 +222,16 @@ public sealed class CharacterAnimator
     }
 }
 
+/// <summary>A wince is independent of whether the hit interrupts the current action.</summary>
+internal struct DamageExpression
+{
+    private float _remaining;
+
+    public void Wince(float seconds) => _remaining = seconds;
+    public void Tick(float dt) => _remaining = MathF.Max(0, _remaining - dt);
+    public readonly string? State(bool alive) => !alive ? "knocked-out" : _remaining > 0 ? "hurt" : null;
+}
+
 /// <summary>
 /// How a character reacts to being hit. Whoever deals damage says when; the character's "hit" and "death" clips say what it
 /// looks like. A hit ends the action and staggers the character for the length of the hit clip, or a given time without
@@ -229,8 +239,15 @@ public sealed class CharacterAnimator
 /// </summary>
 public sealed class CharacterReaction(float staggerSeconds = .3f)
 {
+    private DamageExpression _damage;
     public float Stagger { get; private set; }
     public bool Staggered => Stagger > 0;
+
+    /// <summary>A hit can show on the face even during an action that cannot be interrupted.</summary>
+    public void Wince(float seconds) => _damage.Wince(seconds);
+
+    public (string Slot, string State)? Expression(bool alive) =>
+        _damage.State(alive) is { } state ? (PersonFace.Slot, state) : null;
 
     public void Hit(CharacterAnimator animator, int incomingDirection = 0)
     {
@@ -247,9 +264,10 @@ public sealed class CharacterReaction(float staggerSeconds = .3f)
         if (animator.Character.Clip(CharacterAnimator.Death) is not null) animator.Play(CharacterAnimator.Death, incomingDirection * animator.Facing > 0);
     }
 
-    /// <summary>Counts the stagger down. True on the step it ends.</summary>
+    /// <summary>Advances the wince and stagger timers. True on the step the stagger ends.</summary>
     public bool Tick(float dt)
     {
+        _damage.Tick(dt);
         if (!Staggered) return false;
         Stagger = MathF.Max(0, Stagger - dt);
         return !Staggered;

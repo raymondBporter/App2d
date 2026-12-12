@@ -57,7 +57,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
                     continue;
                 }
 
-                _views.Add(enemy, view = new(scene, textures, enemy.Character));
+                _views.Add(enemy, view = new(scene, textures));
             }
 
             view.Update(enemy, _hitstop.Sample(enemy));
@@ -78,20 +78,14 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     /// <summary>One enemy's drawing. Nothing here samples animation: the pose comes from the enemy.</summary>
     private sealed class View : IDisposable
     {
-        private static readonly Func<Worn, bool> NotThrown = static worn => worn.LaunchPoint is null;
         private readonly Scene2D _scene;
         private readonly CharacterVisual2D _visual;
         private readonly ShotViews _shots;
-        private readonly Combatant _character;
-        // What it throws is in its hand only while it winds up, and leaves at the cue that launches it.
-        private readonly CharacterAction? _throw;
 
-        public View(Scene2D scene, TextureCache2D textures, Combatant character)
+        public View(Scene2D scene, TextureCache2D textures)
         {
-            _character = character;
             _scene = scene;
             _shots = new(scene, textures);
-            _throw = character.Actions.FirstOrDefault(a => a.Projectile?.Part is not null);
             _visual = new() { Scale = WorldUnits.WorldUnitsPerAuthoredUnit };
             scene.Add(_visual, DrawLayers.Enemies);
         }
@@ -101,11 +95,9 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             _visual.IsVisible = enemy.IsEnabled;
             _shots.Update(enemy.Shots, enemy.IsEnabled);
             if (!enemy.IsEnabled) return;
-            var holding = _throw is not null && enemy.ActionName == _throw.Name && enemy.ActionSeconds < _throw.Cue(CharacterAnimator.Launch)!.Seconds;
             _visual.Pose = pose;
             _visual.Drawn.Clear();
-            // What it throws is left out once it has left the hand.
-            _character.AppendDrawn(_visual.Drawn, pose, _throw is null || holding ? null : NotThrown);
+            enemy.Character.AppendDrawn(_visual.Drawn, pose);
         }
 
         public void Dispose()

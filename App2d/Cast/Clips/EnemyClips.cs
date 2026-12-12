@@ -157,6 +157,8 @@ public static class EnemyClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.36f, "determined"), new(0.7f, "focused")))],
     };
 
+    private const float Grab = .35f, Release = 1.14f;
+
     public static SkeletonClip2D RockThrowerThrow { get; } = new("rock-thrower-throw", 1.85f)
     {
         Joints =
@@ -190,8 +192,12 @@ public static class EnemyClips
                     new(1.85f, new(0.0138f, 0.0317f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 1.85f, new(-0.112f, 0f)), new(RightLeg, 0f, 1.85f, new(0.112f, 0f))],
-        Markers = [new("search", 0.15f), new("grab", 0.35f), new("lift", 0.55f), new("aim", 0.8f), new("release", 1.14f), new("recover", 1.3f)],
-        AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(1.14f, "angry")))],
+        Markers = [new("search", 0.15f), new("grab", Grab), new("lift", 0.55f), new("aim", 0.8f), new("release", Release), new("recover", 1.3f)],
+        AttachmentStates =
+        [
+            PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.8f, "determined"), new(Release, "angry"))),
+            new(ThrownItem.Slot, Track.Held<string>(new(0, ""), new(Grab, ThrownItem.Held), new(Release, "")))
+        ],
     };
 
     public static SkeletonClip2D ShieldDefenderBash { get; } = new("shield-defender-bash", 0.9f)

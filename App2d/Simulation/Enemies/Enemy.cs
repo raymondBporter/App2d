@@ -1,7 +1,6 @@
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Characters;
-using App2d.Cast.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Convex;
@@ -41,7 +40,7 @@ public sealed class Enemy : ICombatant
     private static readonly Shape2D GroundProbe = AxisAlignedRectangle2D.FromSize(4, 8);
     private readonly CollisionMask _worldLayer;
     private bool _enabled;
-    private float _cooldown, _hurt, _dt;
+    private float _cooldown, _dt;
     private readonly CharacterReaction _reaction;
     private int _facing = -1;
     private Vector2f _rootBefore;
@@ -121,7 +120,6 @@ public sealed class Enemy : ICombatant
     public IReadOnlyList<Shot> Shots => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
     private Vector2f Root => Body.Position - new Vector2f(_movement.Center.X * _facing, _movement.Center.Y) * Scale;
-    private (string Slot, string State)? AttachmentReaction => !IsAlive ? (PersonFace.Slot, "knocked-out") : _hurt > 0 ? (PersonFace.Slot, "hurt") : null;
 
     public void SetSimulationEnabled(bool isEnabled)
     {
@@ -150,7 +148,6 @@ public sealed class Enemy : ICombatant
         _dt = dt;
         _rootBefore = Root;
         _cooldown = MathF.Max(0, _cooldown - dt);
-        _hurt = MathF.Max(0, _hurt - dt);
         Body.AngularVelocity = 0;
         Body.Rotation = 0;
         if (!IsAlive)
@@ -402,7 +399,7 @@ public sealed class Enemy : ICombatant
         var reaction = _reaction.Role(Character, IsAlive);
         var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
         _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch,
-            AttachmentReaction, planted: !airborne);
+            _reaction.Expression(IsAlive), planted: !airborne);
 
         SyncColliders();
     }
@@ -588,7 +585,7 @@ public sealed class Enemy : ICombatant
             return false;
         }
 
-        _hurt = Type.HurtSeconds;
+        _reaction.Wince(Type.HurtSeconds);
         if (IsAlive && !_chargeBlocked && _animator.Action is { } action && _animator.ActionTime < action.UninterruptibleUntil)
         {
             return true;
