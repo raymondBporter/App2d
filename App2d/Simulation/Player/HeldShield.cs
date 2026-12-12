@@ -77,11 +77,11 @@ internal sealed class HeldShield
     public CharacterCollider Guard { get; }
     public CharacterCollider? Bash { get; }
 
-    public PoseOverlay? Stance(PlayerState state, HeroFrame frame) =>
+    public PoseOverlay? Stance(PlayerState state, CharacterFrame frame) =>
         IsGuardRaised(state, frame) ? _readyArm with { Seconds = frame.Seconds }
         : frame.Gear == Weapon ? null : _restMount;
 
-    private bool IsGuardRaised(PlayerState state, HeroFrame frame)
+    private bool IsGuardRaised(PlayerState state, CharacterFrame frame)
     {
         if (!state.IsAlive || !state.IsGuarding || state.IsDrawingBow || frame.Gear == Weapon || frame.Gear == WeaponId.Bow) return false;
         return frame.Key is not (HeroMoves.Hit or HeroMoves.Death or HeroMoves.Celebrate or HeroMoves.Dash

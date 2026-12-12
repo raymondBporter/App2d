@@ -136,7 +136,7 @@ public sealed class HeroView : IDisposable
     /// Feeds the swoosh the held blade while the clip's swoosh markers say it is swinging. A backhand takes the follow-up
     /// mark and turns the other way round.
     /// </summary>
-    private void RecordSwoosh(HeroFrame frame, float seconds, CharacterPose pose)
+    private void RecordSwoosh(CharacterFrame frame, float seconds, CharacterPose pose)
     {
         var clip = frame.PropClip;
         if (WeaponCatalog.Get(frame.Gear).Style != SwingStyle.Slash || !clip.SwordInHand(seconds))

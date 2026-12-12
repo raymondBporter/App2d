@@ -131,9 +131,9 @@ public sealed class PersonAnimationDirectorTests
         public HeroDirector Director { get; } = new(Moves);
         private long _tick;
         public Vector2f Feet;
-        public HeroFrame Step(PlayerState state, int ticks = 1)
+        public CharacterFrame Step(PlayerState state, int ticks = 1)
         {
-            HeroFrame frame = default;
+            CharacterFrame frame = default;
             for (var i = 0; i < ticks; i++)
             {
                 _tick++;

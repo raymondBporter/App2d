@@ -5,10 +5,10 @@ namespace App2d.Animation;
 /// <summary>Recent animation samples used by hitstop to hold weapon poses across clip transitions.</summary>
 public sealed class HeroFrameHistory
 {
-    private readonly List<(double Time, HeroFrame Frame)> _frames = [];
+    private readonly List<(double Time, CharacterFrame Frame)> _frames = [];
     public void Clear() => _frames.Clear();
 
-    public void Record(double time, HeroFrame frame)
+    public void Record(double time, CharacterFrame frame)
     {
         // A new authoritative sample can replace frames extrapolated since the previous tick.
         while (_frames.Count > 0 && _frames[^1].Time >= time)
@@ -23,9 +23,9 @@ public sealed class HeroFrameHistory
         }
     }
 
-    public HeroFrame Sample(double time)
+    public CharacterFrame Sample(double time)
     {
-        ReadOnlySpan<(double Time, HeroFrame Frame)> frames = CollectionsMarshal.AsSpan(_frames);
+        ReadOnlySpan<(double Time, CharacterFrame Frame)> frames = CollectionsMarshal.AsSpan(_frames);
         if (frames.IsEmpty)
         {
             throw new InvalidOperationException("No animation frames recorded.");

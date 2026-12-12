@@ -1,10 +1,9 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Timing;
 using App2d.Core.Validation;
 
-namespace App2d.Simulation.Enemies;
+namespace App2d.Animation;
 
 /// <summary>Something an animator passed while stepping: a clip's marker, or one of an action's cues.</summary>
 public readonly record struct CharacterEvent(string Name, bool IsCue, string? Sound, string? Action, int Sequence);
@@ -30,20 +29,23 @@ public sealed class CharacterAnimator
     public const string ChargeRush = "charge-rush";
     public const string ChargeBrake = "charge-brake";
 
-    public const float RoleBlendSeconds = .1f; 
+    public const float RoleBlendSeconds = .1f;
     public const float ActionBlendSeconds = .06f;
 
-
-    private readonly PlantedLimbs _planted = new();
-    private readonly PoseTransition _transition;
+    private readonly CharacterPlayback _playback;
     private bool _fresh, _reversed;
+    private SkeletonMask2D? _actionMask;
+    private SkeletonClip2D _roleClip;
+    private float _stride;
 
     public CharacterAnimator(Combatant character)
     {
         Character = character;
-        _transition = new(character.Skeleton);
-        Pose = CharacterPose.Rest(character.Skeleton);
-        _planted.Sample(Pose, Clip(Idle), 0, true, Similarity2D.Identity, transition: _transition);
+        _playback = new(character.Skeleton);
+        // Preview idle without planting at the origin. The first step supplies the actual placement.
+        _roleClip = Clip(Idle);
+        _stride = MathF.Abs(_roleClip.Stride(character.Skeleton).X);
+        Pose.Resample(_roleClip, 0);
     }
 
     public Combatant Character { get; }
@@ -54,46 +56,51 @@ public sealed class CharacterAnimator
 
     /// <summary>The action's time before the latest step, so a hit shorter than the step is not missed.</summary>
     public double PreviousActionTime { get; private set; }
-    
+
     /// <summary>Goes up each time an action starts; a hit is counted once per target for each value.</summary>
     public int ActionSequence { get; private set; }
     public int Facing { get; private set; } = 1;
-    
+
     /// <summary>Time since the character was made, independent of the role or action.</summary>
-    public double Clock { get; private set; }
+    public double Clock => Pose.Clock;
 
     /// <summary>The character as the latest step left it. It is the same pose every step, sampled again in place.</summary>
-    public CharacterPose Pose { get; }
+    public CharacterPose Pose => _playback.Pose;
+    public CharacterFrame Frame => _playback.Frame;
     public bool ActionComplete => Action is { } action && ActionTime >= action.Clip.Duration;
 
     /// <summary>Whether the role is playing: no action, or a masked one over it.</summary>
-    public bool Locomoting => Action is null || Action.Mask is not null;
+    public bool Locomoting => Action is null || _actionMask is not null;
 
     private SkeletonClip2D Clip(string role) => Character.Clip(role) ?? throw new InvalidOperationException($"'{Character.Name}' has no '{role}' clip.");
 
-    /// <summary>Starts an action the character has. One it does not have is refused.</summary>
-    public bool TryStart(string action)
+    /// <summary>Starts a known action. An optional moving mask lets a full-body clip play
+    /// over locomotion without modifying the shared action.</summary>
+    public bool TryStart(string action, SkeletonMask2D? movingMask = null)
     {
         if (Character.Action(action) is not { } found) return false;
-        if (found.Mask is null || Action is not null) _transition.Begin(ActionBlendSeconds);
+        _actionMask = found.Mask ?? movingMask;
+        // A masked clip already has its own authored weight curve.
+        if (found.Mask is null) _playback.Blend(CharacterPlayback.BlendTime(found.Clip));
+        else if (Action is not null) _playback.Blend(ActionBlendSeconds);
         Action = found;
         ActionTime = PreviousActionTime = 0;
         ActionSequence++;
         _fresh = true;
-        if (found.Mask is null) _planted.Clear();
+        if (_actionMask is null) _playback.Lift();
         return true;
     }
 
-    /// <summary>Ends the action, finished or not, and returns to the role with nothing planted.</summary>
+    /// <summary>Returns to the role. A masked action leaves the gait and its anchors intact.</summary>
     public void EndAction()
     {
         if (Action is not { } action) return;
         var blend = action.Weight(ActionTime) > 1e-3f;
         Action = null;
-        if (blend) _transition.Begin(RoleBlendSeconds);
-        if (action.Mask is null)
+        if (blend) _playback.Blend(RoleBlendSeconds);
+        if (_actionMask is null)
         {
-            _planted.Clear();
+            _playback.Lift();
             RoleTime = 0;
         }
     }
@@ -101,25 +108,32 @@ public sealed class CharacterAnimator
     /// <summary>Plays a role from its start, even the one already playing, and ends any action. A clip that does not loop then holds its end.</summary>
     public void Play(string role, bool reversed = false)
     {
-        Clip(role);
-        _transition.Begin(ActionBlendSeconds);
+        StartRole(role, ActionBlendSeconds, reversed);
         Action = null;
+    }
+
+    private void StartRole(string role, float blendSeconds, bool reversed = false)
+    {
+        _roleClip = Clip(role);
+        _stride = MathF.Abs(_roleClip.Stride(Character.Skeleton).X);
+        _playback.Blend(blendSeconds);
+        _playback.Lift();
         Role = role;
         RoleTime = 0;
-        _planted.Clear();
         _reversed = reversed;
     }
 
     /// <summary>The ground under the character moved; planted limbs ride with it.</summary>
-    public void Carry(Vector2f delta) => _planted.Shift(delta);
+    public void Carry(Vector2f delta) => _playback.Carry(delta);
 
     /// <summary>The character left the ground; planted limbs let go.</summary>
-    public void Lift() => _planted.Clear();
+    public void Lift() => _playback.Lift();
 
     /// <summary>
     /// Advances one step and poses the character at <paramref name="position"/>. <paramref name="groundDistance"/> is how far
     /// it moved along the ground this step. <paramref name="hold"/> freezes the role where it is.
     /// <paramref name="attachmentState"/> can override a state selected by the clip.
+    /// Equipment layers follow the action. Set planted to false in flight to release all contacts.
     /// </summary>
     public void Step(
         float dt,
@@ -129,10 +143,11 @@ public sealed class CharacterAnimator
         float groundDistance,
         bool hold,
         List<CharacterEvent> events,
-        (string Slot, string State)? attachmentState = null)
+        (string Slot, string State)? attachmentState = null,
+        bool planted = true,
+        ReadOnlySpan<PoseOverlay?> equipment = default)
     {
         Facing = facing;
-        Clock += dt;
         if (Action is { } action)
         {
             PreviousActionTime = ActionTime;
@@ -148,20 +163,11 @@ public sealed class CharacterAnimator
         }
         if (Locomoting)
         {
-            if (role != Role)
-            {
-                Clip(role);
-                _transition.Begin(RoleBlendSeconds);
-                Role = role;
-                RoleTime = 0;
-                _planted.Clear();
-                _reversed = false;
-            }
-            var clip = Clip(Role);
+            if (role != Role) StartRole(role, RoleBlendSeconds);
             if (!hold)
             {
-                var stride = MathF.Abs(clip.Stride(Character.Skeleton).X);
-                var advance = clip.Loop && stride > 1e-4f ? groundDistance / stride * clip.Duration : dt;
+                var clip = _roleClip;
+                var advance = clip.Loop && _stride > 1e-4f ? groundDistance / _stride * clip.Duration : dt;
                 var from = RoleTime;
                 var to = RoleTime + advance;
                 Cross(clip, from, to, clip.Loop, from == 0, events, null);
@@ -169,22 +175,13 @@ public sealed class CharacterAnimator
             }
         }
 
-        _transition.Advance(dt);
-        if (Action is { Mask: null } whole)
-        {
-            _planted.Sample(Pose, whole.Clip, ActionTime, false, position, Facing < 0, transition: _transition);
-        }
-        else
-        {
-            _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing < 0,
-                [Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null],
-                _reversed, transition: _transition);
-        }
-        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);
-        Pose.Clock = Clock;
+        var frame = new CharacterFrame(Role, _roleClip, RoleTime, _roleClip.Loop, Planted: planted, ReverseMotion: _reversed);
+        if (Action is { } active) frame = frame.WithAction(active, ActionTime, _actionMask);
+        _playback.Sample(frame, dt, Clock + dt, position, Facing < 0, equipment);
+        if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State))
+            Pose.SetAttachmentState(state.Slot, state.State);
     }
 
-    /// <summary>The hits open at any moment of the latest step.</summary>
     /// <summary>Fills a list with the hits open during the last step, replacing what it held. Unlike the sequence, it allocates nothing.</summary>
     public void ActiveHits(List<HitWindow> open)
     {

@@ -23,7 +23,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private double _cycle;
     private bool _outpaced;
     private string? _reaction;
-    private HeroFrame _frame;
+    private CharacterFrame _frame;
     private CharacterAction? _swing;
     private bool _swingLayered;
     private Recovery? _recovery;
@@ -148,7 +148,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     }
 
     /// <summary>Reads the last selection without advancing a swing, gait or recovery.</summary>
-    public HeroFrame Frame() => _frame;
+    public CharacterFrame Frame() => _frame;
 
     private void RefreshFrame()
     {
@@ -168,7 +168,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         _frame = moves.EquipHand(frame, State.Weapons.Left);
     }
 
-    private HeroFrame Play(string id, double seconds, WeaponId gear, PoseOverlay? overlay = null)
+    private CharacterFrame Play(string id, double seconds, WeaponId gear, PoseOverlay? overlay = null)
     {
         var clip = moves[id];
         return new(id, clip, seconds, clip.Loop, overlay, gear);
@@ -177,10 +177,10 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private double ActionTime(string id) =>
         Reald.Clamp01((State.Action.ElapsedSeconds + (Clock - _stateClock)) / State.Action.DurationSeconds) * moves[id].Duration;
 
-    private HeroFrame OverLegs(string id, double seconds, WeaponId gear) =>
+    private CharacterFrame OverLegs(string id, double seconds, WeaponId gear) =>
         Locomotion(gear) with { Overlay = new(moves[id], seconds, PersonSkeleton.UpperBody) };
 
-    private HeroFrame SelectFrame()
+    private CharacterFrame SelectFrame()
     {
         var s = State;
         var gear = _swing is not null ? s.Action.Weapon : _recovery?.Weapon ??
@@ -210,9 +210,8 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
             if (s.Action.Kind == AttackKind.Downward)
                 return Play(HeroMoves.DownAttack, ActionTime(HeroMoves.DownAttack), gear);
             if (s.Action.Kind == AttackKind.Punch) gear = WeaponId.None;
-            var id = swing.Clip.Name;
-            var seconds = ActionTime(id);
-            return _swingLayered ? OverLegs(id, seconds, gear) : Play(id, seconds, gear);
+            var mask = _swingLayered ? PersonSkeleton.UpperBody : null;
+            return Locomotion(gear).WithAction(swing, ActionTime(swing.Clip.Name), mask);
         }
         if (s.IsDashing) return Play(HeroMoves.Dash, Clock - _dashStart, gear);
         if (s.IsGrounded && Clock - _celebrateStart < moves[HeroMoves.Celebrate].Duration)
@@ -222,11 +221,11 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
 
     private float Speed(PlayerState state) => MathF.Abs(state.LinearVelocity.X) / worldUnitsPerModelUnit;
 
-    private HeroFrame Locomotion(WeaponId gear, Recovery? recovery = null)
+    private CharacterFrame Locomotion(WeaponId gear, Recovery? recovery = null)
     {
         var s = State;
         double TimeInClip(string id) => id == Key ? Clock - _keyStart : 0;
-        HeroFrame Gait(string id, PoseOverlay? overlay = null) => Play(id, id == Key ? _cycle : 0, gear, overlay) with
+        CharacterFrame Gait(string id, PoseOverlay? overlay = null) => Play(id, id == Key ? _cycle : 0, gear, overlay) with
         {
             Planted = id != Key || !_outpaced
         };

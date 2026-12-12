@@ -1,7 +1,6 @@
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 using App2d.Core;
-using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Simulation.Combat;
 
@@ -17,16 +16,14 @@ internal sealed class HeroAnimator(HeroCombat hero, float hardLandingSpeed)
         HardLandingSpeed = hardLandingSpeed
     };
     private readonly HeroAttachmentReactions _face = new();
-    private readonly PlantedLimbs _planted = new();
-    private readonly PoseTransition _transition = new(hero.Character.Skeleton);
-    private SkeletonClip2D? _stance;
+    private readonly CharacterPlayback _playback = new(hero.Character.Skeleton);
 
-    public Func<PlayerState, HeroFrame, PoseOverlay?>? EquipmentStance { private get; set; }
+    public Func<PlayerState, CharacterFrame, PoseOverlay?>? EquipmentStance { private get; set; }
 
     public HeroMoves Moves => _director.Moves;
     public float Scale => hero.WorldUnitsPerModelUnit;
-    public CharacterPose Pose { get; } = CharacterPose.Rest(hero.Character.Skeleton);
-    public HeroFrame Frame { get; private set; }
+    public CharacterPose Pose => _playback.Pose;
+    public CharacterFrame Frame => _playback.Frame;
 
     public void Step(PlayerState state, float dt)
     {
@@ -38,7 +35,7 @@ internal sealed class HeroAnimator(HeroCombat hero, float hardLandingSpeed)
         if (state.LandingSpeedThisFrame > 0 && state.LandingSpeedThisFrame >= _director.HardLandingSpeed)
             _face.Land();
         if (state.IsGrounded && state.GroundVelocity != Vector2f.Zero)
-            _planted.Shift(state.GroundVelocity * dt / Scale);
+            _playback.Carry(state.GroundVelocity * dt / Scale);
         _director.ApplyState(state, hero.Feet(state.Position), _director.Clock + dt);
         var frame = _director.Frame();
         _history.Record(_director.Clock, frame);
@@ -52,25 +49,16 @@ internal sealed class HeroAnimator(HeroCombat hero, float hardLandingSpeed)
         Sample(_director.Frame(), dt);
     }
 
-    private void Sample(HeroFrame frame, float dt)
+    private void Sample(CharacterFrame frame, float dt)
     {
         var state = _director.State;
         var stance = state.IsAlive ? EquipmentStance?.Invoke(state, frame) : null;
-        var changed = Frame.Key != frame.Key;
-        if (Frame.Clip is not null && (changed || Frame.Overlay?.Clip != frame.Overlay?.Clip || _stance != stance?.Clip))
-            _transition.Begin(frame.PropClip.Duration <= .3f ? .04f : .085f);
-        _transition.Advance(dt);
-        if (changed) _planted.Clear();
-        Frame = frame;
-        _stance = stance?.Clip;
-        _planted.Sample(Pose, frame.Clip, Math.Max(0, frame.Seconds), frame.Repeat,
-            hero.Feet(state.Position), state.Facing < 0, [frame.Overlay, stance],
-            hold: frame.Planted, transition: _transition);
+        _playback.Sample(frame, dt, _director.Clock, hero.Feet(state.Position), state.Facing < 0,
+            [stance], blendSeconds: CharacterPlayback.BlendTime(frame.PropClip));
         // Falling starts with the clip's expression, then escalates with time in the air.
         var authored = Pose.AttachmentState(PersonFace.Slot);
         _face.Update(state, dt, authored, falling: frame.Key == HeroMoves.Fall && frame.Overlay is null);
         Pose.SetAttachmentState(PersonFace.Slot, _face.State);
-        Pose.Clock = _director.Clock;
     }
 
     public void PresentContact(CombatDamage damage, EntityId2D playerId) => _hitstop.Present(damage, playerId, _director.Clock);
@@ -100,10 +88,7 @@ internal sealed class HeroAnimator(HeroCombat hero, float hardLandingSpeed)
 
     private void ClearPose()
     {
-        Frame = default;
-        _stance = null;
-        _planted.Clear();
-        _transition.Clear();
+        _playback.Reset();
         ResetContact();
         _history.Clear();
     }

@@ -12,10 +12,10 @@ namespace App2d.Animation;
 /// </summary>
 public sealed class HeroMoves
 {
-    public const string Idle = "idle", Walk = "walk", Run = "run", Jump = "jump", Fall = "fall", Land = "land", Dash = "dash";
+    public const string Idle = CharacterAnimator.Idle, Walk = CharacterAnimator.Walk, Run = CharacterAnimator.Run, Jump = "jump", Fall = "fall", Land = "land", Dash = "dash";
     public const string ClimbOn = "climb-on", Climb = "climb", ClimbOff = "climb-off", WallGrip = "wall-grip";
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
-    public const string Hit = "hit", Death = "death", Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = "down-attack";
+    public const string Hit = CharacterAnimator.Hit, Death = CharacterAnimator.Death, Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = "down-attack";
     public const string BowShot = "bow-shot", BowWallShot = "bow-wall-shot", BowDraw = "bow-draw", HealGather = "heal-gather";
 
     /// <summary>Every role the player's character must have a clip for.</summary>
@@ -45,10 +45,10 @@ public sealed class HeroMoves
     public Combatant Hero { get; }
     public Skeleton2D Skeleton => Hero.Skeleton;
     /// <summary>The action a sword swing plays: the one named, or the first of the chain.</summary>
-    public CharacterAction Swing(string? action) => Hero.Action(action ?? "attack")!;
+    public CharacterAction Swing(string? action) => Hero.Action(action ?? CharacterAnimator.Attack)!;
     public SkeletonClip2D this[string name] => _clips[name];
 
-    internal HeroFrame EquipHand(HeroFrame frame, WeaponId leftWeapon)
+    internal CharacterFrame EquipHand(CharacterFrame frame, WeaponId leftWeapon)
     {
         if (frame.Gear.IsNone) return frame;
         var style = WeaponCatalog.Get(frame.Gear).Style;
@@ -64,16 +64,4 @@ public sealed class HeroMoves
         var clip = _leftHanded.Get(frame.PropClip);
         return frame.Overlay is { } overlay ? frame with { Overlay = overlay with { Clip = clip } } : frame with { Clip = clip };
     }
-}
-
-/// <summary>
-/// What to draw this frame: a base clip at a time, an optional upper-body overlay and the gear worn. <see cref="Planted"/> is
-/// false when the gait could not keep pace with the body (see <see cref="HeroDirector.MaxCadence"/>); contacts
-/// should then follow the clip rather than hold world anchors that would stretch the legs.
-/// </summary>
-public readonly record struct HeroFrame(string Key, SkeletonClip2D Clip, double Seconds, bool Repeat, PoseOverlay? Overlay, WeaponId Gear, bool Planted = true)
-{
-    /// <summary>The clip that decides where the sword is and how the character is seen: the overlay's when there is one.</summary>
-    public SkeletonClip2D PropClip => Overlay?.Clip ?? Clip;
-    public double PropSeconds => Overlay?.Seconds ?? Seconds;
 }

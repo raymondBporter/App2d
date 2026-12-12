@@ -38,7 +38,7 @@ public sealed class HeroHitstop(ReactionTimeCurve curve)
         _swing = null;
     }
 
-    public HeroFrame Sample(HeroFrameHistory history, double time, HeroFrame live)
+    public CharacterFrame Sample(HeroFrameHistory history, double time, CharacterFrame live)
     {
         var elapsed = time - _contactTime;
         if (elapsed < 0 || elapsed >= curve.Duration)

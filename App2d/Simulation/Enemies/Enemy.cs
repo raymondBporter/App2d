@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Cast.Skeletons;
@@ -384,11 +385,7 @@ public sealed class Enemy : ICombatant
         var root = Root;
         var grounded = MathF.Abs(Body.LinearVelocity.Y - (ground?.Y ?? 0)) < 1;
         var airborne = _flight is not null || !initial && !grounded;
-        if (airborne)
-        {
-            _animator.Lift();
-        }
-        else if (ground is { } carry && carry != Vector2f.Zero)
+        if (!airborne && ground is { } carry && carry != Vector2f.Zero)
         {
             _animator.Carry(carry * dt / Scale);
         }
@@ -404,11 +401,8 @@ public sealed class Enemy : ICombatant
         // A reaction role wins; otherwise dead, or airborne without an action, holds the current pose as the explicit fallback.
         var reaction = _reaction.Role(Character, IsAlive);
         var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
-        _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch, AttachmentReaction);
-        if (airborne)
-        {
-            _animator.Lift();
-        }
+        _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch,
+            AttachmentReaction, planted: !airborne);
 
         SyncColliders();
     }

@@ -104,8 +104,7 @@ public sealed record AnimatedAttachment(string Default, ImmutableDictionary<stri
             if (drawn is null)
             {
                 if (ReferenceEquals(current, piece)) continue;
-                drawn = new(pieces.Length);
-                drawn.AddRange(pieces.AsSpan(0, i));
+                drawn = [with(pieces.Length), .. pieces.AsSpan(0, i)];
             }
             if (current is not null) drawn.Add(current);
         }
