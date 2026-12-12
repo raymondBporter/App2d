@@ -6,8 +6,6 @@
   "healCost": 30,
   "blastCost": 30,
   "blastSeconds": 0.6,
-  "shotChargeSeconds": 0.25,
-  "shotRecoverySeconds": 0.2,
   "healSeconds": 1.0,
   "healFraction": 0.2
 }

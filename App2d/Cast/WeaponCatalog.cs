@@ -1,3 +1,5 @@
+using App2d.Core.Characters;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Simulation.Player;
@@ -29,6 +31,15 @@ internal sealed record WeaponDefinition(WeaponId Kind, string Id, string Name, S
     /// <summary>What a ranged weapon launches: a bow its arrow, a thrown weapon itself.</summary>
     public Projectile? Projectile { get; init; }
     public WeaponGuard? Shield { get; private set; }
+
+    /// <summary>Bind the held item once. Its animation follows the same pose on any character.</summary>
+    public Worn InHand(MountId mount, float scale = 1)
+    {
+        if (Style == SwingStyle.Bow) return PersonWardrobe.WearBow(mount, scale);
+        if (Part is null) return new(Id, mount, Art(mount));
+        var held = Part.Wear(mount, Id, localTransform: Similarity2D.FromScale(scale));
+        return Style == SwingStyle.Throw ? ThrownItem.Animate(held) : held;
+    }
 
     public void Validate()
     {

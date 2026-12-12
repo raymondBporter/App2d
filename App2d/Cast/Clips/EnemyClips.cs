@@ -113,24 +113,6 @@ public static class EnemyClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.5f, "determined"), new(0.78f, "angry")))],
     };
 
-    public const float BowReleaseTime = .68f;
-    public static SkeletonClip2D BowAttack { get; } = new("archer-draw-release", 1.1f)
-    {
-        Limbs =
-        [
-            new(RightArm, Target: Track.Of<Vector2f>(new(0, new(.08f, .12f)), new(.24f, new(.615f, .63f)),
-                new(.73f, new(.615f, .63f)), new(1.1f, new(.08f, .12f)))),
-            new(LeftArm, Target: Track.Of<Vector2f>(new(0, new(.02f, .12f)), new(.24f, new(.47f, .56f)),
-                new(.66f, new(.04f, .64f)), new(.73f, new(-.08f, .64f)), new(1.1f, new(.02f, .12f))))
-        ],
-        Markers = [new("release", BowReleaseTime)],
-        AttachmentStates =
-        [
-            PersonFace.State(Track.Constant("focused")),
-            new("bow", Track.Held<string>(new(0, "nocked"), new(.36f, "half"), new(.55f, "full"), new(BowReleaseTime, "rest")))
-        ]
-    };
-
     public static SkeletonClip2D Thrust { get; } = new("person-thrust", 0.9f)
     {
         Joints =

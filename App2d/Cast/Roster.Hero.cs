@@ -37,7 +37,7 @@ public static partial class Roster
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 resources.Get<CharacterPart>("weapons/sword").Wear(PersonSkeleton.SwordHand, "sword"),
-                new("bow", PersonSkeleton.BowHand, PersonWardrobe.Bow(PersonSkeleton.BowHand), PersonWardrobe.ArrowRest),
+                resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
                 new("hair-short", PersonSkeleton.HeadArt, resources.Get<CharacterPart>("gear/hair-short").Bind(PersonSkeleton.HeadArt),
                     Behind: resources.Get<CharacterPart>("gear/hair-short-back").Bind(PersonSkeleton.HeadArt)),
             ],
@@ -63,7 +63,7 @@ public static partial class Roster
                 ["down-attack"] = HeroClips.SwordDownAttack,
                 ["bow-shot"] = HeroClips.BowShot,
                 ["bow-wall-shot"] = HeroClips.BowWallShot,
-                ["bow-draw"] = EnemyClips.BowAttack,
+                ["bow-draw"] = PersonClips.BowDraw,
                 ["heal-gather"] = HeroClips.HealGather,
             },
             Actions =

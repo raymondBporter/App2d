@@ -111,7 +111,7 @@ public sealed class PoseTransitionTests
         var skeleton = PersonSkeleton.Skeleton;
         var pose = CharacterPose.Rest(skeleton);
         var transition = new PoseTransition(skeleton);
-        var overlay = new PoseOverlay(EnemyClips.BowAttack, .4, PersonSkeleton.UpperBody);
+        var overlay = new PoseOverlay(PersonClips.BowAttack, .4, PersonSkeleton.UpperBody);
 
         // Running with a bow overlay: start blending the overlay off while continuing to run.
         pose.Resample(PersonClips.PersonRun, .20, true, [overlay], transition: transition);

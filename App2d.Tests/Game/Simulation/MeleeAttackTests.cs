@@ -34,7 +34,13 @@ public sealed class MeleeAttack2DTests
     [Fact]
     public void SwappedBowUsesItsOwnButtonAndLocksOutMeleeThroughRecovery()
     {
-        using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
+        var map = TestLevels.Map();
+        map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(TestLevels.Body(), map,
+            [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 28))])
+        {
+            Spells = GameResources.Shared.Get<SpellTuning>("player-spells")
+        });
         world.Arsenal.EquipWeapons(new(WeaponId.Bow, WeaponId.Sword));
         var left = new PlayerCommand { LeftWeaponHeld = true };
         var right = new PlayerCommand { RightWeaponHeld = true };
@@ -42,8 +48,14 @@ public sealed class MeleeAttack2DTests
         Assert.True(world.Player.CaptureState().IsDrawingBow);
         world.Step(left with { RightWeaponHeld = true });
         Assert.False(world.Arsenal.IsMeleeAttackActive);
-        var chargeTicks = (int)Math.Ceiling(world.Setup.Spells.ShotChargeSeconds / World.TickSeconds);
-        for (var i = 2; i < chargeTicks; i++) world.Step(left);
+        var attack = Roster.CinderArcher.Character.Action("attack")!;
+        var release = attack.Cue("launch")!.Seconds;
+        Assert.Equal(release, world.Setup.Spells.ShotChargeSeconds);
+        Assert.Equal(attack.Clip.Duration - release, world.Setup.Spells.ShotRecoverySeconds);
+        var chargeTicks = (int)Math.Ceiling(release / World.TickSeconds);
+        for (var i = 2; i < chargeTicks - 1; i++) world.Step(left);
+        Assert.True(world.Player.CaptureState().IsDrawingBow);
+        world.Step(left);
         Assert.Contains(world.Events, e => e is ArrowShot);
         world.Step(right);
         Assert.Equal(AttackKind.Shot, world.Player.CaptureState().Action.Kind);

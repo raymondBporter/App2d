@@ -1,4 +1,3 @@
-using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
@@ -203,7 +202,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         {
             var progress = s.Spells.Enabled ? s.Spells.ChargeProgress : .5f;
             return s.IsWallGripping ? Play(HeroMoves.BowWallShot, 0, WeaponId.Bow)
-                : OverLegs(HeroMoves.BowDraw, progress * EnemyClips.BowReleaseTime, WeaponId.Bow);
+                : OverLegs(HeroMoves.BowDraw, progress * moves[HeroMoves.BowDraw].Duration, WeaponId.Bow);
         }
         if (_swing is { } swing)
         {

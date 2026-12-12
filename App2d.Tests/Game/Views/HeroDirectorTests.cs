@@ -1,5 +1,4 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
@@ -82,7 +81,7 @@ public sealed class PersonAnimationDirectorTests
         var charging = d.Step(state);
         Assert.Equal(WeaponId.Bow, charging.Gear);
         Assert.Equal(Moves[HeroMoves.BowDraw].Name, charging.Overlay!.Value.Clip.Name);
-        Assert.Equal(.6 * EnemyClips.BowReleaseTime, charging.Overlay!.Value.Seconds, 5);
+        Assert.Equal(.6 * Moves[HeroMoves.BowDraw].Duration, charging.Overlay!.Value.Seconds, 5);
         var firing = d.Step(StandingWithBow with
         {
             Action = new(AttackKind.Shot, .03f, .2f, null, WeaponId.Bow)

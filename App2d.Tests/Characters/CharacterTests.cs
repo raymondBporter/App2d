@@ -57,7 +57,7 @@ public sealed class CharacterTests
         {
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
             var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Style == SwingStyle.Shield
-                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide)
+                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide).Pieces
                 : item.Worn;
             Assert.All(expectedAtIdle, piece => Assert.Contains(piece, dressed));
 
@@ -129,15 +129,23 @@ public sealed class CharacterTests
         Assert.Same(sword, wardrobe.Inventory[bowCell]);
         Assert.Same(shieldItem, wardrobe.Equipped(shieldSlot));
         var shield = Assert.IsType<WeaponArt>(wardrobe.Equipped(shieldSlot)?.Weapon);
-        var bowArt = Assert.IsType<WeaponArt>(wardrobe.Equipped(bowSlot)?.Weapon);
         var clip = moves[HeroMoves.BowDraw];
-        var time = EnemyClips.BowReleaseTime;
         var drawn = new List<Attachment>();
-        wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, clip, time), clip, time, WeaponId.Bow);
-
-        Assert.All(shieldOnLeft ? shield.LeftHand : shield.RightHandAtSide, piece => Assert.Contains(piece, drawn));
-        var bowFrames = shieldOnLeft ? bowArt.DrawRight : bowArt.DrawLeft;
-        Assert.All(bowFrames[^1], piece => Assert.Contains(piece, drawn));
+        for (var stage = 0; stage <= 8; stage++)
+        {
+            var time = clip.Duration * stage / 8;
+            var pose = CharacterPose.Sample(moves.Skeleton, clip, time);
+            wardrobe.Dress(drawn, pose, clip, time, WeaponId.Bow);
+            var arrow = Assert.IsType<MountedPath>(Assert.Single(drawn, piece => piece.Name == "bow/nocked-arrow"));
+            Assert.Equal(shieldOnLeft ? PersonSkeleton.BowHand : PersonSkeleton.LeftWeaponHand, arrow.Mount);
+            Assert.Equal(-.17f - .42f * stage / 8, arrow.Points[0].X, 5);
+            Assert.Single(drawn, piece => piece.Name == "quiver/body");
+        }
+        Assert.All((shieldOnLeft ? shield.LeftHand : shield.RightHandAtSide).Pieces, piece => Assert.Contains(piece, drawn));
+        var shot = moves[HeroMoves.BowShot];
+        wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, shot, 0), shot, 0, WeaponId.Bow);
+        Assert.DoesNotContain(drawn, piece => piece.Name == "bow/nocked-arrow");
+        Assert.Single(drawn, piece => piece.Name == "bow/string");
     }
 
     [Theory]
@@ -152,7 +160,7 @@ public sealed class CharacterTests
         var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
         var art = Assert.IsType<WeaponArt>(item.Weapon);
         var bag = item.Worn;
-        var rock = Assert.Single(slot == WardrobeSlot.LeftWeapon ? art.LeftHand : art.RightHand, piece => !bag.Contains(piece));
+        var rock = Assert.Single((slot == WardrobeSlot.LeftWeapon ? art.LeftHand : art.RightHand).Pieces);
         Assert.Equal(["rock-thrower-bag/pouch", "rock-thrower-bag/strap"], bag.Select(piece => piece.Name));
         Assert.Equal(bag.Select(piece => piece.Name), item.Icon.Select(piece => piece.Name));
         Assert.Equal("throwing-rock", rock.Name);
@@ -204,7 +212,8 @@ public sealed class CharacterTests
         bool Weapon(IEnumerable<Attachment> pieces) => pieces.Any(piece => own.Contains(piece.Name));
 
         // In either hand the weapon is drawn and what it comes with stays on.
-        Assert.All(new[] { art.RightHand, art.LeftHand }, held => Assert.True(Carried(held) && Weapon(held)));
+        Assert.True(Carried(art.Carrier));
+        Assert.All(new[] { art.RightHand, art.LeftHand }, held => Assert.True(Weapon(held.Pieces)));
         // Put away, from the side and from behind, what it comes with is there, and the weapon unless that hides it.
         Assert.All(new[] { item.Worn, art.StowedFromBehind }, put => Assert.Equal((true, !hides), (Carried(put), Weapon(put))));
         // The icon is what is seen of it put away.
@@ -521,10 +530,41 @@ public sealed class CharacterTests
             animator.Step(1 / 60f, Vector2f.Zero, 1, CharacterAnimator.Idle, 0, false, events);
             states.Add(animator.Pose.AttachmentState("bow"));
         }
+        Assert.Equal(9, states.Count(state => state is not (null or "rest")));
         Assert.Contains("nocked", states);
         Assert.Contains("half", states);
         Assert.Contains("full", states);
         Assert.Contains("rest", states);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArchersShareTheHerosDrawUntilReleaseAndKeepTheirOwnMountAndScale(bool centaur)
+    {
+        var archer = centaur ? Roster.CentaurArcher.Character : Roster.CinderArcher.Character;
+        var attack = archer.Action(CharacterAnimator.Attack)!;
+        var release = attack.Cue(CharacterAnimator.Launch)!.Seconds;
+        var hero = Roster.Hero;
+        var draw = hero.Clip(HeroMoves.BowDraw)!;
+        Assert.Equal(draw.Duration, release);
+        var mount = centaur ? Centaur.Graft.Guest[PersonSkeleton.BowHand] : PersonSkeleton.BowHand;
+        var scale = centaur ? Centaur.RiderScale : 1;
+        for (var i = 0; i < 9; i++)
+        {
+            var time = (i + .5f) * release / 9;
+            var charging = CharacterPose.Sample(hero.Skeleton, draw, time);
+            var firing = CharacterPose.Sample(archer.Skeleton, attack.Clip, time);
+            Assert.Equal(charging.AttachmentState("bow"), firing.AttachmentState("bow"));
+            var arrow = Assert.IsType<MountedPath>(Assert.Single(archer.Drawn(firing), p => p.Name == "bow/nocked-arrow"));
+            Assert.Equal(mount, arrow.Mount);
+            Assert.Equal(scale, arrow.LocalTransform.Scale, 5);
+            Assert.Equal(-.17f - .42f * i / 8, arrow.Points[0].X, 5);
+        }
+        var held = CharacterPose.Sample(hero.Skeleton, draw, release);
+        var shot = CharacterPose.Sample(archer.Skeleton, attack.Clip, release);
+        Assert.Single(hero.Drawn(held), p => p.Name == "bow/nocked-arrow");
+        Assert.DoesNotContain(archer.Drawn(shot), p => p.Name == "bow/nocked-arrow");
     }
 
     [Fact]

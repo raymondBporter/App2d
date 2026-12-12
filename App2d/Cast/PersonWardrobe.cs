@@ -1,3 +1,4 @@
+using App2d.Core.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -523,17 +524,31 @@ public static class PersonWardrobe
     public static ImmutableArray<Attachment> Axe(MountId mount) => BindPart("weapons/axe", mount);
     public static ImmutableArray<Attachment> Bow(MountId mount) => Bow(mount, 0, false);
 
+    // The same ordered stages drive both the clip keys and the prebuilt art on any mount.
+    private static readonly string[] BowStages =
+        ["nocked", "1/8", "1/4", "3/8", "half", "5/8", "3/4", "7/8", "full"];
+
+    internal static AttachmentStateTrack BowDraw(float duration, bool release)
+    {
+        // Give every stage a full interval, including the nocked arrow during the blend into a draw.
+        var count = BowStages.Length;
+        var keys = new Key<string>[release ? count + 1 : count];
+        for (var i = 0; i < count; i++) keys[i] = new(duration * i / count, BowStages[i]);
+        if (release) keys[^1] = new(duration, "rest");
+        return new("bow", Track.Held<string>(keys));
+    }
+
     public static Worn WearBow(MountId mount, float scale = 1)
     {
-        var states = ImmutableDictionary<string, AttachmentState>.Empty
-            .Add("rest", new(Bow(mount, 0, false, scale)))
-            .Add("nocked", new(Bow(mount, 0, true, scale)))
-            .Add("half", new(Bow(mount, .5f, true, scale)))
-            .Add("full", new(Bow(mount, 1, true, scale)));
-        return new("bow", mount, states["rest"].Pieces, ArrowRest * scale)
+        var rest = Bow(mount, 0, false, scale);
+        var states = ImmutableDictionary.CreateBuilder<string, AttachmentState>();
+        states.Add("rest", new(rest));
+        for (var i = 0; i < BowStages.Length; i++)
         {
-            Animation = new("rest", states)
-        };
+            var draw = (float)i / (BowStages.Length - 1);
+            states.Add(BowStages[i], new(Bow(mount, draw, true, scale)));
+        }
+        return new("bow", mount, rest, ArrowRest * scale) { Animation = new("rest", states.ToImmutable()) };
     }
 
     public static ImmutableArray<Attachment> Bow(MountId mount, float draw, bool nocked, float scale = 1)
@@ -576,12 +591,11 @@ internal static class ThrownItem
     public const string Slot = "thrown-item";
     public const string Held = "held";
 
-    public static Worn Wear(CharacterPart part, MountId mount)
+    public static Worn Animate(Worn item)
     {
-        var item = part.Wear(mount, Slot);
         var states = ImmutableDictionary<string, AttachmentState>.Empty
             .Add("stowed", new([]))
             .Add(Held, new(item.Pieces));
-        return item with { Animation = new("stowed", states) };
+        return item with { Name = Slot, Animation = new("stowed", states) };
     }
 }

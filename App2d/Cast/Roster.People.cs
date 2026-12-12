@@ -72,7 +72,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                PersonWardrobe.WearBow(PersonSkeleton.BowHand),
+                resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
                 new("beard", PersonSkeleton.HeadArt, PersonWardrobe.CavemanBeard(PersonSkeleton.HeadArt, PersonWardrobe.HairRusset, large: true)),
@@ -90,7 +90,7 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", EnemyClips.BowAttack) { Cues = [Cue("launch", EnemyClips.BowAttack, "release", "shot")], Projectile = new(new(.68f, .13f), new(2), Gravity: 5, FlightSeconds: .65f, Pointed: true) },
+                new("attack", PersonClips.BowAttack) { Cues = [Cue("launch", PersonClips.BowAttack, "release", "shot")], Projectile = new(new(.68f, .13f), new(2), Gravity: 5, FlightSeconds: .65f, Pointed: true) },
             ],
             Movement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f)),
             Colliders =
@@ -208,7 +208,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                ThrownItem.Wear(resources.Get<CharacterPart>("weapons/throwing-rock"), PersonSkeleton.SwordHand),
+                resources.Get<WeaponDefinition>("rock-bag").InHand(PersonSkeleton.SwordHand),
                 new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
                 resources.Get<CharacterPart>("props/rock-thrower-bag").Wear(PersonSkeleton.BodyArt, "rock-thrower-bag"),
                 new("hair", PersonSkeleton.HeadArt, PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown, large: true)),

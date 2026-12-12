@@ -1,3 +1,4 @@
+using App2d.Cast.Skeletons;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Player;
@@ -13,8 +14,8 @@ public sealed record SpellTuning : IValidatable
     public int HealCost { get; init; } = 30;
     public int BlastCost { get; init; } = 30;
     public float BlastSeconds { get; init; } = .6f;
-    public float ShotChargeSeconds { get; init; } = .25f;
-    public float ShotRecoverySeconds { get; init; } = .2f;
+    public float ShotChargeSeconds { get; init; } = PersonClips.BowDraw.Duration;
+    public float ShotRecoverySeconds { get; init; } = PersonClips.BowAttack.Duration - PersonClips.BowDraw.Duration;
     public float HealSeconds { get; init; } = 1f;
     public float HealFraction { get; init; } = .2f;
 

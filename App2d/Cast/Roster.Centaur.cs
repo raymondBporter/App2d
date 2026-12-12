@@ -40,9 +40,7 @@ public static partial class Roster
                 .. resources.Get<CharacterPart>("armor/plate-pauldron").Bind(PersonSkeleton.RightShoulderArt),
                 .. PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown)],
             graft.Guest, CentaurRig.RiderScale);
-        var bowAttack = CentaurRig.Person(EnemyClips.BowAttack);
-        var held = archer ? PersonWardrobe.WearBow(mount, CentaurRig.RiderScale) :
-            new(item.Id, mount, Attachment.Renumbered(item.Art(hand), graft.Guest, CentaurRig.RiderScale));
+        var bowAttack = CentaurRig.Person(PersonClips.BowAttack);
         var character = new Combatant
         {
             Name = archer ? CentaurArcherKey : CentaurKey,
@@ -51,7 +49,7 @@ public static partial class Roster
             Worn =
             [
                 PersonFace.Wear(graft.Guest[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
-                held,
+                item.InHand(mount, CentaurRig.RiderScale),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {

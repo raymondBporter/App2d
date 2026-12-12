@@ -4,7 +4,7 @@ using static App2d.Cast.Skeletons.PersonSkeleton;
 
 namespace App2d.Cast.Skeletons;
 
-/// <summary>A person's everyday animations, for <see cref="PersonSkeleton"/>: standing, walking, running, jumping, being hit and falling down. Values are changes from rest, in the skeleton's own units.</summary>
+/// <summary>Shared animations, for <see cref="PersonSkeleton"/>: movement, reactions and drawing a bow. Values are changes from rest, in the skeleton's own units.</summary>
 public static class PersonClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
@@ -16,6 +16,27 @@ public static class PersonClips
     private static readonly Interpolator<Vector3f, float> SmoothOrient = Interpolation.Default<Vector3f, float>().WithProgress(Easingf.Smooth);
 
     private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
+
+    private const float BowReleaseTime = .68f;
+    // The charging pose stops on full draw. The shot follows the same arm curves through release and recovery.
+    public static SkeletonClip2D BowDraw { get; } = new("bow-draw", BowReleaseTime)
+    {
+        Limbs =
+        [
+            new(RightArm, Target: Track.Of<Vector2f>(new(0, new(.08f, .12f)), new(.24f, new(.615f, .63f)),
+                new(.73f, new(.615f, .63f)), new(1.1f, new(.08f, .12f)))),
+            new(LeftArm, Target: Track.Of<Vector2f>(new(0, new(.02f, .12f)), new(.24f, new(.47f, .56f)),
+                new(.66f, new(.04f, .64f)), new(.73f, new(-.08f, .64f)), new(1.1f, new(.02f, .12f))))
+        ],
+        AttachmentStates = [PersonFace.State(Track.Constant("focused")), PersonWardrobe.BowDraw(BowReleaseTime, release: false)]
+    };
+
+    public static SkeletonClip2D BowAttack { get; } = new("archer-draw-release", 1.1f)
+    {
+        Limbs = BowDraw.Limbs,
+        Markers = [new("release", BowReleaseTime)],
+        AttachmentStates = [PersonFace.State(Track.Constant("focused")), PersonWardrobe.BowDraw(BowReleaseTime, release: true)]
+    };
 
     public static SkeletonClip2D PersonDeath { get; } = new("person-death", 1.1f)
     {

@@ -15,6 +15,14 @@ public sealed record Worn(string Name, MountId Mount, ImmutableArray<Attachment>
     /// <summary>Forward at the launch point, in the mount's axes.</summary>
     public Vector2f LaunchDirection { get; init; } = Vector2f.UnitX;
     public AnimatedAttachment? Animation { get; init; }
+
+    /// <summary>Draw this item in the state selected by the pose, including any ambient animation.</summary>
+    public void AppendDrawn(List<Attachment> drawn, CharacterPose pose)
+    {
+        if (pose.SeenFromBehind && !Behind.IsDefault) drawn.AddRange(Behind.AsSpan());
+        else if (Animation is { } animation) animation.AppendSample(drawn, pose.AttachmentState(Name), pose.Clock);
+        else drawn.AddRange(Pieces.AsSpan());
+    }
 }
 
 /// <summary>
@@ -67,9 +75,7 @@ public class Character
         foreach (var worn in Worn)
         {
             if (shows?.Invoke(worn) == false) continue;
-            if (pose.SeenFromBehind && !worn.Behind.IsDefault) drawn.AddRange(worn.Behind.AsSpan());
-            else if (worn.Animation is { } animation) animation.AppendSample(drawn, pose.AttachmentState(worn.Name), pose.Clock);
-            else drawn.AddRange(worn.Pieces.AsSpan());
+            worn.AppendDrawn(drawn, pose);
         }
     }
 

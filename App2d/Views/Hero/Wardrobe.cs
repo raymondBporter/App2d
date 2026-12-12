@@ -1,5 +1,4 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -22,11 +21,10 @@ internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, I
     public bool Fits(WardrobeSlot slot) => Weapon is null ? slot == Slot : slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon;
 }
 
-internal sealed record WeaponArt(WeaponId Kind, ImmutableArray<Attachment> RightHand, ImmutableArray<Attachment> LeftHand, ImmutableArray<Attachment> StowedFromBehind)
+internal sealed record WeaponArt(WeaponId Kind, Worn RightHand, Worn LeftHand,
+    ImmutableArray<Attachment> Carrier, ImmutableArray<Attachment> StowedFromBehind)
 {
-    public ImmutableArray<Attachment> RightHandAtSide { get; init; } = RightHand;
-    public ImmutableArray<ImmutableArray<Attachment>> DrawRight { get; init; } = [];
-    public ImmutableArray<ImmutableArray<Attachment>> DrawLeft { get; init; } = [];
+    public Worn RightHandAtSide { get; init; } = RightHand;
 }
 
 /// <summary>
@@ -89,29 +87,21 @@ internal sealed class Wardrobe
         // What a weapon comes with (a sheath, a quiver, a bag) is worn the whole time the weapon is equipped: where it says,
         // or wherever the weapon is put away. A weapon put away inside one that hides it is not drawn.
         ImmutableArray<Attachment> Carrier(MountId put) => item.Carrier is { } worn ? worn.Part.Bind(worn.Mount ?? put) : [];
-        ImmutableArray<Attachment> Held(MountId hand) => item.Art(hand).AddRange(Carrier(stowed));
         ImmutableArray<Attachment> Stowed(MountId put) => item.Carrier is { HidesWeapon: true } ? Carrier(put) : item.Art(put).AddRange(Carrier(put));
         // On the far (right) arm, tuck a resting shield behind the torso/legs at the hero's side, and bring it forward
         // in front of the torso, far arm, and both legs (behind the near arm) whenever raised in guard or bashing.
-        var rightAtSide = Held(grip);
-        var rightPieces = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
-            ? shieldPart.Bind(grip, layerOffset: -0.242f)
+        var rightAtSide = item.InHand(grip);
+        var right = item is { Style: SwingStyle.Shield, Part: { } shieldPart }
+            ? shieldPart.Wear(grip, item.Id, layerOffset: -0.242f)
             : rightAtSide;
-        var art = new WeaponArt(item.Kind, rightPieces, Held(leftGrip), Stowed(behind))
+        var art = new WeaponArt(item.Kind, right, item.InHand(leftGrip), Carrier(stowed), Stowed(behind))
         {
             RightHandAtSide = rightAtSide
         };
-        if (item.Style == SwingStyle.Bow)
-        {
-            art = art with { DrawRight = DrawFrames(grip), DrawLeft = DrawFrames(leftGrip) };
-        }
         var slot = item.Style == SwingStyle.Bow ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
         // Its icon is what is seen of it put away: the weapon, or what hides it.
         var icon = item.Carrier is { HidesWeapon: true } hides ? hides.Part.Bind(0) : item.Art(0);
         return new(item.Id, item.Name, slot, Stowed(stowed), icon) { Weapon = art };
-
-        ImmutableArray<ImmutableArray<Attachment>> DrawFrames(MountId mount) =>
-            [.. Enumerable.Range(0, 9).Select(i => PersonWardrobe.Bow(mount, i / 8f, true).AddRange(Carrier(stowed)))];
     }
 
     private static WardrobeItem PlateItem(string name, WardrobeSlot slot, Func<MountId, ImmutableArray<Attachment>> make, MountId mount, MountId? otherMount = null)
@@ -195,24 +185,17 @@ internal sealed class Wardrobe
             if (item.Weapon is { } weapon)
             {
                 var style = WeaponCatalog.Get(weapon.Kind).Style;
-                var inHand = style == SwingStyle.Shield || (weapon.Kind == gear && style switch
-                {
-                    SwingStyle.Slash => clip.SwordInHand(seconds),
-                    SwingStyle.Throw => pose.AttachmentState(ThrownItem.Slot) == ThrownItem.Held,
-                    _ => true
-                });
+                var inHand = style == SwingStyle.Shield ||
+                    (weapon.Kind == gear && (style != SwingStyle.Slash || clip.SwordInHand(seconds)));
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
                     // Either face can be visible at rest. Only a nearly edge-on shield is raised.
                     var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear
                         && MathF.Abs(pose.MountFrame(RightGrip).ZAxis.Z) > MathF.Cos(1.08f);
-                    pieces = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
-                    if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
-                    {
-                        var frames = left ? weapon.DrawLeft : weapon.DrawRight;
-                        pieces = frames[(int)MathF.Round(Realf.Clamp01(seconds / EnemyClips.BowReleaseTime) * (frames.Length - 1))];
-                    }
+                    var held = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
+                    held.AppendDrawn(drawn, pose);
+                    pieces = weapon.Carrier;
                 }
                 else if (pose.SeenFromBehind)
                 {
