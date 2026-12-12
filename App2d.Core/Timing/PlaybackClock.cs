@@ -70,38 +70,44 @@ public sealed class PlaybackClock
     public static double SampleTime(double seconds, double duration, PlaybackEndMode mode,
         PlaybackDirection direction = PlaybackDirection.Forward)
     {
-        Ensure.NonNegative(seconds);
-        Ensure.Positive(duration);
-        var forward = IsForward(direction);
-        return mode switch
-        {
-            PlaybackEndMode.Hold => forward
-                ? Math.Min(seconds, duration)
-                : duration - Math.Min(seconds, duration),
-            PlaybackEndMode.Loop => forward
-                ? seconds % duration
-                : duration - seconds % duration,
-            PlaybackEndMode.PingPong => (Math.Floor(seconds / duration) % 2 == 0) == forward
-                ? seconds % duration
-                : duration - seconds % duration,
-            _ => throw new ArgumentOutOfRangeException(nameof(mode))
-        };
+        return Sample(seconds, duration, mode, direction).Time;
     }
 
-    /// <summary>Instantaneous playhead rate d(SampleTime)/d(seconds): +1 advancing, -1 reversing, or 0 once Hold has completed.</summary>
+    /// <summary>Instantaneous rate of the playhead, zero once a held clip has finished.</summary>
     public static int SampleRate(double seconds, double duration, PlaybackEndMode mode,
-        PlaybackDirection direction = PlaybackDirection.Forward)
+        PlaybackDirection direction = PlaybackDirection.Forward) =>
+        Sample(seconds, duration, mode, direction).Rate;
+
+    private static (double Time, int Rate) Sample(double seconds, double duration, PlaybackEndMode mode,
+        PlaybackDirection direction)
     {
         Ensure.NonNegative(seconds);
         Ensure.Positive(duration);
         var forward = IsForward(direction);
-        return mode switch
+        double time;
+        switch (mode)
         {
-            PlaybackEndMode.Hold => seconds >= duration ? 0 : (forward ? 1 : -1),
-            PlaybackEndMode.Loop => forward ? 1 : -1,
-            PlaybackEndMode.PingPong => (Math.Floor(seconds / duration) % 2 == 0) == forward ? 1 : -1,
-            _ => throw new ArgumentOutOfRangeException(nameof(mode))
-        };
+            case PlaybackEndMode.Hold:
+                if (seconds >= duration) return (forward ? duration : 0, 0);
+                time = seconds;
+                break;
+            case PlaybackEndMode.Loop:
+                time = seconds % duration;
+                break;
+            case PlaybackEndMode.PingPong:
+                // Derive both the leg and its offset from one remainder. Division can round
+                // to the next leg while a separate remainder still belongs to the previous one.
+                time = seconds % (2 * duration);
+                if (time >= duration)
+                {
+                    time -= duration;
+                    forward = !forward;
+                }
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+        return forward ? (time, 1) : (duration - time, -1);
     }
 
     private static bool IsForward(PlaybackDirection direction) => direction switch
@@ -110,9 +116,6 @@ public sealed class PlaybackClock
         PlaybackDirection.Reverse => false,
         _ => throw new ArgumentOutOfRangeException(nameof(direction))
     };
-
-    private static bool IsForwardLeg(double seconds, double duration, PlaybackDirection direction) =>
-        (Math.Floor(seconds / duration) % 2 == 0) == IsForward(direction);
 
     /// <summary>Completed loops, or completed round trips for PingPong.</summary>
     public long Cycles
@@ -141,7 +144,7 @@ public sealed class PlaybackClock
 
             if (EndMode == PlaybackEndMode.PingPong)
             {
-                return IsForwardLeg(_elapsedSeconds, duration, TravelDirection) ? 1 : -1;
+                return SampleRate(_elapsedSeconds, duration, EndMode, TravelDirection);
             }
 
             return TravelDirection == PlaybackDirection.Forward ? 1 : -1;

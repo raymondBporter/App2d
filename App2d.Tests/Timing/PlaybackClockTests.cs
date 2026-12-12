@@ -4,6 +4,17 @@ namespace App2d.Tests.Timing;
 
 public sealed class PlaybackClockTests
 {
+    [Theory]
+    [InlineData(PlaybackDirection.Forward, 0)]
+    [InlineData(PlaybackDirection.Reverse, .1)]
+    public void DecimalTripsStayContinuousAtTheRoundTripBoundary(PlaybackDirection direction, double expected)
+    {
+        foreach (var time in new[] { Math.BitDecrement(1d), 1d, Math.BitIncrement(1d) })
+        {
+            Assert.Equal(expected, PlaybackClock.SampleTime(time, .1, PlaybackEndMode.PingPong, direction), 12);
+        }
+    }
+
     [Fact]
     public void EndlessClockCanScalePauseResumeAndStop()
     {

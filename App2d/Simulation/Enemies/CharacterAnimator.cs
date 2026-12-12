@@ -177,7 +177,7 @@ public sealed class CharacterAnimator
         else
         {
             _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing < 0,
-                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null,
+                [Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null],
                 _reversed, transition: _transition);
         }
         if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);

@@ -5,7 +5,7 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Kinematics;
 using App2d.Simulation.Player;
 
-namespace App2d.Views.Hero;
+namespace App2d.Animation;
 
 /// <summary>
 /// The player's character and its clips by name: one for each role below, and the clip and recovery clip of each of its
@@ -96,7 +96,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
     private PlayerState _state;
     private Vector2f _position;
     private bool _hasState;
-    private double _clock, _sinceState, _keyStart, _reactionStart = double.NegativeInfinity, _celebrateStart = double.NegativeInfinity;
+    private double _stateClock, _clock, _sinceState, _keyStart, _reactionStart = double.NegativeInfinity, _celebrateStart = double.NegativeInfinity;
     private double _climbStart = double.NegativeInfinity, _climbEnd = double.NegativeInfinity, _airStart, _landUntil = double.NegativeInfinity;
     private double _dashStart;
     private double _cycle;
@@ -124,7 +124,12 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         _reaction = HeroMoves.Death;
         _reactionStart = _clock;
     }
-    public void PlayCelebrate() => _celebrateStart = _clock;
+    public void PlayCelebrate()
+    {
+        // The level stops ticking at the goal. A held action must not mask the celebration forever.
+        _state = _state with { Action = default, IsDrawingBow = false, IsDashing = false, Spells = default, IsGuarding = false };
+        _celebrateStart = _clock;
+    }
     public void Reset()
     {
         _reaction = null;
@@ -146,7 +151,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
                 _meleeActive = false;
             }
             // Walk, run and climb advance by distance covered this tick, never faster than MaxCadence times their own pace.
-            var dt = Math.Max(0, clock - _clock);
+            var dt = Math.Max(0, clock - _stateClock);
             var (covered, stride) = _key switch
             {
                 HeroMoves.Walk when state.IsGrounded => (MathF.Abs(feet.X - _position.X), _walkStride),
@@ -195,7 +200,7 @@ public sealed class HeroDirector(HeroMoves moves, float worldUnitsPerModelUnit =
         _state = state;
         _position = feet;
         _hasState = true;
-        _clock = clock;
+        _clock = _stateClock = clock;
         _sinceState = 0;
     }
 

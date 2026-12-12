@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core;
 using App2d.Cast.Skeletons;
 using App2d.Core.Collision;
@@ -19,8 +20,8 @@ public sealed partial class Arsenal
     private readonly HeroCombat _hero;
     private readonly PlayerShots _shots;
     private readonly Func<PlayerState>? _playerState;
-    private readonly float _hardLandingSpeed;
-    internal HeldShield? Shield { get; private set; }
+    internal HeroAnimator Animator { get; }
+    private HeldShield? Shield { get; set; }
     private Collider2D? _guard;
     private bool _shieldHeld;
     private readonly List<Collider2D> _hitboxes = [];
@@ -35,26 +36,26 @@ public sealed partial class Arsenal
         _ownerFaction = ownerFaction;
         _hero = hero;
         _playerState = playerState;
-        _hardLandingSpeed = hardLandingSpeed;
+        Animator = new(hero, hardLandingSpeed);
         _spellHealth = health;
         _spellTuning = spells.Validate();
         _spellPosition = () => ownerBody.Position;
         _energy = _spellTuning.StartingEnergy;
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
-            duration => { Shield?.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
-            duration => { Shield?.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
+            duration => { Animator.ResetContact(); MeleeAttackStarted?.Invoke(duration); }, Publish,
+            duration => { Animator.ResetContact(); DownAttackStarted?.Invoke(duration); }, overlapsSpikes,
             hero, Throw);
         // Arrows and what is thrown fly together; each launch says what it is.
         _shots = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, pointed) => Publish(new ShotLanded(position, pointed)));
         _bow = new((from, facing) => _shots.Launch(Launched(WeaponId.Bow), ownerBody.Position, from, facing), bowLaunchPoint, _spellPosition,
             spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
-            () => { Shield?.ResetContact(); ShotStarted?.Invoke(); }, Publish);
+            () => { Animator.ResetContact(); ShotStarted?.Invoke(); }, Publish);
         _blasts = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, _) => Publish(new EnergyBlastImpact(position)));
         _blastLaunchPoint = hero.BlastLaunchPoint();
-        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
+        BindEquipment();
     }
 
     public event Action<WeaponEvent>? WeaponOccurred;
@@ -82,8 +83,8 @@ public sealed partial class Arsenal
         Weapons = weapons;
         if (_guard is not null) _collision.RemoveCollider(_guard);
         _guard = ActiveGuard = null;
-        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
-        SyncShield(0, _ownerBody.IsMirrored ? -1f : 1f);
+        BindEquipment();
+        SyncPose(0, _ownerBody.IsMirrored ? -1f : 1f);
     }
     public AttackState CaptureActionState() => _melee.IsAttackActive
         ? _melee.CaptureActionState() : _bow.CaptureActionState();
@@ -148,7 +149,7 @@ public sealed partial class Arsenal
         _bow.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
         if (_cast != Cast.None) _castElapsed += deltaSeconds;
-        SyncShield(deltaSeconds, facing);
+        SyncPose(deltaSeconds, facing);
     }
 
     public void Reset()
@@ -160,7 +161,7 @@ public sealed partial class Arsenal
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
-        Shield?.Reset();
+        Animator.Reset();
         CancelCast();
         _healNeedsRelease = true;
         _energy = _spellTuning.StartingEnergy;
@@ -207,18 +208,18 @@ public sealed partial class Arsenal
         _shots.Launch(Launched(weapon), owner, from, facing);
     }
 
-    private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>
-        WeaponCatalog.Get(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero, _hardLandingSpeed) : null;
-
-    private void SyncShield(float deltaSeconds, float facing)
+    private void BindEquipment()
     {
-        if (Shield is not { } shield) return;
-        if (!_spellHealth.IsAlive)
-        {
-            DisableGuard();
-            return;
-        }
-        var swingingGuardWeapon = _melee.IsAttackActive && _melee.CaptureActionState().Weapon == shield.Weapon;
+        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
+        Animator.EquipmentStance = Shield is { } shield ? shield.Stance : null;
+    }
+
+    private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>
+        WeaponCatalog.Get(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero.Character.Skeleton) : null;
+
+    internal void SyncPose(float deltaSeconds, float facing)
+    {
+        var swingingGuardWeapon = Shield is { } equipped && _melee.IsAttackActive && _melee.CaptureActionState().Weapon == equipped.Weapon;
         IsGuarding = _shieldHeld && !swingingGuardWeapon;
         var state = _playerState?.Invoke() ?? new PlayerState
         {
@@ -227,8 +228,14 @@ public sealed partial class Arsenal
             IsDrawingBow = IsDrawingBow, IsGuarding = IsGuarding,
             Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
         };
-        shield.Sample(state with { Facing = facing, IsGuarding = IsGuarding }, deltaSeconds);
-        var pose = shield.Body.Pose;
+        Animator.Step(state with { Facing = facing, IsGuarding = IsGuarding }, deltaSeconds);
+        if (Shield is not { } shield || !_spellHealth.IsAlive)
+        {
+            DisableGuard();
+            return;
+        }
+
+        var pose = Animator.Pose;
         var scale = _hero.WorldUnitsPerModelUnit;
         var bashLive = swingingGuardWeapon && _melee.ActiveHitbox is not null;
         if (bashLive && shield.Bash is { } bash && _melee.ActiveHitbox is { } hitbox)

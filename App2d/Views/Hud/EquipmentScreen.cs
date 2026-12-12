@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -358,7 +359,7 @@ internal sealed class EquipmentScreen(Wardrobe wardrobe)
         var rightShield = wardrobe.Equipped(WardrobeSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).Style == SwingStyle.Shield
             ? HeldShield.RestOverlay(PersonSkeleton.RightGrip) : (PoseOverlay?)null;
         var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton))
-            .Resample(idle, _clock, repeat: true, overlay: leftShield, secondOverlay: rightShield)
+            .Resample(idle, _clock, repeat: true, overlays: [leftShield, rightShield])
             .SetAttachmentState(PersonFace.Slot, PersonFace.Default);
         pose.Clock = _clock;
         _drawing.Clear();

@@ -11,6 +11,31 @@ namespace App2d.Tests.Characters;
 public sealed class PoseTransitionTests
 {
     [Fact]
+    public void OrderedLayersShareTheSameRulesForMountsFacesAndViewMarkers()
+    {
+        var grip = PersonSkeleton.LeftGrip;
+        var mask = new SkeletonMask2D([], [], [grip]);
+        PoseOverlay Layer(float angle, string face, string marker, float weight = 1) =>
+            new(new SkeletonClip2D(face, 1)
+            {
+                Mounts = [new(grip, Track.Constant(new Vector3f(0, angle, 0)))],
+                AttachmentStates = [PersonFace.State(Track.Constant(face))],
+                Markers = [new(marker, 0)]
+            }, 0, mask, weight);
+
+        var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, PersonClips.PersonIdle, 0, overlays:
+        [
+            Layer(.2f, "hurt", ClipMarkers.ProfileView),
+            Layer(.4f, "focused", ClipMarkers.ProfileView),
+            Layer(.8f, "delighted", ClipMarkers.BackView),
+            Layer(1, "worried", ClipMarkers.ProfileView, .25f)
+        ]);
+        Assert.Equal("delighted", pose.AttachmentState(PersonFace.Slot));
+        Assert.True(pose.SeenFromBehind);
+        Assert.InRange(pose.MountTilt(grip), .84f, .86f);
+    }
+
+    [Fact]
     public void SwitchingClipsHoldsContinuityAtZeroKeepsBonesRigidAndSettlesOnTheNewClip()
     {
         var skeleton = PersonSkeleton.Skeleton;
@@ -89,7 +114,7 @@ public sealed class PoseTransitionTests
         var overlay = new PoseOverlay(EnemyClips.BowAttack, .4, PersonSkeleton.UpperBody);
 
         // Running with a bow overlay: start blending the overlay off while continuing to run.
-        pose.Resample(PersonClips.PersonRun, .20, true, overlay, transition: transition);
+        pose.Resample(PersonClips.PersonRun, .20, true, [overlay], transition: transition);
         transition.Begin(.1f);
         transition.Advance(.03f);
         pose.Resample(PersonClips.PersonRun, .20, true, transition: transition);

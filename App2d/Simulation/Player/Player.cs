@@ -207,6 +207,7 @@ public sealed class Player : ICombatant
         if (!IsAlive)
         {
             _motor.UpdatePassiveAfterPhysics();
+            _actions?.SyncPose(deltaSeconds, Facing);
             return;
         }
 

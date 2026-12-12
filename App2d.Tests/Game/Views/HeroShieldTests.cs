@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -16,6 +17,35 @@ namespace App2d.Tests.Game.Views;
 
 public sealed class HeroShieldTests
 {
+    [Fact]
+    public void EquippedShieldUsesTheLivePoseThroughCelebrationAndRespawn()
+    {
+        var map = TestLevels.Map();
+        map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(Traversal.ForBody(new(26, 72)), map,
+            [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
+        var animator = world.Arsenal.Animator;
+        using var view = new HeroView(new Scene2D(), animator);
+        for (var i = 0; i < 10; i++) world.Step(default);
+        view.ApplyState(world.Player.CaptureState());
+        Assert.Same(animator.Pose, view.Pose);
+        animator.PlayCelebrate();
+        animator.AdvancePresentation(.05f);
+        Assert.Equal(HeroMoves.Celebrate, animator.Frame.Key);
+        var first = animator.Frame.Seconds;
+        animator.AdvancePresentation(.05f);
+        Assert.True(animator.Frame.Seconds > first);
+
+        Assert.True(world.Player.TakeDamage(world.Player.Health.Current, default));
+        Assert.Equal(HeroMoves.Death, animator.Frame.Key);
+        for (var i = 0; i < 10; i++) world.Step(default);
+        Assert.True(animator.Frame.Seconds > 0);
+        for (var i = 0; i < 600 && !world.Player.IsAlive; i++) world.Step(default);
+        Assert.True(world.Player.IsAlive);
+        Assert.NotEqual(HeroMoves.Death, animator.Frame.Key);
+        Assert.Same(view.Pose, animator.Pose);
+    }
+
     [Theory]
     [InlineData(true, 1)]
     [InlineData(true, -1)]
@@ -28,7 +58,7 @@ public sealed class HeroShieldTests
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
         using var world = new World(new(traversal, map, [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
         var scene = new Scene2D();
-        using var view = new HeroView(scene, new(Roster.Hero), traversal) { Arsenal = world.Arsenal };
+        using var view = new HeroView(scene, world.Arsenal.Animator);
         var visual = Assert.Single(scene.OfType<CharacterVisual2D>());
         var wardrobe = view.Wardrobe;
         // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
@@ -48,7 +78,11 @@ public sealed class HeroShieldTests
         Step();
         Assert.Null(world.Arsenal.ActiveGuard);
         Assert.False(world.Player.CaptureState().IsGuarding);
-        Assert.InRange(visual.Pose!.MountTilt(guardMount), 0.50f, 1.05f);
+        var restTilt = visual.Pose!.MountTilt(guardMount);
+        Assert.InRange(left ? restTilt : MathF.PI - restTilt, 0.50f, 1.05f);
+        var dome = -visual.Pose.MountFrame(guardMount).ZAxis;
+        Assert.True(dome.X > 0);
+        Assert.True(left ? dome.Z < 0 : dome.Z > 0);
         if (!left)
         {
             var restPosed = visual.Pose.Posed;
@@ -109,14 +143,14 @@ public sealed class HeroShieldTests
         } while (world.Arsenal.IsMeleeAttackActive);
 
         // Chaining a second sword swing clears any active shield-pose hitstop from an earlier blow.
-        world.Arsenal.Shield!.PresentContact(
+        world.Arsenal.Animator.PresentContact(
             new(new(999), App2d.Simulation.Combat.Faction.Enemy, world.Player.Position, false)
             {
                 Contact = new(world.Player.Id, 1, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
             },
             world.Player.Id);
         Step(holdShieldAndSwingSword);
-        Assert.Equal("player-sword-backhand", world.Arsenal.Shield.Body.Frame.PropClip.Name);
+        Assert.Equal("player-sword-backhand", world.Arsenal.Animator.Frame.PropClip.Name);
         do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
 
         // Releasing the shield button immediately drops guard and returns the shield to rest.
@@ -161,7 +195,7 @@ public sealed class HeroShieldTests
         void Step(PlayerCommand command = default)
         {
             world.Step(command);
-            view.ApplyState(world.Player.CaptureState(), world.Tick);
+            view.ApplyState(world.Player.CaptureState());
             view.Advance(World.TickSeconds * .5f);
         }
 
@@ -173,7 +207,8 @@ public sealed class HeroShieldTests
             var shellPieces = visual.Drawn.OfType<MountedSolid>().Where(p => p.Mount == guardMount).ToArray();
             Assert.Equal(6, shellPieces.Length);
             var rim = Assert.Single(shellPieces, p => p.Name == guard.Name);
-            Assert.True(visual.Pose!.MountTilt(guardMount) >= 1.10f);
+            Assert.InRange(visual.Pose!.MountTilt(guardMount), 1.10f, MathF.PI - 1.10f);
+            Assert.True(visual.Pose.MountFrame(guardMount).ZAxis.X < 0);
             var posed = visual.Pose.Posed;
             var rimLayer = posed.MountLayer(rim.Mount) + rim.Layer;
             var handMount = left ? PersonSkeleton.LeftHandArt : PersonSkeleton.RightHandArt;

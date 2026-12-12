@@ -74,16 +74,4 @@ public static class Centaur
 
     /// <summary>A person clip, for the rider. It keeps what it keys from the chest up; the horse owns the ground.</summary>
     public static SkeletonClip2D Person(SkeletonClip2D person) => person.Renumbered(Graft.Guest, rides: true);
-
-    /// <summary>Poses the centaur: the horse's clip, with the rider's laid over the rider's joints, each at its own time.</summary>
-    public static void Pose(SkeletonClip2D horse, float horseTime, SkeletonClip2D rider, float riderTime, Span<RigidTransform2D> local)
-    {
-        Span<LimbSample2D> limbs = stackalloc LimbSample2D[Skeleton.Limbs.Length];
-        Span<LimbSample2D> riderLimbs = stackalloc LimbSample2D[Skeleton.Limbs.Length];
-        Span<RigidTransform2D> riderLocal = stackalloc RigidTransform2D[Skeleton.Count];
-        horse.Sample(Skeleton, horseTime, local, limbs);
-        rider.Sample(Skeleton, riderTime, riderLocal, riderLimbs);
-        SkeletonClip2D.Overlay(local, limbs, riderLocal, riderLimbs, Rider);
-        SkeletonClip2D.Place(Skeleton, local, limbs);
-    }
 }

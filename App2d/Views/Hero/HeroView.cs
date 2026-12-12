@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
@@ -5,26 +6,19 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
-using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
-using App2d.Views.Combat;
 using App2d.Core.Kinematics;
 
 namespace App2d.Views.Hero;
 
 /// <summary>
-/// Draws the player as its character. It watches the player's state; <see cref="HeroDirector"/> picks the clip,
-/// <see cref="PlantedLimbs"/> keeps planted feet planted while the body moves, and <see cref="Wardrobe"/> decides what
-/// is worn and where the sword and bow are. The figure is scaled so its resting height matches the player's collider.
+/// Dresses the player's current pose and adds facial reactions and blade trails.
 /// </summary>
 public sealed class HeroView : IDisposable
 {
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
-    private readonly HeroBodyPose _body;
-    internal Arsenal? Arsenal { get; init; }
-    private readonly HeroFrameHistory _history = new();
-    private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
+    private readonly HeroAnimator _animator;
     private readonly HeroAttachmentReactions _reactions = new();
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
@@ -32,9 +26,8 @@ public sealed class HeroView : IDisposable
     private const float SwooshLayerOffset = .01f;
     /// <summary>Where the blade starts, along the sword from the grip.</summary>
     private const float GuardAlongBlade = .07f;
-    private readonly float _halfHeight, _worldUnitsPerModelUnit;
     private PlayerState _state;
-    private double _clock, _stateClock = double.NaN;
+    private double _clock;
     private bool _enabled = true;
     public bool Enabled
     {
@@ -45,116 +38,60 @@ public sealed class HeroView : IDisposable
         }
     }
 
-    public HeroView(Scene2D scene, HeroMoves moves, Traversal traversal)
+    internal HeroView(Scene2D scene, HeroAnimator animator)
     {
         _scene = scene;
-        _body = new(moves.Hero.Skeleton);
-        _halfHeight = traversal.PlayerColliderSize.Y / 2;
-        _worldUnitsPerModelUnit = traversal.PlayerColliderSize.Y / moves.Hero.Height;
-        Director = new(moves, _worldUnitsPerModelUnit)
-        {
-            HardLandingSpeed = traversal.HardLandingSpeed
-        };
+        _animator = animator;
         _visual = new()
         {
             Swoosh = _swoosh,
-            Scale = _worldUnitsPerModelUnit,
+            Scale = animator.Scale,
             Extent = Rect2f.Create(new(-5, -3), new(5, 7))
         };
         scene.Add(_visual, DrawLayers.Hero);
-        Wardrobe = new(moves);
+        Wardrobe = new(animator.Moves);
     }
 
-    public HeroDirector Director { get; }
     /// <summary>The hero as last drawn, or null before the first frame. It is the same pose every frame, sampled again in place.</summary>
     public CharacterPose? Pose => _visual.Pose;
     internal Wardrobe Wardrobe { get; }
 
-    public void PresentContact(CombatDamage damage, EntityId2D playerId, long tick) => _hitstop.Present(damage, playerId, tick / 120.0);
-    public void ResetContact()
-    {
-        _hitstop.Reset();
-        _history.Clear();
-    }
-    public void PlayHit()
-    {
-        _hitstop.Reset();
-        Director.PlayHit();
-        _reactions.Hit();
-    }
-
+    public void PlayHit() => _reactions.Hit();
     public void PlayLanding() => _reactions.Land();
-    public void PlayCelebrate()
-    {
-        Director.PlayCelebrate();
-        _reactions.Celebrate();
-    }
-    public void PlayDeath()
-    {
-        _hitstop.Reset();
-        Director.PlayDeath();
-    }
+    public void PlayCelebrate() => _reactions.Celebrate();
+
     public void Reset()
     {
-        ResetContact();
-        Director.Reset();
-        _body.Clear();
         _reactions.Reset();
         _swoosh.Reset();
-        _stateClock = double.NaN;
         _visual.Pose = null;
     }
 
-    public void ApplyState(PlayerState state, long tick, HeroFrame? animationSample = null)
+    public void ApplyState(PlayerState state)
     {
-        // Planted feet stand on the ground, so they ride a moving platform instead of staying where it was.
-        var elapsed = double.IsNaN(_stateClock) ? 0 : (float)Math.Clamp(tick / 120.0 - _stateClock, 0, .1);
-        if (state.IsGrounded && state.GroundVelocity != Vector2f.Zero)
-        {
-            _body.ShiftGround(state.GroundVelocity * (float)elapsed / _worldUnitsPerModelUnit);
-        }
-
         _state = state;
-        _clock = _stateClock = tick / 120.0;
-        Director.ApplyState(state, Feet(state) / _worldUnitsPerModelUnit, _clock);
-        Update(animationSample);
+        _clock = _animator.Pose.Clock;
+        Update(0);
     }
 
     public void Advance(float dt)
     {
         _clock += dt;
-        Director.Advance(dt);
-        _reactions.Update(_state, dt);
-        Update();
+        Update(dt);
     }
-
-    private Vector2f Feet(PlayerState state) => state.Position - new Vector2f(0, _halfHeight);
 
     private bool Visible() => _state.InvulnerabilitySeconds <= 0 || ((int)(_clock * 20) & 1) == 0 || !_state.IsAlive;
 
-    private void Update(HeroFrame? animationSample = null)
+    private void Update(float dt)
     {
-        var s = _state;
-        _reactions.Update(s, 0);
-        var frame = animationSample ?? Director.Frame();
-        if (animationSample is null)
+        _reactions.Update(_state, dt);
+        var frame = _animator.Frame;
+        if (frame.Clip is null)
         {
-            _history.Record(_clock, frame);
-            frame = _hitstop.Sample(_history, _clock, frame);
+            _visual.Pose = null;
+            return;
         }
-        var body = _body;
-        if (s.IsAlive && Arsenal?.Shield is { HasPose: true } shield && animationSample is null)
-        {
-            // The physical shell and the hand carrying it share the skeleton sampled on the latest combat tick.
-            body = shield.Body;
-            frame = body.Frame;
-        }
-        else
-        {
-            body.Sample(frame, Feet(s) / _worldUnitsPerModelUnit, s.Facing, _clock, blend: animationSample is null);
-        }
-        var pose = body.Pose.SetAttachmentState(PersonFace.Slot, _reactions.State);
-        pose.Clock = _clock;
+        var pose = _animator.Pose.SetAttachmentState(PersonFace.Slot, _reactions.State);
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);
@@ -193,7 +130,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(Director.Moves.Skeleton, clip, time), mount, PersonWardrobe.SwordTip.X);
+                var (guard, tip) = Blade(CharacterPose.Sample(_animator.Moves.Skeleton, clip, time), mount, PersonWardrobe.SwordTip.X);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;

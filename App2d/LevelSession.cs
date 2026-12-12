@@ -44,7 +44,7 @@ internal sealed class LevelSession : IDisposable
     private bool _lastSaveSucceeded;
     private bool _paused;
 
-    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, HeroMoves moves)
+    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds)
     {
         Asset = asset;
         _sounds = sounds;
@@ -58,7 +58,7 @@ internal sealed class LevelSession : IDisposable
 
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
-        _hero = new(scene, moves, traversal) { Arsenal = World.Arsenal };
+        _hero = new(scene, World.Arsenal.Animator);
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
         _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
@@ -74,7 +74,7 @@ internal sealed class LevelSession : IDisposable
         _contacts = new(scene);
         _jumpCloud = new(scene);
         _enemies.Sync();
-        _hero.ApplyState(_player, World.Tick);
+        _hero.ApplyState(_player);
     }
 
     public LevelData Asset { get; }
@@ -90,7 +90,7 @@ internal sealed class LevelSession : IDisposable
     {
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
         _player = World.Player.CaptureState();
-        _hero.ApplyState(_player, World.Tick);
+        _hero.ApplyState(_player);
     }
 
     /// <summary>While paused the world does not advance. Pausing drops whatever the player was in the middle of and silences ongoing effects.</summary>
@@ -136,7 +136,7 @@ internal sealed class LevelSession : IDisposable
         }
 
         UpdateJumpSound();
-        _hero.ApplyState(_player, World.Tick);
+        _hero.ApplyState(_player);
     }
 
     private void Present(WorldEvent occurrence)
@@ -146,7 +146,6 @@ internal sealed class LevelSession : IDisposable
         {
             case DamageDealt { Damage: var damage }:
                 _contacts.Present(damage);
-                _hero.PresentContact(damage, World.Player.Id, World.Tick);
                 _enemies.PresentContact(damage);
                 if (damage.Contact is { Kind: ImpactKind.Sword } contact)
                 {
@@ -192,7 +191,6 @@ internal sealed class LevelSession : IDisposable
                 break;
             case PlayerDied:
                 EndJumpSound();
-                _hero.PlayDeath();
                 break;
             case PlayerRespawned respawn:
                 EndJumpSound();
@@ -210,7 +208,6 @@ internal sealed class LevelSession : IDisposable
                 _hero.PlayCelebrate();
                 break;
             case PlayerAttacked attack:
-                _hero.ResetContact();
                 if (attack.Kind is AttackKind.Melee or AttackKind.Downward)
                 {
                     var style = WeaponCatalog.Get(attack.Weapon).Style;
@@ -229,6 +226,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Advance(deltaSeconds);
         _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         _spells.Advance(deltaSeconds);
+        if (Paused) World.Arsenal.Animator.AdvancePresentation(deltaSeconds);
         _hero.Advance(deltaSeconds);
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
     }
@@ -246,7 +244,7 @@ internal sealed class LevelSession : IDisposable
         World.Level.UpdateStreaming(focus);
         World.Level.FlushDirtyChunks();
         _enemies.ResetContact();
-        _hero.ResetContact();
+        World.Arsenal.Animator.ResetContact();
         _level.Sync();
         _enemies.Sync();
     }
@@ -266,7 +264,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Reset();
         _jumpCloud.Reset();
         _enemies.ResetContact();
-        _hero.ResetContact();
+        World.Arsenal.Animator.ResetContact();
         _input.Reset();
     }
 

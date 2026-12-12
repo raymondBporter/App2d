@@ -130,13 +130,14 @@ public sealed class World : IDisposable
         Player.AttachActions(Arsenal);
 
         Player.Health.Reset(Respawn.HitPoints);
+        Arsenal.SyncPose(0, Player.Facing);
         Level.SetActiveSavePoint(Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
         _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
 
         Combat.DamageResolved += damage =>
         {
-            Arsenal.Shield?.PresentContact(damage, Player.Id);
+            Arsenal.Animator.PresentContact(damage, Player.Id);
             _events.Add(new DamageDealt(damage));
         };
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
@@ -145,10 +146,15 @@ public sealed class World : IDisposable
         Player.Footstep += () => _events.Add(new PlayerStepped());
         Player.Damaged += () =>
         {
-            Arsenal.Shield?.PlayHit();
+            Arsenal.Animator.PlayHit();
             _events.Add(new PlayerDamaged());
         };
-        Player.Died += () => _events.Add(new PlayerDied());
+        Player.Died += () =>
+        {
+            Arsenal.Animator.PlayDeath();
+            Arsenal.SyncPose(0, Player.Facing);
+            _events.Add(new PlayerDied());
+        };
         Player.Blocked += position => _events.Add(new PlayerBlocked(position));
         Arsenal.WeaponOccurred += _events.Add;
         Arsenal.MeleeAttackStarted += _ =>
@@ -281,7 +287,7 @@ public sealed class World : IDisposable
         else if (_goalEligible && !ReachedGoal && touchingGoal)
         {
             ReachedGoal = true;
-            Arsenal.Shield?.Director.PlayCelebrate();
+            Arsenal.Animator.PlayCelebrate();
             _events.Add(new GoalReached());
         }
     }
@@ -290,6 +296,7 @@ public sealed class World : IDisposable
     {
         RestartSeconds = 0f;
         Player.Reset(Respawn.Position, Respawn.HitPoints);
+        Arsenal.SyncPose(0, Player.Facing);
         Level.UpdateStreaming(Respawn.Position);
         _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
         ReachedGoal = false;

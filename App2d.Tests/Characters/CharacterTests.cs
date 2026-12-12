@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -280,12 +281,13 @@ public sealed class CharacterTests
         Assert.DoesNotContain(Centaur.Body, piece => piece.Name is "left-leg" or "right-foot");
         Assert.Contains(Centaur.Body, piece => piece.Name == "left-arm");
 
-        var local = new Core.Mathematics.Transforms.RigidTransform2D[Centaur.Skeleton.Count];
-        Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(EnemyClips.HammerSlam), .9f, local);
-        var slam = local[(int)graft.Guest[PersonSkeleton.Chest]];
-        Centaur.Pose(Centaur.Horse(QuadrupedClips.QuadrupedWalk), .3f, Centaur.Person(PersonClips.PersonIdle), 0, local);
-        // The rider's clip owns the chest; the horse's does not.
-        Assert.NotEqual(slam, local[(int)graft.Guest[PersonSkeleton.Chest]]);
+        var horse = Centaur.Horse(QuadrupedClips.QuadrupedWalk);
+        var pose = CharacterPose.Sample(Centaur.Skeleton, horse, .3f,
+            overlays: [new(Centaur.Person(EnemyClips.HammerSlam), .9f, Centaur.Rider)]);
+        var chest = (int)graft.Guest[PersonSkeleton.Chest];
+        var slam = pose.Local[chest];
+        pose.Resample(horse, .3f, overlays: [new(Centaur.Person(PersonClips.PersonIdle), 0, Centaur.Rider)]);
+        Assert.NotEqual(slam, pose.Local[chest]);
     }
 
     [Fact]

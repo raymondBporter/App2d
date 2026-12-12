@@ -1,4 +1,4 @@
-using App2d.Views.Combat;
+using App2d.Animation;
 
 namespace App2d.Tests.Game.Views;
 

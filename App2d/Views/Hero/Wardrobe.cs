@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
@@ -204,7 +205,9 @@ internal sealed class Wardrobe
                 if (inHand)
                 {
                     var left = ReferenceEquals(item, Equipped(WardrobeSlot.LeftWeapon));
-                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear && pose.MountTilt(RightGrip) < 1.08f;
+                    // Either face can be visible at rest. Only a nearly edge-on shield is raised.
+                    var rightShieldAtRest = !left && style == SwingStyle.Shield && weapon.Kind != gear
+                        && MathF.Abs(pose.MountFrame(RightGrip).ZAxis.Z) > MathF.Cos(1.08f);
                     pieces = left ? weapon.LeftHand : rightShieldAtRest ? weapon.RightHandAtSide : weapon.RightHand;
                     if (style == SwingStyle.Bow && clip.Name == Moves[HeroMoves.BowDraw].Name)
                     {

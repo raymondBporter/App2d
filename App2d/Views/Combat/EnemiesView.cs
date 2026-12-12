@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core.Audio;
 using App2d.Core.Characters;
 using App2d.Core.Rendering;

@@ -136,9 +136,9 @@ public sealed class CharacterPose
     public static CharacterPose Rest(Skeleton2D skeleton) => new(skeleton);
 
     /// <summary>A new pose sampled from a clip: <see cref="Resample"/> into a pose of its own.</summary>
-    public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null) =>
-        new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlay, plant, reversed, transition, secondOverlay);
+    public static CharacterPose Sample(Skeleton2D skeleton, SkeletonClip2D clip, double seconds, bool repeat = false, ReadOnlySpan<PoseOverlay?> overlays = default,
+        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null) =>
+        new CharacterPose(skeleton).Resample(clip, seconds, repeat, overlays, plant, reversed, transition);
 
     /// <summary>
     /// Samples a clip into this pose, in place: its travel is left out, because whoever moves the character owns where it is. A
@@ -146,13 +146,13 @@ public sealed class CharacterPose
     /// selects replace the ones the pose had, and nothing an attachment clip published is kept. Where the pose is, which way it
     /// faces and its clock are left alone.
     /// </summary>
-    /// <param name="overlay">A second clip laid over the first before the limbs are placed, so a limb is never a mix of two solved poses.</param>
+    /// <param name="overlays">Applied in order before IK. Null entries are skipped. At half weight or above,
+    /// the last layer that keys a slot or view wins.</param>
     /// <param name="plant">Given a limb and where the clip plants it, returns where it stays planted: a foot held where it landed.</param>
     /// <param name="reversed">Plays every sideways move and every turn the other way, for a hit taken from behind.</param>
     /// <param name="transition">Optional cross-fade state that eases out jumps across clip switches before IK places the limbs.</param>
-    /// <param name="secondOverlay">Optional single-limb stance (such as a raised shield arm) applied after <paramref name="overlay"/> before IK.</param>
-    public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, PoseOverlay? overlay = null,
-        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
+    public CharacterPose Resample(SkeletonClip2D clip, double seconds, bool repeat = false, ReadOnlySpan<PoseOverlay?> overlays = default,
+        Func<LimbId, Vector2f, Vector2f>? plant = null, bool reversed = false, PoseTransition? transition = null)
     {
         var skeleton = Skeleton;
         var time = Time(clip, seconds, repeat && clip.Loop);
@@ -163,13 +163,19 @@ public sealed class CharacterPose
         clip.Sample(skeleton, time, local, limbs, reversed);
         clip.SampleLayers(time, keyed);
         clip.SampleMounts(time, mounts, reversed);
-        if (overlay is { Weight: > 0 } over)
+        _states?.Clear();
+        SeenFromBehind = clip.SeenFromBehind(time);
+        ApplyStates(clip, time);
+        foreach (var layer in overlays)
         {
-            ApplyOverlay(skeleton, over, reversed, local, limbs, keyed, mounts);
-        }
-        if (secondOverlay is { Weight: > 0 } second)
-        {
-            ApplyOverlay(skeleton, second, reversed, local, limbs, keyed, mounts);
+            if (layer is not { Weight: > 0 } over) continue;
+            var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
+            ApplyOverlay(skeleton, over, overTime, reversed, local, limbs, keyed, mounts);
+            if (over.Weight >= .5f)
+            {
+                ApplyStates(over.Clip, overTime);
+                if (over.Clip.HasViewMarkers()) SeenFromBehind = over.Clip.SeenFromBehind(overTime);
+            }
         }
         if (plant is not null)
         {
@@ -187,21 +193,16 @@ public sealed class CharacterPose
         skeleton.ToWorld(local, _world);
         // Each keyed offset is consumed before its slot becomes the joint's final layer.
         skeleton.ToLayers(keyed, keyed);
-        _states?.Clear();
-        foreach (var track in clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(time);
-        SeenFromBehind = clip.SeenFromBehind(time);
-        if (overlay is { Weight: >= .5f } activeOverlay)
-        {
-            var activeOverTime = Time(activeOverlay.Clip, activeOverlay.Seconds, activeOverlay.Clip.Loop);
-            foreach (var track in activeOverlay.Clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(activeOverTime);
-            if (activeOverlay.Clip.HasViewMarkers()) SeenFromBehind = activeOverlay.Clip.SeenFromBehind(activeOverTime);
-        }
         return this;
     }
 
-    private static void ApplyOverlay(Skeleton2D skeleton, PoseOverlay over, bool reversed, Span<RigidTransform2D> local, Span<LimbSample2D> limbs, Span<float> keyed, Span<Quaternion> mounts)
+    private void ApplyStates(SkeletonClip2D clip, float time)
     {
-        var overTime = Time(over.Clip, over.Seconds, over.Clip.Loop);
+        foreach (var track in clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(time);
+    }
+
+    private static void ApplyOverlay(Skeleton2D skeleton, PoseOverlay over, float overTime, bool reversed, Span<RigidTransform2D> local, Span<LimbSample2D> limbs, Span<float> keyed, Span<Quaternion> mounts)
+    {
         var overWeight = MathF.Min(over.Weight, 1);
         Span<RigidTransform2D> overLocal = stackalloc RigidTransform2D[skeleton.Count];
         Span<LimbSample2D> overLimbs = stackalloc LimbSample2D[skeleton.Limbs.Length];

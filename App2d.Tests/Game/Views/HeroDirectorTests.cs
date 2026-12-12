@@ -1,8 +1,8 @@
+using App2d.Animation;
 using App2d.Cast.Clips;
 using App2d.Core.Characters;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
-using App2d.Views.Hero;
 using App2d.Core.Kinematics;
 
 namespace App2d.Tests.Game.Views;
@@ -12,6 +12,33 @@ public sealed class PersonAnimationDirectorTests
     private static readonly HeroMoves Moves = new(Roster.Hero);
     private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
     private static PlayerState StandingWithBow => Standing with { Weapons = new(WeaponId.Sword, WeaponId.Bow) };
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(120)]
+    [InlineData(144)]
+    public void DrawingBetweenTicksDoesNotChangeGait(int fps)
+    {
+        var baseline = Walk(0);
+        Assert.True(baseline > 0);
+        Assert.Equal(baseline, Walk(fps), 9);
+
+        static double Walk(int rate)
+        {
+            var director = new HeroDirector(Moves, 1);
+            var state = Standing with { LinearVelocity = new(director.RunThreshold + 1, 0) };
+            double seconds = 0;
+            for (var tick = 0; tick <= 120; tick++)
+            {
+                director.ApplyState(state, new(tick * .05f, 0), tick / 120d);
+                seconds = director.Frame().Seconds;
+                for (var f = tick * rate / 120; f < (tick + 1) * rate / 120; f++)
+                    director.Advance(1f / rate);
+            }
+            return seconds;
+        }
+    }
 
     [Theory]
     [InlineData("sword", "attack", PersonSkeleton.SwordHand, PersonSkeleton.LeftWeaponHand)]
@@ -37,8 +64,8 @@ public sealed class PersonAnimationDirectorTests
         Assert.Equal(right.Gear, left.Gear);
         Assert.Equal(weapon, left.Gear);
         var point = WeaponCatalog.Get(weapon).Tip;
-        var rightPose = CharacterPose.Sample(Moves.Skeleton, right.Clip, right.Seconds, overlay: right.Overlay);
-        var leftPose = CharacterPose.Sample(Moves.Skeleton, left.Clip, left.Seconds, overlay: left.Overlay);
+        var rightPose = CharacterPose.Sample(Moves.Skeleton, right.Clip, right.Seconds, overlays: [right.Overlay]);
+        var leftPose = CharacterPose.Sample(Moves.Skeleton, left.Clip, left.Seconds, overlays: [left.Overlay]);
         Assert.InRange((rightPose.MountPoint(rightGrip, point) - leftPose.MountPoint(leftGrip, point)).Length(), 0, .0001f);
         Assert.NotEqual(leftPose.World[(int)PersonSkeleton.LeftHand], leftPose.World[(int)PersonSkeleton.RightHand]);
     }

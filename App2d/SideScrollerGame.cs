@@ -13,7 +13,6 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Views.Level;
 using App2d.Views.Audio;
 using App2d.Views.Hud;
-using App2d.Views.Hero;
 using App2d.Core.Geometry.Meshes.Tessellation;
 
 namespace App2d;
@@ -40,7 +39,6 @@ public sealed class SideScrollerGame : Game2D
     private readonly Soundtrack _soundtrack;
     private readonly MusicPlayer2D _music;
     private readonly MusicDirector _musicDirector;
-    private readonly HeroMoves _moves;
     private readonly ToolUi _toolUi;
     private readonly string[] _levels;
     /// <summary>Null when a single level is played outside the campaign.</summary>
@@ -60,7 +58,6 @@ public sealed class SideScrollerGame : Game2D
     {
         GameResources.Shared.ValidateAll(AssetPaths.Current.SoundEffects);
         _soundtrack = Soundtrack.Load(AssetPaths.Current.Music);
-        _moves = new(Roster.Hero);
         _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
         _music = new(_soundtrack.Cues);
         _musicDirector = new(_soundtrack, _music.Select);
@@ -125,7 +122,7 @@ public sealed class SideScrollerGame : Game2D
         _session?.Dispose();
         _levelIndex = index;
         var level = LevelFiles.Load(_levels[index]);
-        _session = new(level, progress, Scene, Camera, Textures, _sounds, _moves);
+        _session = new(level, progress, Scene, Camera, Textures, _sounds);
         PhysicsWorld = _session.World.Physics;
         _hasCheckpoint = _session.World.Respawn.CheckpointId is not null;
         _progressSaved = false;

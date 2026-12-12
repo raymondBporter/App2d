@@ -36,7 +36,7 @@ public sealed class PlantedLimbs
     /// <paramref name="hold"/> false nothing is held and limbs follow the clip.
     /// </summary>
     public CharacterPose Sample(CharacterPose pose, SkeletonClip2D clip, double seconds, bool repeat, Similarity2D transform,
-        PoseOverlay? overlay = null, bool reversed = false, bool hold = true, PoseTransition? transition = null, PoseOverlay? secondOverlay = null)
+        ReadOnlySpan<PoseOverlay?> overlays = default, bool reversed = false, bool hold = true, PoseTransition? transition = null)
     {
         transform.Validate();
         var limbs = pose.Skeleton.Limbs.Length;
@@ -52,10 +52,10 @@ public sealed class PlantedLimbs
             Clear();
         }
         _transform = transform;
-        if (!hold) return pose.Resample(clip, seconds, repeat, overlay, null, reversed, transition, secondOverlay).At(transform);
+        if (!hold) return pose.Resample(clip, seconds, repeat, overlays, null, reversed, transition).At(transform);
 
         Array.Clear(_held);
-        pose.Resample(clip, seconds, repeat, overlay, _plant, reversed, transition, secondOverlay);
+        pose.Resample(clip, seconds, repeat, overlays, _plant, reversed, transition);
         for (var limb = 0; limb < limbs; limb++)
         {
             if (!_held[limb]) _anchors[limb] = null;
@@ -65,8 +65,8 @@ public sealed class PlantedLimbs
 
     /// <summary>Samples a clip into <paramref name="pose"/>, in place, at <paramref name="position"/> and X-mirror.</summary>
     public CharacterPose Sample(CharacterPose pose, SkeletonClip2D clip, double seconds, bool repeat, Vector2f position, bool mirror,
-        PoseOverlay? overlay = null, bool reversed = false, bool hold = true, PoseTransition? transition = null, PoseOverlay? secondOverlay = null) =>
-        Sample(pose, clip, seconds, repeat, Similarity2D.FromTranslation(position, mirror), overlay, reversed, hold, transition, secondOverlay);
+        ReadOnlySpan<PoseOverlay?> overlays = default, bool reversed = false, bool hold = true, PoseTransition? transition = null) =>
+        Sample(pose, clip, seconds, repeat, Similarity2D.FromTranslation(position, mirror), overlays, reversed, hold, transition);
 
     /// <summary>Where a limb the clip plants stays: where it first landed, in the character's own space as it stands now.</summary>
     private Vector2f Plant(LimbId limb, Vector2f planted)

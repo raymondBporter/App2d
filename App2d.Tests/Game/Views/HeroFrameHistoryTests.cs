@@ -1,7 +1,7 @@
+using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
-using App2d.Views.Hero;
 
 namespace App2d.Tests.Game.Views;
 
