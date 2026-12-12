@@ -21,9 +21,6 @@ public abstract record Attachment(string Name, RenderMaterial2D Material, float 
     internal static bool IsVisible(Attachment piece) =>
         piece is not MountedShape { Shape: Ellipse2D ellipse } || (ellipse.Radii.X > 0 && ellipse.Radii.Y > 0);
 
-    internal static ImmutableArray<Attachment> Visible(ImmutableArray<Attachment> pieces) =>
-        pieces.RemoveAll(static piece => !IsVisible(piece));
-
     /// <summary>
     /// This piece for a skeleton that numbers its joints and mounts differently, as a <see cref="SkeletonGraft2D"/> does, at a
     /// size; null when a joint or mount it is drawn on is gone there. A line's width is kept at any size.

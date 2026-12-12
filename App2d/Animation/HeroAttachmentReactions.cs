@@ -1,7 +1,7 @@
 using App2d.Cast.Skeletons;
 using App2d.Simulation.Player;
 
-namespace App2d.Views.Hero;
+namespace App2d.Animation;
 
 /// <summary>
 /// Selects the hero's attachment state from gameplay and short-lived reactions.
@@ -18,12 +18,18 @@ public sealed class HeroAttachmentReactions
         _hit = _landing = _celebrate = _fall = 0;
         State = PersonFace.Default;
     }
-    public void Update(PlayerState state, float dt)
+    /// <summary>A clip can key a face, including the empty string to hide it. Unkeyed clips use gameplay cues.</summary>
+    public void Update(PlayerState state, float dt, string? authored = null, bool falling = false)
     {
         _hit = MathF.Max(0, _hit - dt);
         _landing = MathF.Max(0, _landing - dt);
         _celebrate = MathF.Max(0, _celebrate - dt);
         _fall = state.IsAlive && !state.IsGrounded && !state.IsWallGripping && !state.IsClimbingLadder && state.LinearVelocity.Y < 0 ? _fall + dt : 0;
+        if (authored is not null && (!falling || _fall <= .25f || authored.Length == 0))
+        {
+            State = authored;
+            return;
+        }
         State = !state.IsAlive ? "knocked-out"
             : _hit > 0 ? "hurt"
             : _celebrate > 0 ? "delighted"

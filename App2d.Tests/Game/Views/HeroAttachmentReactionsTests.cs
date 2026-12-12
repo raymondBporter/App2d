@@ -1,11 +1,24 @@
 using App2d.Simulation.Player;
-using App2d.Views.Hero;
+using App2d.Animation;
 
 namespace App2d.Tests.Game.Views;
 
 public sealed class HeroAttachmentReactionsTests
 {
     private static PlayerState Standing => new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
+
+    [Fact]
+    public void TheClipCanHideTheFaceAndAProlongedFallCanOverrideItsStartingExpression()
+    {
+        var face = new HeroAttachmentReactions();
+        face.Update(Standing, .1f, "");
+        Assert.Equal("", face.State);
+        var falling = Standing with { IsGrounded = false, LinearVelocity = new(0, -10) };
+        face.Update(falling, .1f, "focused", falling: true);
+        Assert.Equal("focused", face.State);
+        face.Update(falling, .6f, "focused", falling: true);
+        Assert.Equal("panic", face.State);
+    }
 
     [Fact]
     public void DamageOverridesCelebrationAndDeathOverridesDamage()

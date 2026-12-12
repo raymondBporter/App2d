@@ -19,7 +19,6 @@ public sealed class HeroView : IDisposable
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
     private readonly HeroAnimator _animator;
-    private readonly HeroAttachmentReactions _reactions = new();
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -56,13 +55,8 @@ public sealed class HeroView : IDisposable
     public CharacterPose? Pose => _visual.Pose;
     internal Wardrobe Wardrobe { get; }
 
-    public void PlayHit() => _reactions.Hit();
-    public void PlayLanding() => _reactions.Land();
-    public void PlayCelebrate() => _reactions.Celebrate();
-
     public void Reset()
     {
-        _reactions.Reset();
         _swoosh.Reset();
         _visual.Pose = null;
     }
@@ -71,27 +65,26 @@ public sealed class HeroView : IDisposable
     {
         _state = state;
         _clock = _animator.Pose.Clock;
-        Update(0);
+        Update();
     }
 
     public void Advance(float dt)
     {
         _clock += dt;
-        Update(dt);
+        Update();
     }
 
     private bool Visible() => _state.InvulnerabilitySeconds <= 0 || ((int)(_clock * 20) & 1) == 0 || !_state.IsAlive;
 
-    private void Update(float dt)
+    private void Update()
     {
-        _reactions.Update(_state, dt);
         var frame = _animator.Frame;
         if (frame.Clip is null)
         {
             _visual.Pose = null;
             return;
         }
-        var pose = _animator.Pose.SetAttachmentState(PersonFace.Slot, _reactions.State);
+        var pose = _animator.Pose;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);

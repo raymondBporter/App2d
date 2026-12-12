@@ -18,6 +18,24 @@ namespace App2d.Tests.Game.Views;
 public sealed class HeroShieldTests
 {
     [Fact]
+    public void DrawingPreservesTheFaceKeyedByTheShieldBash()
+    {
+        var animator = new HeroAnimator(new(Roster.Hero, new(26, 72)), 0);
+        using var view = new HeroView(new Scene2D(), animator);
+        var state = new PlayerState
+        {
+            HitPoints = 5, MaximumHitPoints = 5, Facing = 1, IsGrounded = true,
+            Weapons = WeaponLoadout.Starting,
+            Action = new(AttackKind.Melee, .15f, .38f, HeroCombat.ShieldBash, WeaponId.ScavengedShell)
+        };
+        animator.Step(state, World.TickSeconds);
+        Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
+        view.ApplyState(state);
+        view.Advance(.02f);
+        Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
+    }
+
+    [Fact]
     public void EquippedShieldUsesTheLivePoseThroughCelebrationAndRespawn()
     {
         var map = TestLevels.Map();

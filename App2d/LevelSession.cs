@@ -173,7 +173,6 @@ internal sealed class LevelSession : IDisposable
                 _sounds.Play(SoundEffect.PlayerLandHard);
                 if (landed.ImpactSpeed >= traversal.HardLandingSpeed)
                 {
-                    _hero.PlayLanding();
                     _camera.Shake(float.Lerp(1f, 1.75f, traversal.HardLandingIntensity(landed.ImpactSpeed)), stabilizeVerticalFollow: true);
                 }
 
@@ -183,7 +182,6 @@ internal sealed class LevelSession : IDisposable
                 break;
             case PlayerDamaged:
                 _sounds.Play(SoundEffect.PlayerHurt);
-                _hero.PlayHit();
                 _camera.Shake(4f);
                 break;
             case PlayerBlocked blocked:
@@ -205,7 +203,6 @@ internal sealed class LevelSession : IDisposable
                 break;
             case GoalReached:
                 _sounds.Play(SoundEffect.GoalReached);
-                _hero.PlayCelebrate();
                 break;
             case PlayerAttacked attack:
                 if (attack.Kind is AttackKind.Melee or AttackKind.Downward)

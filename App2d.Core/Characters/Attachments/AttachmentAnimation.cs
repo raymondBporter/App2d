@@ -61,69 +61,70 @@ public sealed record AnimatedAttachment(string Default, ImmutableDictionary<stri
 {
     public bool HasState(string state) => state.Length == 0 || States.ContainsKey(state);
 
-    public ImmutableArray<Attachment> Sample(string? state, double seconds) => Attachment.Visible(SamplePieces(state, seconds));
+    public ImmutableArray<Attachment> Sample(string? state, double seconds)
+    {
+        if (Select(state) is not { } shown) return [];
+        var sampled = Append(shown, seconds, null);
+        return sampled is null ? shown.Pieces : [.. sampled];
+    }
 
     internal void AppendSample(List<Attachment> drawn, string? state, double seconds)
     {
-        if (state is { Length: 0 }) return;
-        var shown = state is not null && States.TryGetValue(state, out var selected) ? selected : States[Default];
-        if (shown.Ambient is not { } ambient)
-        {
-            drawn.AddRange(shown.Pieces.AsSpan());
-            return;
-        }
+        if (Select(state) is { } shown) Append(shown, seconds, drawn);
+    }
 
-        var time = ambient.TimeAt(seconds);
-        foreach (var piece in shown.Pieces)
+    private AttachmentState? Select(string? state) => state switch
+    {
+        "" => null,
+        not null when States.TryGetValue(state, out var selected) => selected,
+        _ => States[Default]
+    };
+
+    // Tracks address the original pieces, so replacements never become inputs to later tracks.
+    // With no destination, keep the original array until a piece actually changes.
+    private static List<Attachment>? Append(AttachmentState shown, double seconds, List<Attachment>? drawn)
+    {
+        var pieces = shown.Pieces;
+        var ambient = shown.Ambient;
+        var time = ambient?.TimeAt(seconds) ?? 0;
+        for (var i = 0; i < pieces.Length; i++)
         {
+            var piece = pieces[i];
             Attachment? current = piece;
-            foreach (var track in ambient.Tracks)
+            if (ambient is not null)
             {
-                if (track.Piece == piece.Name)
+                foreach (var track in ambient.Tracks)
                 {
-                    current = track.Sample(current, time);
+                    if (track.Piece != piece.Name) continue;
+                    current = track.Sample(piece, time);
                     break;
                 }
             }
-            if (current is not null && Attachment.IsVisible(current)) drawn.Add(current);
+            if (current is not null && !Attachment.IsVisible(current)) current = null;
+            if (drawn is null)
+            {
+                if (ReferenceEquals(current, piece)) continue;
+                drawn = new(pieces.Length);
+                drawn.AddRange(pieces.AsSpan(0, i));
+            }
+            if (current is not null) drawn.Add(current);
         }
+        if (ambient is null) return drawn;
         foreach (var track in ambient.Tracks)
         {
-            if (Find(shown.Pieces, track.Piece) >= 0) continue;
+            if (Contains(pieces, track.Piece)) continue;
             var added = track.Sample(null, time);
-            if (added is not null && Attachment.IsVisible(added)) drawn.Add(added);
+            if (added is null || !Attachment.IsVisible(added)) continue;
+            drawn ??= [.. pieces];
+            drawn.Add(added);
         }
+        return drawn;
     }
 
-    internal ImmutableArray<Attachment> SamplePieces(string? state, double seconds)
+    private static bool Contains(ImmutableArray<Attachment> pieces, string name)
     {
-        if (state is { Length: 0 }) return [];
-        var shown = state is not null && States.TryGetValue(state, out var selected) ? selected : States[Default];
-        if (shown.Ambient is not { } ambient) return shown.Pieces;
-
-        var pieces = shown.Pieces;
-        var time = ambient.TimeAt(seconds);
-        foreach (var track in ambient.Tracks)
-        {
-            var index = Find(pieces, track.Piece);
-            pieces = Set(pieces, index, track.Sample(index < 0 ? null : pieces[index], time));
-        }
-        return pieces;
-    }
-
-    private static int Find(ImmutableArray<Attachment> pieces, string name)
-    {
-        for (var i = 0; i < pieces.Length; i++)
-        {
-            if (pieces[i].Name == name) return i;
-        }
-        return -1;
-    }
-
-    private static ImmutableArray<Attachment> Set(ImmutableArray<Attachment> pieces, int index, Attachment? value)
-    {
-        if (index < 0) return value is null ? pieces : pieces.Add(value);
-        if (value is null) return pieces.RemoveAt(index);
-        return ReferenceEquals(value, pieces[index]) ? pieces : pieces.SetItem(index, value);
+        foreach (var piece in pieces)
+            if (piece.Name == name) return true;
+        return false;
     }
 }

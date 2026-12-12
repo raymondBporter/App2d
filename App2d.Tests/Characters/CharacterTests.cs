@@ -404,6 +404,35 @@ public sealed class CharacterTests
     }
 
     [Fact]
+    public void AttachmentTracksReadTheOriginalPiecesAndAgreeWithTheDrawList()
+    {
+        var pupil = Ellipse2D.Create(Vector2f.One);
+        var eye = new MountedShape("eye", PersonSkeleton.HeadArt, pupil, new() { Fill = "#ffffff" });
+        var closed = eye with { Name = "closed" };
+        var blink = new AttachmentAnimation(1,
+        [
+            AttachmentTrack.Replace("eye", closed),
+            AttachmentTrack.Replace("closed", null)
+        ]);
+        var states = System.Collections.Immutable.ImmutableDictionary<string, AttachmentState>.Empty
+            .Add("blink", new([eye], blink))
+            .Add("hidden", new([eye with { Shape = pupil.ScaleRadii(new(1, 0)) }]));
+        var animation = new AnimatedAttachment("blink", states);
+        var character = new Character
+        {
+            Name = "test", Skeleton = PersonSkeleton.Skeleton, Roles = Roster.Hero.Roles,
+            Worn = [new Worn("face", PersonSkeleton.HeadArt, [eye]) { Animation = animation }]
+        };
+        var pose = CharacterPose.Rest(character.Skeleton);
+        Assert.Same(closed, Assert.Single(animation.Sample("blink", 0)));
+        foreach (var state in new[] { "blink", "hidden", "unknown", "" })
+        {
+            pose.SetAttachmentState("face", state);
+            Assert.Equal(animation.Sample(state, 0).ToArray(), character.Drawn(pose).ToArray());
+        }
+    }
+
+    [Fact]
     public void TheFaceReusesItsBaseGeometryAndHidesFromBehindLikeOtherWornItems()
     {
         foreach (var character in Cast().Where(c => c.HasAttachmentState(PersonFace.Slot, "relaxed")))

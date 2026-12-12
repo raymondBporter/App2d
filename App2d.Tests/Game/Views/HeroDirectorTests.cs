@@ -225,6 +225,45 @@ public sealed class PersonAnimationDirectorTests
     }
 
     [Fact]
+    public void RecoveryStartsOnTheTickEvenWhenNobodyReadsTheSwing()
+    {
+        var director = new HeroDirector(Moves);
+        var cut = Moves.Swing(null);
+        director.ApplyState(Standing with { Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name) }, default, 1);
+        director.ApplyState(Standing, default, 1.1);
+        director.ApplyState(Standing, default, 1.2);
+        var frame = director.Frame();
+        Assert.Equal(cut.Recovery!.Name, frame.Key);
+        Assert.Equal(.1, frame.Seconds, 6);
+        Assert.Equal(frame, director.Frame());
+    }
+
+    [Fact]
+    public void ResetForgetsThePreviousLadderAndDash()
+    {
+        var director = new HeroDirector(Moves);
+        var climbing = Standing with { IsClimbingLadder = true, IsGrounded = false };
+        director.ApplyState(climbing, default, 1);
+        director.Reset();
+        director.ApplyState(Standing, default, 2);
+        Assert.Equal(HeroMoves.Idle, director.Frame().Key);
+        var dashing = Standing with { IsDashing = true };
+        director.ApplyState(dashing, default, 3);
+        director.Reset();
+        director.ApplyState(dashing, default, 4);
+        Assert.Equal(0, director.Frame().Seconds);
+    }
+
+    [Fact]
+    public void DownwardSwingReturnsToTheSheatheRole()
+    {
+        var driver = new Driver();
+        var frame = driver.Step(Standing with { Action = new(AttackKind.Downward, .1f, .25f) });
+        Assert.Equal(HeroMoves.DownAttack, frame.Key);
+        Assert.Equal(HeroMoves.Sheathe, driver.Step(Standing).Key);
+    }
+
+    [Fact]
     public void SwordSwingsPlayTheHeroActionGameplayNamesThenItsRecovery()
     {
         var d = new Driver();
