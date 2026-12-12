@@ -163,6 +163,80 @@ public sealed class CharacterPlaybackTests
         }
     }
 
+    [Fact]
+    public void BufferedReplayAtTheSameTimeStartsANewPlayExactlyOnce()
+    {
+        var hero = Roster.Hero;
+        var director = new HeroDirector(new(hero));
+        var player = new AttackPlayback();
+        var swing = new HeroCombat(hero, new(22, 56)).Profile(null, WeaponId.Sword);
+        var state = new PlayerState
+        {
+            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.Sword)
+        };
+        void Present() => director.Step(state with { Action = player.CaptureActionState() }, default, 0);
+
+        Assert.True(player.TryStart(swing, 1));
+        Present();
+        Assert.Equal(1, director.Animator.ActionSequence);
+        Assert.False(player.TryStart(swing, 1));
+        Assert.True(player.Update(swing.Timing.Duration));
+        Present();
+        Present();
+        Assert.Equal(2, director.Animator.ActionSequence);
+        Assert.Equal(0, director.Animator.ActionTime);
+    }
+
+    [Fact]
+    public void ADelayedObservationUsesTheActualDamageStepAtWeaponSpeed()
+    {
+        var hero = Roster.Hero;
+        var director = new HeroDirector(new(hero));
+        var player = new AttackPlayback();
+        var swing = new HeroCombat(hero, new(22, 56)).Profile(null, WeaponId.Falchion);
+        player.TryStart(swing, 1);
+        var start = swing.Timing.Seconds(swing.Damage.Start);
+        player.Update(start / 2);
+        player.Update(start / 2);
+        Assert.NotNull(player.Hit);
+        var state = new PlayerState
+        {
+            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.Falchion), Action = player.CaptureActionState()
+        };
+        player.Update(swing.Timing.Duration);
+        director.Step(state, default, 0);
+        Assert.Same(swing.Timing.Action, director.Animator.Action);
+        Assert.Equal(swing.Damage.Start / 2, director.Animator.PreviousActionTime, 6);
+        Assert.Equal(swing.Damage.Start, director.Animator.ActionTime, 6);
+        Assert.Same(swing.Timing.Action.Hits[0], Assert.Single(director.Animator.ActiveHits()));
+    }
+
+    [Fact]
+    public void PlayerAndAiBothReportATimeZeroLaunchOnceEvenWithRepeatedZeroSteps()
+    {
+        var hero = Roster.Hero;
+        var action = hero.Action(HeroCombat.Shoot)!;
+        var toss = new ThrowProfile(new(action, 1), WeaponId.Bow, action.RequireCue(CharacterAnimator.Launch), default);
+        var player = new AttackPlayback();
+        var ai = new CharacterAnimator(hero);
+        var events = new List<CharacterEvent>();
+        for (var play = 1; play <= 2; play++)
+        {
+            Assert.True(player.TryStart(toss, 1));
+            Assert.True(ai.TryStart(action.Name));
+            foreach (var dt in new[] { 0, 0, World.TickSeconds, action.Clip.Duration })
+            {
+                player.Update(dt);
+                ai.Step(dt, default, 1, CharacterAnimator.Idle, 0, false, events);
+                Assert.Equal(events.Any(e => e.IsCue && e.Name == CharacterAnimator.Launch), player.Released is not null);
+                Assert.Equal(ai.ActionComplete, !player.IsInProgress);
+                events.Clear();
+            }
+        }
+    }
+
     private static void AssertSamePose(CharacterPose expected, CharacterPose actual)
     {
         Assert.Equal(expected.Clock, actual.Clock);

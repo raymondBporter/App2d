@@ -142,7 +142,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
             return;
         }
 
-        var selected = action.IsActive ? action.Kind switch
+        var selected = action.IsActive ? action.Clock.Action ?? action.Kind switch
         {
             AttackKind.Shot when state.Weapons.Contains(WeaponId.Bow) => moves.Action(state.IsWallGripping ? HeroCombat.WallShot : HeroCombat.Shoot),
             AttackKind.Downward => moves.Action(HeroMoves.DownAttack),
@@ -163,9 +163,10 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
             AttackKind.Shot => !state.IsWallGripping,
             _ => !state.IsGrounded || state.IsClimbingLadder || state.IsWallGripping || Speed(state) > WalkSpeedThreshold
         };
-        var restart = action.Weapon != previous.Weapon || action.Kind != previous.Kind;
-        Animator.FollowAction(selected, (double)action.ElapsedSeconds / action.DurationSeconds,
-            upperBody ? PersonSkeleton.UpperBody : null, restart);
+        var mask = upperBody ? PersonSkeleton.UpperBody : null;
+        if (action.Clock.Action is not null) Animator.FollowAction(action.Clock, mask);
+        else Animator.FollowAction(selected, (double)action.ElapsedSeconds / action.DurationSeconds, mask,
+            restart: action.Weapon != previous.Weapon || action.Kind != previous.Kind);
         _recovery = null;
     }
 

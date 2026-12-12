@@ -84,7 +84,7 @@ public sealed class HeroCombat
         {
             // The bounce uses a fixed world-space probe and must recheck airborne eligibility on every press.
             var down = new ActionTiming(swing, 1);
-            var window = down.Window(new(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value));
+            var window = new ActionWindow(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value).Validate(swing.Clip.Duration);
             return _profiles[key] = new(down, weapon, AttackKind.Downward, window, 0,
                 AxisAlignedRectangle2D.FromSize(64, 48), new(0, -32), "", ImpactKind.Sword);
         }
@@ -113,7 +113,7 @@ public sealed class HeroCombat
         }
         var timing = new ActionTiming(swing, item.Speed);
         var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
-        return _profiles[key] = new(timing, weapon, kind, timing.Window(hit.Window), timing.Duration,
+        return _profiles[key] = new(timing, weapon, kind, hit.Window.Validate(swing.Clip.Duration), timing.Duration,
             shape, centre, hit.Group, Impact(swing.Name));
     }
 
@@ -143,14 +143,14 @@ public sealed class HeroCombat
         var item = WeaponCatalog.Get(weapon);
         var held = item.Part is { } part ? part.LaunchPoint ?? part.Bounds().Center : default;
         var timing = new ActionTiming(action, item.Speed);
-        return _throws[weapon] = new(timing, weapon, timing.Cue(Launch), LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
+        return _throws[weapon] = new(timing, weapon, action.RequireCue(Launch), LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
     }
 
     /// <summary>A point on what a hand holds, at the moment an action launches.</summary>
     private Vector2f LaunchPointOf(string name, MountId mount, Vector2f point)
     {
         var action = Swing(name);
-        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Launch)!.Seconds);
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.RequireCue(Launch).Seconds);
         return ToWorld(pose.MountPoint(mount, point));
     }
 
@@ -165,7 +165,7 @@ public sealed class HeroCombat
     private Vector2f SampleBowLaunchPoint(bool wallGrip)
     {
         var action = (wallGrip ? Character.Action(WallShot) : null) ?? Character.Action(Shoot) ?? throw new InvalidOperationException($"'{Character.Name}' has no shoot action.");
-        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.Cue(Launch)!.Seconds);
+        var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.RequireCue(Launch).Seconds);
         return ToWorld(Character.LaunchPoint(pose).Point);
     }
 

@@ -1,7 +1,6 @@
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Timing;
 using App2d.Core.Validation;
 
 namespace App2d.Animation;
@@ -34,7 +33,8 @@ public sealed class CharacterAnimator
     public const float ActionBlendSeconds = .06f;
 
     private readonly CharacterPlayback _playback;
-    private bool _fresh, _reversed;
+    private ActionClock _action;
+    private bool _reversed;
     private SkeletonMask2D? _actionMask;
     private SkeletonClip2D _roleClip;
     private float _stride;
@@ -52,11 +52,11 @@ public sealed class CharacterAnimator
     public Combatant Character { get; }
     public string Role { get; private set; } = Idle;
     public double RoleTime { get; private set; }
-    public CharacterAction? Action { get; private set; }
-    public double ActionTime { get; private set; }
+    public CharacterAction? Action => _action.Action;
+    public double ActionTime => _action.ClipTime;
 
     /// <summary>The action's time before the latest step, so a hit shorter than the step is not missed.</summary>
-    public double PreviousActionTime { get; private set; }
+    public double PreviousActionTime => _action.PreviousClipTime;
 
     /// <summary>Goes up each time an action starts; a hit is counted once per target for each value.</summary>
     public int ActionSequence { get; private set; }
@@ -68,7 +68,8 @@ public sealed class CharacterAnimator
     /// <summary>The character as the latest step left it. It is the same pose every step, sampled again in place.</summary>
     public CharacterPose Pose => _playback.Pose;
     public CharacterFrame Frame => _playback.Frame;
-    public bool ActionComplete => Action is { } action && ActionTime >= action.Clip.Duration;
+    public bool ActionComplete => _action.Complete;
+    internal float ActionDuration => Action is null ? 0 : _action.Timing.Duration;
 
     /// <summary>Whether the role is playing: no action, or a masked one over it.</summary>
     public bool Locomoting => Action is null || _actionMask is not null;
@@ -80,48 +81,56 @@ public sealed class CharacterAnimator
     public bool TryStart(string action, SkeletonMask2D? movingMask = null)
     {
         if (Character.Action(action) is not { } found) return false;
-        StartAction(found, movingMask);
+        BeginActionPose(found, movingMask);
+        _action.Start(new(found, 1));
         return true;
     }
 
-    private void StartAction(CharacterAction found, SkeletonMask2D? movingMask)
+    private void BeginActionPose(CharacterAction found, SkeletonMask2D? movingMask)
     {
         _actionMask = found.Mask ?? movingMask;
         // A masked clip already has its own authored weight curve.
         if (found.Mask is null) _playback.Blend(CharacterPlayback.BlendTime(found.Clip));
         else if (Action is not null) _playback.Blend(ActionBlendSeconds);
-        Action = found;
-        ActionTime = PreviousActionTime = 0;
         ActionSequence++;
-        _fresh = true;
         if (_actionMask is null) _playback.Lift();
     }
 
-    /// <summary>Follow a gameplay clock instead of advancing by dt. A rewind starts a new
-    /// play. Once movement frees the legs, keep them free for the rest of that play.</summary>
+    /// <summary>Adopt the simulation's exact step, including its play identity. Gameplay already emitted the cues.</summary>
+    internal void FollowAction(in ActionClock clock, SkeletonMask2D? movingMask)
+    {
+        if (clock.Action is not { } action) throw new ArgumentException("Expected an active action.", nameof(clock));
+        if (!ReferenceEquals(Action, action) || clock.Sequence != _action.Sequence) BeginActionPose(action, movingMask);
+        else _actionMask ??= movingMask;
+        _action = clock;
+    }
+
+    /// <summary>For externally timed clips such as spell progress or bow recoil.</summary>
     internal void FollowAction(CharacterAction action, double progress, SkeletonMask2D? movingMask = null, bool restart = false)
     {
         var seconds = Reald.Clamp01(progress) * action.Clip.Duration;
-        if (restart || !ReferenceEquals(Action, action) || seconds < ActionTime) StartAction(action, movingMask);
+        if (restart || !ReferenceEquals(Action, action) || seconds < ActionTime)
+        {
+            BeginActionPose(action, movingMask);
+            _action.Start(new(action, 1));
+        }
         else _actionMask ??= movingMask;
-        // Gameplay already emitted its events. Sampling must not emit them a second time.
-        SetActionTime(action, seconds, null);
+        _action.Seek(seconds);
     }
 
-    private void SetActionTime(CharacterAction action, double seconds, List<CharacterEvent>? events)
+    private void AdvanceAction(CharacterAction action, float dt, List<CharacterEvent> events)
     {
-        PreviousActionTime = ActionTime;
-        ActionTime = PlaybackClock.SampleTime(seconds, action.Clip.Duration, PlaybackEndMode.Hold);
-        if (events is not null)
+        _action.Advance(dt);
+        foreach (var marker in action.Clip.Markers)
         {
-            Cross(action.Clip, PreviousActionTime, ActionTime, false, _fresh, events, action.Name);
-            foreach (var cue in action.Cues)
-            {
-                if (Crosses(cue.Seconds, PreviousActionTime, ActionTime, _fresh))
-                    events.Add(new(cue.Name, true, cue.Sound, action.Name, ActionSequence));
-            }
+            if (_action.Crossed(marker.Time))
+                events.Add(new(marker.Name, false, null, action.Name, ActionSequence));
         }
-        _fresh = false;
+        foreach (var cue in action.Cues)
+        {
+            if (_action.Crossed(cue.Seconds))
+                events.Add(new(cue.Name, true, cue.Sound, action.Name, ActionSequence));
+        }
     }
 
     /// <summary>Returns to the role. A masked action leaves the gait and its anchors intact.</summary>
@@ -129,7 +138,7 @@ public sealed class CharacterAnimator
     {
         if (Action is not { } action) return;
         var blend = action.Weight(ActionTime) > 1e-3f;
-        Action = null;
+        _action.Stop();
         if (blend) _playback.Blend(RoleBlendSeconds);
         if (_actionMask is null)
         {
@@ -142,7 +151,7 @@ public sealed class CharacterAnimator
     public void Play(string role, bool reversed = false)
     {
         StartRole(role, ActionBlendSeconds, reversed);
-        Action = null;
+        _action.Stop();
     }
 
     private void StartRole(string role, float blendSeconds, bool reversed = false)
@@ -186,7 +195,7 @@ public sealed class CharacterAnimator
         bool planted = true,
         ReadOnlySpan<PoseOverlay?> equipment = default)
     {
-        if (Action is { } action) SetActionTime(action, ActionTime + dt, events);
+        if (Action is { } action) AdvanceAction(action, dt, events);
         if (Locomoting)
         {
             if (role != Role) StartRole(role, RoleBlendSeconds);
@@ -196,7 +205,7 @@ public sealed class CharacterAnimator
                 var advance = clip.Loop && _stride > 1e-4f ? groundDistance / _stride * clip.Duration : dt;
                 var from = RoleTime;
                 var to = RoleTime + advance;
-                Cross(clip, from, to, clip.Loop, from == 0, events, null);
+                CrossRoleMarkers(clip, from, to, events);
                 RoleTime = clip.Loop ? to : Math.Min(to, clip.Duration);
             }
         }
@@ -225,7 +234,7 @@ public sealed class CharacterAnimator
     internal void Reset()
     {
         Play(Idle);
-        ActionTime = PreviousActionTime = 0;
+        _action = default;
         ActionSequence = 0;
         _playback.Reset();
         Pose.Clock = 0;
@@ -238,7 +247,7 @@ public sealed class CharacterAnimator
         if (Action is not { } action) return;
         foreach (var hit in action.Hits)
         {
-            if (hit.Active(PreviousActionTime, ActionTime)) open.Add(hit);
+            if (_action.Overlaps(hit.Window)) open.Add(hit);
         }
     }
 
@@ -247,29 +256,23 @@ public sealed class CharacterAnimator
         if (Action is not { } action) yield break;
         foreach (var hit in action.Hits)
         {
-            if (hit.Active(PreviousActionTime, ActionTime)) yield return hit;
+            if (_action.Overlaps(hit.Window)) yield return hit;
         }
     }
 
-    private static bool Crosses(double time, double from, double to, bool inclusiveStart) =>
-        NumericValidation.IsInRange(time, from, to, inclusiveStart ? RangeBounds.Closed : RangeBounds.OpenClosed);
-
-    /// <summary>Reports the markers passed in (from, to], and one at the very start of a fresh play. A looping clip reports every cycle passed.</summary>
-    private void Cross(SkeletonClip2D clip, double from, double to, bool loop, bool inclusiveStart, List<CharacterEvent> events, string? action)
+    private void CrossRoleMarkers(SkeletonClip2D clip, double from, double to, List<CharacterEvent> events)
     {
-        if (clip.Markers.Length == 0 || to < from) return;
-        // A fresh action owns time zero, even if the first update only places the pose.
-        // A stationary role can stay at zero for many ticks and reports on its first advance.
-        if (to == from && (action is null || !inclusiveStart)) return;
-        var duration = loop ? clip.Duration : 0;
-        for (var cycle = loop ? Math.Floor(from / duration) : 0; cycle * duration <= to; cycle++)
+        if (clip.Markers.Length == 0 || to <= from) return;
+        var duration = clip.Loop ? clip.Duration : 0;
+        for (var cycle = clip.Loop ? Math.Floor(from / duration) : 0; cycle * duration <= to; cycle++)
         {
             foreach (var marker in clip.Markers)
             {
                 var time = cycle * duration + marker.Time;
-                if (Crosses(time, from, to, inclusiveStart)) events.Add(new(marker.Name, false, null, action, ActionSequence));
+                if (NumericValidation.IsInRange(time, from, to, from == 0 ? RangeBounds.Closed : RangeBounds.OpenClosed))
+                    events.Add(new(marker.Name, false, null, null, ActionSequence));
             }
-            if (!loop) break;
+            if (!clip.Loop) break;
         }
     }
 }

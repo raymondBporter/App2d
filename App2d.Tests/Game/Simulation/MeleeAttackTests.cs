@@ -351,7 +351,7 @@ public sealed class MeleeAttack2DTests
         Assert.Same(first, contact.Profile);
         Assert.Equal(1, contact.Sequence);
         Assert.Equal(1, contact.Facing);
-        playback.Update(second.Damage.Start);
+        playback.Update(second.Timing.Seconds(second.Damage.Start));
         Assert.Same(second, playback.Hit!.Value.Profile);
         Assert.Equal(2, playback.Hit.Value.Sequence);
         Assert.Equal(-1, playback.Hit.Value.Facing);
@@ -366,7 +366,7 @@ public sealed class MeleeAttack2DTests
         var spear = hero.ThrowProfile(WeaponId.ThrowingSpears);
         playback.TryStart(rock, 1);
         playback.TryStart(spear, -1);
-        playback.Update(rock.Release);
+        playback.Update(rock.Timing.Seconds(rock.Launch.Seconds));
         Assert.Same(rock, playback.Released);
         playback.Cancel();
         Assert.Null(playback.Released);

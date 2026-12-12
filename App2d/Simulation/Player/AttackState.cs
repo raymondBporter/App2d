@@ -1,3 +1,5 @@
+using App2d.Animation;
+
 namespace App2d.Simulation.Player;
 
 /// <summary>
@@ -13,5 +15,8 @@ public readonly record struct AttackState(AttackKind Kind, float ElapsedSeconds,
     {
     }
 
-    public bool IsActive => DurationSeconds > 0f && ElapsedSeconds < DurationSeconds;
+    // Present for actions advanced by gameplay. Shots and manually supplied states use their own duration.
+    internal ActionClock Clock { get; init; }
+
+    public bool IsActive => Clock.Action is not null ? !Clock.Complete : DurationSeconds > 0f && ElapsedSeconds < DurationSeconds;
 }

@@ -87,6 +87,14 @@ public sealed record HitWindow(string Group, float Start, float Finish, int Coll
 public readonly record struct ActionWindow(float Start, float Finish)
 {
     public bool Active(double previous, double now) => previous < Finish && now >= Start;
+
+    internal ActionWindow Validate(float duration)
+    {
+        Ensure.NonNegative(Start);
+        Ensure.GreaterThan(Finish, Start);
+        Ensure.LessThanOrEqual(Finish, duration);
+        return this;
+    }
 }
 
 /// <summary>Convert one action's authored times to gameplay seconds at a fixed playback speed.</summary>
@@ -103,18 +111,13 @@ internal readonly record struct ActionTiming
         Speed = speed;
     }
 
-    private float Seconds(float clipSeconds) => clipSeconds / Speed;
+    public float Seconds(float clipSeconds) => clipSeconds / Speed;
 
-    public ActionWindow Window(ActionWindow window)
-    {
-        Ensure.NonNegative(window.Start);
-        Ensure.GreaterThan(window.Finish, window.Start);
-        Ensure.LessThanOrEqual(window.Finish, Action.Clip.Duration);
-        return new(Seconds(window.Start), Seconds(window.Finish));
-    }
+    public double ClipTime(double seconds) =>
+        Speed == 1 ? seconds : seconds >= Duration ? Action.Clip.Duration : (float)(seconds * Speed);
 
-    public float Cue(string name) => Seconds(Action.Cue(name)?.Seconds
-        ?? throw new InvalidDataException($"Action '{Action.Name}' has no '{name}' cue."));
+    public ActionWindow Window(ActionWindow window) =>
+        Speed == 1 ? window : new(Seconds(window.Start), Seconds(window.Finish));
 }
 
 /// <summary>Something that happens at a moment of an action: a sound, a shot leaving the hand, a guard opening.</summary>
@@ -167,6 +170,9 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
         }
         return null;
     }
+
+    public ActionCue RequireCue(string name) => Cue(name)
+        ?? throw new InvalidDataException($"Action '{Name}' has no '{name}' cue.");
 
     /// <summary>How strongly a masked action shows at a time: fading in at its start and out at its end. One without a mask.</summary>
     public float Weight(double seconds)

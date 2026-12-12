@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
@@ -11,7 +12,7 @@ internal sealed record MeleeAttackProfile(ActionTiming Timing, WeaponId Weapon, 
     ActionWindow Damage, float InputBufferSeconds, Shape2D Shape, Vector2f Offset, string Group, ImpactKind Impact)
     : AttackProfile(Timing, Weapon, Kind, InputBufferSeconds);
 
-internal sealed record ThrowProfile(ActionTiming Timing, WeaponId Weapon, float Release, Vector2f LaunchPoint)
+internal sealed record ThrowProfile(ActionTiming Timing, WeaponId Weapon, ActionCue Launch, Vector2f LaunchPoint)
     : AttackProfile(Timing, Weapon, AttackKind.Throw, Timing.Duration);
 
 /// <summary>One clock and one pending press for the player's swings, punches and throws.</summary>
@@ -19,12 +20,14 @@ internal sealed class AttackPlayback
 {
     private (AttackProfile Profile, float Facing)? _queued;
     private float _facing;
+    private ActionClock _clock;
 
     public AttackProfile? Profile { get; private set; }
-    public int AttackId { get; private set; }
-    public float ElapsedSeconds { get; private set; }
+    public int AttackId => _clock.Sequence;
+    public float ElapsedSeconds => (float)_clock.Elapsed;
     public float SinceEnd { get; private set; } = float.PositiveInfinity;
-    public bool IsInProgress => Profile is { } profile && ElapsedSeconds < profile.Timing.Duration;
+    public bool IsInProgress => Profile is not null && !_clock.Complete;
+    public bool PastDamageWindow => Profile is MeleeAttackProfile swing && _clock.Elapsed >= swing.Timing.Seconds(swing.Damage.Finish);
 
     // The step can finish one action and start another. Contacts still belong to the action that made them.
     public readonly record struct Contact(MeleeAttackProfile Profile, int Sequence, float Facing);
@@ -32,7 +35,7 @@ internal sealed class AttackPlayback
     public ThrowProfile? Released { get; private set; }
 
     public AttackState CaptureActionState() => IsInProgress && Profile is { } profile
-        ? new(profile.Kind, ElapsedSeconds, profile.Timing.Duration, profile.Timing.Action.Name, profile.Weapon)
+        ? new(profile.Kind, ElapsedSeconds, profile.Timing.Duration, profile.Timing.Action.Name, profile.Weapon) { Clock = _clock }
         : default;
 
     public bool TryStart(AttackProfile next, float facing)
@@ -60,14 +63,13 @@ internal sealed class AttackPlayback
             return false;
         }
 
-        var previous = ElapsedSeconds;
-        ElapsedSeconds = Math.Min(current.Timing.Duration, previous + deltaSeconds);
+        _clock.Advance(deltaSeconds);
         switch (current)
         {
-            case MeleeAttackProfile swing when swing.Damage.Active(previous, ElapsedSeconds):
+            case MeleeAttackProfile swing when _clock.Overlaps(swing.Damage):
                 Hit = new(swing, AttackId, _facing);
                 break;
-            case ThrowProfile toss when previous < toss.Release && ElapsedSeconds >= toss.Release:
+            case ThrowProfile toss when _clock.Crossed(toss.Launch.Seconds):
                 Released = toss;
                 break;
         }
@@ -83,7 +85,7 @@ internal sealed class AttackPlayback
         _queued = null;
         Hit = null;
         Released = null;
-        ElapsedSeconds = 0;
+        _clock.Stop();
         SinceEnd = float.PositiveInfinity;
     }
 
@@ -92,7 +94,7 @@ internal sealed class AttackPlayback
         Profile = next;
         _facing = facing;
         _queued = null;
-        AttackId++;
-        ElapsedSeconds = SinceEnd = 0;
+        _clock.Start(next.Timing);
+        SinceEnd = 0;
     }
 }

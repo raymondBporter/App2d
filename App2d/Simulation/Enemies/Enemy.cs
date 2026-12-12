@@ -138,6 +138,14 @@ public sealed class Enemy : ICombatant
         }
     }
 
+    private bool TryStartAction(string name)
+    {
+        if (!_animator.TryStart(name)) return false;
+        _cooldown = _animator.ActionDuration + Type.Control.Cooldown;
+        _chargeBlocked = false;
+        return true;
+    }
+
     public void Update(float dt, Vector2f targetPosition)
     {
         if (!_enabled)
@@ -171,11 +179,9 @@ public sealed class Enemy : ICombatant
             var velocity = _flight.Update(dt, Body.Position, targetPosition,
                 _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
             if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - Body.Position) &&
-                _animator.TryStart(CharacterAnimator.Attack))
+                TryStartAction(CharacterAnimator.Attack))
             {
-                _cooldown = _animator.Action!.Clip.Duration + config.Cooldown;
                 _flight.Begin(Body.Position);
-                _chargeBlocked = false;
                 velocity = Vector2f.Zero;
             }
             if (!CanFly(velocity * dt))
@@ -243,12 +249,10 @@ public sealed class Enemy : ICombatant
         }
 
         if (_cooldown <= 0 && (inRange || (canCharge && ChargeLaneClear(dt, delta))) &&
-            _animator.TryStart(inRange ? CharacterAnimator.Attack : CharacterAnimator.Charge))
+            TryStartAction(inRange ? CharacterAnimator.Attack : CharacterAnimator.Charge))
         {
-            _cooldown = _animator.Action!.Clip.Duration + config.Cooldown;
             _attackTarget = targetPosition;
             _retreatUsed = false;
-            _chargeBlocked = false;
             Body.LinearVelocity = new(0, Body.LinearVelocity.Y);
             return;
         }

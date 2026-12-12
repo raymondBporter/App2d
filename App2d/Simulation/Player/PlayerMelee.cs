@@ -37,7 +37,7 @@ internal sealed class PlayerMelee
     public AttackState CaptureActionState() => _attack.CaptureActionState();
     public Collider2D? ActiveHitbox => _hitbox.Active;
     public WeaponId ContactWeapon => _attack.Hit?.Profile.Weapon ?? WeaponId.None;
-    public bool PastDamageWindow => _attack.Profile is MeleeAttackProfile swing && _attack.ElapsedSeconds >= swing.Damage.Finish;
+    public bool PastDamageWindow => _attack.PastDamageWindow;
 
     public void AppendActiveHitboxes(List<Collider2D> hitboxes)
     {
