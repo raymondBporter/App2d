@@ -48,9 +48,8 @@
         "y": 320
       }
     },
-    "periodSeconds": 6.400000095367432,
-    "repeat": true,
-    "travel": "ping-pong",
+    "durationSeconds": 3.200000047683716,
+    "endMode": "ping-pong",
     "ease": "smooth"
   }
 }

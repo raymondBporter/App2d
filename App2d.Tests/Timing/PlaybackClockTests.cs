@@ -81,11 +81,37 @@ public sealed class PlaybackClockTests
     }
 
     [Fact]
+    public void ReverseDirectionStartsAtTheFarEndForHoldLoopAndPingPong()
+    {
+        Assert.Equal(2, PlaybackClock.SampleTime(0, 2, PlaybackEndMode.Hold, PlaybackDirection.Reverse));
+        Assert.Equal(-1, PlaybackClock.SampleRate(0, 2, PlaybackEndMode.Hold, PlaybackDirection.Reverse));
+        Assert.Equal(.5, PlaybackClock.SampleTime(1.5, 2, PlaybackEndMode.Hold, PlaybackDirection.Reverse), 8);
+        Assert.Equal(0, PlaybackClock.SampleTime(3, 2, PlaybackEndMode.Hold, PlaybackDirection.Reverse));
+        Assert.Equal(0, PlaybackClock.SampleRate(3, 2, PlaybackEndMode.Hold, PlaybackDirection.Reverse));
+
+        Assert.Equal(2, PlaybackClock.SampleTime(2, 2, PlaybackEndMode.Loop, PlaybackDirection.Reverse));
+        Assert.Equal(1.5, PlaybackClock.SampleTime(2.5, 2, PlaybackEndMode.Loop, PlaybackDirection.Reverse), 8);
+        Assert.Equal(-1, PlaybackClock.SampleRate(2.5, 2, PlaybackEndMode.Loop, PlaybackDirection.Reverse));
+
+        var clock = new PlaybackClock(2, PlaybackEndMode.PingPong, PlaybackDirection.Reverse);
+        Assert.Equal(2, clock.TimeSeconds);
+        Assert.Equal(-1, clock.Direction);
+        clock.Play();
+        clock.Advance(2);
+        Assert.Equal(0, clock.TimeSeconds);
+        Assert.Equal(1, clock.Direction);
+        clock.Advance(.5);
+        Assert.Equal(.5, clock.TimeSeconds, 8);
+    }
+
+    [Fact]
     public void RejectsInvalidDurationsModesSpeedsAndDeltas()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PlaybackClock(0));
         Assert.Throws<ArgumentException>(() => new PlaybackClock(endMode: PlaybackEndMode.Loop));
+        Assert.Throws<ArgumentException>(() => new PlaybackClock(travelDirection: PlaybackDirection.Reverse));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PlaybackClock(1, (PlaybackEndMode)123));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PlaybackClock(1, PlaybackEndMode.Hold, (PlaybackDirection)123));
         var clock = new PlaybackClock();
         Assert.Throws<ArgumentOutOfRangeException>(() => clock.Speed = double.NaN);
         Assert.Throws<ArgumentOutOfRangeException>(() => clock.Seek(-1));

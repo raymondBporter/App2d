@@ -132,13 +132,12 @@ public static class PersonFace
                 ("mouth", QuadraticBezier2D.Create(new(-0.047f, -0.116f), new(0.065f, -0.0168f), new(0.177f, -0.116f)))),
         ];
 
-    private static readonly AttachmentAnimation AmbientBlink = Blink(3.7f, 3.54f, 3.62f, AttachmentPlayMode.Loop);
-    private static readonly AttachmentAnimation QuickBlink = Blink(.16f, 0, .08f, AttachmentPlayMode.Once);
+    private static readonly AttachmentAnimation AmbientBlink = Blink(3.7f, 3.54f, 3.62f);
 
     private static bool IsPupil(string piece) => piece is "left-pupil" or "right-pupil";
     private static string Name(string piece) => Slot + "/" + piece;
 
-    private static AttachmentAnimation Blink(float duration, float open, float closed, AttachmentPlayMode mode)
+    private static AttachmentAnimation Blink(float duration, float open, float closed)
     {
         var scale = Track.Of<Vector2f>(new(open, Vector2f.One), new(closed, new(1, 0)), new(duration, Vector2f.One));
         Ellipse2D ScalePupil(Ellipse2D pupil, float time)
@@ -148,7 +147,7 @@ public static class PersonFace
             return Vector2f.DistanceSquared(factor, Vector2f.One) <= 1e-12f ? pupil : pupil.ScaleRadii(factor);
         }
         return new(duration, [.. Pieces.Where(piece => IsPupil(piece.Name))
-            .Select(piece => AttachmentTrack.ModifyShape<Ellipse2D>(Name(piece.Name), ScalePupil))], mode);
+            .Select(piece => AttachmentTrack.ModifyShape<Ellipse2D>(Name(piece.Name), ScalePupil))]);
     }
 
     public static AttachmentStateTrack State(Track<string> state) => new(Slot, state);
@@ -167,14 +166,7 @@ public static class PersonFace
             return new AttachmentState(shown.MoveToImmutable(), look.Blinks ? AmbientBlink : null);
         });
 
-        var wincingMouth = states["strained"].Pieces.Single(piece => piece.Name == Name("mouth"));
-        var hurt = states["hurt"].Pieces.ToDictionary(piece => piece.Name);
-        var clips = ImmutableDictionary<string, AttachmentAnimation>.Empty
-            .Add("blink", QuickBlink)
-            .Add("wince", new(WinceSeconds, [.. Pieces.Select(piece => AttachmentTrack.Replace(Name(piece.Name), hurt.GetValueOrDefault(Name(piece.Name))))]))
-            .Add("mouth-wince", new(.18f, [AttachmentTrack.Replace(wincingMouth.Name, wincingMouth), AttachmentTrack.Replace(Name("mouth-open"), null)]));
-
-        return new(Slot, mount, states[state].Pieces, Behind: []) { Animation = new(state, states, clips) };
+        return new(Slot, mount, states[state].Pieces, Behind: []) { Animation = new(state, states) };
     }
 
     private static MountedAttachment Bind(Piece piece, IGeometryValue2D geometry, bool blinks, MountId mount)

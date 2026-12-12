@@ -425,32 +425,6 @@ public sealed class CharacterTests
     }
 
     [Fact]
-    public void AOneShotMouthWincePlaysOverBlinkingEyesAndReleasesToTheBaseState()
-    {
-        var hero = Roster.Hero;
-        var player = new AttachmentAnimator(hero);
-        var rest = CharacterPose.Rest(hero.Skeleton);
-        CharacterPose At(double clock)
-        {
-            rest.Clock = clock;
-            return rest;
-        }
-        var animation = hero.Worn.Single(item => item.Name == PersonFace.Slot).Animation!;
-        var relaxedMouth = Assert.Single(animation.States["relaxed"].Pieces, piece => piece.Name == "face/mouth");
-        var strainedMouth = Assert.Single(animation.States["strained"].Pieces, piece => piece.Name == "face/mouth");
-        player.Sample(At(3.54));
-        Assert.True(player.PlayAnimation("mouth-wince", PersonFace.Slot, blendSeconds: 0));
-
-        var closed = player.Sample(At(3.62));
-        Assert.Same(strainedMouth, Assert.Single(hero.Drawn(closed), piece => piece.Name.StartsWith("face/", StringComparison.Ordinal)));
-        var opened = player.Sample(At(3.71));
-        Assert.Contains(hero.Drawn(opened), piece => piece.Name == "face/left-pupil");
-        Assert.Contains(strainedMouth, hero.Drawn(opened));
-        var finished = player.Sample(At(3.75));
-        Assert.Contains(relaxedMouth, hero.Drawn(finished));
-    }
-
-    [Fact]
     public void AnObjectFileRoundTripsAndABodyOfSeveralShapesCollidesAsOne()
     {
         var dumbbell = ObjectAsset2D.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "objects", "dumbbell.json"));

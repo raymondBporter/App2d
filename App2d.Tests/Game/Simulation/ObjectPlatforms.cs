@@ -4,6 +4,7 @@ using App2d.Core.Mathematics.Progress;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Motion;
+using App2d.Core.Timing;
 
 namespace App2d.Tests.Game.Simulation;
 
@@ -24,8 +25,8 @@ internal static class ObjectPlatforms
             Motion = new CurveMotionDefinition2D
             {
                 Curve = LineSegmentCurve2D.Create(Vector2f.Zero, travel),
-                PeriodSeconds = 2 * travel.Length() / speed,
-                Travel = ProgressTravel.PingPong,
+                DurationSeconds = travel.Length() / speed,
+                EndMode = PlaybackEndMode.PingPong,
                 Ease = EasingCurve.Smooth
             }
         };

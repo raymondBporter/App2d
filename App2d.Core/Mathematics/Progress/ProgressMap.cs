@@ -63,27 +63,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
 
     public TReal Derivative(TReal phase) => _derivative(phase);
 
-    public static ProgressMap<TReal> Forward { get; } = new(x => x, _ => TReal.One, x => x, isContinuous: true);
-    public static ProgressMap<TReal> Reverse { get; } = new(x => TReal.One - x, _ => -TReal.One, x => TReal.One - x, isContinuous: true);
-
-    /// <summary>1 - |2t - 1|. At the midpoint the derivative follows the returning leg.</summary>
-    public static ProgressMap<TReal> PingPong { get; } = new(
-        x => x <= Half ? Two * x : Two * (TReal.One - x),
-        x => x < Half ? Two : -Two, isContinuous: true);
-
-    /// <summary>|2t - 1|. At the midpoint the derivative follows the returning leg.</summary>
-    public static ProgressMap<TReal> ReversePingPong { get; } = new(
-        x => x <= Half ? TReal.One - Two * x : Two * x - TReal.One,
-        x => x < Half ? -Two : Two, isContinuous: true);
-
-    public static ProgressMap<TReal> FromTravel(ProgressTravel travel) => travel switch
-    {
-        ProgressTravel.Forward => Forward,
-        ProgressTravel.Reverse => Reverse,
-        ProgressTravel.PingPong => PingPong,
-        ProgressTravel.ReversePingPong => ReversePingPong,
-        _ => throw new ArgumentOutOfRangeException(nameof(travel), travel, "Unknown progress travel.")
-    };
+    public static ProgressMap<TReal> Linear { get; } = new(x => x, _ => TReal.One, x => x, isContinuous: true);
 
     /// <summary>A constant value with zero derivative and no unique inverse.</summary>
     public static ProgressMap<TReal> Constant(TReal value) => Constant(value, TReal.Zero, TReal.One);
@@ -102,7 +82,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
         Ensure.Finite(scale);
         Ensure.Finite(offset);
         if (scale == TReal.Zero) return Constant(offset);
-        if (scale == TReal.One && offset == TReal.Zero) return Forward;
+        if (scale == TReal.One && offset == TReal.Zero) return Linear;
         var function = new AffineFunction(scale, offset);
         return new(function.Evaluate, function.Derivative, function.Invert, isContinuous: true);
     }
@@ -155,8 +135,8 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     public ProgressMap<TReal> Then(ProgressMap<TReal> next)
     {
         Ensure.NotNull(next);
-        if (ReferenceEquals(this, Forward)) return next;
-        if (ReferenceEquals(next, Forward)) return this;
+        if (ReferenceEquals(this, Linear)) return next;
+        if (ReferenceEquals(next, Linear)) return this;
         var function = new ComposedFunction(this, next);
         var isConstant = _isConstant || next._isConstant;
         return new(function.Evaluate, function.Derivative, Inverse is null || next.Inverse is null ? null : function.Invert,
@@ -171,7 +151,7 @@ public sealed partial class ProgressMap<TReal> : IDifferentiableCurve<TReal, TRe
     public ProgressMap<TReal> WithDirection(EasingDirection direction)
     {
         Ensure.EnumIsDefined(direction, nameof(direction));
-        if (direction == EasingDirection.In || ReferenceEquals(this, Forward)) return this;
+        if (direction == EasingDirection.In || ReferenceEquals(this, Linear)) return this;
         if (_isConstant && direction == EasingDirection.Out) return Constant(TReal.One - Evaluate(TReal.Zero));
 
         if (direction == EasingDirection.Out)

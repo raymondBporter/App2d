@@ -19,7 +19,7 @@ internal static class ObjectPathPreview
         var points = new Vector2f[count + 1];
         for (var i = 0; i <= count; i++)
         {
-            points[i] = motion.Position(definition.PeriodSeconds * i / count);
+            points[i] = motion.Position(definition.DurationSeconds * i / count);
         }
 
         return points;

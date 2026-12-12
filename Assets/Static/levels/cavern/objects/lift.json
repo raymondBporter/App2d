@@ -54,8 +54,8 @@
         "y": 96
       }
     },
-    "periodSeconds": 6,
-    "travel": "ping-pong",
+    "durationSeconds": 3,
+    "endMode": "ping-pong",
     "ease": "smoother"
   }
 }

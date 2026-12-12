@@ -24,7 +24,7 @@ public sealed class GeometryTransformTests
         RoundedPolylineCurve2D.Create([new(0, 1), new(3, 3), new(-1, 5)], .35f),
         BSpline2D.Create([new(1, 0), new(2, 4), new(5, 1), new(6, 3)], 2),
         Arc2D.Create(new(3, 2), 2, .6f, -4.5f),
-        NormalOffsetCurve2D.Create(Arc2D.Create(new(3, 2), 2, .6f, -4.5f), ProgressMapf.Forward)
+        NormalOffsetCurve2D.Create(Arc2D.Create(new(3, 2), 2, .6f, -4.5f), ProgressMapf.Linear)
     ];
 
     [Theory]

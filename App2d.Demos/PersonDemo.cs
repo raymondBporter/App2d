@@ -3,6 +3,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Timing;
 using App2d.EditorUi;
 using ImGuiNET;
 using System.Numerics;
@@ -64,7 +65,8 @@ internal sealed class PersonDemo
         var clip = PersonClips.All[_clip];
         var over = _layer == 0 ? null : PersonClips.All[_layer - 1];
         // Every clip repeats here, so one that plays once can be watched again.
-        float time = _seconds % clip.Duration, overTime = over is null ? 0 : _seconds % over.Duration;
+        float time = (float)PlaybackClock.SampleTime(_seconds, clip.Duration, PlaybackEndMode.Loop),
+            overTime = over is null ? 0 : (float)PlaybackClock.SampleTime(_seconds, over.Duration, PlaybackEndMode.Loop);
 
         var skeleton = PersonSkeleton.Build(_legs, _torso, _arms, _width);
         Span<RigidTransform2D> local = stackalloc RigidTransform2D[skeleton.Count], world = stackalloc RigidTransform2D[skeleton.Count];

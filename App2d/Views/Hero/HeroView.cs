@@ -1,7 +1,6 @@
 using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Rendering;
@@ -27,7 +26,6 @@ public sealed class HeroView : IDisposable
     private readonly HeroFrameHistory _history = new();
     private readonly HeroHitstop _hitstop = new(Hitstop.Curve);
     private readonly HeroAttachmentReactions _reactions = new();
-    private readonly AttachmentAnimator _attachments;
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -51,7 +49,6 @@ public sealed class HeroView : IDisposable
     {
         _scene = scene;
         _body = new(moves.Hero.Skeleton);
-        _attachments = new(moves.Hero);
         _halfHeight = traversal.PlayerColliderSize.Y / 2;
         _worldUnitsPerModelUnit = traversal.PlayerColliderSize.Y / moves.Hero.Height;
         Director = new(moves, _worldUnitsPerModelUnit)
@@ -84,12 +81,7 @@ public sealed class HeroView : IDisposable
         _hitstop.Reset();
         Director.PlayHit();
         _reactions.Hit();
-        PlayAnimation("wince", PersonFace.Slot);
     }
-    public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
-        _attachments.PlayAnimation(name, slot, mode, blendSeconds);
-
-    public void StopAnimations(string slot, float fadeSeconds = 0) => _attachments.StopAnimations(slot, fadeSeconds);
 
     public void PlayLanding() => _reactions.Land();
     public void PlayCelebrate()
@@ -101,7 +93,6 @@ public sealed class HeroView : IDisposable
     {
         _hitstop.Reset();
         Director.PlayDeath();
-        StopAnimations(PersonFace.Slot);
     }
     public void Reset()
     {
@@ -109,7 +100,6 @@ public sealed class HeroView : IDisposable
         Director.Reset();
         _body.Clear();
         _reactions.Reset();
-        _attachments.Reset();
         _swoosh.Reset();
         _stateClock = double.NaN;
         _visual.Pose = null;
@@ -165,7 +155,6 @@ public sealed class HeroView : IDisposable
         }
         var pose = body.Pose.SetAttachmentState(PersonFace.Slot, _reactions.State);
         pose.Clock = _clock;
-        _attachments.Sample(pose);
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear);

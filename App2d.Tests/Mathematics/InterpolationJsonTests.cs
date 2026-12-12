@@ -87,7 +87,7 @@ public sealed class InterpolationJsonTests
         var basis = Interpolation.Default<Vector3d, double>().WithProgress(Easingd.Smooth);
         var rule = basis.With(Vector3d.Channels.X, Easingd.Power(2))
             .With(Vector3d.Channels.V, Interpolation.Default<Vector3d, double>().WithProgress(Easingd.Sine))
-            .With(Vector3d.Channels.Y, Easingd.Power(3)).WithProgress(ProgressMapd.Reverse);
+            .With(Vector3d.Channels.Y, Easingd.Power(3)).WithProgress(ProgressMapd.Affine(-1d, 1d));
         var restored = RoundTrip(rule);
         for (var index = -10; index <= 110; index++)
         {
@@ -148,11 +148,11 @@ public sealed class InterpolationJsonTests
     [Fact]
     public void ProgressFactoriesRoundTripValuesDerivativesInversesAndInputSpans()
     {
-        ProgressMapd[] maps = [ProgressMapd.Forward, ProgressMapd.Reverse, ProgressMapd.PingPong, ProgressMapd.ReversePingPong,
+        ProgressMapd[] maps = [ProgressMapd.Linear,
             Easingd.Smooth, Easingd.Smoother, Easingd.Smoothest, Easingd.Step, Easingd.Sine, Easingd.Power(7),
             ProgressMapd.Constant(7d), ProgressMapd.Constant(7d).FromRange(4d, 4d), ProgressMapd.Affine(-2d, 3d),
             ProgressMapd.Normalize(6d, 2d), Easingd.Sine.WithDirection(EasingDirection.InOut).FromRange(6d, 2d).ToRange(10d, -4d),
-            ProgressMapd.PingPong.Then(Easingd.Smooth), Easingd.Smooth.ToRange(2d, 2d),
+            Easingd.Smooth.ToRange(2d, 2d),
             Easingd.Bezier(10d, 20d, 20d, 10d), Easingd.TimedBezier(.1d, -.3d, .8d, 1.3d)];
         foreach (var map in maps)
         {

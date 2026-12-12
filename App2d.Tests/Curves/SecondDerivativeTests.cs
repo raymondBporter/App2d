@@ -118,7 +118,7 @@ public sealed class SecondDerivativeTests
     [Fact]
     public void OffsetOfALineByALinearProfileIsExact()
     {
-        var offset = NormalOffsetCurve2D.Create(Line, ProgressMapf.Forward);
+        var offset = NormalOffsetCurve2D.Create(Line, ProgressMapf.Linear);
 
         Assert.Equal(new Vector2f(3, .3f), offset.Evaluate(.3f));
         Assert.Equal(new Vector2f(10, 1), offset.Derivative(.3f));
@@ -142,7 +142,7 @@ public sealed class SecondDerivativeTests
     {
         var curve = CubicBezier2D.Create(new(0, 0), new(0, 0), new(1, 1), new(2, 0));
 
-        var derivative = NormalOffsetCurve2D.Create(curve, ProgressMapf.Forward).Derivative(0);
+        var derivative = NormalOffsetCurve2D.Create(curve, ProgressMapf.Linear).Derivative(0);
 
         Assert.True(float.IsFinite(derivative.X) && float.IsFinite(derivative.Y));
     }

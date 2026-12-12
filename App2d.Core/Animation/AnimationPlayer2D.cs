@@ -28,20 +28,21 @@ public sealed class AnimationPlayer2D<TFrame>
 
     public TFrame CurrentFrame => Ensure.RequireNotNull(Clip, message: "Play a clip before reading its current frame.")[CurrentFrameIndex];
 
-    public void Play(AnimationClip2D<TFrame> clip, bool restart = false, PlaybackEndMode? endMode = null)
+    public void Play(AnimationClip2D<TFrame> clip, bool restart = false, PlaybackEndMode? endMode = null,
+        PlaybackDirection direction = PlaybackDirection.Forward)
     {
         Ensure.NotNull(clip);
         var mode = endMode ?? (clip.IsLooping ? PlaybackEndMode.Loop : PlaybackEndMode.Hold);
 
-        if (ReferenceEquals(Clip, clip) && !restart && IsPlaying && _clock.EndMode == mode)
+        if (ReferenceEquals(Clip, clip) && !restart && IsPlaying && _clock.EndMode == mode && _clock.TravelDirection == direction)
         {
             return;
         }
 
-        _clock.Configure(clip.Duration, mode);
+        _clock.Configure(clip.Duration, mode, direction);
         Clip = clip;
         _clock.Restart();
-        CurrentFrameIndex = 0;
+        CurrentFrameIndex = Clip.GetFrameIndexAtTime(ElapsedSeconds);
     }
 
     public void Pause() => _clock.Pause();
@@ -62,7 +63,7 @@ public sealed class AnimationPlayer2D<TFrame>
             return;
         }
 
-        CurrentFrameIndex = 0;
+        CurrentFrameIndex = Clip is null ? 0 : Clip.GetFrameIndexAtTime(ElapsedSeconds);
     }
 
     public void Update(float deltaSeconds)

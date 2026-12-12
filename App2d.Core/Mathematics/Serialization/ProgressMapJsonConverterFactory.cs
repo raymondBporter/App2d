@@ -92,10 +92,7 @@ public sealed class ProgressMapJsonConverterFactory : JsonConverterFactory
 
         private static ProgressMap<TReal> Primitive(string kind) => kind switch
         {
-            "linear" => ProgressMap<TReal>.Forward,
-            "reverse" => ProgressMap<TReal>.Reverse,
-            "ping-pong" => ProgressMap<TReal>.PingPong,
-            "reverse-ping-pong" => ProgressMap<TReal>.ReversePingPong,
+            "linear" => ProgressMap<TReal>.Linear,
             "smooth" => Easing<TReal>.Smooth,
             "smoother" => Easing<TReal>.Smoother,
             "smoothest" => Easing<TReal>.Smoothest,
@@ -214,10 +211,7 @@ public sealed class ProgressMapJsonConverterFactory : JsonConverterFactory
 
         private static string? PresetName(ProgressMap<TReal> value)
         {
-            if (value == ProgressMap<TReal>.Forward) return "linear";
-            if (value == ProgressMap<TReal>.Reverse) return "reverse";
-            if (value == ProgressMap<TReal>.PingPong) return "ping-pong";
-            if (value == ProgressMap<TReal>.ReversePingPong) return "reverse-ping-pong";
+            if (value == ProgressMap<TReal>.Linear) return "linear";
             if (value == Easing<TReal>.Smooth) return "smooth";
             if (value == Easing<TReal>.Smoother) return "smoother";
             if (value == Easing<TReal>.Smoothest) return "smoothest";

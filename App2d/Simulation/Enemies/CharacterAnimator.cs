@@ -1,9 +1,8 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Characters.Attachments;
-using App2d.Core.Validation;
-using SharpDX.DirectWrite;
 using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Timing;
+using App2d.Core.Validation;
 
 namespace App2d.Simulation.Enemies;
 
@@ -37,18 +36,14 @@ public sealed class CharacterAnimator
 
     private readonly PlantedLimbs _planted = new();
     private readonly PoseTransition _transition;
-    private readonly AttachmentAnimator _attachments;
-    private ClipPlayback _actionPlayback;
     private bool _fresh, _reversed;
 
     public CharacterAnimator(Combatant character)
     {
         Character = character;
         _transition = new(character.Skeleton);
-        _attachments = new(character);
         Pose = CharacterPose.Rest(character.Skeleton);
         _planted.Sample(Pose, Clip(Idle), 0, true, Similarity2D.Identity, transition: _transition);
-        _attachments.Sample(Pose);
     }
 
     public Combatant Character { get; }
@@ -76,16 +71,10 @@ public sealed class CharacterAnimator
 
     private SkeletonClip2D Clip(string role) => Character.Clip(role) ?? throw new InvalidOperationException($"'{Character.Name}' has no '{role}' clip.");
 
-    public bool PlayAnimation(string name, string? slot = null, AttachmentPlayMode? mode = null, float blendSeconds = .08f) =>
-        _attachments.PlayAnimation(name, slot, mode, blendSeconds);
-
-    public void StopAnimations(string slot, float fadeSeconds = 0) => _attachments.StopAnimations(slot, fadeSeconds);
-
     /// <summary>Starts an action the character has. One it does not have is refused.</summary>
     public bool TryStart(string action)
     {
         if (Character.Action(action) is not { } found) return false;
-        _actionPlayback = found.Playback;
         if (found.Mask is null || Action is not null) _transition.Begin(ActionBlendSeconds);
         Action = found;
         ActionTime = PreviousActionTime = 0;
@@ -99,7 +88,7 @@ public sealed class CharacterAnimator
     public void EndAction()
     {
         if (Action is not { } action) return;
-        var blend = _actionPlayback.WeightAt(ActionTime) > 1e-3f;
+        var blend = action.Weight(ActionTime) > 1e-3f;
         Action = null;
         if (blend) _transition.Begin(RoleBlendSeconds);
         if (action.Mask is null)
@@ -148,7 +137,7 @@ public sealed class CharacterAnimator
         {
             PreviousActionTime = ActionTime;
             var from = ActionTime;
-            var to = _actionPlayback.TimeAt(ActionTime + dt);
+            var to = PlaybackClock.SampleTime(ActionTime + dt, action.Clip.Duration, PlaybackEndMode.Hold);
             Cross(action.Clip, from, to, false, _fresh, events, action.Name);
             foreach (var cue in action.Cues)
             {
@@ -188,12 +177,11 @@ public sealed class CharacterAnimator
         else
         {
             _planted.Sample(Pose, Clip(Role), RoleTime, Clip(Role).Loop, position, Facing < 0,
-                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, _actionPlayback.WeightAt(ActionTime)) : null,
+                Action is { Mask: { } mask } masked ? new(masked.Clip, ActionTime, mask, masked.Weight(ActionTime)) : null,
                 _reversed, transition: _transition);
         }
         if (attachmentState is { } state && Character.HasAttachmentState(state.Slot, state.State)) Pose.SetAttachmentState(state.Slot, state.State);
         Pose.Clock = Clock;
-        _attachments.Sample(Pose);
     }
 
     /// <summary>The hits open at any moment of the latest step.</summary>

@@ -50,7 +50,7 @@ public sealed class ShapeConstructionTests
         "new QuadraticBezier2D(Vector2f.Zero, Vector2f.UnitY, Vector2f.One)",
         "new CubicBezier2D(Vector2f.Zero, Vector2f.UnitY, Vector2f.UnitX, Vector2f.One)",
         "new BSpline2D([Vector2f.Zero, Vector2f.UnitY, Vector2f.UnitX, Vector2f.One])",
-        "new NormalOffsetCurve2D(LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.One), ProgressMap<float>.Forward)"
+        "new NormalOffsetCurve2D(LineSegmentCurve2D.Create(Vector2f.Zero, Vector2f.One), ProgressMap<float>.Linear)"
     ];
 
     [Theory]

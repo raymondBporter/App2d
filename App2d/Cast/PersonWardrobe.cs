@@ -532,7 +532,7 @@ public static class PersonWardrobe
             .Add("full", new(Bow(mount, 1, true, scale)));
         return new("bow", mount, states["rest"].Pieces, ArrowRest * scale)
         {
-            Animation = new("rest", states, [])
+            Animation = new("rest", states)
         };
     }
 

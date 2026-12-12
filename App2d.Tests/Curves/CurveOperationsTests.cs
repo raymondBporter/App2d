@@ -24,7 +24,7 @@ public sealed class CurveOperationsTests
     public void ReversingAVectorCurveReversesItsTangent()
     {
         var curve = new CubicBezier<Vector3f, float>(new(0, 1, -2), new(1, 2, 3), new(3, -1, -4), new(4, 2, 1));
-        var reversed = curve.Ops.Reparameterize(ProgressMapf.Reverse).Clamped();
+        var reversed = curve.Ops.Reparameterize(ProgressMapf.Affine(-1f, 1f)).Clamped();
 
         Assert.Equal(curve.Evaluate(.75f), reversed.Evaluate(.25f));
         Assert.Equal(-curve.Derivative(.75f), reversed.Derivative(.25f));
@@ -37,7 +37,7 @@ public sealed class CurveOperationsTests
     public void AClampedCurveHoldsStillPastItsEnds(float amount, float parameter)
     {
         var curve = new CubicBezier<Vector3f, float>(new(0, 1, -2), new(1, 2, 3), new(3, -1, -4), new(4, 2, 1));
-        var reversed = curve.Ops.Reparameterize(ProgressMapf.Reverse).Clamped();
+        var reversed = curve.Ops.Reparameterize(ProgressMapf.Affine(-1f, 1f)).Clamped();
 
         Assert.Equal(curve.Evaluate(parameter), reversed.Evaluate(amount));
         Assert.Equal(Vector3f.Zero, reversed.Derivative(amount));

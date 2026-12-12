@@ -18,26 +18,11 @@ namespace App2d.Core.Characters.Attachments;
 /// </summary>
 public abstract record Attachment(string Name, RenderMaterial2D Material, float Layer)
 {
-    /// <summary>Blends ellipses and matching paths on the same mount. Other pieces switch halfway through the blend.</summary>
-    public static Interpolator<Attachment?, float> DefaultBlend { get; } = new(static (from, to, amount) =>
-    {
-        switch (from, to)
-        {
-            case (MountedShape { Shape: Ellipse2D a } first, MountedShape { Shape: Ellipse2D b } second) when first.Mount == second.Mount:
-                var shape = amount < .5f ? first : second;
-                return shape with { Shape = Ellipse2D.Lerp(a, b, amount), Layer = float.Lerp(first.Layer, second.Layer, amount) };
-            case (MountedPath first, MountedPath second) when first.Mount == second.Mount && first.Points.Length == second.Points.Length:
-                var points = ImmutableArray.CreateBuilder<Vector2f>(first.Points.Length);
-                for (var i = 0; i < first.Points.Length; i++) points.Add(Vector2f.Lerp(first.Points[i], second.Points[i], amount));
-                var path = amount < .5f ? first : second;
-                return path with { Points = points.MoveToImmutable(), Layer = float.Lerp(first.Layer, second.Layer, amount) };
-            default:
-                return amount < .5f ? from : to;
-        }
-    });
+    internal static bool IsVisible(Attachment piece) =>
+        piece is not MountedShape { Shape: Ellipse2D ellipse } || (ellipse.Radii.X > 0 && ellipse.Radii.Y > 0);
 
     internal static ImmutableArray<Attachment> Visible(ImmutableArray<Attachment> pieces) =>
-        pieces.RemoveAll(static piece => piece is MountedShape { Shape: Ellipse2D ellipse } && (ellipse.Radii.X <= 0 || ellipse.Radii.Y <= 0));
+        pieces.RemoveAll(static piece => !IsVisible(piece));
 
     /// <summary>
     /// This piece for a skeleton that numbers its joints and mounts differently, as a <see cref="SkeletonGraft2D"/> does, at a

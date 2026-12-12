@@ -99,15 +99,6 @@ public sealed class ProgressMapTests
         Assert.Equal(.0244140625f, composed.Evaluate(.25f));
         Assert.Equal(.3515625f, composed.Derivative(.25f));
         Assert.InRange(MathF.Abs(composed.Inverse!(composed.Evaluate(.25f)) - .25f), 0f, 4f * Realf.MachineEpsilon);
-        Assert.Equal(1f, ProgressMapf.PingPong.Evaluate(.5f));
-        Assert.Equal(-2f, ProgressMapf.PingPong.Derivative(.5f));
-        Assert.Equal(1f, ProgressMapf.Reverse.Evaluate(0f));
-        Assert.Equal(-1f, ProgressMapf.Reverse.Derivative(.5f));
-        Assert.Equal(0f, ProgressMapf.ReversePingPong.Evaluate(.5f));
-        Assert.Equal(2f, ProgressMapf.ReversePingPong.Derivative(.5f));
-        var roundTrip = ProgressMapf.PingPong.Then(Easingf.Smooth);
-        Assert.Equal(0f, roundTrip.Derivative(.5f));
-        Assert.Null(roundTrip.Inverse);
         Assert.True(float.IsNaN(Easingf.Step.Derivative(1f)));
     }
 
@@ -123,31 +114,6 @@ public sealed class ProgressMapTests
         Assert.InRange(MathF.Abs(extrapolated.Derivative(1_000_000f) / 2_000_000f - 1f), 0f, 8f * step * step);
     }
 
-    [Theory]
-    [InlineData(ProgressTravel.Forward, 0d, 1d, 1d)]
-    [InlineData(ProgressTravel.Reverse, 1d, 0d, -1d)]
-    [InlineData(ProgressTravel.PingPong, 0d, 0d, -2d)]
-    [InlineData(ProgressTravel.ReversePingPong, 1d, 1d, 2d)]
-    public void TravelIsIndependentOfCurveAndPlayback(ProgressTravel travel, double start, double end, double midpointSlope)
-    {
-        var map = ProgressMapd.FromTravel(travel);
-        Assert.Equal(start, map.Evaluate(0d));
-        Assert.Equal(end, map.Evaluate(1d));
-        Assert.Equal(midpointSlope, map.Derivative(.5d));
-        Assert.True(map.IsContinuous);
-        foreach (var x in new[] { -.25d, 0d, .25d, .5d, .75d, 1d, 1.25d })
-        {
-            var expected = travel switch
-            {
-                ProgressTravel.Forward => x,
-                ProgressTravel.Reverse => 1d - x,
-                ProgressTravel.PingPong => 1d - Math.Abs(2d * x - 1d),
-                _ => Math.Abs(2d * x - 1d)
-            };
-            Assert.Equal(expected, map.Evaluate(x));
-        }
-    }
-
     [Fact]
     public void CompositionPreservesOrderAndUsesTheChainRule()
     {
@@ -157,18 +123,10 @@ public sealed class ProgressMapTests
         Assert.Equal(.3515625d, composed.Derivative(.25d));
         Assert.NotEqual(composed.Evaluate(.25d), square.Then(Easingd.Smooth).Evaluate(.25d));
         Assert.Equal(.25d, composed.Inverse!(composed.Evaluate(.25d)), 12);
-
-        var roundTrip = ProgressMapd.PingPong.Then(Easingd.Smooth);
-        Assert.Equal(0d, roundTrip.Derivative(.5d));
-        Assert.Equal(0d, roundTrip.Derivative(1d));
-        Assert.True(roundTrip.IsContinuous);
-        Assert.Null(roundTrip.Inverse);
-        Assert.Null(ProgressMapd.ReversePingPong.Inverse);
-        Assert.Equal(.25d, ProgressMapd.Reverse.Inverse!(.75d));
     }
 
     [Fact]
-    public void DirectionCarriesAnalyticDerivativesAndDoesNotReverseTravel()
+    public void DirectionCarriesAnalyticDerivatives()
     {
         var derivativeCalls = 0;
         var source = new ProgressMapd(x => x * x * x, x => { derivativeCalls++; return 3d * x * x; });
@@ -181,8 +139,6 @@ public sealed class ProgressMapTests
         Assert.Equal(4, derivativeCalls);
         Assert.Equal(0d, easeOut.Evaluate(0d));
         Assert.Equal(1d, easeOut.Evaluate(1d));
-        Assert.Equal(1d, ProgressMapd.Reverse.Then(source).Evaluate(0d));
-        Assert.Equal(0d, ProgressMapd.Reverse.Then(source).Evaluate(1d));
     }
 
     [Fact]

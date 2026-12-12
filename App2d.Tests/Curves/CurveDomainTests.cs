@@ -107,7 +107,7 @@ public sealed class CurveDomainTests
     public void TheEndOfAnOffUnitDomainIsReachedExactly()
     {
         // 0.3 + (1.4 - 0.3) * 1 rounds to 1.3999999 in float, one step short of the end.
-        var map = ProgressMapf.Forward.FromRange(.3f, 1.4f);
+        var map = ProgressMapf.Linear.FromRange(.3f, 1.4f);
         var joined = new QuadraticBezier<float, float>(0f, 0f, 1f).Ops.Concatenate(map);
 
         Assert.Equal(1f, map.Ops.Normalized().Evaluate(1f));

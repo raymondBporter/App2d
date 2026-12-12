@@ -5,13 +5,13 @@ using System.Numerics;
 
 namespace App2d.Core.Mathematics.Progress;
 
-/// <summary>Base easing curves. Direction, travel, playback, and value interpolation are independent operations.</summary>
+/// <summary>Base easing curves. Ease direction, playback, and value interpolation are independent operations.</summary>
 public static class Easing<TReal> where TReal : IFloatingPointIeee754<TReal>
 {
     private static TReal Two => Real<TReal>.Two;
     private static TReal Half => Real<TReal>.Half;
 
-    public static readonly ProgressMap<TReal> Linear = ProgressMap<TReal>.Forward;
+    public static readonly ProgressMap<TReal> Linear = ProgressMap<TReal>.Linear;
     public static readonly ProgressMap<TReal> Smooth = CreateSmoothStep(1);
     public static readonly ProgressMap<TReal> Smoother = CreateSmoothStep(2);
     public static readonly ProgressMap<TReal> Smoothest = CreateSmoothStep(3);

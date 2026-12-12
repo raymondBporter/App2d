@@ -5,7 +5,6 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Timing;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
 
@@ -127,20 +126,15 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
         return null;
     }
 
-    /// <summary>Masked actions finish their fade at the clip end. Whole-body actions keep their full influence.</summary>
-    internal ClipPlayback Playback
+    /// <summary>How strongly a masked action shows at a time: fading in at its start and out at its end. One without a mask.</summary>
+    public float Weight(double seconds)
     {
-        get
-        {
-            if (Mask is null) return new(Clip.Duration, PlaybackEndMode.Hold);
-            var fadeOut = BlendOut > 0 ? BlendOut : 0;
-            return new(Clip.Duration, PlaybackEndMode.Hold, BlendIn > 0 ? BlendIn : 0,
-                releaseStart: fadeOut > 0 ? (double)Clip.Duration - fadeOut : null, fadeOutSeconds: fadeOut);
-        }
+        if (Mask is null) return 1;
+        var weight = 1f;
+        if (BlendIn > 0) weight = MathF.Min(weight, (float)seconds / BlendIn);
+        if (BlendOut > 0) weight = MathF.Min(weight, (Clip.Duration - (float)seconds) / BlendOut);
+        return Realf.Clamp01(weight);
     }
-
-    /// <summary>How strongly this action contributes to the current pose at the given time.</summary>
-    public float Weight(double seconds) => Mask is null ? 1 : Playback.WeightAt(seconds);
 }
 
 /// <summary>

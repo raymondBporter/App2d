@@ -76,9 +76,10 @@ public sealed class AnimationClip2D<TFrame>
         return _frameDurations?[index] ?? FrameDuration;
     }
 
-    /// <summary>Samples the same loop/hold rules as a player without creating or advancing one.</summary>
-    public TFrame Sample(double seconds) => this[GetFrameIndexAtTime((float)PlaybackClock.SampleTime(seconds, Duration,
-        IsLooping ? PlaybackEndMode.Loop : PlaybackEndMode.Hold))];
+    /// <summary>Samples the same end-mode and direction rules as a player without creating or advancing one.</summary>
+    public TFrame Sample(double seconds, PlaybackEndMode? endMode = null, PlaybackDirection direction = PlaybackDirection.Forward) =>
+        this[GetFrameIndexAtTime((float)PlaybackClock.SampleTime(seconds, Duration,
+            endMode ?? (IsLooping ? PlaybackEndMode.Loop : PlaybackEndMode.Hold), direction))];
 
     public int GetFrameIndexAtTime(float elapsedSeconds)
     {

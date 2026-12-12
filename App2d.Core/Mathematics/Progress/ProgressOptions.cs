@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace App2d.Core.Mathematics.Progress;
 
-/// <summary>Authored curve presets. Ease direction and travel are selected separately.</summary>
+/// <summary>Authored curve presets. Ease direction and playback are selected separately.</summary>
 [JsonConverter(typeof(EasingCurveJsonConverter))]
 public enum EasingCurve
 {
@@ -17,13 +17,5 @@ public enum EasingDirection
     In, Out, InOut
 }
 
-/// <summary>Chooses the starting endpoint and whether a normalized cycle takes one leg or a round trip.</summary>
-[JsonConverter(typeof(ProgressTravelJsonConverter))]
-public enum ProgressTravel
-{
-    Forward, Reverse, PingPong, ReversePingPong
-}
-
 public sealed class EasingCurveJsonConverter() : JsonStringEnumConverter<EasingCurve>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
 public sealed class EasingDirectionJsonConverter() : JsonStringEnumConverter<EasingDirection>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
-public sealed class ProgressTravelJsonConverter() : JsonStringEnumConverter<ProgressTravel>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);

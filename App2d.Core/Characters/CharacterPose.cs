@@ -2,7 +2,7 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using System.Collections.Immutable;
+using App2d.Core.Timing;
 using System.Numerics;
 
 namespace App2d.Core.Characters;
@@ -26,9 +26,8 @@ public sealed class CharacterPose
     private readonly float[] _layers;
     private readonly Quaternion[] _mountRotations;
     private Similarity2D _transform = Similarity2D.Identity;
-    // Most poses select no state and play no attachment clip, so these are made when first needed.
+    // Most poses select no attachment state, so this is made when first needed.
     private Dictionary<string, string>? _states;
-    private Dictionary<string, ImmutableArray<Attachment>>? _pieces;
 
     private CharacterPose(Skeleton2D skeleton)
     {
@@ -102,40 +101,22 @@ public sealed class CharacterPose
     /// <summary>The state selected for a worn slot, or null when none is. An empty state hides its item.</summary>
     public string? AttachmentState(string slot) => _states?.GetValueOrDefault(slot);
 
-    /// <summary>Selects a state for a worn slot. Whatever an attachment clip had published for that slot is dropped.</summary>
+    /// <summary>Selects a state for a worn slot.</summary>
     public CharacterPose SetAttachmentState(string slot, string state)
     {
         (_states ??= [])[slot] = state;
-        _pieces?.Remove(slot);
         return this;
     }
 
-    /// <summary>The pieces an attachment clip has published for a worn slot, in place of the item's own.</summary>
-    internal bool TryGetAttachmentPieces(string slot, out ImmutableArray<Attachment> pieces)
-    {
-        pieces = default;
-        return _pieces is not null && _pieces.TryGetValue(slot, out pieces);
-    }
-
-    internal void SetAttachmentPieces(string slot, ImmutableArray<Attachment> pieces) => (_pieces ??= [])[slot] = pieces;
-
-    internal void ClearAttachmentPieces() => _pieces?.Clear();
-
-    /// <summary>Takes the live attachment playback of another pose of the same character: its clock, states and published pieces.</summary>
+    /// <summary>Takes the live attachment state of another pose of the same character: its clock and selected states.</summary>
     public CharacterPose CopyAttachmentsFrom(CharacterPose live)
     {
         Clock = live.Clock;
         _states?.Clear();
-        _pieces?.Clear();
         if (live._states is { Count: > 0 } states)
         {
             _states ??= [];
             foreach (var (slot, state) in states) _states[slot] = state;
-        }
-        if (live._pieces is { Count: > 0 } published)
-        {
-            _pieces ??= [];
-            foreach (var (slot, pieces) in published) _pieces[slot] = pieces;
         }
         return this;
     }
@@ -208,7 +189,6 @@ public sealed class CharacterPose
         skeleton.ToLayers(keyed, keyed);
         _states?.Clear();
         foreach (var track in clip.AttachmentStates) (_states ??= [])[track.Slot] = track.State.Sample(time);
-        _pieces?.Clear();
         SeenFromBehind = clip.SeenFromBehind(time);
         if (overlay is { Weight: >= .5f } activeOverlay)
         {
@@ -237,5 +217,5 @@ public sealed class CharacterPose
 
     /// <summary>The time inside the clip: wrapped round a looping clip, held at the end of any other.</summary>
     public static float Time(SkeletonClip2D clip, double seconds, bool loop) =>
-        (float)(loop && clip.Duration > 0 ? seconds % clip.Duration : Math.Clamp(seconds, 0, clip.Duration));
+        (float)PlaybackClock.SampleTime(Math.Max(0, seconds), clip.Duration, loop ? PlaybackEndMode.Loop : PlaybackEndMode.Hold);
 }

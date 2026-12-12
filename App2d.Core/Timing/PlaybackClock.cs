@@ -1,14 +1,28 @@
 using App2d.Core.Validation;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace App2d.Core.Timing;
 
 /// <summary>What a finite playback clock does on reaching its end. Duration is one trip for PingPong.</summary>
+[JsonConverter(typeof(PlaybackEndModeJsonConverter))]
 public enum PlaybackEndMode
 {
     Hold,
     Loop,
     PingPong
 }
+
+/// <summary>Which end of a finite timeline the first trip starts from.</summary>
+[JsonConverter(typeof(PlaybackDirectionJsonConverter))]
+public enum PlaybackDirection
+{
+    Forward,
+    Reverse
+}
+
+public sealed class PlaybackEndModeJsonConverter() : JsonStringEnumConverter<PlaybackEndMode>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
+public sealed class PlaybackDirectionJsonConverter() : JsonStringEnumConverter<PlaybackDirection>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
 
 /// <summary>
 /// A source-independent playhead driven by supplied delta time. An endless clock has no duration;
@@ -20,11 +34,13 @@ public sealed class PlaybackClock
     private double _speed = 1;
     private bool _seekedToEnd;
 
-    public PlaybackClock(double? durationSeconds = null, PlaybackEndMode endMode = PlaybackEndMode.Hold) =>
-        Configure(durationSeconds, endMode);
+    public PlaybackClock(double? durationSeconds = null, PlaybackEndMode endMode = PlaybackEndMode.Hold,
+        PlaybackDirection travelDirection = PlaybackDirection.Forward) =>
+        Configure(durationSeconds, endMode, travelDirection);
 
     public double? DurationSeconds { get; private set; }
     public PlaybackEndMode EndMode { get; private set; }
+    public PlaybackDirection TravelDirection { get; private set; }
     public bool IsPlaying { get; private set; }
     public bool IsComplete { get; private set; }
 
@@ -41,23 +57,62 @@ public sealed class PlaybackClock
                 return _elapsedSeconds;
             }
 
-            return _seekedToEnd ? duration : SampleTime(_elapsedSeconds, duration, EndMode);
+            if (_seekedToEnd)
+            {
+                return TravelDirection == PlaybackDirection.Forward ? duration : 0;
+            }
+
+            return SampleTime(_elapsedSeconds, duration, EndMode, TravelDirection);
         }
     }
 
     /// <summary>Pure playhead mapping for seeking and sampling; does not advance a clock or dispatch events.</summary>
-    public static double SampleTime(double seconds, double duration, PlaybackEndMode mode)
+    public static double SampleTime(double seconds, double duration, PlaybackEndMode mode,
+        PlaybackDirection direction = PlaybackDirection.Forward)
     {
         Ensure.NonNegative(seconds);
         Ensure.Positive(duration);
+        var forward = IsForward(direction);
         return mode switch
         {
-            PlaybackEndMode.Hold => Math.Min(seconds, duration),
-            PlaybackEndMode.Loop => seconds % duration,
-            PlaybackEndMode.PingPong => Math.Floor(seconds / duration) % 2 == 0 ? seconds % duration : duration - seconds % duration,
+            PlaybackEndMode.Hold => forward
+                ? Math.Min(seconds, duration)
+                : duration - Math.Min(seconds, duration),
+            PlaybackEndMode.Loop => forward
+                ? seconds % duration
+                : duration - seconds % duration,
+            PlaybackEndMode.PingPong => (Math.Floor(seconds / duration) % 2 == 0) == forward
+                ? seconds % duration
+                : duration - seconds % duration,
             _ => throw new ArgumentOutOfRangeException(nameof(mode))
         };
     }
+
+    /// <summary>Instantaneous playhead rate d(SampleTime)/d(seconds): +1 advancing, -1 reversing, or 0 once Hold has completed.</summary>
+    public static int SampleRate(double seconds, double duration, PlaybackEndMode mode,
+        PlaybackDirection direction = PlaybackDirection.Forward)
+    {
+        Ensure.NonNegative(seconds);
+        Ensure.Positive(duration);
+        var forward = IsForward(direction);
+        return mode switch
+        {
+            PlaybackEndMode.Hold => seconds >= duration ? 0 : (forward ? 1 : -1),
+            PlaybackEndMode.Loop => forward ? 1 : -1,
+            PlaybackEndMode.PingPong => (Math.Floor(seconds / duration) % 2 == 0) == forward ? 1 : -1,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
+    }
+
+    private static bool IsForward(PlaybackDirection direction) => direction switch
+    {
+        PlaybackDirection.Forward => true,
+        PlaybackDirection.Reverse => false,
+        _ => throw new ArgumentOutOfRangeException(nameof(direction))
+    };
+
+    private static bool IsForwardLeg(double seconds, double duration, PlaybackDirection direction) =>
+        (Math.Floor(seconds / duration) % 2 == 0) == IsForward(direction);
 
     /// <summary>Completed loops, or completed round trips for PingPong.</summary>
     public long Cycles
@@ -75,8 +130,23 @@ public sealed class PlaybackClock
     }
 
     /// <summary>Direction along the trip. A ping pong clock reverses at the far end.</summary>
-    public int Direction => EndMode == PlaybackEndMode.PingPong && DurationSeconds is { } duration &&
-        Math.Floor(_elapsedSeconds / duration) % 2 != 0 ? -1 : 1;
+    public int Direction
+    {
+        get
+        {
+            if (DurationSeconds is not { } duration)
+            {
+                return 1;
+            }
+
+            if (EndMode == PlaybackEndMode.PingPong)
+            {
+                return IsForwardLeg(_elapsedSeconds, duration, TravelDirection) ? 1 : -1;
+            }
+
+            return TravelDirection == PlaybackDirection.Forward ? 1 : -1;
+        }
+    }
 
     public double Speed
     {
@@ -89,7 +159,8 @@ public sealed class PlaybackClock
     }
 
     /// <summary>Changes the timeline while keeping the current sampled time and play state.</summary>
-    public void Configure(double? durationSeconds, PlaybackEndMode endMode)
+    public void Configure(double? durationSeconds, PlaybackEndMode endMode,
+        PlaybackDirection travelDirection = PlaybackDirection.Forward)
     {
         if (durationSeconds is { } duration)
         {
@@ -97,22 +168,39 @@ public sealed class PlaybackClock
         }
 
         Ensure.EnumIsDefined(endMode, nameof(endMode));
+        Ensure.EnumIsDefined(travelDirection, nameof(travelDirection));
 
-        if (durationSeconds is null && endMode != PlaybackEndMode.Hold)
+        if (durationSeconds is null && (endMode != PlaybackEndMode.Hold || travelDirection != PlaybackDirection.Forward))
         {
-            throw new ArgumentException("Loop and ping pong require a finite duration.", nameof(endMode));
+            throw new ArgumentException("Loop, ping pong, and reverse playback require a finite duration.", nameof(endMode));
         }
 
-        if (DurationSeconds == durationSeconds && EndMode == endMode)
+        if (DurationSeconds == durationSeconds && EndMode == endMode && TravelDirection == travelDirection)
         {
             return;
         }
 
+        var hadTimeline = DurationSeconds is not null || _elapsedSeconds > 0;
         var time = TimeSeconds;
         DurationSeconds = durationSeconds;
         EndMode = endMode;
-        _elapsedSeconds = durationSeconds is { } limit ? Math.Min(time, limit) : time;
-        _seekedToEnd = durationSeconds is { } bound && time >= bound;
+        TravelDirection = travelDirection;
+        if (!hadTimeline)
+        {
+            _elapsedSeconds = 0;
+            _seekedToEnd = false;
+        }
+        else if (durationSeconds is { } limit)
+        {
+            var clamped = Math.Clamp(time, 0, limit);
+            _elapsedSeconds = travelDirection == PlaybackDirection.Forward ? clamped : limit - clamped;
+            _seekedToEnd = _elapsedSeconds >= limit;
+        }
+        else
+        {
+            _elapsedSeconds = time;
+            _seekedToEnd = false;
+        }
         IsComplete = endMode == PlaybackEndMode.Hold && durationSeconds is { } end && _elapsedSeconds >= end;
         if (IsComplete)
         {
