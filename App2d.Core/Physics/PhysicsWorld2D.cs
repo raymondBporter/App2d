@@ -371,6 +371,14 @@ public sealed class PhysicsWorld2D
     private sealed class PhysicsColliderPairFilter(PhysicsWorld2D world) :
         IPairFilter2D<Collider2D>
     {
+        public bool ShouldInclude(Collider2D item) =>
+            item.UserData is RigidBody2D { IsCollider: true } body &&
+            world.PairFilter.ShouldInclude(body);
+
+        public bool CanInitiate(Collider2D item) =>
+            item.UserData is RigidBody2D body &&
+            world.PairFilter.CanInitiate(body);
+
         public bool ShouldTest(Collider2D first, Collider2D second) =>
             first.UserData is RigidBody2D firstBody &&
             second.UserData is RigidBody2D secondBody &&

@@ -61,6 +61,9 @@ internal sealed class MeshBuffers(VertexBuffer vertices, IndexBuffer? indices = 
     public VertexBuffer Vertices { get; } = vertices;
     public IndexBuffer? Indices { get; } = indices;
     public long Version { get; set; }
+    public int BaseVertex { get; set; }
+    public int WriteOffset { get; set; }
+    public int Rebuilds { get; set; }
     public long Bytes { get; } = (long)vertices.VertexCount * vertices.VertexDeclaration.VertexStride
         + (indices is null ? 0 : (long)indices.IndexCount * (indices.IndexElementSize == IndexElementSize.SixteenBits ? 2 : 4));
 

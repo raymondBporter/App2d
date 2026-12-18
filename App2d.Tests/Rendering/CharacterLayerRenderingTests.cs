@@ -109,4 +109,75 @@ public sealed class CharacterLayerRenderingTests
         Assert.True(center.R > 120 && center.B == 0);
         Assert.Contains(pixels, pixel => pixel == Color4b.Blue);
     }
+
+    [Fact]
+    public void ScissorRectClipsDrawsAndMultiActorFramesShareOneDepthClearWhilePreservingDrawOrder()
+    {
+        using var graphics = new GraphicsTestContext(DepthFormat.Depth24);
+        using var charRenderer = new PointCharacterRenderer(graphics.Device);
+        var fullQuad = new LayeredMesh();
+        fullQuad.Triangle(new(0, 0, 0), new(128, 0, 0), new(128, 128, 0), Color4b.Red);
+        fullQuad.Triangle(new(0, 0, 0), new(128, 128, 0), new(0, 128, 0), Color4b.Red);
+
+        var savedScissor = new Microsoft.Xna.Framework.Rectangle(4, 5, 60, 70);
+        graphics.Device.ScissorRectangle = savedScissor;
+        graphics.Device.Clear(Color4b.White);
+        charRenderer.Draw(fullQuad, LayeredMeshRenderer.DeviceProjection(128, 128), Matrix.Identity,
+            writeDepth: false, scissor: new(32, 32, 32, 32));
+        Assert.Equal(savedScissor, graphics.Device.ScissorRectangle);
+        var clippedPixels = graphics.ReadPixels();
+        Assert.Equal(Color4b.Red, clippedPixels[48 * 128 + 48]);
+        Assert.Equal(Color4b.White, clippedPixels[16 * 128 + 16]);
+        Assert.Equal(Color4b.White, clippedPixels[80 * 128 + 80]);
+
+        // Three actors in one Renderer2D frame: back actor with near relief (-0.4 layer), overlapping front actor
+        // whose far layer (+0.4) must still paint over the back actor, one disjoint actor, and one offscreen actor.
+        var backActor = new GraphicVisual2D(RenderGraphic.Group(
+            RenderGraphic.Shape(Rectangle2D.FromSize(36f, 36f), new() { Fill = "#0000ff" }, layer: -.4f),
+            RenderGraphic.Shape(Rectangle2D.FromSize(36f, 36f), new() { Fill = "#00ffff" }, layer: .2f)))
+        {
+            Transform = Similarity2D.FromTranslation(new(-18f, 0f))
+        };
+        var overlappingFrontActor = new GraphicVisual2D(RenderGraphic.Group(
+            RenderGraphic.Shape(Rectangle2D.FromSize(36f, 36f), new() { Fill = "#ff0000" }, layer: .4f),
+            RenderGraphic.Shape(Rectangle2D.FromSize(16f, 16f), new() { Fill = "#00ff00" }, layer: -.1f)))
+        {
+            Transform = Similarity2D.FromTranslation(new(-6f, 0f))
+        };
+        var disjointActor = new GraphicVisual2D(RenderGraphic.Shape(Rectangle2D.FromSize(18f, 18f), new() { Fill = "#ffff00" }))
+        {
+            Transform = Similarity2D.FromTranslation(new(42f, 0f))
+        };
+        var offscreenActor = new GraphicVisual2D(RenderGraphic.Shape(Rectangle2D.FromSize(20f, 20f), new() { Fill = "#ff00ff" },
+            effects: [new WaveEffect2D(new(2, 0), default, 0, MathF.PI / 2)]))
+        {
+            Transform = Similarity2D.FromTranslation(new(400f, 0f))
+        };
+
+        var scene = new Scene2D();
+        scene.Add(backActor, 0);
+        scene.Add(overlappingFrontActor, 0);
+        scene.Add(disjointActor, 0);
+        scene.Add(offscreenActor, 0);
+
+        using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.White);
+        scene.Draw(renderer);
+        renderer.EndFrame();
+
+        Assert.NotNull(renderer.CharacterRenderer);
+        Assert.Equal(1, renderer.CharacterRenderer!.DepthClearCount);
+        Assert.Equal(3, renderer.CharacterRenderer.MeshUploadCount);
+
+        var framePixels = graphics.ReadPixels();
+        // Overlap center at world (-6, 0) -> screen (58, 64): front actor's near green (-0.1) beats its far red (+0.4) and back actor's blue (-0.4).
+        Assert.Equal(Color4b.Lime, framePixels[64 * 128 + 58]);
+        // Overlap rim at world (8, 0) -> screen (72, 64): front actor's far red (+0.4) still paints over back actor's near blue (-0.4).
+        Assert.Equal(Color4b.Red, framePixels[64 * 128 + 72]);
+        // Uncovered left side of back actor at world (-30, 0) -> screen (34, 64): back actor's near blue (-0.4) beats its far cyan (+0.2).
+        Assert.Equal(Color4b.Blue, framePixels[64 * 128 + 34]);
+        // Disjoint actor at world (42, 0) -> screen (106, 64): yellow.
+        Assert.Equal(new Color4b(255, 255, 0), framePixels[64 * 128 + 106]);
+    }
 }

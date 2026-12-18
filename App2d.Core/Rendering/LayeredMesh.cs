@@ -50,6 +50,8 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     private readonly TriangleMeshBuilder3D<LayeredVertex, Surface, VertexFactory> _geometry = new(initialCapacity);
     private VertexPositionColorTexture[] _buffer = [];
     private long _bufferVersion = -1;
+    private float _minDepth;
+    private float _maxDepth;
     private LayerDepth _depth = LayerDepth.Cutout;
 
     /// <summary>How each vertex's <see cref="LayeredVertex.Layer"/> and local Z combine into a depth value.</summary>
@@ -83,15 +85,30 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
             if (_buffer.Length < Count) Array.Resize(ref _buffer, _geometry.GetBuffer().Length);
             if (_bufferVersion != Version)
             {
+                var minDepth = float.PositiveInfinity;
+                var maxDepth = float.NegativeInfinity;
                 for (var i = 0; i < Count; i++)
                 {
                     var v = Vertices[i];
-                    var vertPos = new Vector3f(v.Position.XY, _depth.ToDepth(v.Layer, v.Position.Z));
+                    var z = _depth.ToDepth(v.Layer, v.Position.Z);
+                    if (z < minDepth) minDepth = z;
+                    if (z > maxDepth) maxDepth = z;
+                    var vertPos = new Vector3f(v.Position.XY, z);
                     _buffer[i] = new VertexPositionColorTexture(vertPos.ToXnaVector3(), v.Color, v.TextureCoordinate);
                 }
+                _minDepth = Count == 0 ? 0f : minDepth;
+                _maxDepth = Count == 0 ? 0f : maxDepth;
                 _bufferVersion = Version;
             }
             return _buffer;
+        }
+    }
+    internal (float Min, float Max) DepthRange
+    {
+        get
+        {
+            _ = Buffer;
+            return Count == 0 ? (0f, 0f) : (_minDepth, _maxDepth);
         }
     }
     public int Count => _geometry.Count;

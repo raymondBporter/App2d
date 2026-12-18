@@ -34,10 +34,65 @@ public readonly record struct PartCollider(
     public static Shape2D ToCollisionShape(Shape2D shape) => shape switch
     {
         ConvexShape2D or CompositeShape2D => shape,
+        SimplePolygon2D polygon when TryToConvexShape(polygon, out var convex) => convex,
         SimplePolygon2D { Mesh.TriangleCount: 1 } single => SingleTriangle(single.Mesh),
         SimplePolygon2D polygon => polygon.Mesh.ToCompositeShape(),
         _ => BoundsRectangle(ShapeBounds2D.Calculate(shape))
     };
+
+    private static bool TryToConvexShape(SimplePolygon2D polygon, out ConvexShape2D convex)
+    {
+        const float MinSpacing = 0.001f;
+        const float MinSpacingSquared = MinSpacing * MinSpacing;
+        var vertices = polygon.Vertices;
+        if (!PolygonGeometry2D.IsConvexPerimeter(vertices, 1e-6))
+        {
+            convex = null!;
+            return false;
+        }
+
+        var cleaned = new List<Vector2f>(vertices.Length);
+        foreach (var vertex in vertices)
+        {
+            if (cleaned.Count == 0 || Vector2f.DistanceSquared(cleaned[^1], vertex) > MinSpacingSquared)
+            {
+                cleaned.Add(vertex);
+            }
+        }
+
+        while (cleaned.Count > 3 && Vector2f.DistanceSquared(cleaned[^1], cleaned[0]) <= MinSpacingSquared)
+        {
+            cleaned.RemoveAt(cleaned.Count - 1);
+        }
+
+        for (var i = cleaned.Count - 1; i >= 0 && cleaned.Count > 3; i--)
+        {
+            var prev = cleaned[(i - 1 + cleaned.Count) % cleaned.Count];
+            var curr = cleaned[i];
+            var next = cleaned[(i + 1) % cleaned.Count];
+            if (Vector2f.Dot(curr - prev, next - curr) > 0f &&
+                Math.Abs(new Vector2d(prev).Orientation(new(curr), new(next))) <= 1e-6)
+            {
+                cleaned.RemoveAt(i);
+            }
+        }
+
+        var span = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(cleaned);
+        if (span.Length == 3 && PolygonGeometry2D.IsConvexPerimeter(span, 1e-4))
+        {
+            convex = Triangle2D.Create(span[0], span[1], span[2]);
+            return true;
+        }
+
+        if (span.Length >= 4 && PolygonGeometry2D.IsConvexPerimeter(span, 1e-4))
+        {
+            convex = ConvexPolygon2D.Create(cleaned);
+            return true;
+        }
+
+        convex = null!;
+        return false;
+    }
 
     private static Triangle2D SingleTriangle(TriangleMesh2D mesh)
     {

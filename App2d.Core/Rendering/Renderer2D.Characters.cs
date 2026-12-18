@@ -2,9 +2,11 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Validation;
+using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace App2d.Rendering;
 
@@ -13,6 +15,8 @@ public sealed partial class Renderer2D
     private PointCharacterRenderer? _characterRenderer;
     private LayeredMesh? _swooshMesh;
     private LayeredMesh? _characterMesh;
+
+    internal PointCharacterRenderer? CharacterRenderer => _characterRenderer;
 
     /// <summary>
     /// Draws a character in a depth layer of its own, over everything drawn so far. Its pieces are layered against each
@@ -61,8 +65,6 @@ public sealed partial class Renderer2D
         Action<LayeredMesh, TState> paint)
     {
         var localToDevice = View.LocalToDevice(localToWorld.ToMatrix());
-        Flush();
-        _characterRenderer ??= new(_device);
         (_characterMesh ??= new()).Clear();
         _characterMesh.PixelsPerUnit = MathF.Sqrt(MathF.Abs(localToDevice.GetDeterminant()));
         paint(_characterMesh, state);
@@ -73,12 +75,91 @@ public sealed partial class Renderer2D
         {
             (_swooshMesh ??= new(4096)).Clear();
             swoosh.Build(_swooshMesh);
-            underlay = _swooshMesh;
+            if (_swooshMesh.Count > 0)
+            {
+                underlay = _swooshMesh;
+            }
+        }
+
+        if (!TryGetDeviceScissor(_characterMesh, underlay, localToDevice, _device.Viewport, out var scissor))
+        {
+            return;
+        }
+
+        Flush();
+        if (_characterRenderer is null)
+        {
+            _characterRenderer = new(_device);
+            if (_frameActive)
+            {
+                _characterRenderer.BeginFrame();
+            }
         }
 
         var world = LayeredMeshRenderer.ToXnaMatrix(localToDevice);
         var projection = LayeredMeshRenderer.DeviceProjection(_device.Viewport.Width, _device.Viewport.Height);
-        _characterRenderer.DrawActor(_characterMesh, projection, world, underlay);
+        _characterRenderer.DrawActor(_characterMesh, projection, world, underlay, scissor);
+    }
+
+    private static bool TryGetDeviceScissor(
+        LayeredMesh primary,
+        LayeredMesh? secondary,
+        Matrix3x2 localToDevice,
+        Viewport viewport,
+        out XnaRectangle scissor)
+    {
+        var hasPrimary = primary.Count > 0;
+        var hasSecondary = secondary is { Count: > 0 };
+        if (!hasPrimary && !hasSecondary)
+        {
+            scissor = default;
+            return false;
+        }
+
+        Vector2f localMin, localMax;
+        if (hasPrimary && hasSecondary)
+        {
+            localMin = Vector2f.Min(primary.Min.XY, secondary!.Min.XY);
+            localMax = Vector2f.Max(primary.Max.XY, secondary.Max.XY);
+        }
+        else if (hasPrimary)
+        {
+            localMin = primary.Min.XY;
+            localMax = primary.Max.XY;
+        }
+        else
+        {
+            localMin = secondary!.Min.XY;
+            localMax = secondary.Max.XY;
+        }
+
+        var c0 = Vector2f.Transform(localMin, localToDevice);
+        var c1 = Vector2f.Transform(new(localMax.X, localMin.Y), localToDevice);
+        var c2 = Vector2f.Transform(localMax, localToDevice);
+        var c3 = Vector2f.Transform(new(localMin.X, localMax.Y), localToDevice);
+
+        var minX = MathF.Min(MathF.Min(c0.X, c1.X), MathF.Min(c2.X, c3.X));
+        var minY = MathF.Min(MathF.Min(c0.Y, c1.Y), MathF.Min(c2.Y, c3.Y));
+        var maxX = MathF.Max(MathF.Max(c0.X, c1.X), MathF.Max(c2.X, c3.X));
+        var maxY = MathF.Max(MathF.Max(c0.Y, c1.Y), MathF.Max(c2.Y, c3.Y));
+        if (!float.IsFinite(minX) || !float.IsFinite(minY) || !float.IsFinite(maxX) || !float.IsFinite(maxY))
+        {
+            scissor = default;
+            return false;
+        }
+
+        var left = (int)MathF.Max(0f, MathF.Floor(minX) - 1f);
+        var top = (int)MathF.Max(0f, MathF.Floor(minY) - 1f);
+        var right = (int)MathF.Min(viewport.Width, MathF.Ceiling(maxX) + 1f);
+        var bottom = (int)MathF.Min(viewport.Height, MathF.Ceiling(maxY) + 1f);
+        if (right <= left || bottom <= top)
+        {
+            scissor = default;
+            return false;
+        }
+
+        scissor = new XnaRectangle(left, top, right - left, bottom - top);
+        return true;
     }
 
     private void DisposeCharacters()

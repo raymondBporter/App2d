@@ -31,13 +31,20 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         first.First.Id != second.First.Id ? first.First.Id.CompareTo(second.First.Id) : first.Second.Id.CompareTo(second.Second.Id);
 
     private readonly List<Collider2D> _colliders = [];
+    private readonly List<Collider2D> _dynamicColliders = [];
     private readonly List<Collider2D> _pending = [];
+    private readonly List<Collider2D> _eligibleDynamics = [];
+    private readonly List<Collider2D> _mutualDynamics = [];
+    private readonly List<Collider2D> _dynamicInitiators = [];
     private readonly List<BroadPhasePair2D<Collider2D>> _broadPairs = [];
     private readonly List<BroadPhasePair2D<Collider2D>> _candidatePairs = [];
     private readonly List<Collider2D> _queryCandidates = [];
     private readonly CombinedPairFilter _combinedFilter = new();
     private IBroadPhase2D<Collider2D> _staticBroadPhase = RequireUnused(staticBroadPhase, null);
     private IBroadPhase2D<Collider2D> _dynamicBroadPhase = RequireUnused(dynamicBroadPhase, staticBroadPhase);
+    private CollisionMask _staticLayers, _staticMasks, _dynamicLayers, _dynamicMasks;
+    private bool _layersDirty = true;
+    private int _filterStamp;
     private int _nextColliderId = 1;
 
     /// <summary>A grid for each set: quick to query, and cheap for the things that barely move.</summary>
@@ -78,6 +85,12 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         _nextColliderId = Math.Max(_nextColliderId, id + 1);
         var collider = new Collider2D(this, id, shape, pose, mobility);
         _colliders.Add(collider);
+        if (mobility == ColliderMobility2D.Dynamic)
+        {
+            _dynamicColliders.Add(collider);
+        }
+
+        _layersDirty = true;
         OnChanged(collider);
         return collider;
     }
@@ -90,6 +103,12 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             return false;
         }
 
+        if (collider.Mobility == ColliderMobility2D.Dynamic)
+        {
+            _dynamicColliders.Remove(collider);
+        }
+
+        _layersDirty = true;
         Withdraw(collider, collider.Mobility);
         collider.Detach();
         return true;
@@ -106,12 +125,37 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         contacts.Clear();
         _candidatePairs.Clear();
         Synchronize();
+        EnsureLayerUnions();
         _combinedFilter.Primary = PairFilter;
         _combinedFilter.Additional = additionalFilter;
 
-        foreach (var first in _colliders)
+        var usesLayerMasks = EnforcesColliderMasks(PairFilter) || EnforcesColliderMasks(additionalFilter);
+        var checkStatic = _staticBroadPhase.Count > 0 &&
+            !ExcludesMobility(PairFilter, ColliderMobility2D.Static) &&
+            !ExcludesMobility(additionalFilter, ColliderMobility2D.Static) &&
+            (!usesLayerMasks || (!_staticLayers.IsEmpty && !_staticMasks.IsEmpty));
+        var staticMayInitiatePrimary = !_staticLayers.IsEmpty && _staticLayers.Overlaps(InitiatorLayersOf(PairFilter));
+        var staticMayInitiateAdditional = additionalFilter is null || (!_staticLayers.IsEmpty && _staticLayers.Overlaps(InitiatorLayersOf(additionalFilter)));
+
+        _eligibleDynamics.Clear();
+        var dynLayers = CollisionMask.None;
+        var dynMasks = CollisionMask.None;
+
+        foreach (var first in _dynamicColliders)
         {
-            if (!first.IsEnabled || first.Mobility != ColliderMobility2D.Dynamic)
+            if (!first.IsEnabled || !_combinedFilter.ShouldInclude(first))
+            {
+                continue;
+            }
+
+            _eligibleDynamics.Add(first);
+            dynLayers |= first.CollisionLayer;
+            dynMasks |= first.CollisionMask;
+
+            if (!checkStatic ||
+                (usesLayerMasks && (!first.CollisionMask.Overlaps(_staticLayers) || !first.CollisionLayer.Overlaps(_staticMasks))) ||
+                (!staticMayInitiatePrimary && !PairFilter.CanInitiate(first)) ||
+                (additionalFilter is not null && !staticMayInitiateAdditional && !additionalFilter.CanInitiate(first)))
             {
                 continue;
             }
@@ -127,16 +171,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             }
         }
 
-        _broadPairs.Clear();
-        _dynamicBroadPhase.CollectPairs(_broadPairs);
-        foreach (var pair in _broadPairs)
-        {
-            var (first, second) = pair.First.Id < pair.Second.Id ? (pair.First, pair.Second) : (pair.Second, pair.First);
-            if (_combinedFilter.ShouldTest(first, second))
-            {
-                _candidatePairs.Add(new(first, second));
-            }
-        }
+        CollectDynamicCandidatePairs(additionalFilter, usesLayerMasks, dynLayers, dynMasks);
 
         // Whoever resolves the contacts does it in this order, so it must not depend on how a broad phase walks its items.
         _candidatePairs.Sort(ByIds);
@@ -148,6 +183,96 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             if (ContactProvider.TryGetContact(pair.First.Shape, pair.First.Pose, pair.Second.Shape, pair.Second.Pose, out var contact))
             {
                 contacts.Add(new CollisionPair2D(pair.First, pair.Second, contact));
+            }
+        }
+    }
+
+    private void CollectDynamicCandidatePairs(
+        IPairFilter2D<Collider2D>? additionalFilter,
+        bool usesLayerMasks,
+        CollisionMask dynLayers,
+        CollisionMask dynMasks)
+    {
+        if (_eligibleDynamics.Count < 2 || _dynamicBroadPhase.Count < 2)
+        {
+            return;
+        }
+
+        _mutualDynamics.Clear();
+        var primaryInitiators = 0;
+        var additionalInitiators = 0;
+        foreach (var candidate in _eligibleDynamics)
+        {
+            if (usesLayerMasks && (!candidate.CollisionMask.Overlaps(dynLayers) || !candidate.CollisionLayer.Overlaps(dynMasks)))
+            {
+                continue;
+            }
+
+            _mutualDynamics.Add(candidate);
+            if (PairFilter.CanInitiate(candidate))
+            {
+                primaryInitiators++;
+            }
+
+            if (additionalFilter is null || additionalFilter.CanInitiate(candidate))
+            {
+                additionalInitiators++;
+            }
+        }
+
+        if (_mutualDynamics.Count < 2 || primaryInitiators == 0 || additionalInitiators == 0)
+        {
+            return;
+        }
+
+        var useAdditional = additionalFilter is not null && additionalInitiators <= primaryInitiators;
+        var initiatorCount = useAdditional ? additionalInitiators : primaryInitiators;
+        if (initiatorCount * 4 <= _dynamicBroadPhase.Count)
+        {
+            _dynamicInitiators.Clear();
+            var stamp = NextFilterStamp();
+            foreach (var candidate in _mutualDynamics)
+            {
+                if (useAdditional ? additionalFilter!.CanInitiate(candidate) : PairFilter.CanInitiate(candidate))
+                {
+                    candidate.FilterStamp = stamp;
+                    _dynamicInitiators.Add(candidate);
+                }
+            }
+
+            foreach (var initiator in _dynamicInitiators)
+            {
+                _queryCandidates.Clear();
+                _dynamicBroadPhase.Query(initiator.WorldBounds, _queryCandidates);
+                foreach (var other in _queryCandidates)
+                {
+                    if (other.FilterStamp == stamp)
+                    {
+                        if (initiator.Id >= other.Id)
+                        {
+                            continue;
+                        }
+                    }
+
+                    var (first, second) = initiator.Id < other.Id ? (initiator, other) : (other, initiator);
+                    if (_combinedFilter.ShouldTest(first, second))
+                    {
+                        _candidatePairs.Add(new(first, second));
+                    }
+                }
+            }
+
+            return;
+        }
+
+        _broadPairs.Clear();
+        _dynamicBroadPhase.CollectPairs(_broadPairs);
+        foreach (var pair in _broadPairs)
+        {
+            var (first, second) = pair.First.Id < pair.Second.Id ? (pair.First, pair.Second) : (pair.Second, pair.First);
+            if (_combinedFilter.ShouldTest(first, second))
+            {
+                _candidatePairs.Add(new(first, second));
             }
         }
     }
@@ -186,7 +311,24 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     /// <paramref name="queryLayer"/>, the collider's mask must overlap it too, as in <see cref="Collider2D.CanCollideWith"/>.
     /// Omitting the query layer lets terrain probes find colliders even when their own mask is empty.
     /// </summary>
-    public int QueryBounds(Rect2f bounds, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
+    public int QueryBounds(Rect2f bounds, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null) =>
+        QueryBoundsCore(bounds, results, layerMask ?? CollisionMask.All, queryLayer, includeSensors ? CollisionFilterFlags2D.None : CollisionFilterFlags2D.ExcludeSensors, excluded, null);
+
+    /// <summary>Enabled colliders whose bounds meet <paramref name="bounds"/> and satisfy <paramref name="filter"/>, in ID order.</summary>
+    public int QueryBounds(Rect2f bounds, List<Collider2D> results, CollisionFilter2D filter)
+    {
+        Ensure.NotNull(filter);
+        return QueryBoundsCore(bounds, results, filter.LayerMask, filter.QueryLayer, filter.Flags, filter.Excluded, filter.Include);
+    }
+
+    private int QueryBoundsCore(
+        Rect2f bounds,
+        List<Collider2D> results,
+        CollisionMask acceptedLayers,
+        CollisionMask? queryLayer,
+        CollisionFilterFlags2D flags,
+        Collider2D? excluded,
+        Func<Collider2D, bool>? predicate)
     {
         Ensure.NotNull(results);
         if (excluded is not null)
@@ -195,19 +337,35 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         }
 
         Synchronize();
+        EnsureLayerUnions();
         results.Clear();
-        _staticBroadPhase.Query(bounds, results);
-        _dynamicBroadPhase.Query(bounds, results);
+        if (_staticBroadPhase.Count > 0 &&
+            (flags & CollisionFilterFlags2D.ExcludeStatic) == 0 &&
+            acceptedLayers.Overlaps(_staticLayers) &&
+            (queryLayer is not { } staticTarget || _staticMasks.Overlaps(staticTarget)))
+        {
+            _staticBroadPhase.Query(bounds, results);
+        }
+
+        if (_dynamicBroadPhase.Count > 0 &&
+            (flags & CollisionFilterFlags2D.ExcludeDynamic) == 0 &&
+            acceptedLayers.Overlaps(_dynamicLayers) &&
+            (queryLayer is not { } dynamicTarget || _dynamicMasks.Overlaps(dynamicTarget)))
+        {
+            _dynamicBroadPhase.Query(bounds, results);
+        }
+
         LastBoundsQueryCandidateCount = results.Count;
 
-        var acceptedLayers = layerMask ?? CollisionMask.All;
         for (var index = results.Count - 1; index >= 0; index--)
         {
             var collider = results[index];
             if (ReferenceEquals(collider, excluded) ||
                 !acceptedLayers.Overlaps(collider.CollisionLayer) ||
                 (queryLayer is { } layer && !collider.CollisionMask.Overlaps(layer)) ||
-                (!includeSensors && collider.IsSensor))
+                ((flags & CollisionFilterFlags2D.ExcludeSensors) != 0 && collider.IsSensor) ||
+                ((flags & CollisionFilterFlags2D.ExcludeSolids) != 0 && !collider.IsSensor) ||
+                (predicate is not null && !predicate(collider)))
             {
                 results.RemoveAt(index);
             }
@@ -223,10 +381,17 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
 
     /// <summary>
     /// The colliders a ray could reach within <paramref name="maxDistance"/>, in ID order, with the same filter as
-    /// <see cref="QueryBounds"/>: those whose bounds meet the rectangle around that stretch of the ray. The caller casts the
+    /// <see cref="QueryBounds(Rect2f,List{Collider2D},CollisionMask?,bool,Collider2D?,CollisionMask?)"/>: those whose bounds meet the rectangle around that stretch of the ray. The caller casts the
     /// ray against each to find out which it really hits.
     /// </summary>
-    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true)
+    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, CollisionMask? layerMask = null, bool includeSensors = true) =>
+        QueryBounds(RayBounds(ray, maxDistance), results, layerMask, includeSensors);
+
+    /// <summary>The colliders a ray could reach within <paramref name="maxDistance"/> that satisfy <paramref name="filter"/>, in ID order.</summary>
+    public int QueryRay(Ray2D ray, float maxDistance, List<Collider2D> results, CollisionFilter2D filter) =>
+        QueryBounds(RayBounds(ray, maxDistance), results, filter);
+
+    private static Rect2f RayBounds(Ray2D ray, float maxDistance)
     {
         ray.Validate();
         Ensure.NonNegative(maxDistance, allowInfinity: true);
@@ -243,17 +408,43 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
             }
         }
 
-        return QueryBounds(bounds, results, layerMask, includeSensors);
+        return bounds;
     }
 
-    /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
-    public int Overlap(Shape2D queryShape, Similarity2D queryPose, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null)
+    /// <summary>Narrow-phase contacts of a placed shape against the colliders <see cref="QueryBounds(Rect2f,List{Collider2D},CollisionMask?,bool,Collider2D?,CollisionMask?)"/> accepts, with the same filter.</summary>
+    public int Overlap(Shape2D queryShape, Similarity2D queryPose, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null) =>
+        OverlapCore(queryShape, queryPose, overlaps, layerMask ?? CollisionMask.All, queryLayer, includeSensors ? CollisionFilterFlags2D.None : CollisionFilterFlags2D.ExcludeSensors, excluded, null);
+
+    /// <summary>Narrow-phase contacts of a world-space shape against the colliders <see cref="QueryBounds(Rect2f,List{Collider2D},CollisionMask?,bool,Collider2D?,CollisionMask?)"/> accepts, with the same filter.</summary>
+    public int Overlap(Shape2D worldQueryShape, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null) =>
+        Overlap(worldQueryShape, Similarity2D.Identity, overlaps, layerMask, includeSensors, excluded, queryLayer);
+
+    /// <summary>Narrow-phase contacts of a placed shape against the colliders <paramref name="filter"/> accepts.</summary>
+    public int Overlap(Shape2D queryShape, Similarity2D queryPose, List<CollisionOverlap2D> overlaps, CollisionFilter2D filter)
+    {
+        Ensure.NotNull(filter);
+        return OverlapCore(queryShape, queryPose, overlaps, filter.LayerMask, filter.QueryLayer, filter.Flags, filter.Excluded, filter.Include);
+    }
+
+    /// <summary>Narrow-phase contacts of a world-space shape against the colliders <paramref name="filter"/> accepts.</summary>
+    public int Overlap(Shape2D worldQueryShape, List<CollisionOverlap2D> overlaps, CollisionFilter2D filter) =>
+        Overlap(worldQueryShape, Similarity2D.Identity, overlaps, filter);
+
+    private int OverlapCore(
+        Shape2D queryShape,
+        Similarity2D queryPose,
+        List<CollisionOverlap2D> overlaps,
+        CollisionMask acceptedLayers,
+        CollisionMask? queryLayer,
+        CollisionFilterFlags2D flags,
+        Collider2D? excluded,
+        Func<Collider2D, bool>? predicate)
     {
         Ensure.NotNull(queryShape);
         queryPose.Validate();
         Ensure.NotNull(overlaps);
         overlaps.Clear();
-        QueryBounds(ShapeBounds2D.CalculateTransformed(queryShape, queryPose), _queryCandidates, layerMask, includeSensors, excluded, queryLayer);
+        QueryBoundsCore(ShapeBounds2D.CalculateTransformed(queryShape, queryPose), _queryCandidates, acceptedLayers, queryLayer, flags, excluded, predicate);
 
         foreach (var collider in _queryCandidates)
         {
@@ -266,12 +457,20 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         return overlaps.Count;
     }
 
-    /// <summary>Narrow-phase contacts of a world-space shape against the colliders <see cref="QueryBounds"/> accepts, with the same filter.</summary>
-    public int Overlap(Shape2D worldQueryShape, List<CollisionOverlap2D> overlaps, CollisionMask? layerMask = null, bool includeSensors = true, Collider2D? excluded = null, CollisionMask? queryLayer = null) =>
-        Overlap(worldQueryShape, Similarity2D.Identity, overlaps, layerMask, includeSensors, excluded, queryLayer);
+    internal void OnFilterChanged() => _layersDirty = true;
 
     internal void OnMobilityChanged(Collider2D collider, ColliderMobility2D previous)
     {
+        if (previous == ColliderMobility2D.Dynamic)
+        {
+            _dynamicColliders.Remove(collider);
+        }
+        else
+        {
+            _dynamicColliders.Add(collider);
+        }
+
+        _layersDirty = true;
         Withdraw(collider, previous);
         OnChanged(collider);
     }
@@ -357,6 +556,67 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         return broadPhase;
     }
 
+    private void EnsureLayerUnions()
+    {
+        if (!_layersDirty)
+        {
+            return;
+        }
+
+        _staticLayers = _staticMasks = _dynamicLayers = _dynamicMasks = CollisionMask.None;
+        foreach (var collider in _colliders)
+        {
+            if (!collider.IsEnabled)
+            {
+                continue;
+            }
+
+            if (collider.Mobility == ColliderMobility2D.Static)
+            {
+                _staticLayers |= collider.CollisionLayer;
+                _staticMasks |= collider.CollisionMask;
+            }
+            else
+            {
+                _dynamicLayers |= collider.CollisionLayer;
+                _dynamicMasks |= collider.CollisionMask;
+            }
+        }
+
+        _layersDirty = false;
+    }
+
+    private int NextFilterStamp()
+    {
+        if (_filterStamp == int.MaxValue)
+        {
+            foreach (var collider in _colliders)
+            {
+                collider.FilterStamp = 0;
+            }
+
+            _filterStamp = 0;
+        }
+
+        return ++_filterStamp;
+    }
+
+    private static bool EnforcesColliderMasks(IPairFilter2D<Collider2D>? filter) => filter switch
+    {
+        DefaultColliderPairFilter2D => true,
+        CollisionFilter2D { UseColliderMasks: true } => true,
+        _ => false
+    };
+
+    private static bool ExcludesMobility(IPairFilter2D<Collider2D>? filter, ColliderMobility2D mobility) =>
+        filter is CollisionFilter2D cf &&
+        (mobility == ColliderMobility2D.Static
+            ? (cf.Flags & CollisionFilterFlags2D.ExcludeStatic) != 0
+            : (cf.Flags & CollisionFilterFlags2D.ExcludeDynamic) != 0);
+
+    private static CollisionMask InitiatorLayersOf(IPairFilter2D<Collider2D>? filter) =>
+        filter is CollisionFilter2D cf ? cf.InitiatorLayers : CollisionMask.All;
+
     private void RequireOwned(Collider2D collider)
     {
         Ensure.NotNull(collider);
@@ -368,6 +628,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
         public IPairFilter2D<Collider2D> Primary { get; set; } = new DefaultColliderPairFilter2D();
         public IPairFilter2D<Collider2D>? Additional { get; set; }
 
+        public bool ShouldInclude(Collider2D item) => Primary.ShouldInclude(item) && (Additional?.ShouldInclude(item) != false);
         public bool ShouldTest(Collider2D first, Collider2D second) => Primary.ShouldTest(first, second) && (Additional?.ShouldTest(first, second) != false);
     }
 }

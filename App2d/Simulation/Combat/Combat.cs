@@ -85,7 +85,11 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
     private readonly CollisionSystem2D _collision = Ensure.RequireNotNull(collision);
     private readonly List<CollisionPair2D> _touches = [];
     private readonly List<Reach> _reaches = [];
-    private readonly AttackPairs _attackPairs = new();
+    private static readonly CollisionFilter2D AttackPairs = new()
+    {
+        InitiatorLayers = Layers.PlayerAttack | Layers.EnemyAttack,
+        Initiator = static collider => collider.UserData is Attack
+    };
 
     public Combatants Combatants { get; } = Ensure.RequireNotNull(combatants);
     public int DefeatedEnemies { get; private set; }
@@ -99,7 +103,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
     /// </summary>
     public void Resolve()
     {
-        _collision.CollectContacts(_touches, _attackPairs);
+        _collision.CollectContacts(_touches, AttackPairs);
         _reaches.Clear();
         foreach (var touch in _touches)
         {
@@ -226,9 +230,4 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
 
     /// <summary>One attack collider and the one thing it reaches: where it can be hurt, its guard, or both.</summary>
     private readonly record struct Reach(Collider2D Attack, EntityId2D Target, Collider2D? Body, Collider2D? Guard);
-
-    private sealed class AttackPairs : IPairFilter2D<Collider2D>
-    {
-        public bool ShouldTest(Collider2D first, Collider2D second) => first.UserData is Attack || second.UserData is Attack;
-    }
 }

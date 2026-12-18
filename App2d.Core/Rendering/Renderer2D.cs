@@ -60,12 +60,14 @@ public sealed partial class Renderer2D : IDisposable
         _device.Viewport = new Viewport(0, 0, width, height);
         _effect.Projection = XnaMatrix.CreateOrthographicOffCenter(0, width, height, 0, 0, 1);
         _frameActive = true;
+        _characterRenderer?.BeginFrame();
     }
 
     public void EndFrame()
     {
         RequireFrame();
         Flush();
+        _characterRenderer?.EndFrame();
         _batchTexture = null;
         _batchSampler = null;
         // Trim only after submission, so a queued batch never references an evicted texture.

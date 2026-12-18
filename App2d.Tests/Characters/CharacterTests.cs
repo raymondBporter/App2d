@@ -765,4 +765,22 @@ public sealed class CharacterTests
         Assert.True(mesh.Min.Z < -0.2f);
         Assert.True(mesh.Max.Z > 0.03f);
     }
+
+    [Fact]
+    public void ConvexSimplePolygonsBecomeConvexCollidersWhileConcaveOnesDecomposeIntoTriangles()
+    {
+        var torso = PersonBody.Standard.Single(piece => piece.Name == "body");
+        var torsoCollider = Assert.Single(torso.Colliders);
+        var convexTorso = Assert.IsType<ConvexPolygon2D>(torsoCollider.Shape);
+        // Scaling onto a dino-centaur rider stays a single convex polygon rather than 34 triangles.
+        Assert.IsType<ConvexPolygon2D>(convexTorso.Transform(Similarity2D.FromScale(DinoCentaur.RiderScale)));
+
+        var withCollinearMidpoint = SimplePolygon2D.Create([new(0, 0), new(2, 0), new(4, 0), new(4, 3), new(0, 3)]);
+        var boxPoly = Assert.IsType<ConvexPolygon2D>(PartCollider.ToCollisionShape(withCollinearMidpoint));
+        Assert.Equal(4, boxPoly.Vertices.Length);
+
+        var concaveL = SimplePolygon2D.Create([new(0, 0), new(4, 0), new(4, 1), new(1, 1), new(1, 4), new(0, 4)]);
+        var composite = Assert.IsType<CompositeShape2D>(PartCollider.ToCollisionShape(concaveL));
+        Assert.True(composite.Parts.Length >= 2);
+    }
 }

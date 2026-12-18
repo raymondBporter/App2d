@@ -15,6 +15,8 @@ public sealed class Collider2D
     private bool _worldBoundsDirty = true;
     private ColliderMobility2D _mobility;
     private bool _isEnabled = true;
+    private CollisionMask _collisionLayer = CollisionMask.DefaultLayer;
+    private CollisionMask _collisionMask = CollisionMask.All;
 
     internal Collider2D(CollisionSystem2D system, int id, Shape2D shape, Similarity2D pose, ColliderMobility2D mobility)
     {
@@ -32,6 +34,7 @@ public sealed class Collider2D
     internal int Proxy { get; set; } = -1;
     /// <summary>Whether the system already has it down to bring its broad phase up to date.</summary>
     internal bool IsSyncPending { get; set; }
+    internal int FilterStamp { get; set; }
     internal bool IsDetached { get; private set; }
     public int Id { get; }
     public Shape2D Shape { get; }
@@ -139,14 +142,47 @@ public sealed class Collider2D
             }
 
             _isEnabled = value;
+            System.OnFilterChanged();
             System.OnChanged(this);
         }
     }
     public bool IsSensor { get; set; }
     /// <summary>The layers this collider belongs to.</summary>
-    public CollisionMask CollisionLayer { get; set; } = CollisionMask.DefaultLayer;
+    public CollisionMask CollisionLayer
+    {
+        get => _collisionLayer;
+        set
+        {
+            if (_collisionLayer == value)
+            {
+                return;
+            }
+
+            _collisionLayer = value;
+            if (!IsDetached)
+            {
+                System.OnFilterChanged();
+            }
+        }
+    }
     /// <summary>The layers this collider accepts for contact.</summary>
-    public CollisionMask CollisionMask { get; set; } = CollisionMask.All;
+    public CollisionMask CollisionMask
+    {
+        get => _collisionMask;
+        set
+        {
+            if (_collisionMask == value)
+            {
+                return;
+            }
+
+            _collisionMask = value;
+            if (!IsDetached)
+            {
+                System.OnFilterChanged();
+            }
+        }
+    }
     /// <summary>Owning gameplay entity, or None for unowned terrain/geometry.</summary>
     public EntityId2D EntityId { get; set; }
     public object? UserData { get; set; }

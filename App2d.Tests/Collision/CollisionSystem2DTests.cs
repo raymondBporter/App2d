@@ -1,5 +1,7 @@
+using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
+using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -302,5 +304,165 @@ public sealed class CollisionSystem2DTests
         Assert.Equal(1, count);
         Assert.Same(collider, overlap.Collider);
         Assert.Equal(5f, overlap.Contact.PenetrationDepth, 5);
+    }
+
+    [Fact]
+    public void CollisionFilterFlagsCallbacksAndInitiatorsNarrowQueriesAndContacts()
+    {
+        var attackLayer = CollisionMask.Layer(2);
+        var hurtLayer = CollisionMask.Layer(3);
+        var system = new CollisionSystem2D();
+        var entityA = new EntityId2D(1);
+        var entityB = new EntityId2D(2);
+
+        var wall = system.AddCollider(Rectangle2D.FromSize(20f, 20f), ColliderMobility2D.Static);
+        wall.CollisionLayer = WorldLayer;
+
+        var bodyA = system.AddCollider(Circle2D.Create(8f), ColliderMobility2D.Dynamic);
+        bodyA.CollisionLayer = ActorLayer;
+        bodyA.CollisionMask = WorldLayer;
+        bodyA.EntityId = entityA;
+
+        var hurtA = system.AddCollider(Circle2D.Create(8f), ColliderMobility2D.Dynamic);
+        hurtA.IsSensor = true;
+        hurtA.CollisionLayer = hurtLayer;
+        hurtA.CollisionMask = attackLayer;
+        hurtA.EntityId = entityA;
+        hurtA.UserData = "hurt-a";
+
+        var hurtB = system.AddCollider(Circle2D.Create(8f), Similarity2D.FromTranslation(new(2f, 0f)), ColliderMobility2D.Dynamic);
+        hurtB.IsSensor = true;
+        hurtB.CollisionLayer = hurtLayer;
+        hurtB.CollisionMask = attackLayer;
+        hurtB.EntityId = entityB;
+        hurtB.UserData = "hurt-b";
+
+        var attackA = system.AddCollider(Circle2D.Create(8f), Similarity2D.FromTranslation(new(1f, 0f)), ColliderMobility2D.Dynamic);
+        attackA.IsSensor = true;
+        attackA.CollisionLayer = attackLayer;
+        attackA.CollisionMask = hurtLayer;
+        attackA.EntityId = entityA;
+        attackA.UserData = "attack";
+
+        var found = new List<Collider2D>();
+        Assert.Equal([hurtA, hurtB, attackA], system.QueryBounds(Rect2f.Unbounded, found, new CollisionFilter2D
+        {
+            Flags = CollisionFilterFlags2D.ExcludeSolids | CollisionFilterFlags2D.ExcludeStatic
+        }) > 0 ? found : []);
+
+        Assert.Equal([wall], system.QueryBounds(Rect2f.Unbounded, found, new CollisionFilter2D
+        {
+            Flags = CollisionFilterFlags2D.ExcludeDynamic
+        }) > 0 ? found : []);
+
+        Assert.Equal([hurtB], system.QueryBounds(Rect2f.Unbounded, found, new CollisionFilter2D
+        {
+            LayerMask = hurtLayer,
+            Include = static c => Equals(c.UserData, "hurt-b")
+        }) > 0 ? found : []);
+
+        var contacts = new List<CollisionPair2D>();
+        var combatFilter = new CollisionFilter2D
+        {
+            Flags = CollisionFilterFlags2D.IgnoreSameEntity,
+            InitiatorLayers = attackLayer,
+            Initiator = static c => Equals(c.UserData, "attack")
+        };
+        system.CollectContacts(contacts, combatFilter);
+        var hit = Assert.Single(contacts);
+        Assert.Equal((hurtB, attackA), (hit.First, hit.Second));
+        Assert.Equal(1, system.LastCandidatePairCount);
+
+        var callbackFilter = new DelegatePairFilter2D<Collider2D>(
+            shouldTest: static (a, b) => a.EntityId != b.EntityId,
+            shouldInclude: static c => !c.IsSensor);
+        system.CollectContacts(contacts, callbackFilter);
+        var wallContact = Assert.Single(contacts);
+        Assert.Equal((bodyA, wall), (wallContact.First, wallContact.Second));
+        Assert.Equal(1, system.LastCandidatePairCount);
+    }
+
+    [Fact]
+    public void SparseInitiatorAndLayerPruningMatchBruteForcePairEnumeration()
+    {
+        var attackLayer = CollisionMask.Layer(2);
+        var hurtLayer = CollisionMask.Layer(3);
+        var system = new CollisionSystem2D(new GridBroadPhase2D<Collider2D>(24f), new GridBroadPhase2D<Collider2D>(24f));
+        var random = new Random(2026);
+
+        for (var i = 0; i < 40; i++)
+        {
+            var tile = system.AddCollider(Rectangle2D.FromSize(12f, 12f),
+                Similarity2D.FromTranslation(new(random.Next(-80, 80), random.Next(-40, 40))), ColliderMobility2D.Static);
+            tile.CollisionLayer = WorldLayer;
+        }
+
+        for (var i = 0; i < 150; i++)
+        {
+            var c = system.AddCollider(Circle2D.Create(4f + i % 4),
+                Similarity2D.FromTranslation(new(random.Next(-70, 70), random.Next(-35, 35))), ColliderMobility2D.Dynamic);
+            c.EntityId = new EntityId2D(1 + i / 6);
+            if (i % 25 == 0)
+            {
+                c.IsSensor = true;
+                c.CollisionLayer = attackLayer;
+                c.CollisionMask = hurtLayer | WorldLayer;
+                c.UserData = "attack";
+            }
+            else if (i % 6 == 0)
+            {
+                c.CollisionLayer = ActorLayer;
+                c.CollisionMask = WorldLayer;
+                c.UserData = "body";
+            }
+            else
+            {
+                c.IsSensor = true;
+                c.CollisionLayer = hurtLayer;
+                c.CollisionMask = attackLayer;
+                c.UserData = "hurt";
+            }
+        }
+
+        var filter = new CollisionFilter2D
+        {
+            Flags = CollisionFilterFlags2D.IgnoreSameEntity,
+            InitiatorLayers = attackLayer,
+            Initiator = static c => Equals(c.UserData, "attack")
+        };
+
+        var contacts = new List<CollisionPair2D>();
+        system.CollectContacts(contacts, filter);
+
+        var expectedPairs = new List<(int First, int Second)>();
+        var all = system.Colliders;
+        for (var i = 0; i < all.Count; i++)
+        {
+            for (var j = i + 1; j < all.Count; j++)
+            {
+                var (a, b) = (all[i], all[j]);
+                if (a.Mobility == ColliderMobility2D.Static && b.Mobility == ColliderMobility2D.Static)
+                {
+                    continue;
+                }
+
+                var (first, second) = a.Mobility == ColliderMobility2D.Dynamic && b.Mobility == ColliderMobility2D.Static
+                    ? (a, b)
+                    : b.Mobility == ColliderMobility2D.Dynamic && a.Mobility == ColliderMobility2D.Static
+                        ? (b, a)
+                        : (a, b);
+                if (first.CanCollideWith(second) &&
+                    filter.ShouldTest(first, second) &&
+                    first.WorldBounds.Intersects(second.WorldBounds) &&
+                    system.ContactProvider.TryGetContact(first.Shape, first.Pose, second.Shape, second.Pose, out _))
+                {
+                    expectedPairs.Add((first.Id, second.Id));
+                }
+            }
+        }
+
+        expectedPairs.Sort();
+        Assert.NotEmpty(contacts);
+        Assert.Equal(expectedPairs, contacts.Select(c => (c.First.Id, c.Second.Id)).ToList());
     }
 }
