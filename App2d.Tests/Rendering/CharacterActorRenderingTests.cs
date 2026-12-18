@@ -203,4 +203,77 @@ public sealed class CharacterActorRenderingTests
         target.GetData(pixels);
         Assert.Equal(Color4b.Blue, pixels[64 * 128 + 64]);
     }
+
+    [Fact]
+    public void GraftedDinoCentaursAndDinoHeadChargersRenderInIdleAndCharge()
+    {
+        EnemyType[] lineup =
+        [
+            Roster.DinoCentaurSword, Roster.DinoCentaurFalchion, Roster.DinoCentaurAxe,
+            Roster.DinoCentaurSpear, Roster.DinoCentaurJavelin, Roster.CentaurHammer, Roster.CentaurAxe,
+            Roster.DinoChargerSword, Roster.DinoChargerFalchion, Roster.DinoChargerHammer,
+            Roster.DinoChargerClub, Roster.DinoChargerAxe, Roster.DinoChargerSpear,
+        ];
+
+        const int cols = 7, cellW = 220, cellH = 250;
+        const int width = cols * cellW, height = 4 * cellH;
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        var scene = new LayeredMesh();
+        var drawn = new List<Attachment>();
+
+        void DrawEnemy(EnemyType type, bool actionPose, int index, int rowOffset)
+        {
+            var character = type.Character;
+            var col = index % cols;
+            var row = rowOffset + index / cols;
+            CharacterPose pose;
+            float clock = .8f;
+            if (actionPose)
+            {
+                var action = character.Action(CharacterAnimator.Charge) ?? character.Action(CharacterAnimator.Attack)!;
+                var time = action.Name == CharacterAnimator.Charge ? .82f : action.Clip.Duration * .55f;
+                var underRole = action.Name == CharacterAnimator.Charge ? CharacterAnimator.ChargeRush : CharacterAnimator.Idle;
+                var under = character.Clip(underRole)!;
+                pose = action.Mask is { } mask
+                    ? CharacterPose.Sample(character.Skeleton, under, .2f, repeat: true, overlays: [new(action.Clip, time, mask, 1f)])
+                    : CharacterPose.Sample(character.Skeleton, action.Clip, time);
+            }
+            else
+            {
+                var idle = character.Clip(CharacterAnimator.Idle)!;
+                pose = CharacterPose.Sample(character.Skeleton, idle, .4f, repeat: true);
+            }
+
+            pose.Clock = clock;
+            drawn.Clear();
+            character.AppendDrawn(drawn, pose);
+            scene.Clear();
+            AttachmentPainter.Paint(scene, pose.Posed, CollectionsMarshal.AsSpan(drawn), clock);
+            var origin = new Vector2f(col * cellW + cellW * .48f, (row + 1) * cellH - 28);
+            renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, origin, 86), Matrix.Identity);
+        }
+
+        using (graphics.Device.UseRenderTarget(target, new Color4b(30, 38, 48)))
+        {
+            for (var i = 0; i < lineup.Length; i++)
+            {
+                DrawEnemy(lineup[i], actionPose: false, i, rowOffset: 0);
+                DrawEnemy(lineup[i], actionPose: true, i, rowOffset: 2);
+            }
+        }
+
+        var pixels = new Color4b[width * height];
+        target.GetData(pixels);
+        // Check that dino-teal (#79bdb0 -> R~121, G~189, B~176) and plate-steel (#adb6c2 -> R~173, G~182, B~194) both painted.
+        Assert.Contains(pixels, p => p.G > 175 && p.B > 160 && p.R is > 105 and < 140);
+        Assert.Contains(pixels, p => p.R is > 165 and < 185 && p.G is > 175 and < 192 && p.B is > 185 and < 205);
+
+        if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            target.SavePng(Path.Combine(directory, "grafted-raiders.png"));
+        }
+    }
 }

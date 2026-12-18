@@ -11,7 +11,6 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 
 namespace App2d.Core.Characters.Attachments;
 

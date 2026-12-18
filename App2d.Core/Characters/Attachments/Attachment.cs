@@ -105,8 +105,18 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
     // --- Convenience factories ---
 
     /// <summary>Mounts any standalone <see cref="RenderGraphic"/> onto <paramref name="mount"/>.</summary>
-    public static Attachment Graphic(string name, MountId mount, RenderGraphic graphic, float layer = 0, string? stateSlot = null, ImmutableArray<PartCollider> colliders = default) =>
-        new(name, graphic, mount, layer) { StateSlot = stateSlot, Colliders = colliders.IsDefault ? [] : colliders };
+    public static Attachment Graphic(
+        string name,
+        MountId mount,
+        RenderGraphic graphic,
+        float layer = 0,
+        string? stateSlot = null,
+        ImmutableArray<PartCollider> colliders = default) =>
+        new(name, graphic, mount, layer)
+        {
+            StateSlot = stateSlot,
+            Colliders = colliders.IsDefault ? [] : colliders
+        };
 
     /// <summary>Mounts a 2D shape (flat or extruded) onto <paramref name="mount"/>, optionally sharing that shape as a 2D collider.</summary>
     public static Attachment Shape(
@@ -125,7 +135,14 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
         };
 
     /// <summary>Mounts a 3D solid (optionally deformed by pose) onto <paramref name="mount"/>.</summary>
-    public static Attachment Solid(string name, MountId mount, IndexedMesh3D solid, RenderMaterial2D material, float layer = 0, SolidPoseDeform? deform = null, PartCollider? collider = null) =>
+    public static Attachment Solid(
+        string name,
+        MountId mount,
+        IndexedMesh3D solid,
+        RenderMaterial2D material,
+        float layer = 0,
+        SolidPoseDeform? deform = null,
+        PartCollider? collider = null) =>
         new(name, deform is null ? RenderGraphic.Solid(solid, material, 0, name) : RenderGraphic.Empty, mount, layer)
         {
             Posed = deform is null ? null : PosedGraphic.DeformSolid(solid, material, deform),
@@ -133,10 +150,28 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
         };
 
     /// <summary>Binds a smooth multi-joint limb stroke onto the skeleton.</summary>
-    public static Attachment Limb(string name, ImmutableArray<JointId> joints, RenderMaterial2D material, float layer = 0, float softness = 1, int sections = 20) =>
-        new(name, RenderGraphic.Empty, Layer: layer) { Posed = PosedGraphic.Limb(joints, material, softness, sections) };
+    public static Attachment Limb(
+        string name,
+        ImmutableArray<JointId> joints,
+        RenderMaterial2D material,
+        float layer = 0,
+        float softness = 1,
+        int sections = 20) =>
+        new(name, RenderGraphic.Empty, Layer: layer)
+        {
+            Posed = PosedGraphic.Limb(joints, material, softness, sections)
+        };
 
     /// <summary>Binds a multi-mount stretched polygon skin (such as a wing) onto the skeleton.</summary>
-    public static Attachment Skin(string name, SimplePolygon2D outline, ImmutableArray<SkinCorner> corners, RenderMaterial2D material, float layer = 0, ImmutableArray<RenderEffect2D> effects = default) =>
-        new(name, RenderGraphic.Empty, Layer: layer) { Posed = PosedGraphic.Skin(outline, corners, material, effects) };
+    public static Attachment Skin(
+        string name,
+        SimplePolygon2D outline,
+        ImmutableArray<SkinCorner> corners,
+        RenderMaterial2D material,
+        float layer = 0,
+        ImmutableArray<RenderEffect2D> effects = default) =>
+        new(name, RenderGraphic.Empty, Layer: layer)
+        {
+            Posed = PosedGraphic.Skin(outline, corners, material, effects)
+        };
 }

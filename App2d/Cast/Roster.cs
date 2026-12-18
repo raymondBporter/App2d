@@ -29,6 +29,19 @@ public static partial class Roster
         (FlyingPterosaurKey, _ => CreateFlyingPterosaur()),
         (CentaurKey, resources => CreateCentaur(resources, WeaponId.Spear)),
         (CentaurArcherKey, resources => CreateCentaur(resources, WeaponId.Bow)),
+        (DinoCentaurSwordKey, resources => CreateArmoredCentaur(resources, DinoCentaurSwordKey, "Dino centaur swordsman", WeaponId.Sword, dinoBody: true, armorSeed: 101)),
+        (DinoCentaurFalchionKey, resources => CreateArmoredCentaur(resources, DinoCentaurFalchionKey, "Dino centaur reaver", WeaponId.Falchion, dinoBody: true, armorSeed: 203)),
+        (DinoCentaurAxeKey, resources => CreateArmoredCentaur(resources, DinoCentaurAxeKey, "Dino centaur axeman", WeaponId.Axe, dinoBody: true, armorSeed: 307)),
+        (DinoCentaurSpearKey, resources => CreateArmoredCentaur(resources, DinoCentaurSpearKey, "Dino centaur lancer", WeaponId.ShortSpear, dinoBody: true, armorSeed: 409)),
+        (DinoCentaurJavelinKey, resources => CreateArmoredCentaur(resources, DinoCentaurJavelinKey, "Dino centaur javelineer", WeaponId.ThrowingSpears, dinoBody: true, armorSeed: 517)),
+        (CentaurHammerKey, resources => CreateArmoredCentaur(resources, CentaurHammerKey, "Centaur mauler", WeaponId.Hammer, dinoBody: false, armorSeed: 623)),
+        (CentaurAxeKey, resources => CreateArmoredCentaur(resources, CentaurAxeKey, "Centaur axeman", WeaponId.Axe, dinoBody: false, armorSeed: 731)),
+        (DinoChargerSwordKey, resources => CreateDinoHeadCharger(resources, DinoChargerSwordKey, "Tricera-head swordsman", WeaponId.Sword, armorSeed: 811)),
+        (DinoChargerFalchionKey, resources => CreateDinoHeadCharger(resources, DinoChargerFalchionKey, "Tricera-head reaver", WeaponId.Falchion, armorSeed: 929)),
+        (DinoChargerHammerKey, resources => CreateDinoHeadCharger(resources, DinoChargerHammerKey, "Tricera-head mauler", WeaponId.Hammer, armorSeed: 1033)),
+        (DinoChargerClubKey, resources => CreateDinoHeadCharger(resources, DinoChargerClubKey, "Tricera-head bruiser", WeaponId.WoodenClub, armorSeed: 1151)),
+        (DinoChargerAxeKey, resources => CreateDinoHeadCharger(resources, DinoChargerAxeKey, "Tricera-head chopper", WeaponId.Axe, armorSeed: 1277)),
+        (DinoChargerSpearKey, resources => CreateDinoHeadCharger(resources, DinoChargerSpearKey, "Tricera-head pikeman", WeaponId.Spear, armorSeed: 1399)),
     ];
 
     private static readonly Lazy<EnemyType[]> AllEnemies = new(() => [.. EnemyDefinitions.Select(definition => ResolveEnemy(definition.Key))]);

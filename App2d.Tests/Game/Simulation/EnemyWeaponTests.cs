@@ -132,4 +132,65 @@ public sealed class EnemyWeaponTests
 
         Assert.InRange(nearest, 0, 16);
     }
+
+    [Fact]
+    public void DinoCentaursAndDinoHeadChargersMixArmorAndFightWithWeaponsAndCharges()
+    {
+        EnemyType[] dinoChargers =
+        [
+            Roster.DinoChargerSword, Roster.DinoChargerFalchion, Roster.DinoChargerHammer,
+            Roster.DinoChargerClub, Roster.DinoChargerAxe, Roster.DinoChargerSpear,
+        ];
+        EnemyType[] armoredCentaurs =
+        [
+            Roster.DinoCentaurSword, Roster.DinoCentaurFalchion, Roster.DinoCentaurAxe,
+            Roster.DinoCentaurSpear, Roster.DinoCentaurJavelin, Roster.CentaurHammer, Roster.CentaurAxe,
+        ];
+
+        // Every new raider wears a cuirass and random upper pieces, never leg armor, and dino-heads never wear helmets.
+        foreach (var type in dinoChargers.Concat(armoredCentaurs))
+        {
+            var names = type.Character.Body.Select(piece => piece.Name).ToHashSet();
+            Assert.Contains("armor/plate-cuirass", names);
+            Assert.DoesNotContain(names, name => name is "armor/plate-boot" or "armor/plate-greave" or "armor/plate-cuisse");
+        }
+        foreach (var charger in dinoChargers)
+        {
+            var names = charger.Character.Body.Select(piece => piece.Name).ToHashSet();
+            Assert.DoesNotContain("armor/plate-helmet", names);
+            Assert.Contains("horns", charger.Character.AllColliders.Select(c => c.Group));
+        }
+
+        // A dino-head charger lowers its grafted triceratops horns to charge from afar, and chains sword swings up close.
+        var flatGround = new PhysicsWorld2D();
+        var floor = flatGround.AddBody(App2d.Core.Geometry.Shapes.AxisAlignedRectangle2D.FromSize(4000, 40),
+            App2d.Core.Mathematics.Transforms.Similarity2D.FromTranslation(new(0, -20)), BodyMotionType2D.Static);
+        floor.CollisionLayer = App2d.Simulation.Layers.World;
+
+        var hornCharger = new Enemy(new(10), Roster.DinoChargerSword, flatGround, new(0, 36), App2d.Simulation.Layers.World);
+        hornCharger.SetSimulationEnabled(true);
+        var sawHornCharge = false;
+        for (var tick = 0; tick < 140; tick++)
+        {
+            flatGround.Step(Tick);
+            Step(hornCharger, new(-170, 36));
+            sawHornCharge |= hornCharger.ActionName == App2d.Animation.CharacterAnimator.Charge
+                && hornCharger.Colliders.Find("nose-horn")!.Enabled
+                && hornCharger.Body.LinearVelocity.X < -200;
+        }
+        Assert.True(sawHornCharge);
+
+        // A dino-centaur javelineer hurls short-spear projectiles from its baby-dino mount.
+        var javelineer = new Enemy(new(11), Roster.DinoCentaurJavelin, flatGround, new(400, 36), App2d.Simulation.Layers.World);
+        javelineer.SetSimulationEnabled(true);
+        var javelinTarget = new Vector2f(220, 36);
+        var threwJavelin = false;
+        for (var tick = 0; tick < 180; tick++)
+        {
+            flatGround.Step(Tick);
+            Step(javelineer, javelinTarget);
+            threwJavelin |= javelineer.Shots.Any(shot => shot.Pointed);
+        }
+        Assert.True(threwJavelin);
+    }
 }
