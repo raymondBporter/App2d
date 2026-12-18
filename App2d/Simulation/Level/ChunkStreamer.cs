@@ -57,6 +57,20 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
     public void Update(Vector2f focus)
     {
         Ensure.Finite(focus);
+        if (_center is { } current)
+        {
+            var chunkSpan = _tileMap.ChunkSize * _tileMap.TileSize;
+            var margin = MathF.Min(chunkSpan * 0.25f, _tileMap.TileSize * 2f);
+            var origin = _tileMap.Origin;
+            if (focus.X >= origin.X + current.X * chunkSpan - margin &&
+                focus.X <= origin.X + (current.X + 1) * chunkSpan + margin &&
+                focus.Y >= origin.Y + current.Y * chunkSpan - margin &&
+                focus.Y <= origin.Y + (current.Y + 1) * chunkSpan + margin)
+            {
+                return;
+            }
+        }
+
         var center = _tileMap.WorldToChunk(focus);
         if (center == _center)
         {
@@ -70,7 +84,7 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
         var maximumY = Math.Min(_tileMap.ChunkRows - 1, center.Y + VerticalChunkRadius);
 
         _unloadBuffer.Clear();
-        foreach (var chunk in _loadedChunks.Keys.OrderBy(c => c.Y).ThenBy(c => c.X))
+        foreach (var chunk in _loadedChunks.Keys)
         {
             if (chunk.X < minimumX || chunk.X > maximumX ||
                 chunk.Y < minimumY || chunk.Y > maximumY)
@@ -78,6 +92,7 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
                 _unloadBuffer.Add(chunk);
             }
         }
+        _unloadBuffer.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
 
         foreach (var chunk in _unloadBuffer)
         {

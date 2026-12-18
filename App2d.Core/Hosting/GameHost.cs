@@ -3,6 +3,7 @@ using App2d.Core.Rendering;
 using App2d.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 using System.Diagnostics;
+using System.Runtime;
 using System.Runtime.InteropServices;
 
 namespace App2d.Core.Hosting;
@@ -87,6 +88,8 @@ public sealed partial class GameHost : IDisposable
         _clock.Start();
         _nextFrameTime = _clock.Elapsed.TotalSeconds;
         Application.Idle += OnIdle;
+        var previousLatencyMode = GCSettings.LatencyMode;
+        GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
         _ = timeBeginPeriod(1);
         try
         {
@@ -95,6 +98,7 @@ public sealed partial class GameHost : IDisposable
         finally
         {
             _ = timeEndPeriod(1);
+            GCSettings.LatencyMode = previousLatencyMode;
             Application.Idle -= OnIdle;
         }
     }
