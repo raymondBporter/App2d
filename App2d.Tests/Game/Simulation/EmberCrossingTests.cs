@@ -69,9 +69,9 @@ public sealed class EmberCrossingTests
         var highestHoof = float.NegativeInfinity;
         var sawSpearDuringGallop = false;
         var damageEvents = 0;
-        for (var tick = 0; tick < 215; tick++)
+        for (var tick = 0; tick < 108; tick++)
         {
-            if (tick == 30)
+            if (tick == 15)
             {
                 Assert.True(centaur.TakeDamage(2, new(800f, 0f)));
                 Assert.Equal(centaur.Health.Maximum - 2, centaur.Health.Current);
@@ -91,7 +91,7 @@ public sealed class EmberCrossingTests
                 sawSpearDuringGallop |= centaur.Colliders.Find("spear-tip")!.Enabled && MathF.Atan2(aim.Y, aim.X) < -.7f;
             }
 
-            if (tick < 60)
+            if (tick < (int)MathF.Round(0.5f / World.TickSeconds))
             {
                 Assert.Equal(start.X, centaur.Position.X);
                 Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
@@ -114,7 +114,7 @@ public sealed class EmberCrossingTests
         var ferry = Assert.Single(world.Level.Objects);
         var start = ferry.Position;
         world.Player.Reset(start + new Vector2f(-210f, 50f));
-        for (var tick = 0; tick < 154; tick++)
+        for (var tick = 0; tick < 77; tick++)
         {
             world.Step(default);
         }
@@ -122,7 +122,7 @@ public sealed class EmberCrossingTests
         var boarding = ferry.Position.X;
         Assert.InRange(boarding, 4096f, 4300f);
         world.Player.Reset(new(boarding, ferry.Body!.WorldBounds.Top + world.Setup.Traversal.PlayerColliderSize.Y * .5f + 2f));
-        for (var tick = 0; tick < 110; tick++)
+        for (var tick = 0; tick < 55; tick++)
         {
             world.Step(default);
         }

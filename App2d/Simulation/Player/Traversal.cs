@@ -156,7 +156,7 @@ public sealed record Traversal : IValidatable
         Ensure.GreaterThanOrEqual(standingJump.ApexHeight, requiredJumpHeight);
     }
 
-    public JumpProfile MeasureJump(float initialHorizontalSpeed, float fixedDeltaSeconds = 1f / 120f)
+    public JumpProfile MeasureJump(float initialHorizontalSpeed, float fixedDeltaSeconds = 1f / 60f)
     {
         var position = Vector2f.Zero;
         var apexHeight = 0f;
@@ -178,7 +178,7 @@ public sealed record Traversal : IValidatable
     }
 
     /// <summary>The path of a jump from the origin, as every second step of it.</summary>
-    public Vector2f[] BuildJumpArc(float initialHorizontalSpeed, float fixedDeltaSeconds = 1f / 120f)
+    public Vector2f[] BuildJumpArc(float initialHorizontalSpeed, float fixedDeltaSeconds = 1f / 60f)
     {
         var points = new List<Vector2f> { Vector2f.Zero };
         var step = 0;

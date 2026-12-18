@@ -138,10 +138,11 @@ public abstract class Game2D : IDisposable
         var broadPairs = 0;
         var narrowTests = 0;
         var staticChanged = false;
-        if (PhysicsWorld?.CollisionSystem is { } collision)
+        if (PhysicsWorld is { } physics)
         {
-            broadPairs = collision.LastCandidatePairCount;
-            narrowTests = collision.LastNarrowPhaseTestCount;
+            var collision = physics.CollisionSystem;
+            broadPairs = physics.LastCandidatePairCount;
+            narrowTests = collision.LastCandidatePairCount;
             var staticCount = collision.StaticBroadPhase.Count;
             staticChanged = _lastStaticCount >= 0 && staticCount != _lastStaticCount;
             _lastStaticCount = staticCount;
@@ -180,7 +181,7 @@ public abstract class Game2D : IDisposable
         if (s.Gen0 > 0 || s.Gen1 > 0 || s.Gen2 > 0) text += $" gc {s.Gen0}/{s.Gen1}/{s.Gen2}";
         if (s.CacheBakes > 0) text += $" bake={s.CacheBakes}";
         if (s.StaticChanged) text += " chunk!";
-        if (s.BroadPairs > 0 || s.NarrowTests > 0) text += $" pairs {s.BroadPairs}/{s.NarrowTests}";
+        if (s.BroadPairs > 0 || s.NarrowTests > 0) text += $" phys {s.BroadPairs}/{s.NarrowTests}";
         return text;
     }
 
@@ -218,7 +219,7 @@ public abstract class Game2D : IDisposable
             : $"{1f / _smoothedFrameSeconds:0.0} FPS   {_smoothedFrameSeconds * 1000f:0.0} ms";
         if (_lastFrame.TimestampSeconds > 0d)
         {
-            text += $"\nupd {_lastFrame.UpdateMs:0.0}(t={_lastFrame.Ticks})  rnd {_lastFrame.RenderMs:0.0}  prs {_lastFrame.PresentMs:0.0}  pairs {_lastFrame.BroadPairs}/{_lastFrame.NarrowTests}";
+            text += $"\nupd {_lastFrame.UpdateMs:0.0}(t={_lastFrame.Ticks})  rnd {_lastFrame.RenderMs:0.0}  prs {_lastFrame.PresentMs:0.0}  phys {_lastFrame.BroadPairs}/{_lastFrame.NarrowTests}";
         }
 
         if (_lastSpike is { } s)

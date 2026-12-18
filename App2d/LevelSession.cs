@@ -125,7 +125,7 @@ internal sealed class LevelSession : IDisposable
 
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         World.Step(_input.Capture(input));
-        TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 120;
+        TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 60;
         _player = World.Player.CaptureState();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
         _shots.Update(World.Arsenal.Shots, true);

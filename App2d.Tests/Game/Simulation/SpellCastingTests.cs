@@ -108,7 +108,8 @@ public sealed class SpellCastingTests
 
         var localPoint = enemy.Body.Pose.InverseTransformPoint(charge.Position);
         enemy.Body.Position += new Vector2f(300, 0);
-        for (var tick = 1; tick < 180; tick++)
+        var fuseTicks = (int)MathF.Round(world.Setup.Spells.StickyBlastFuseSeconds / World.TickSeconds);
+        for (var tick = 1; tick < fuseTicks; tick++)
         {
             world.Step(StickyBlast);
             Assert.DoesNotContain(world.Events, e => e is StickyBlastDetonated);

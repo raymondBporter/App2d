@@ -47,7 +47,7 @@ public sealed class GameSmokeTests : IDisposable
             for (var i = 0; i < ticks; i++)
             {
                 tick++;
-                game.Update(new FrameTime(1f / 120f, tick / 120.0, tick), input);
+                game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
                 input.EndFrame();
                 if (tick % 2 == 0)
                 {
@@ -105,19 +105,19 @@ public sealed class GameSmokeTests : IDisposable
         Assert.True(Capture("00-briefing", count: true) > 100);
         Tap(Keys.Enter);
         Assert.Equal(LevelScreen.Playing, game.Screen);
-        Step(60);
+        Step(30);
         Capture("01-start");
         world.Player.Face(-1);
         Tap(Keys.C);
-        Step(24);
+        Step(12);
         Assert.True(world.Player.CaptureState().Spells.IsCastingBlast);
         Capture("01-blast-cast");
-        Step((int)MathF.Round(world.Setup.Spells.BlastSeconds / World.TickSeconds) - 26);
+        Step((int)MathF.Round(world.Setup.Spells.BlastSeconds / World.TickSeconds) - 14);
         Assert.Single(world.Player.CaptureState().Spells.Blasts);
         Capture("01-blast-release");
         var start = world.Player.Position;
         input.SetKey(Keys.D, true);
-        Step(240);
+        Step(120);
         Assert.True(world.Player.Position.X > start.X + 500, "Holding right should run the player along the trail.");
         Assert.NotNull(world.Respawn.CheckpointId);
         Assert.True(File.Exists(Path.Combine(_saves, "save.json")), "Passing the first lantern should save.");
@@ -126,28 +126,28 @@ public sealed class GameSmokeTests : IDisposable
         for (var swing = 0; swing < 12; swing++)
         {
             Tap(Keys.F);
-            Step(38);
+            Step(19);
         }
 
         Assert.True(caveman.Health.Current < caveman.Health.Maximum, "Swinging on the way past should hit the first enemy.");
         Capture("03-fight");
-        Tap(Keys.Space, 30);
-        Step(60);
+        Tap(Keys.Space, 15);
+        Step(30);
         Capture("04-jump");
         for (var swing = 0; swing < 10; swing++)
         {
             Tap(Keys.F);
-            Step(38);
+            Step(19);
             if (swing % 3 == 2)
             {
-                Tap(Keys.Space, 40);
+                Tap(Keys.Space, 20);
             }
         }
 
         Capture("05-later");
         input.SetKey(Keys.D, false);
-        Tap(Keys.Q, 90);
-        Step(30);
+        Tap(Keys.Q, 45);
+        Step(15);
         Assert.True(Capture("06-shot", count: true) > 100);
         if (_output is not null)
         {
@@ -187,7 +187,7 @@ public sealed class GameSmokeTests : IDisposable
                 for (var step = 0; step < 2; step++)
                 {
                     tick++;
-                    game.Update(new FrameTime(1f / 120f, tick / 120.0, tick), input);
+                    game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
                     input.EndFrame();
                 }
 
@@ -295,7 +295,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Equal(tickWhileEquipping, game.Session.World.Tick);
         CloseEquipmentAndAttack(withGamepad: true);
         Assert.Equal(HeroCombat.SpearThrust, game.Session.PlayerState.Action.Swing);
-        Frames(25);
+        Frames(13);
         Assert.Single(game.Session.World.Arsenal.GetActiveAttackHitboxes());
         Tap(Keys.F7);
         FromFirstCellToSpear();

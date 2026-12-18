@@ -106,7 +106,7 @@ public sealed class CharacterColliders
         foreach (var placed in _all)
         {
             // Keep inactive bounds available to callers inspecting the character.
-            if (placed.Role == CollisionMask.Attack && placed.Enabled) continue;
+            if (placed.Role == CollisionMask.Attack) continue;
             placed.Place(placed.Definition.Place(pose, Scale));
             if (placed.Role != CollisionMask.Attack)
             {

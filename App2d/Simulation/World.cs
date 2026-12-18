@@ -108,7 +108,7 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
 /// </summary>
 public sealed class World : IDisposable
 {
-    public const float TickSeconds = 1f / 120f;
+    public const float TickSeconds = 1f / 60f;
     private const float DeathRestartSeconds = 1.1f;
     /// <summary>How far below the level's floor the player falls before coming back.</summary>
     private const float FallOutDepth = 260f;
@@ -129,7 +129,7 @@ public sealed class World : IDisposable
         {
             Gravity = new Vector2f(0f, -traversal.Gravity),
             MaxSubstepSeconds = TickSeconds,
-            PositionIterations = 3,
+            PositionIterations = 2,
             VelocityIterations = 2,
         };
 

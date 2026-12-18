@@ -9,7 +9,8 @@ namespace App2d.Core.Hosting;
 
 public sealed partial class GameHost : IDisposable
 {
-    private const double FixedDeltaSeconds = 1d / 120d;
+    private const double FixedDeltaSeconds = 1d / 60d;
+    private const int MaxTicksPerFrame = 2;
     private const double TargetFrameSeconds = 1d / 60d;
     private const double MaximumFrameSeconds = 0.1d;
     private readonly Game2D _game;
@@ -182,7 +183,7 @@ public sealed partial class GameHost : IDisposable
         }
 
         var updateStart = Stopwatch.GetTimestamp();
-        while (_accumulator >= FixedDeltaSeconds)
+        while (_accumulator >= FixedDeltaSeconds && _frameTicks < MaxTicksPerFrame)
         {
             _input.PollGamepad();
             _simulationTime += FixedDeltaSeconds;
@@ -194,6 +195,11 @@ public sealed partial class GameHost : IDisposable
             _input.EndFrame();
             _accumulator -= FixedDeltaSeconds;
             _frameTicks++;
+        }
+
+        if (_accumulator >= FixedDeltaSeconds)
+        {
+            _accumulator %= FixedDeltaSeconds;
         }
 
         _game.AdvancePresentation(_renderFrameTime);
