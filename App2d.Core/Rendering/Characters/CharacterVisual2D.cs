@@ -6,6 +6,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using App2d.Rendering;
 using System.Collections.Immutable;
+using System.Numerics;
 
 namespace App2d.Core.Rendering.Characters;
 
@@ -30,7 +31,7 @@ public sealed class CharacterVisual2D : IRenderable2D
         set => field = Ensure.Positive(value);
     } = 1f;
     public bool IsVisible { get; set; } = true;
-    /// <summary>The character's undeformed drawing extent around its feet, in its own units.</summary>
+    /// <summary>Nominal extent around the feet, in character units. Equipped artwork can reach beyond it.</summary>
     public Rect2f Extent { get; set; } = Rect2f.Create(new(-6, -4), new(6, 8));
 
     /// <summary>Places the character's own space into world units: its pose transform scaled by <see cref="Scale"/>.</summary>
@@ -43,10 +44,28 @@ public sealed class CharacterVisual2D : IRenderable2D
 
     internal bool MayDrawIn(Rect2f visibleBounds)
     {
-        if (WorldBounds.Intersects(visibleBounds) || !VertexEffects.IsDefaultOrEmpty) return true;
+        if (Pose is not { } pose) return false;
+        if (!VertexEffects.IsDefaultOrEmpty || Swoosh is { IsVisible: true }) return true;
+
+        // Most actors in view need no part checks. For the rest, bring the view into the pose's
+        // coordinates once. A weapon or a grafted limb can reach in even when the feet are far out.
+        var transform = LocalToWorld;
+        if (visibleBounds.Contains(transform.Translation)) return true;
+        if (!Matrix3x2.Invert(transform.ToMatrix(), out var inverse)) return true;
+        var view = visibleBounds.TransformedBy(inverse);
+        var posed = pose.Posed;
         foreach (var piece in Drawn)
         {
+            if (!pose.Shows(piece)) continue;
             if (piece.HasVertexEffects) return true;
+            if (piece.Posed is { } art)
+            {
+                if (view.Intersects(art.DrawBounds(posed, piece))) return true;
+            }
+            else if (!piece.Visual.IsEmpty && piece.Visual.MayDrawIn(piece.Place(posed.MountFrame(piece.Mount)), view))
+            {
+                return true;
+            }
         }
         return false;
     }

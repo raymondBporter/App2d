@@ -89,10 +89,20 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// <summary>A triangle with independently supplied vertex attributes.</summary>
     public void Triangle(Vector3f a, Vector3f b, Vector3f c, TMaterial first, TMaterial second, TMaterial third)
     {
-        EnsureCapacity(Count + 3);
-        Vertex(a, first);
-        Vertex(b, second);
-        Vertex(c, third);
+        Ensure.Finite(a);
+        Ensure.Finite(b);
+        Ensure.Finite(c);
+
+        // Reserve once and publish the triangle only after all three vertices have been made.
+        var start = Count;
+        EnsureCapacity(start + 3);
+        _vertices[start] = TFactory.Create(a, first, default);
+        _vertices[start + 1] = TFactory.Create(b, second, default);
+        _vertices[start + 2] = TFactory.Create(c, third, default);
+        Count = start + 3;
+        Version += 3;
+        Min = Vector3f.Min(Min, Vector3f.Min(a, Vector3f.Min(b, c)));
+        Max = Vector3f.Max(Max, Vector3f.Max(a, Vector3f.Max(b, c)));
     }
 
     /// <summary>A flat disk or a depth-rounded dome, centered in XY.</summary>

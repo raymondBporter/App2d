@@ -16,7 +16,9 @@ public sealed class GameHost : IDisposable
     private readonly InputState _input = new();
     private Renderer2D? _renderer;
     private readonly IGameToolUi2D? _toolUi;
-    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
+    // A 16 ms request can leave almost 32 ms between paints on Windows. This timer only
+    // schedules frames. The elapsed-time accumulator below drives the 120 Hz simulation.
+    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Stopwatch _clock = new();
     private FrameTime _frameTime;
     private FrameTime _renderFrameTime;

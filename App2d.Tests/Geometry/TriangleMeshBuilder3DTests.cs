@@ -62,6 +62,42 @@ public sealed class TriangleMeshBuilder3DTests
     }
 
     [Fact]
+    public void TriangleGrowsOnceAndKeepsAllThreeMaterialsAndExtrema()
+    {
+        var mesh = new TriangleMeshBuilder3D<(Vector3f Position, int Material), int, Tagged>(3);
+        mesh.Vertex(new(4, 3, -6), 0);
+        var version = mesh.Version;
+        var a = new Vector3f(-3, 1, 0);
+        var b = new Vector3f(1, -4, 2);
+        var c = new Vector3f(0, 5, 7);
+        mesh.Triangle(a, b, c, 1, 2, 3);
+
+        Assert.Equal(4, mesh.Count);
+        Assert.Equal((a, 1), mesh.Vertices[1]);
+        Assert.Equal((b, 2), mesh.Vertices[2]);
+        Assert.Equal((c, 3), mesh.Vertices[3]);
+        Assert.Equal(version + 3, mesh.Version);
+        Assert.Equal(new Vector3f(-3, -4, -6), mesh.Min);
+        Assert.Equal(new Vector3f(4, 5, 7), mesh.Max);
+    }
+
+    [Fact]
+    public void FailedTriangleDoesNotPublishPartialGeometry()
+    {
+        var mesh = new TriangleMeshBuilder3D<Vector3f, bool, Failing>(3);
+        mesh.Vertex(Vector3f.One, false);
+        var version = mesh.Version;
+        Assert.Throws<InvalidOperationException>(() =>
+            mesh.Triangle(Vector3f.Zero, Vector3f.UnitX, Vector3f.UnitY, false, false, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            mesh.Triangle(Vector3f.Zero, Vector3f.UnitX, new(float.NaN), false));
+        Assert.Equal(1, mesh.Count);
+        Assert.Equal(version, mesh.Version);
+        Assert.Equal(Vector3f.One, mesh.Min);
+        Assert.Equal(Vector3f.One, mesh.Max);
+    }
+
+    [Fact]
     public void RibbonSharesCrossSectionsKeepsDepthAndCapsOnlyTheEnds()
     {
         var builder = new TriangleMeshBuilder3D<Vector3f, byte, Points>();

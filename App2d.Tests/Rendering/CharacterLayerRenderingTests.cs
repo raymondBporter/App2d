@@ -14,6 +14,25 @@ namespace App2d.Tests.Rendering;
 public sealed class CharacterLayerRenderingTests
 {
     [Fact]
+    public void PackedVerticesKeepTheirAttributesAndUseTheCurrentDepthMapping()
+    {
+        var mesh = new LayeredMesh { Depth = new(2f, .5f) };
+        mesh.Vertex(new Vector3f(3, -4, 6), Color4b.Red, new(.25f, .75f), -1);
+        mesh.Vertex(new Vector3f(1, 2, -3), Color4b.Blue, default, 2);
+
+        var first = mesh.Buffer[0];
+        Assert.Equal(new Microsoft.Xna.Framework.Vector3(3, -4, 1), first.Position);
+        Assert.Equal(Color4b.Red, first.Color);
+        Assert.Equal(new Microsoft.Xna.Framework.Vector2(.25f, .75f), first.TextureCoordinate);
+        Assert.Equal((1f, 2.5f), mesh.DepthRange);
+        mesh.Depth = LayerDepth.Real3D;
+        Assert.Equal((-1f, 5f), mesh.DepthRange);
+        Assert.Equal(6f, mesh.Vertices[0].Position.Z);
+        mesh.Clear();
+        Assert.Equal((0f, 0f), mesh.DepthRange);
+    }
+
+    [Fact]
     public void FixedCameraEncodesLayersWithoutMovingStoredGeometry()
     {
         var drawing = new LayeredMesh

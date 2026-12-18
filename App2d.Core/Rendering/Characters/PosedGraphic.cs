@@ -2,6 +2,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Kinematics;
@@ -27,6 +28,9 @@ public abstract record PosedGraphic
     public virtual bool HasVertexEffects => false;
 
     public abstract void Paint(LayeredMesh mesh, PosedSkeleton2D pose, Attachment on, float time);
+
+    // Custom deformations can move vertices arbitrarily. Only reject art we can bound before painting.
+    internal virtual Rect2f DrawBounds(PosedSkeleton2D pose, Attachment on) => Rect2f.Unbounded;
 
     /// <summary>
     /// Re-indexes joints and mounts through a <see cref="SkeletonGraft2D"/> map; returns null when any anchor was removed.
@@ -68,6 +72,21 @@ public abstract record PosedGraphic
 
     internal sealed record LimbPathGraphic(ImmutableArray<JointId> Joints, RenderMaterial2D Material, float Softness, int Sections) : PosedGraphic
     {
+        internal override Rect2f DrawBounds(PosedSkeleton2D pose, Attachment on)
+        {
+            // The straight segments and rounded corners stay inside the box around their control points.
+            var offset = on.LocalTransform.Translation;
+            var min = JointPoint(pose.World, Joints[0], offset);
+            var max = min;
+            foreach (var joint in Joints.AsSpan()[1..])
+            {
+                var point = JointPoint(pose.World, joint, offset);
+                min = Vector2f.Min(min, point);
+                max = Vector2f.Max(max, point);
+            }
+            return Rect2f.Create(min, max).InflatedBy((Material.StrokeWidth ?? 0) * .5f + (Material.Outline?.Width ?? 0));
+        }
+
         public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose, Attachment on, float time)
         {
             var previous = mesh.Layer;
@@ -164,6 +183,22 @@ public abstract record PosedGraphic
         public override bool HasVertexEffects => RenderGraphic.HasAnyVertexEffect(Effects);
         private Rect2f RestBounds => _restBounds.TryGet(out var bounds) ? bounds : _restBounds.Set(Rect2f.FromPoints(Outline.Vertices));
 
+        private static Vector2f CornerPoint(PosedSkeleton2D pose, Similarity2D transform, SkinCorner corner) =>
+            pose.Skeleton.Mounts[(int)corner.Mount].World(pose.World).TransformPoint(transform.TransformPoint(corner.Point));
+
+        internal override Rect2f DrawBounds(PosedSkeleton2D pose, Attachment on)
+        {
+            var min = CornerPoint(pose, on.LocalTransform, Corners[0]);
+            var max = min;
+            foreach (var corner in Corners.AsSpan()[1..])
+            {
+                var point = CornerPoint(pose, on.LocalTransform, corner);
+                min = Vector2f.Min(min, point);
+                max = Vector2f.Max(max, point);
+            }
+            return Rect2f.Create(min, max).InflatedBy((Material.Outline?.Width ?? 0) * .5f);
+        }
+
         public override void Paint(LayeredMesh mesh, PosedSkeleton2D pose, Attachment on, float time)
         {
             var previous = mesh.Layer;
@@ -176,7 +211,7 @@ public abstract record PosedGraphic
             for (var i = 0; i < count; i++)
             {
                 var corner = Corners[i];
-                var point = pose.Skeleton.Mounts[(int)corner.Mount].World(pose.World).TransformPoint(transform.TransformPoint(corner.Point));
+                var point = CornerPoint(pose, transform, corner);
                 points[i] = new(surface?.DeformPoint(point, time) ?? point, 0);
                 layers[i] = pose.MountLayer(corner.Mount) + corner.Layer + on.Layer;
             }

@@ -87,14 +87,15 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
             {
                 var minDepth = float.PositiveInfinity;
                 var maxDepth = float.NegativeInfinity;
-                for (var i = 0; i < Count; i++)
+                var vertices = Vertices;
+                for (var i = 0; i < vertices.Length; i++)
                 {
-                    var v = Vertices[i];
-                    var z = _depth.ToDepth(v.Layer, v.Position.Z);
-                    if (z < minDepth) minDepth = z;
-                    if (z > maxDepth) maxDepth = z;
-                    var vertPos = new Vector3f(v.Position.XY, z);
-                    _buffer[i] = new VertexPositionColorTexture(vertPos.ToXnaVector3(), v.Color, v.TextureCoordinate);
+                    ref readonly var v = ref vertices[i];
+                    var position = v.Position.ToXnaVector3();
+                    position.Z = _depth.ToDepth(v.Layer, position.Z);
+                    if (position.Z < minDepth) minDepth = position.Z;
+                    if (position.Z > maxDepth) maxDepth = position.Z;
+                    _buffer[i] = new VertexPositionColorTexture(position, v.Color, v.TextureCoordinate);
                 }
                 _minDepth = Count == 0 ? 0f : minDepth;
                 _maxDepth = Count == 0 ? 0f : maxDepth;

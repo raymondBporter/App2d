@@ -41,6 +41,51 @@ public abstract record RenderGraphic : IValidatable
 
     public abstract void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default);
 
+    /// <summary>Tests mounted artwork against a view in the character's coordinates before building its triangles.</summary>
+    internal bool MayDrawIn(Frame3D frame, Rect2f view)
+    {
+        var ink = 0f;
+        var depth = 0f;
+        switch (this)
+        {
+            case GroupGraphic group:
+                foreach (var item in group.Items.AsSpan())
+                    if (item.MayDrawIn(frame, view)) return true;
+                return false;
+            case TransformedGraphic placed:
+                return placed.Inner.MayDrawIn(Place(frame, placed.Transform), view);
+            case ShapeGraphic shape:
+                ink = (shape.Material.Outline?.Width ?? 0) * .5f;
+                depth = shape.Thickness * .5f;
+                break;
+            case PathGraphic path:
+                ink = (path.Material.StrokeWidth ?? 0) * .5f + (path.Material.Outline?.Width ?? 0);
+                break;
+            case SolidGraphic solid:
+                ink = (solid.Material.Outline?.Width ?? 0) * .5f;
+                if (frame.ZAxis.XY != Vector2f.Zero)
+                {
+                    var vertices = solid.Mesh.Vertices;
+                    for (var i = 0; i < vertices.Count; i++)
+                        depth = MathF.Max(depth, MathF.Abs(vertices[i].Z));
+                }
+                break;
+            case DynamicGraphic when frame.ZAxis.XY == Vector2f.Zero:
+                break;
+            default:
+                return true;
+        }
+
+        // Project the local box including relief on tilted mounts. Ink is applied after placement.
+        var bounds = Bounds;
+        if (!bounds.IsFinite) return true;
+        var center = frame.TransformPoint(new(bounds.Center, 0)).XY;
+        var half = Vector2f.Abs(frame.XAxis.XY) * bounds.HalfSize.X +
+            Vector2f.Abs(frame.YAxis.XY) * bounds.HalfSize.Y +
+            Vector2f.Abs(frame.ZAxis.XY) * depth + new Vector2f(ink);
+        return view.Intersects(Rect2f.Create(center - half, center + half));
+    }
+
     /// <summary>Appends representative 2D outline points for planar height and extent queries.</summary>
     public virtual void TraceOutline(Frame2D placement, List<Vector2f> points)
     {
