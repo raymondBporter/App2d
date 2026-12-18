@@ -3,12 +3,14 @@ using App2d.Core.Rendering;
 using App2d.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace App2d.Core.Hosting;
 
 public sealed class GameHost : IDisposable
 {
     private const double FixedDeltaSeconds = 1d / 120d;
+    private const double TargetFrameSeconds = 1d / 60d;
     private const double MaximumFrameSeconds = 0.1d;
     private readonly Game2D _game;
     private readonly Form _window;
@@ -16,20 +18,33 @@ public sealed class GameHost : IDisposable
     private readonly InputState _input = new();
     private Renderer2D? _renderer;
     private readonly IGameToolUi2D? _toolUi;
-    // A 16 ms request can leave almost 32 ms between paints on Windows. This timer only
-    // schedules frames. The elapsed-time accumulator below drives the 120 Hz simulation.
-    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Stopwatch _clock = new();
     private FrameTime _frameTime;
     private FrameTime _renderFrameTime;
     private double _accumulator;
     private double _previousTime;
+    private double _nextFrameTime;
     private double _simulationTime;
     private double _nextTitleUpdateTime;
     private long _advancedFrameNumber = -1;
     private bool _closeRequested;
 
     private bool _disposed;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMessage
+    {
+        public nint Handle;
+        public uint Message;
+        public nint WParam;
+        public nint LParam;
+        public uint Time;
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool PeekMessage(out NativeMessage message, nint windowHandle, uint filterMin, uint filterMax, uint removeFlags);
 
     public GameHost(Game2D game)
     {
@@ -51,8 +66,7 @@ public sealed class GameHost : IDisposable
         _input.Attach(_window, _surface);
         _toolUi = game.ToolUi;
         _toolUi?.Attach(_surface);
-        _timer.Tick += OnTick;
-        _window.FormClosed += (_, _) => _timer.Stop();
+        _window.FormClosed += (_, _) => Application.Idle -= OnIdle;
         _window.Shown += (_, _) => _surface.Focus();
     }
 
@@ -60,13 +74,45 @@ public sealed class GameHost : IDisposable
     {
         _game.Initialize();
         _clock.Start();
-        _timer.Start();
-        Application.Run(_window);
+        _nextFrameTime = _clock.Elapsed.TotalSeconds;
+        Application.Idle += OnIdle;
+        try
+        {
+            Application.Run(_window);
+        }
+        finally
+        {
+            Application.Idle -= OnIdle;
+        }
     }
 
-    private void OnTick(object? sender, EventArgs e)
+    private void OnIdle(object? sender, EventArgs e)
     {
-        var totalTime = _clock.Elapsed.TotalSeconds;
+        while (!_disposed && !_closeRequested && !PeekMessage(out _, 0, 0, 0, 0))
+        {
+            var now = _clock.Elapsed.TotalSeconds;
+            var remaining = _nextFrameTime - now;
+            if (remaining > 0.002d)
+            {
+                Thread.Sleep((int)(remaining * 1000d - 1d));
+                continue;
+            }
+            if (remaining > 0d)
+            {
+                Thread.SpinWait(64);
+                continue;
+            }
+
+            StepFrame(now);
+        }
+    }
+
+    private void StepFrame(double totalTime)
+    {
+        // Lock to 60 Hz when frames finish on time, and run smoothly without a VSync/timer cliff when late.
+        _nextFrameTime = totalTime - _nextFrameTime > TargetFrameSeconds
+            ? totalTime + TargetFrameSeconds
+            : _nextFrameTime + TargetFrameSeconds;
         var elapsedSeconds = Math.Clamp(totalTime - _previousTime, 0d, MaximumFrameSeconds);
         _previousTime = totalTime;
         _accumulator = Math.Min(_accumulator + elapsedSeconds, MaximumFrameSeconds);
@@ -165,7 +211,7 @@ public sealed class GameHost : IDisposable
         }
 
         _disposed = true;
-        _timer.Dispose();
+        Application.Idle -= OnIdle;
         ReleaseRenderer();
         _toolUi?.Dispose();
         _surface.Dispose();

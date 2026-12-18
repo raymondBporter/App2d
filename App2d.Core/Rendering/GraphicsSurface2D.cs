@@ -59,8 +59,8 @@ public sealed class GraphicsSurface2D : Control
             BackBufferFormat = SurfaceFormat.Color,
             DepthStencilFormat = DepthStencilFormat,
             IsFullScreen = false,
-            PresentationInterval = PresentInterval.One,
-            MultiSampleCount = 4
+            PresentationInterval = PresentInterval.Immediate,
+            MultiSampleCount = 2
         };
 
     protected override void OnHandleDestroyed(EventArgs e)

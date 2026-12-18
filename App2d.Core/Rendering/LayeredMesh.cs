@@ -37,6 +37,8 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     private Vector3f[] _placed = new Vector3f[64];
     private Vector3f[] _normals = new Vector3f[64];
     private bool[] _faces = new bool[64];
+    private int[] _inkMarks = new int[64];
+    private int _inkStamp;
     private readonly List<IndexedEdge3D> _edges = [];
     private readonly List<Surface> _pointMaterials = [];
     private readonly List<Vector3f> _ribbonPoints = [];
@@ -78,6 +80,18 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         set => field = Ensure.NonNegative(value);
     }
     public ReadOnlySpan<LayeredVertex> Vertices => _geometry.Vertices;
+    /// <summary>Fast pixel-radius to round-cap side count. Returns 0 for subpixel caps, 12 when scale is unknown.</summary>
+    internal int CapSides(float radius)
+    {
+        if (PixelsPerUnit <= 0f) return 12;
+        var px = radius * PixelsPerUnit;
+        if (px < 1.25f) return 0;
+        if (px < 3f) return 4;
+        if (px < 6f) return 6;
+        if (px < 12f) return 8;
+        return 12;
+    }
+
     internal VertexPositionColorTexture[] Buffer
     {
         get
@@ -85,17 +99,24 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
             if (_buffer.Length < Count) Array.Resize(ref _buffer, _geometry.GetBuffer().Length);
             if (_bufferVersion != Version)
             {
+                var buffer = _buffer;
+                var layerStep = _depth.LayerStep;
+                var reliefScale = _depth.ReliefScale;
                 var minDepth = float.PositiveInfinity;
                 var maxDepth = float.NegativeInfinity;
                 var vertices = Vertices;
                 for (var i = 0; i < vertices.Length; i++)
                 {
                     ref readonly var v = ref vertices[i];
-                    var position = v.Position.ToXnaVector3();
-                    position.Z = _depth.ToDepth(v.Layer, position.Z);
-                    if (position.Z < minDepth) minDepth = position.Z;
-                    if (position.Z > maxDepth) maxDepth = position.Z;
-                    _buffer[i] = new VertexPositionColorTexture(position, v.Color, v.TextureCoordinate);
+                    var z = v.Layer * layerStep + v.Position.Z * reliefScale;
+                    if (z < minDepth) minDepth = z;
+                    if (z > maxDepth) maxDepth = z;
+                    ref var dst = ref buffer[i];
+                    dst.Position.X = v.Position.X;
+                    dst.Position.Y = v.Position.Y;
+                    dst.Position.Z = z;
+                    dst.Color = v.Color;
+                    dst.TextureCoordinate = v.TextureCoordinate;
                 }
                 _minDepth = Count == 0 ? 0f : minDepth;
                 _maxDepth = Count == 0 ? 0f : maxDepth;
@@ -173,12 +194,12 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         _geometry.Ellipse(center, radii, place, new(color, Layer), segments);
     public void Line(Vector2f start, Vector2f end, float width, Color4b color) => Line(new Vector3f(start, 0), new Vector3f(end, 0), width, color);
     [OverloadResolutionPriority(1)]
-    public void Line(Vector3f start, Vector3f end, float width, Color4b color) => _geometry.Line(start, end, width, new(color, Layer));
+    public void Line(Vector3f start, Vector3f end, float width, Color4b color) => _geometry.Line(start, end, width, new(color, Layer), CapSides(width * 0.5f));
     public void Line(Vector2f start, Vector2f end, float width, Color4b color, float startLayer, float endLayer) =>
         Line(new Vector3f(start, 0), new Vector3f(end, 0), width, color, startLayer, endLayer);
     [OverloadResolutionPriority(1)]
     public void Line(Vector3f start, Vector3f end, float width, Color4b color, float startLayer, float endLayer) =>
-        _geometry.Line(start, end, width, new(color, Layer + startLayer), new(color, Layer + endLayer));
+        _geometry.Line(start, end, width, new(color, Layer + startLayer), new(color, Layer + endLayer), CapSides(width * 0.5f));
 
     /// <summary>Straight 2D strokes through the points, round at every point, at <paramref name="layer"/> on top of the mesh's.</summary>
     public void Polyline(ReadOnlySpan<Vector2f> points, float width, Color4b color, bool closed = false, float layer = 0)
@@ -191,7 +212,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     /// <summary>Straight strokes through the points, round at every point, at <paramref name="layer"/> on top of the mesh's.</summary>
     [OverloadResolutionPriority(1)]
     public void Polyline(ReadOnlySpan<Vector3f> points, float width, Color4b color, bool closed = false, float layer = 0) =>
-        _geometry.Polyline(points, width, new(color, Layer + layer), closed);
+        _geometry.Polyline(points, width, new(color, Layer + layer), closed, CapSides(width * 0.5f));
 
     /// <summary>
     /// Fills a flat shape standing in a frame, on the current layer. A polygon is filled by its own triangles, so it may be
@@ -255,11 +276,20 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
                 Triangle(points[a], points[b], points[c], color, layers[a], layers[b], layers[c]);
             }
         }
-        if (ink is { } outline)
+        if (ink is { } outline && width > 0f)
         {
+            var radius = width * 0.5f;
+            var capSides = CapSides(radius);
             foreach (var (a, b) in MeshTopology.Edges(points.Length))
             {
-                Line(points[a], points[b], width, outline, layers[a] - InkLift, layers[b] - InkLift);
+                _geometry.Band(new(points[a], 0), new(points[b], 0), radius, new(outline, Layer + layers[a] - InkLift), new(outline, Layer + layers[b] - InkLift));
+            }
+            if (capSides > 0)
+            {
+                for (var i = 0; i < points.Length; i++)
+                {
+                    _geometry.FlatDisk(new(points[i], 0), radius, new(outline, Layer + layers[i] - InkLift), capSides);
+                }
             }
         }
     }
@@ -274,11 +304,20 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
                 Triangle(points[a], points[b], points[c], color, layers[a], layers[b], layers[c]);
             }
         }
-        if (ink is { } outline)
+        if (ink is { } outline && width > 0f)
         {
+            var radius = width * 0.5f;
+            var capSides = CapSides(radius);
             foreach (var (a, b) in MeshTopology.Edges(points.Length))
             {
-                Line(points[a], points[b], width, outline, layers[a] - InkLift, layers[b] - InkLift);
+                _geometry.Band(points[a], points[b], radius, new(outline, Layer + layers[a] - InkLift), new(outline, Layer + layers[b] - InkLift));
+            }
+            if (capSides > 0)
+            {
+                for (var i = 0; i < points.Length; i++)
+                {
+                    _geometry.FlatDisk(points[i], radius, new(outline, Layer + layers[i] - InkLift), capSides);
+                }
             }
         }
     }
@@ -290,7 +329,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     }
     public void Path(LayeredContour points, Color4b color, float startWidth, float? endWidth = null) =>
         _geometry.Path(points, new(color, Layer), startWidth, endWidth, Attributes(points, color));
-    public void Ribbon(LayeredContour points, Color4b color, float width) => _geometry.Ribbon(points, new(color, Layer), width, Attributes(points, color));
+    public void Ribbon(LayeredContour points, Color4b color, float width) => _geometry.Ribbon(points, new(color, Layer), width, Attributes(points, color), CapSides(width * 0.5f));
 
     internal void Ribbon(ReadOnlySpan<Vector2f> points, ReadOnlySpan<float> layers, Color4b color, float width)
     {
@@ -298,7 +337,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         foreach (var p in points) _ribbonPoints.Add(new(p, 0));
         _pointMaterials.Clear();
         foreach (var layer in layers) _pointMaterials.Add(new(color, Layer + layer));
-        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials);
+        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials, CapSides(width * 0.5f));
     }
 
     internal void Ribbon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b color, float width)
@@ -307,7 +346,7 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
         _ribbonPoints.AddRange(points);
         _pointMaterials.Clear();
         foreach (var layer in layers) _pointMaterials.Add(new(color, Layer + layer));
-        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials);
+        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials, CapSides(width * 0.5f));
     }
     public void Shell(Vector3f center, IReadOnlyList<Vector3f> contour, float depth, Color4b color) =>
         _geometry.Shell(center, contour, depth, new(color, Layer));
@@ -377,15 +416,43 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
             return;
         }
 
-        var layer = Layer;
-        Layer -= SolidInkLift;
+        var inkSurface = new Surface(outline.Multiply(tint), Layer - SolidInkLift);
+        var radius = inkWidth * 0.5f;
+        var capSides = CapSides(radius);
         _edges.Clear();
         topology.FeatureEdges(normals, faces, -Vector3f.UnitZ, .7f, 1e-5f, _edges);
         foreach (var edge in _edges)
         {
-            Line(vertices[edge.A], vertices[edge.B], inkWidth, outline.Multiply(tint));
+            _geometry.Band(vertices[edge.A], vertices[edge.B], radius, inkSurface, inkSurface);
         }
-        Layer = layer;
+        if (capSides <= 0 || _edges.Count == 0)
+        {
+            return;
+        }
+
+        if (_inkMarks.Length < vertices.Length)
+        {
+            _inkMarks = new int[Math.Max(vertices.Length, _inkMarks.Length * 2)];
+        }
+        if (_inkStamp == int.MaxValue)
+        {
+            Array.Clear(_inkMarks);
+            _inkStamp = 0;
+        }
+        var stamp = ++_inkStamp;
+        foreach (var edge in _edges)
+        {
+            if (_inkMarks[edge.A] != stamp)
+            {
+                _inkMarks[edge.A] = stamp;
+                _geometry.FlatDisk(vertices[edge.A], radius, inkSurface, capSides);
+            }
+            if (_inkMarks[edge.B] != stamp)
+            {
+                _inkMarks[edge.B] = stamp;
+                _geometry.FlatDisk(vertices[edge.B], radius, inkSurface, capSides);
+            }
+        }
     }
 
     /// <summary>

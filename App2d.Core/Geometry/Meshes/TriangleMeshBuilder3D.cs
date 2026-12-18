@@ -117,34 +117,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
 
         if (!dome)
         {
-            // Every round line cap uses this fan. Reserve it as a unit and check each rim point only
-            // when it first appears, even though adjacent triangles share it.
-            const int sides = 12;
-            const int step = VertexGenerator2D.UnitCircleSegments / sides;
-            const int vertexCount = sides * 3;
-            var start = Count;
-            EnsureCapacity(start + vertexCount);
-            var output = _vertices.AsSpan(start, vertexCount);
-            var samples = VertexGenerator2D.UnitCircle;
-            var previous = Ensure.Finite(center + new Vector3f(samples[0] * radius, 0f));
-            var min = Vector3f.Min(Min, Vector3f.Min(center, previous));
-            var max = Vector3f.Max(Max, Vector3f.Max(center, previous));
-            for (var side = 1; side <= sides; side++)
-            {
-                var next = Ensure.Finite(center + new Vector3f(samples[side * step] * radius, 0f));
-                var index = (side - 1) * 3;
-                output[index] = TFactory.Create(center, material, default);
-                output[index + 1] = TFactory.Create(previous, material, default);
-                output[index + 2] = TFactory.Create(next, material, default);
-                min = Vector3f.Min(min, next);
-                max = Vector3f.Max(max, next);
-                previous = next;
-            }
-
-            Count = start + vertexCount;
-            Version += vertexCount;
-            Min = min;
-            Max = max;
+            FlatDisk(center, radius, material, 12);
             return;
         }
 
@@ -170,6 +143,44 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
         }
     }
 
+    /// <summary>A flat disk with <paramref name="sides"/> segments dividing <see cref="VertexGenerator2D.UnitCircleSegments"/>.</summary>
+    internal void FlatDisk(Vector3f center, float radius, TMaterial material, int sides)
+    {
+        Ensure.Finite(center);
+        Ensure.NonNegative(radius);
+        if (radius == 0f || sides <= 0)
+        {
+            return;
+        }
+
+        // Reserve the fan as a unit and check each rim point only when it first appears.
+        var step = VertexGenerator2D.UnitCircleSegments / sides;
+        var vertexCount = sides * 3;
+        var start = Count;
+        EnsureCapacity(start + vertexCount);
+        var output = _vertices.AsSpan(start, vertexCount);
+        var samples = VertexGenerator2D.UnitCircle;
+        var previous = Ensure.Finite(center + new Vector3f(samples[0] * radius, 0f));
+        var min = Vector3f.Min(Min, Vector3f.Min(center, previous));
+        var max = Vector3f.Max(Max, Vector3f.Max(center, previous));
+        for (var side = 1; side <= sides; side++)
+        {
+            var next = Ensure.Finite(center + new Vector3f(samples[side * step] * radius, 0f));
+            var index = (side - 1) * 3;
+            output[index] = TFactory.Create(center, material, default);
+            output[index + 1] = TFactory.Create(previous, material, default);
+            output[index + 2] = TFactory.Create(next, material, default);
+            min = Vector3f.Min(min, next);
+            max = Vector3f.Max(max, next);
+            previous = next;
+        }
+
+        Count = start + vertexCount;
+        Version += vertexCount;
+        Min = min;
+        Max = max;
+    }
+
     /// <summary>Fills an ellipse after placing its 2D samples on a 3D surface.</summary>
     public void Ellipse(Vector2f center, Vector2f radii, Func<Vector2f, Vector3f> place,
         TMaterial material, int segments = 24)
@@ -188,10 +199,10 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     }
 
     /// <summary>A constant-width segment with round caps, measured in XY.</summary>
-    public void Line(Vector3f start, Vector3f end, float width, TMaterial material)
-        => Line(start, end, width, material, material);
+    public void Line(Vector3f start, Vector3f end, float width, TMaterial material, int capSides = 12)
+        => Line(start, end, width, material, material, capSides);
 
-    public void Line(Vector3f start, Vector3f end, float width, TMaterial startMaterial, TMaterial endMaterial)
+    public void Line(Vector3f start, Vector3f end, float width, TMaterial startMaterial, TMaterial endMaterial, int capSides = 12)
     {
         Ensure.Finite(start);
         Ensure.Finite(end);
@@ -203,17 +214,20 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
 
         var radius = width / 2f;
         Band(start, end, radius, startMaterial, endMaterial);
-        Disk(start, radius, startMaterial);
-        Disk(end, radius, endMaterial);
+        if (capSides > 0)
+        {
+            FlatDisk(start, radius, startMaterial, capSides);
+            FlatDisk(end, radius, endMaterial, capSides);
+        }
     }
 
     /// <summary>
     /// Constant-width straight segments through the points, measured in XY and round at every point. It covers what a
-    /// <see cref="Line(Vector3f, Vector3f, float, TMaterial)"/> per segment covers. Where two segments meet, their rectangles
+    /// <see cref="Line(Vector3f, Vector3f, float, TMaterial, int)"/> per segment covers. Where two segments meet, their rectangles
     /// already cover the disk between them except for a wedge on the outside of the turn, so only that wedge is added: a
     /// smooth outline cut into many short pieces costs one triangle a corner, not a whole disk. An open end gets its disk.
     /// </summary>
-    public void Polyline(ReadOnlySpan<Vector3f> points, float width, TMaterial material, bool closed = false)
+    public void Polyline(ReadOnlySpan<Vector3f> points, float width, TMaterial material, bool closed = false, int capSides = 12)
     {
         Ensure.NonNegative(width);
         if (width == 0f)
@@ -227,6 +241,11 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
             Band(points[a], points[b], radius, material, material);
         }
 
+        if (capSides <= 0)
+        {
+            return;
+        }
+
         var count = points.Length;
         for (var i = 0; i < count; i++)
         {
@@ -234,11 +253,11 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
             if (count >= 2 && (closed || (i > 0 && i < count - 1)) &&
                 TryDirection(points[(i + count - 1) % count], points[i], out var into) && TryDirection(points[i], points[(i + 1) % count], out var outOf))
             {
-                Corner(points[i], radius, into, outOf, material);
+                Corner(points[i], radius, into, outOf, material, capSides);
             }
             else
             {
-                Disk(points[i], radius, material);
+                FlatDisk(points[i], radius, material, capSides);
             }
         }
     }
@@ -260,7 +279,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     /// The part of the disk at a corner that the two segments' rectangles leave open: a fan on the outside of the turn, from
     /// the edge of one rectangle round to the edge of the other, with as many sides as a whole disk would give that angle.
     /// </summary>
-    private void Corner(Vector3f center, float radius, Vector2f into, Vector2f outOf, TMaterial material)
+    private void Corner(Vector3f center, float radius, Vector2f into, Vector2f outOf, TMaterial material, int sidesOfADisk)
     {
         // Signed, anticlockwise positive; a line doubling straight back turns half a circle, round its far end.
         var turn = MathF.Atan2(into.X * outOf.Y - into.Y * outOf.X, into.X * outOf.X + into.Y * outOf.Y);
@@ -272,7 +291,6 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
         // Turning left leaves the gap on the right, and turning right on the left. The same expression Band uses for its
         // edge, so the fan starts exactly on the rectangle's corner.
         var arm = turn > 0 ? new Vector2f(into.Y * radius, -into.X * radius) : new Vector2f(-into.Y * radius, into.X * radius);
-        const int sidesOfADisk = 12;
         var sides = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(turn) / (MathF.Tau / sidesOfADisk) - 1e-4f));
         var (sin, cos) = MathF.SinCos(turn / sides);
         for (var side = 0; side < sides; side++)
@@ -284,7 +302,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     }
 
     /// <summary>The straight part of a segment: a rectangle of the given half-width in XY. A segment with no length has none.</summary>
-    private void Band(Vector3f start, Vector3f end, float radius, TMaterial startMaterial, TMaterial endMaterial)
+    internal void Band(Vector3f start, Vector3f end, float radius, TMaterial startMaterial, TMaterial endMaterial)
     {
         var direction = new Vector2f(end.X - start.X, end.Y - start.Y);
         var length = direction.Length();
@@ -338,7 +356,7 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
     }
 
     /// <summary>A constant-width ribbon in XY with shared cross-sections and round end caps. Intended for sampled smooth paths.</summary>
-    public void Ribbon(IReadOnlyList<Vector3f> points, TMaterial material, float width, IReadOnlyList<TMaterial>? pointMaterials = null)
+    public void Ribbon(IReadOnlyList<Vector3f> points, TMaterial material, float width, IReadOnlyList<TMaterial>? pointMaterials = null, int capSides = 12)
     {
         Ensure.NotNull(points);
         Ensure.NonNegative(width);
@@ -365,8 +383,11 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
             Triangle(points[i - 1] - previous, points[i] - next, points[i] + next, startMaterial, endMaterial, endMaterial);
             previous = next;
         }
-        Disk(points[0], radius, pointMaterials is null ? material : pointMaterials[0]);
-        Disk(points[^1], radius, pointMaterials is null ? material : pointMaterials[^1]);
+        if (capSides > 0)
+        {
+            FlatDisk(points[0], radius, pointMaterials is null ? material : pointMaterials[0], capSides);
+            FlatDisk(points[^1], radius, pointMaterials is null ? material : pointMaterials[^1], capSides);
+        }
     }
 
     /// <summary>Rounds a center-to-contour sheet into negative Z; the contour is an open sequence.</summary>

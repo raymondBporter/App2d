@@ -227,9 +227,9 @@ public sealed class LayeredMeshShapeTests
         // Without a screen scale, keep the default fan and outline of 48.
         var full = Painted(0);
         Assert.Equal((46 + 48 * 3) * 3, full.Count);
-        // In play a unit is some 40 pixels and the toe a couple across.
+        // In play a unit is some 40 pixels and the toe a couple across; subpixel outline corners drop their wedges.
         var small = Painted(40);
-        Assert.Equal((10 + 12 * 3) * 3, small.Count);
+        Assert.Equal((10 + 12 * 2) * 3, small.Count);
         // A close-up can use more samples than the default, up to the whole circle table.
         Assert.Equal((118 + 120 * 3) * 3, Painted(20_000).Count);
         Assert.Equal((238 + 240 * 3) * 3, Painted(2_000_000).Count);
@@ -269,7 +269,7 @@ public sealed class LayeredMeshShapeTests
         var mesh = new LayeredMesh(256) { Layer = 2, PixelsPerUnit = 10 };
         ShapePainter2D.Paint(mesh, ellipse, material, placement);
 
-        var expected = new LayeredMesh(256) { Layer = mesh.Layer };
+        var expected = new LayeredMesh(256) { Layer = mesh.Layer, PixelsPerUnit = mesh.PixelsPerUnit };
         expected.Fill(ellipse, placement, Color4b.Red, 12);
         expected.ApplyGradient(0, material, Color4b.Red, placement.YAxis);
         expected.Outline(ellipse, placement, Color4b.Lime, .04f, 12);
@@ -327,5 +327,54 @@ public sealed class LayeredMeshShapeTests
         Assert.True(vertices.First(v => v.Color == Color4b.White).Layer > layers[0]);
         for (var i = 1; i < layers.Length; i++) Assert.True(layers[i - 1] > layers[i]);
         Assert.True(layers[^1] > vertices.First(v => v.Color == Color4b.Black).Layer);
+    }
+
+    [Fact]
+    public void CapSidesScalesWithPixelRadiusAndKeepsTwelveWhenUnscaled()
+    {
+        var mesh = new LayeredMesh(16);
+        Assert.Equal(12, mesh.CapSides(0.01f));
+        mesh.PixelsPerUnit = 100f;
+        Assert.Equal(0, mesh.CapSides(0.01f));   // 1.0 px -> skipped
+        Assert.Equal(4, mesh.CapSides(0.02f));   // 2.0 px -> 4 sides
+        Assert.Equal(6, mesh.CapSides(0.04f));   // 4.0 px -> 6 sides
+        Assert.Equal(8, mesh.CapSides(0.08f));   // 8.0 px -> 8 sides
+        Assert.Equal(12, mesh.CapSides(0.15f));  // 15.0 px -> 12 sides
+    }
+
+    [Fact]
+    public void SolidInkDeduplicatesVertexCapsAndSkipsSubpixelCaps()
+    {
+        var box = MeshGenerators3D.Extrude(Rectangle2D.FromSize(1f, 1f), 0.5f);
+        var unscaled = new LayeredMesh(256);
+        unscaled.Solid(box, Frame3D.Identity, Color4b.White, Color4b.Black, 0.04f, DirectionalLight3D.Props);
+
+        var medium = new LayeredMesh(256) { PixelsPerUnit = 100f }; // radius = 0.02 -> 2 px -> 4-sided cap
+        medium.Solid(box, Frame3D.Identity, Color4b.White, Color4b.Black, 0.04f, DirectionalLight3D.Props);
+
+        var tiny = new LayeredMesh(256) { PixelsPerUnit = 20f }; // radius = 0.02 -> 0.4 px -> no caps
+        tiny.Solid(box, Frame3D.Identity, Color4b.White, Color4b.Black, 0.04f, DirectionalLight3D.Props);
+
+        Assert.True(medium.Count < unscaled.Count);
+        Assert.True(tiny.Count < medium.Count);
+    }
+
+    [Fact]
+    public void BufferFastPathMatchesLayerDepthAndPreservesAttributes()
+    {
+        var mesh = new LayeredMesh(16) { Layer = 2.5f };
+        var uv = new Vector2f(0.25f, 0.75f);
+        var color = new Color4b(12, 34, 56, 200);
+        mesh.Vertex(new Vector3f(1f, 2f, 10f), color, uv, layer: -0.5f);
+
+        var buffer = mesh.Buffer;
+        var expectedZ = mesh.Depth.ToDepth(2.0f, 10f);
+        Assert.Equal(1f, buffer[0].Position.X);
+        Assert.Equal(2f, buffer[0].Position.Y);
+        Assert.Equal(expectedZ, buffer[0].Position.Z);
+        Assert.Equal(color, buffer[0].Color);
+        Assert.Equal(uv.X, buffer[0].TextureCoordinate.X);
+        Assert.Equal(uv.Y, buffer[0].TextureCoordinate.Y);
+        Assert.Equal((expectedZ, expectedZ), mesh.DepthRange);
     }
 }

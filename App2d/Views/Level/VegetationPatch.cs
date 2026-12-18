@@ -20,7 +20,7 @@ public enum VegetationLayer
 public sealed class VegetationPatch
 {
     public static readonly Color4b InkColor = new(35, 48, 31);
-    private const int SegmentCount = 4;
+    private const int SegmentCount = 2;
     private const float GrazedTuftChance = 0.2f;
     // Ink widths are world units relative to a 4.5-unit blade, so the doodle reads the same at any zoom.
     private const float OutlineWidth = 0.8f;
@@ -204,7 +204,9 @@ public sealed class VegetationPatch
         }
 
         Span<Vector2f> quad = stackalloc Vector2f[4];
-        Span<Vector2f> outline = stackalloc Vector2f[SegmentCount * 2 + 3];
+        Span<Vector2f> left = stackalloc Vector2f[SegmentCount + 1];
+        Span<Vector2f> right = stackalloc Vector2f[SegmentCount + 1];
+        var inkPad = Ink(OutlineWidth);
         foreach (var blade in _blades)
         {
             if (blade.Layer != layer || !IsVisible(blade.Root.X, blade.Height, visibleLeft, visibleRight))
@@ -219,37 +221,36 @@ public sealed class VegetationPatch
             }
 
             var points = Math.Min(SegmentCount, (int)MathF.Ceiling(end * SegmentCount));
+            // Compute wind once per blade and reuse the spine points for both ink and fill.
+            var sway = blade.Lean + wind.Offset(blade.Root.X, 1f, blade.Phase, blade.WindResponse);
+            for (var index = 0; index <= points; index++)
+            {
+                var w = index == points ? end : index / (float)SegmentCount;
+                var centerX = blade.Root.X + sway * w * w;
+                var centerY = blade.Root.Y + blade.Height * w;
+                var hw = HalfWidth(blade, w);
+                left[index] = new(centerX - hw, centerY);
+                right[index] = new(centerX + hw, centerY);
+            }
 
-            // Ink goes down first and the fill covers its inner half, so only a clean outer edge shows.
-            // Left edge up, across the tip (or the cut), then the right edge down.
-            var count = 0;
+            // Ink goes down first as expanded quads so only a clean outer edge shows.
             for (var index = 0; index < points; index++)
             {
-                outline[count++] = Edge(blade, index / (float)SegmentCount, wind, -1f);
+                var topPad = index + 1 == points ? inkPad : 0f;
+                quad[0] = new(left[index].X - inkPad, left[index].Y);
+                quad[1] = new(left[index + 1].X - inkPad, left[index + 1].Y + topPad);
+                quad[2] = new(right[index + 1].X + inkPad, right[index + 1].Y + topPad);
+                quad[3] = new(right[index].X + inkPad, right[index].Y);
+                renderer.DrawWorldConvexPolygon(quad, InkColor);
             }
-
-            outline[count++] = Edge(blade, end, wind, -1f);
-            if (end < 1f)
-            {
-                outline[count++] = Edge(blade, end, wind, 1f);
-            }
-
-            for (var index = points - 1; index >= 0; index--)
-            {
-                outline[count++] = Edge(blade, index / (float)SegmentCount, wind, 1f);
-            }
-
-            renderer.DrawWorldPolyline(outline[..count], InkColor, Ink(OutlineWidth * 2f), units: StrokeUnits2D.World);
 
             for (var index = 0; index < points; index++)
             {
-                var section = Section(blade, index / (float)SegmentCount,
-                    Math.Min((index + 1f) / SegmentCount, end), wind, 1f, blade.Color);
-                quad[0] = section.A;
-                quad[1] = section.B;
-                quad[2] = section.C;
-                quad[3] = section.D;
-                renderer.DrawWorldConvexPolygon(quad, section.Color);
+                quad[0] = left[index];
+                quad[1] = left[index + 1];
+                quad[2] = right[index + 1];
+                quad[3] = right[index];
+                renderer.DrawWorldConvexPolygon(quad, blade.Color);
             }
         }
     }
@@ -308,37 +309,48 @@ public sealed class VegetationPatch
     private void RenderFlower(Renderer2D renderer, Flower flower, VegetationWind wind)
     {
         var scale = _style.BladeWidth / 4.5f;
+        var flowerSway = wind.Offset(flower.Root.X, 1f, flower.Phase, 0.6f);
         Span<Vector2f> stem = stackalloc Vector2f[SegmentCount + 1];
         for (var index = 0; index <= SegmentCount; index++)
         {
-            stem[index] = FlowerPoint(flower, index / (float)SegmentCount, wind);
+            var w = index / (float)SegmentCount;
+            stem[index] = flower.Root + new Vector2f(flowerSway * w * w, flower.Height * w);
         }
 
         renderer.DrawWorldPolyline(stem, InkColor, Ink(1.9f), units: StrokeUnits2D.World);
         renderer.DrawWorldPolyline(stem, StemColor, Ink(0.85f), units: StrokeUnits2D.World);
 
-        var leafRoot = FlowerPoint(flower, 0.35f, wind);
+        const float leafWeight = 0.35f;
+        var leafRoot = flower.Root + new Vector2f(flowerSway * leafWeight * leafWeight, flower.Height * leafWeight);
         var leaf = new Blade(leafRoot, 8f * scale, 4f * scale, 6f * scale, flower.Phase, 0.3f, _style.LightColor,
             VegetationLayer.Back);
-        Span<Vector2f> quad = stackalloc Vector2f[4];
-        Span<Vector2f> outline = stackalloc Vector2f[5];
-        for (var index = 0; index < 2; index++)
+        var leafSway = leaf.Lean + wind.Offset(leaf.Root.X, 1f, leaf.Phase, leaf.WindResponse);
+        var leafInkPad = Ink(DetailOutlineWidth * 0.5f);
+        Span<Vector2f> leafLeft = stackalloc Vector2f[2];
+        Span<Vector2f> leafRight = stackalloc Vector2f[2];
+        for (var index = 0; index <= 1; index++)
         {
-            var section = Section(leaf, index * 0.5f, (index + 1) * 0.5f, wind, 1f, leaf.Color);
-            quad[0] = section.A;
-            quad[1] = section.B;
-            quad[2] = section.C;
-            quad[3] = section.D;
-            renderer.DrawWorldConvexPolygon(quad, section.Color);
+            var w = (float)index;
+            var cx = leaf.Root.X + leafSway * w * w;
+            var cy = leaf.Root.Y + leaf.Height * w;
+            var hw = HalfWidth(leaf, w);
+            leafLeft[index] = new(cx - hw, cy);
+            leafRight[index] = new(cx + hw, cy);
         }
-        outline[0] = Edge(leaf, 0f, wind, -1f);
-        outline[1] = Edge(leaf, 0.5f, wind, -1f);
-        outline[2] = Edge(leaf, 1f, wind, -1f);
-        outline[3] = Edge(leaf, 0.5f, wind, 1f);
-        outline[4] = Edge(leaf, 0f, wind, 1f);
-        renderer.DrawWorldPolyline(outline, InkColor, Ink(DetailOutlineWidth), units: StrokeUnits2D.World);
 
-        var head = FlowerHead(flower, wind);
+        Span<Vector2f> quad = stackalloc Vector2f[4];
+        quad[0] = new(leafLeft[0].X - leafInkPad, leafLeft[0].Y);
+        quad[1] = new(leafLeft[1].X - leafInkPad, leafLeft[1].Y + leafInkPad);
+        quad[2] = new(leafRight[1].X + leafInkPad, leafRight[1].Y + leafInkPad);
+        quad[3] = new(leafRight[0].X + leafInkPad, leafRight[0].Y);
+        renderer.DrawWorldConvexPolygon(quad, InkColor);
+        quad[0] = leafLeft[0];
+        quad[1] = leafLeft[1];
+        quad[2] = leafRight[1];
+        quad[3] = leafRight[0];
+        renderer.DrawWorldConvexPolygon(quad, leaf.Color);
+
+        var head = stem[SegmentCount];
         for (var petal = 0; petal < 5; petal++)
         {
             var angle = petal / 5f * MathF.Tau + flower.Phase;
@@ -359,7 +371,7 @@ public sealed class VegetationPatch
     /// <summary>An ink width scaled to this patch's blade size, in world units.</summary>
     private float Ink(float width) => width * _style.BladeWidth / 4.5f;
 
-    private const int DiscCorners = 10;
+    private const int DiscCorners = 8;
 
     /// <summary>A disc that outlives the frame: a cut petal that falls.</summary>
     private static VegetationTipPolygon Disc(Vector2f center, float radius, Color4b color)
