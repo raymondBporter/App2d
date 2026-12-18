@@ -285,7 +285,8 @@ public sealed partial class Renderer2D : IDisposable
     public void DrawScreenLabel(string text, Vector2f topLeft)
     {
         Ensure.NotNullOrWhiteSpace(text);
-        DrawScreenRoundedRectangle(new(topLeft.X, topLeft.Y, topLeft.X + _font.Measure(text) + 28f, topLeft.Y + _font.LineHeight + 18f),
+        var lines = text.AsSpan().Count('\n') + 1;
+        DrawScreenRoundedRectangle(new(topLeft.X, topLeft.Y, topLeft.X + _font.Measure(text) + 28f, topLeft.Y + _font.LineHeight * lines + 18f),
             9f, DebugTheme.LabelBackground);
         DrawScreenText(text, topLeft + new Vector2f(14, 9 + _font.Ascent), DebugTheme.LabelText);
     }

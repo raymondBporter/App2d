@@ -7,12 +7,35 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using App2d.Rendering;
+using System.Diagnostics;
 
 namespace App2d.Core.Hosting;
 
 public abstract class Game2D : IDisposable
 {
+    private readonly record struct FrameMetrics(
+        float FrameDeltaMs,
+        float WorkMs,
+        float UpdateMs,
+        float RenderMs,
+        float PresentMs,
+        int Ticks,
+        int Gen0,
+        int Gen1,
+        int Gen2,
+        int CacheBakes,
+        int BroadPairs,
+        int NarrowTests,
+        bool StaticChanged,
+        double TimestampSeconds);
+
     private float _smoothedFrameSeconds;
+    private readonly float[] _recentFrameMs = new float[180];
+    private int _recentFrameIndex;
+    private int _recentFrameCount;
+    private FrameMetrics _lastFrame;
+    private FrameMetrics? _lastSpike;
+    private int _lastStaticCount = -1;
 
     protected Game2D() => DebugPanel.Section("Draw")
         .Toggle("Graphics", () => DrawGraphics, value => DrawGraphics = value, "Draw game graphics. World debug and UI remain visible when disabled.")
@@ -31,7 +54,7 @@ public abstract class Game2D : IDisposable
     /// <summary>Draw game graphics. World debug and UI stay visible when off.</summary>
     public bool DrawGraphics { get; set; } = true;
     public bool DrawGrid { get; set; }
-    public bool DrawFps { get; set; }
+    public bool DrawFps { get; set; } = true;
     public bool DrawCollisionShapes { get; set; }
     public virtual string WindowTitle => "App2d";
     protected virtual Color4b BackgroundColor => DebugTheme.Background;
@@ -99,6 +122,68 @@ public abstract class Game2D : IDisposable
         }
     }
 
+    internal void RecordFrameMetrics(
+        float frameDeltaMs,
+        float workMs,
+        float updateMs,
+        float renderMs,
+        float presentMs,
+        int ticks,
+        int gen0,
+        int gen1,
+        int gen2,
+        int cacheBakes,
+        double totalSeconds)
+    {
+        var broadPairs = 0;
+        var narrowTests = 0;
+        var staticChanged = false;
+        if (PhysicsWorld?.CollisionSystem is { } collision)
+        {
+            broadPairs = collision.LastCandidatePairCount;
+            narrowTests = collision.LastNarrowPhaseTestCount;
+            var staticCount = collision.StaticBroadPhase.Count;
+            staticChanged = _lastStaticCount >= 0 && staticCount != _lastStaticCount;
+            _lastStaticCount = staticCount;
+        }
+
+        _lastFrame = new FrameMetrics(
+            frameDeltaMs, workMs, updateMs, renderMs, presentMs, ticks,
+            gen0, gen1, gen2, cacheBakes, broadPairs, narrowTests, staticChanged, totalSeconds);
+
+        if (totalSeconds > 2d && frameDeltaMs > 0f)
+        {
+            _recentFrameMs[_recentFrameIndex] = frameDeltaMs;
+            _recentFrameIndex = (_recentFrameIndex + 1) % _recentFrameMs.Length;
+            if (_recentFrameCount < _recentFrameMs.Length)
+            {
+                _recentFrameCount++;
+            }
+        }
+
+        if (totalSeconds > 2d && (workMs >= 22f || frameDeltaMs >= 22f))
+        {
+            Debug.WriteLine($"[Spike @ {totalSeconds:0.0}s] {FormatSpike(_lastFrame)}");
+            if (_lastSpike is not { } prev ||
+                totalSeconds - prev.TimestampSeconds > 5d ||
+                MathF.Max(workMs, frameDeltaMs) >= MathF.Max(prev.WorkMs, prev.FrameDeltaMs))
+            {
+                _lastSpike = _lastFrame;
+            }
+        }
+    }
+
+    private static string FormatSpike(FrameMetrics s, int? ageSeconds = null)
+    {
+        var age = ageSeconds is { } seconds ? $" ({seconds}s)" : string.Empty;
+        var text = $"spike {MathF.Max(s.WorkMs, s.FrameDeltaMs):0.0}ms{age}: gap {s.FrameDeltaMs:0.0} upd {s.UpdateMs:0.0}(t={s.Ticks}) rnd {s.RenderMs:0.0} prs {s.PresentMs:0.0}";
+        if (s.Gen0 > 0 || s.Gen1 > 0 || s.Gen2 > 0) text += $" gc {s.Gen0}/{s.Gen1}/{s.Gen2}";
+        if (s.CacheBakes > 0) text += $" bake={s.CacheBakes}";
+        if (s.StaticChanged) text += " chunk!";
+        if (s.BroadPairs > 0 || s.NarrowTests > 0) text += $" pairs {s.BroadPairs}/{s.NarrowTests}";
+        return text;
+    }
+
     /// <summary>HUD, menus, and screen-space diagnostic labels. Call base to include the FPS display.</summary>
     public virtual void RenderUI(Renderer2D renderer, FrameTime time)
     {
@@ -119,8 +204,30 @@ public abstract class Game2D : IDisposable
             return;
         }
 
-        var text = $"{1f / _smoothedFrameSeconds:0.0} FPS   {_smoothedFrameSeconds * 1000f:0.0} ms";
-        renderer.DrawScreenLabel(text, new Vector2f(Math.Max(24f, Camera.ViewportSize.X - 265f), 24f));
+        var maxRecentMs = 0f;
+        for (var i = 0; i < _recentFrameCount; i++)
+        {
+            if (_recentFrameMs[i] > maxRecentMs)
+            {
+                maxRecentMs = _recentFrameMs[i];
+            }
+        }
+
+        var text = maxRecentMs > 0f
+            ? $"{1f / _smoothedFrameSeconds:0.0} FPS (min {1000f / maxRecentMs:0.0})   {_smoothedFrameSeconds * 1000f:0.0} ms"
+            : $"{1f / _smoothedFrameSeconds:0.0} FPS   {_smoothedFrameSeconds * 1000f:0.0} ms";
+        if (_lastFrame.TimestampSeconds > 0d)
+        {
+            text += $"\nupd {_lastFrame.UpdateMs:0.0}(t={_lastFrame.Ticks})  rnd {_lastFrame.RenderMs:0.0}  prs {_lastFrame.PresentMs:0.0}  pairs {_lastFrame.BroadPairs}/{_lastFrame.NarrowTests}";
+        }
+
+        if (_lastSpike is { } s)
+        {
+            var age = Math.Max(0, (int)(time.TotalSeconds - s.TimestampSeconds));
+            text += $"\n{FormatSpike(s, age)}";
+        }
+
+        renderer.DrawScreenLabel(text, new Vector2f(Math.Max(24f, Camera.ViewportSize.X - renderer.MeasureScreenText(text) - 52f), 24f));
     }
 
     private static void DrawDebugGrid(Renderer2D renderer, float spacing = 50f, int majorLineEvery = 5)

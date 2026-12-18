@@ -31,6 +31,9 @@ public abstract record RenderGraphic : IValidatable
 {
     public static RenderGraphic Empty { get; } = new EmptyGraphic();
 
+    private static int _meshCacheBakeCount;
+    internal static int MeshCacheBakeCount => Volatile.Read(ref _meshCacheBakeCount);
+
     private GraphicMeshCache _meshCache;
 
     public virtual string? Name { get; init; }
@@ -97,6 +100,7 @@ public abstract record RenderGraphic : IValidatable
                 baked[i] = new(v.Position.X, v.Position.Y, v.Layer, v.Color);
             }
 
+            Interlocked.Increment(ref _meshCacheBakeCount);
             var added = new CachedEntry(ppu, scale, baked);
             CachedEntry[] updated;
             if (entries is null)

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace App2d.Core.Rendering;
@@ -8,6 +9,7 @@ public sealed class GraphicsSurface2D : Control
     private GraphicsDevice? _device;
     public event Action<GraphicsDevice, int, int>? RenderFrame;
     public event Action? DeviceDisposing;
+    internal double LastPresentMilliseconds { get; private set; }
 
     /// <summary>Depth buffer format for the swap chain. The game needs a depth buffer; flat tool views can pass <see cref="DepthFormat.None"/>.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -47,7 +49,9 @@ public sealed class GraphicsSurface2D : Control
         }
 
         RenderFrame?.Invoke(_device, ClientSize.Width, ClientSize.Height);
+        var presentStart = Stopwatch.GetTimestamp();
         _device.Present();
+        LastPresentMilliseconds = Stopwatch.GetElapsedTime(presentStart).TotalMilliseconds;
     }
 
     private PresentationParameters CreateParameters() =>

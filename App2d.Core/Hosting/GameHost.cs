@@ -27,6 +27,9 @@ public sealed partial class GameHost : IDisposable
     private double _simulationTime;
     private double _nextTitleUpdateTime;
     private long _advancedFrameNumber = -1;
+    private float _frameUpdateMs;
+    private float _frameRenderMs;
+    private int _frameTicks;
     private bool _closeRequested;
 
     private bool _disposed;
@@ -132,6 +135,14 @@ public sealed partial class GameHost : IDisposable
         _input.SetDeviceMapping(_surface.ClientSize, deviceWidth, deviceHeight);
         _game.Camera.SetViewport(deviceWidth, deviceHeight);
 
+        var gc0Before = GC.CollectionCount(0);
+        var gc1Before = GC.CollectionCount(1);
+        var gc2Before = GC.CollectionCount(2);
+        var bakesBefore = RenderGraphic.MeshCacheBakeCount;
+        _frameUpdateMs = 0f;
+        _frameRenderMs = 0f;
+        _frameTicks = 0;
+
         // Painting drives the UI first, then simulation, then the world and tool UI rendering.
         _surface.Refresh();
         // Minimized surfaces do not paint, but the fixed simulation still advances.
@@ -139,6 +150,20 @@ public sealed partial class GameHost : IDisposable
         {
             AdvanceGame();
         }
+
+        var workMs = (float)((_clock.Elapsed.TotalSeconds - totalTime) * 1000d);
+        _game.RecordFrameMetrics(
+            (float)(elapsedSeconds * 1000d),
+            workMs,
+            _frameUpdateMs,
+            _frameRenderMs,
+            (float)_surface.LastPresentMilliseconds,
+            _frameTicks,
+            GC.CollectionCount(0) - gc0Before,
+            GC.CollectionCount(1) - gc1Before,
+            GC.CollectionCount(2) - gc2Before,
+            RenderGraphic.MeshCacheBakeCount - bakesBefore,
+            totalTime);
 
         if (_closeRequested)
         {
@@ -156,6 +181,7 @@ public sealed partial class GameHost : IDisposable
             return;
         }
 
+        var updateStart = Stopwatch.GetTimestamp();
         while (_accumulator >= FixedDeltaSeconds)
         {
             _input.PollGamepad();
@@ -167,9 +193,11 @@ public sealed partial class GameHost : IDisposable
             _game.Update(_frameTime, _input);
             _input.EndFrame();
             _accumulator -= FixedDeltaSeconds;
+            _frameTicks++;
         }
 
         _game.AdvancePresentation(_renderFrameTime);
+        _frameUpdateMs = (float)Stopwatch.GetElapsedTime(updateStart).TotalMilliseconds;
 
         if (_renderFrameTime.TotalSeconds >= _nextTitleUpdateTime)
         {
@@ -185,13 +213,16 @@ public sealed partial class GameHost : IDisposable
 
     private void RenderSurface(GraphicsDevice device, int width, int height)
     {
+        var toolUiStart = Stopwatch.GetTimestamp();
         _toolUi?.BeginFrame(device, _renderFrameTime);
         _input.SetToolCapture(_toolUi?.CaptureKeyboard ?? false, _toolUi?.CaptureMouse ?? false);
+        var toolUiMs = Stopwatch.GetElapsedTime(toolUiStart).TotalMilliseconds;
         if (_advancedFrameNumber != _renderFrameTime.FrameNumber)
         {
             AdvanceGame();
         }
 
+        var renderStart = Stopwatch.GetTimestamp();
         _renderer ??= new Renderer2D(_game.Camera, device);
         _renderer.BeginFrame(width, height, (float)_renderFrameTime.TotalSeconds);
         try
@@ -203,6 +234,7 @@ public sealed partial class GameHost : IDisposable
             _renderer.EndFrame();
         }
         _toolUi?.Render();
+        _frameRenderMs = (float)(toolUiMs + Stopwatch.GetElapsedTime(renderStart).TotalMilliseconds);
     }
 
     private void ReleaseRenderer()
