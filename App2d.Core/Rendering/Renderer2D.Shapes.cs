@@ -221,7 +221,7 @@ public sealed partial class Renderer2D
         Ensure.NonNegative(radius);
         var width = DeviceStrokeWidth(strokeWidth, units);
         SelectBatch(null, null);
-        Span<Vector2f> points = stackalloc Vector2f[128];
+        Span<Vector2f> points = stackalloc Vector2f[VertexGenerator2D.UnitCircleSegments];
         var segments = ShapeTessellation2D.CurveSegments(radius, View.WorldToDeviceMatrix);
         VertexGenerator2D.WriteCircle(points[..segments], center, radius);
         StrokePolygon(points[..segments], View.WorldToDeviceMatrix, color, width);

@@ -96,9 +96,33 @@ public sealed class ShapeTessellation2DTests
     {
         Shape2D circle = Circle2D.Create(10);
         Assert.True(circle.RoundSegmentsFor(Matrix3x2.CreateScale(10)) > circle.RoundSegmentsFor(Matrix3x2.Identity));
-        Assert.Equal(128, ShapeTessellation2D.CurveSegments(float.MaxValue, Matrix3x2.CreateScale(float.MaxValue)));
-        Assert.Equal(16, ShapeTessellation2D.CurveSegments(0, Matrix3x2.Identity));
-        Assert.Equal(16, ShapeTessellation2D.CurveSegments(0, Matrix3x2.CreateScale(float.MaxValue)));
+        Assert.Equal(240, ShapeTessellation2D.CurveSegments(float.MaxValue, Matrix3x2.CreateScale(float.MaxValue)));
+        Assert.Equal(12, ShapeTessellation2D.CurveSegments(0, Matrix3x2.Identity));
+        Assert.Equal(12, ShapeTessellation2D.CurveSegments(0, Matrix3x2.CreateScale(float.MaxValue)));
+    }
+
+    [Fact]
+    public void CurveDetailUsesExactCircleStridesAndBoundsTheErrorUntilTheCap()
+    {
+        var previous = 12;
+        for (var pixels = .25f; pixels <= 4_000; pixels *= 1.01f)
+        {
+            var sides = ShapeTessellation2D.CurveSegments(pixels, Matrix3x2.Identity);
+            Assert.InRange(sides, previous, VertexGenerator2D.UnitCircleSegments);
+            Assert.Equal(0, VertexGenerator2D.UnitCircleSegments % sides);
+            if (sides < VertexGenerator2D.UnitCircleSegments)
+                Assert.True(pixels * (1 - Math.Cos(Math.PI / sides)) <= .25);
+            previous = sides;
+        }
+        Assert.Equal(240, previous);
+    }
+
+    [Fact]
+    public void ParallelProjectedAxesCanReachFurtherThanEitherAxisAlone()
+    {
+        // Each axis is only six pixels long, but together they project a radius of 6 * sqrt(2).
+        Assert.Equal(12, ShapeTessellation2D.CurveSegments(6, Matrix3x2.Identity));
+        Assert.Equal(16, ShapeTessellation2D.CurveSegments(6, new(1, 0, 1, 0, 42, 10)));
     }
 
     [Fact]

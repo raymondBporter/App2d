@@ -36,6 +36,21 @@ public sealed class VertexGenerator2DTests
         Assert.True(PolygonGeometry2D.SignedAreaTwice(points) > 0);
     }
 
+    [Theory]
+    [InlineData(12)]
+    [InlineData(17)]
+    [InlineData(240)]
+    [InlineData(257)]
+    public void EllipsePreservesTheRequestedAnglesEvenBetweenTableEntries(int segments)
+    {
+        var center = new Vector2f(3, -2);
+        var radii = new Vector2f(4, 2);
+        var points = new Vector2f[segments];
+        Assert.Equal(segments, VertexGenerator2D.WriteEllipse(points, center, radii));
+        for (var i = 0; i < segments; i++)
+            Near(VertexGenerator2D.PointOnEllipse(center, radii, i * MathF.Tau / segments), points[i]);
+    }
+
     [Fact]
     public void ClockwiseArcIncludesBothEndpoints()
     {

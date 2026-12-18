@@ -224,15 +224,15 @@ public sealed class LayeredMeshShapeTests
             return mesh;
         }
 
-        // Not told how big it will be seen, every side it was authored with: a fan and an outline of 48.
+        // Without a screen scale, keep the default fan and outline of 48.
         var full = Painted(0);
         Assert.Equal((46 + 48 * 3) * 3, full.Count);
-        // In play a unit is some 40 pixels and the toe a couple across: sixteen sides are within a quarter pixel of round.
+        // In play a unit is some 40 pixels and the toe a couple across.
         var small = Painted(40);
-        Assert.Equal((14 + 16 * 3) * 3, small.Count);
-        // Seen close, as in the studio, it gets them all back, and never more than it was authored with.
-        Assert.Equal(full.Count, Painted(20_000).Count);
-        Assert.Equal(full.Count, Painted(2_000_000).Count);
+        Assert.Equal((10 + 12 * 3) * 3, small.Count);
+        // A close-up can use more samples than the default, up to the whole circle table.
+        Assert.Equal((118 + 120 * 3) * 3, Painted(20_000).Count);
+        Assert.Equal((238 + 240 * 3) * 3, Painted(2_000_000).Count);
         // Fewer sides, same piece: it covers the same place to within that quarter pixel.
         Assert.Equal(full.Min.X, small.Min.X, 3);
         Assert.Equal(full.Max.Y, small.Max.Y, 3);
@@ -243,6 +243,45 @@ public sealed class LayeredMeshShapeTests
         var authored = Painted(1_000, Attachment.Shape("toe", 0, Circle2D.Create(.12f), style));
         Assert.Equal(authored.Count, enlarged.Count);
         Assert.Equal(authored.Max.X, enlarged.Max.X, 5);
+    }
+
+    [Fact]
+    public void EllipseDetailFollowsTheLongestAxisVisibleOnScreen()
+    {
+        var tilt = Frame3D.FromRotation(new(0, MathF.Acos(.25f), 0));
+        var mesh = new LayeredMesh(64) { PixelsPerUnit = 40 };
+        var fill = new RenderMaterial2D { Fill = "#ffffff" };
+
+        // Tilt shortens the local X radius from 20 to 5 pixels. Local Y stays at full length.
+        ShapePainter2D.Paint(mesh, Ellipse2D.Create(new(.5f, .05f)), fill, tilt);
+        Assert.Equal(12 - 2, mesh.TriangleCount);
+        mesh.Clear();
+        ShapePainter2D.Paint(mesh, Ellipse2D.Create(new(.5f, .05f), angleRadians: MathF.PI / 2), fill, tilt);
+        Assert.Equal(20 - 2, mesh.TriangleCount);
+    }
+
+    [Fact]
+    public void AnOrientedEllipseKeepsItsPlacedRimGradientAndConstantWidthInk()
+    {
+        var ellipse = Ellipse2D.Create(new(.3f, .12f), new(.1f, -.2f), .7f);
+        var placement = Frame3D.FromRotation(new(.4f, -.1f, .25f), new(1, 2, 3));
+        var material = new RenderMaterial2D { Fill = "#ff0000", GradientEnd = "#0000ff", Outline = new("#00ff00", .04f) };
+        var mesh = new LayeredMesh(256) { Layer = 2, PixelsPerUnit = 10 };
+        ShapePainter2D.Paint(mesh, ellipse, material, placement);
+
+        var expected = new LayeredMesh(256) { Layer = mesh.Layer };
+        expected.Fill(ellipse, placement, Color4b.Red, 12);
+        expected.ApplyGradient(0, material, Color4b.Red, placement.YAxis);
+        expected.Outline(ellipse, placement, Color4b.Lime, .04f, 12);
+        Assert.Equal(expected.Count, mesh.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            var a = expected.Vertices[i];
+            var b = mesh.Vertices[i];
+            Assert.InRange((a.Position - b.Position).Length(), 0, .00001f);
+            Assert.Equal(a.Color, b.Color);
+            Assert.Equal(a.Layer, b.Layer);
+        }
     }
 
     [Fact]

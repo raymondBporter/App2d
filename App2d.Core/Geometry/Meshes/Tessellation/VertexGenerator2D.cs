@@ -8,7 +8,7 @@ namespace App2d.Core.Geometry.Meshes.Tessellation;
 /// </summary>
 public static class VertexGenerator2D
 {
-    /// <summary>Divisible by the common 12, 24, 48, 60, 80 and 120 segment counts.</summary>
+    /// <summary>Divisible by every segment count chosen for projected circles and ellipses.</summary>
     public const int UnitCircleSegments = 240;
     private static readonly Vector2f[] CircleSamples = CreateUnitCircle();
 
@@ -44,6 +44,14 @@ public static class VertexGenerator2D
         Ensure.ThrowIfTooShort(vertices, 3);
         Ensure.Finite(center);
         Ensure.NonNegative(radii);
+        if (UnitCircleSegments % vertices.Length == 0)
+        {
+            var stride = UnitCircleSegments / vertices.Length;
+            for (var i = 0; i < vertices.Length; i++)
+                vertices[i] = center + CircleSamples[i * stride] * radii;
+            return vertices.Length;
+        }
+
         for (var i = 0; i < vertices.Length; i++)
         {
             vertices[i] = PointOnEllipse(center, radii, i * MathF.Tau / vertices.Length);

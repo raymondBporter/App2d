@@ -1,8 +1,8 @@
+using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using System.Collections.Immutable;
-using System.Numerics;
 
 namespace App2d.Core.Rendering;
 
@@ -12,10 +12,42 @@ public static class ShapePainter2D
     public static void Paint(LayeredMesh mesh, Shape2D shape, RenderMaterial2D material, Frame3D placement,
         ImmutableArray<RenderEffect2D> effects = default, float time = 0)
     {
-        var segments = Segments(shape, mesh.PixelsPerUnit, placement.XAxis, placement.YAxis);
+        var segments = RoundSegments;
+        if (shape is Circle2D or Ellipse2D)
+        {
+            var (center, x, y) = PlacedEllipse(shape, placement);
+            if (mesh.PixelsPerUnit > 0)
+                segments = ShapeTessellation2D.ProjectedCurveSegments(x.XY, y.XY, mesh.PixelsPerUnit);
+
+            // Place the rim once for both the fan and the stroke. Stroke after placement so the
+            // ellipse's unequal radii never stretch the ink. Effects need their local points below.
+            if (effects.IsDefaultOrEmpty)
+            {
+                var points = mesh.SurfacePoints(segments);
+                var circle = VertexGenerator2D.UnitCircle;
+                var stride = VertexGenerator2D.UnitCircleSegments / segments;
+                for (var i = 0; i < segments; i++)
+                {
+                    var direction = circle[i * stride];
+                    points[i] = center + x * direction.X + y * direction.Y;
+                }
+                PaintSurface(mesh, material, placement.YAxis, points, null);
+                return;
+            }
+        }
+        else if (shape is Capsule2 capsule && mesh.PixelsPerUnit > 0)
+        {
+            segments = ShapeTessellation2D.ProjectedCurveSegments(placement.XAxis.XY, placement.YAxis.XY,
+                (double)mesh.PixelsPerUnit * capsule.Radius);
+        }
+
         if (!effects.IsDefaultOrEmpty)
         {
-            PaintSurface(mesh, shape, material, effects, placement, time, segments);
+            var surface = PreparedSurface2D.For(shape, effects, segments);
+            var points = mesh.SurfacePoints(surface.Outline.Length);
+            for (var i = 0; i < points.Length; i++)
+                points[i] = placement.TransformPoint(new(surface.DeformPoint(surface.Outline[i], time), 0));
+            PaintSurface(mesh, material, placement.YAxis, points, surface);
             return;
         }
         if (material.FillColor is { } fill)
@@ -29,29 +61,29 @@ public static class ShapePainter2D
 
     internal const int RoundSegments = 48;
 
-    private static int Segments(Shape2D shape, float pixelsPerUnit, Vector3f xAxis, Vector3f yAxis)
+    private static (Vector3f Center, Vector3f X, Vector3f Y) PlacedEllipse(Shape2D shape, Frame3D placement)
     {
-        if (pixelsPerUnit == 0 || shape is not (Circle2D or Ellipse2D or Capsule2)) return RoundSegments;
-        var scale = MathF.Sqrt(MathF.Max(xAxis.LengthSquared(), yAxis.LengthSquared()));
-        return Math.Min(RoundSegments, shape.RoundSegmentsFor(Matrix3x2.CreateScale(pixelsPerUnit * scale)));
+        if (shape is Circle2D circle)
+            return (placement.TransformPoint(new(circle.Center, 0)), placement.XAxis * circle.Radius, placement.YAxis * circle.Radius);
+
+        var ellipse = (Ellipse2D)shape;
+        var frame = ellipse.Frame;
+        return (placement.TransformPoint(new(frame.Center, 0)),
+            placement.TransformDirection(new(frame.Axis * ellipse.Radii.X, 0)),
+            placement.TransformDirection(new(frame.Perp * ellipse.Radii.Y, 0)));
     }
 
-    private static void PaintSurface(LayeredMesh mesh, Shape2D shape, RenderMaterial2D material,
-        ImmutableArray<RenderEffect2D> effects, Frame3D placement, float time, int segments)
+    private static void PaintSurface(LayeredMesh mesh, RenderMaterial2D material, Vector3f up, ReadOnlySpan<Vector3f> points, PreparedSurface2D? surface)
     {
-        var surface = PreparedSurface2D.For(shape, effects, segments);
-        var points = mesh.SurfacePoints(surface.Outline.Length);
-        for (var i = 0; i < points.Length; i++)
-            points[i] = placement.TransformPoint(new(surface.DeformPoint(surface.Outline[i], time), 0));
-
         if (material.FillColor is { } fill)
         {
             var first = mesh.Count;
-            foreach (var (a, b, c) in surface.Topology)
+            var triangles = surface is null ? MeshTopology.TriangleFan(points.Length) : surface.Topology;
+            foreach (var (a, b, c) in triangles)
                 mesh.Triangle(points[a], points[b], points[c], fill);
-            mesh.ApplyGradient(first, material, fill, placement.YAxis);
+            mesh.ApplyGradient(first, material, fill, up);
         }
-        surface.Emit(mesh, points);
+        surface?.Emit(mesh, points);
         if (material.Edge is { } edge)
             mesh.Polyline(points, edge.Width, edge.Color, closed: true, -LayeredMesh.InkLift);
     }

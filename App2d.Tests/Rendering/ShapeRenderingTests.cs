@@ -206,6 +206,18 @@ public sealed class ShapeRenderingTests
         Assert.Equal(Color4b.Transparent, pixels[54 * 128 + 70]);
     }
 
+    [Fact]
+    public void AWorldCircleCanUseTheFullTableWhenOnlyItsRimIsOnScreen()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.Transparent);
+        renderer.DrawWorldCircle(new(-2_000, 0), 2_000, Color4b.Red, 4);
+        renderer.EndFrame();
+        Assert.Equal(Color4b.Red, graphics.ReadPixels()[64 * 128 + 64]);
+    }
+
     [Theory]
     [InlineData(1f, false)]
     [InlineData(2f, true)]

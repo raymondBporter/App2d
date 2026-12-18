@@ -54,6 +54,20 @@ public static class ShapeTessellation2D
         _ => shape.GetOutlineVerts(scratch, roundSegments, cornerSegments)
     };
 
+    // Every count divides the shared unit circle. The maximum chord error is r * (1 - cos(pi/n)).
+    // Solve for the largest radius at each detail level once, in pixels.
+    private static readonly (int Segments, double MaxRadiusSquared)[] CurveLevels =
+    [
+        Level(12), Level(16), Level(20), Level(24), Level(30), Level(40),
+        Level(48), Level(60), Level(80), Level(120)
+    ];
+
+    private static (int, double) Level(int segments)
+    {
+        var radius = .25 / (1 - Math.Cos(Math.PI / segments));
+        return (segments, radius * radius);
+    }
+
     /// <summary>Sampling quality for a projected curve. Keeps view scale out of the stored geometry.</summary>
     public static int RoundSegmentsFor(this Shape2D shape, Matrix3x2 localToView) => shape switch
     {
@@ -63,14 +77,28 @@ public static class ShapeTessellation2D
         _ => 32
     };
 
+    /// <summary>Targets a quarter pixel of error, up to <see cref="VertexGenerator2D.UnitCircleSegments"/> sides.</summary>
     public static int CurveSegments(float radius, Matrix3x2 localToView)
     {
         Ensure.NonNegative(radius);
         Ensure.Finite(localToView);
-        if (radius == 0) return 16;
-        var scale = Math.Max(localToView.X.Length(), localToView.Y.Length());
-        var segments = MathF.Ceiling(MathF.PI * MathF.Sqrt(Math.Max(1f, radius * scale) * 2f));
-        return (int)Math.Clamp(segments, 16f, 128f);
+        return ProjectedCurveSegments(new(localToView.X), new(localToView.Y), radius);
+    }
+
+    // The longest projected radius bounds the error for the whole ellipse. The axes can be skewed
+    // after projection, so use the larger eigenvalue of their Gram matrix. Widen before squaring.
+    internal static int ProjectedCurveSegments(Vector2f xAxis, Vector2f yAxis, double scale)
+    {
+        var x = xAxis.ToVector2d();
+        var y = yAxis.ToVector2d();
+        var xx = x.LengthSquared();
+        var yy = y.LengthSquared();
+        var xy = x.Dot(y);
+        var longestSquared = .5 * (xx + yy + Math.Sqrt((xx - yy) * (xx - yy) + 4 * xy * xy));
+        var radiusSquared = longestSquared * scale * scale;
+        foreach (var level in CurveLevels)
+            if (radiusSquared <= level.MaxRadiusSquared) return level.Segments;
+        return VertexGenerator2D.UnitCircleSegments;
     }
 
     private static Rect2f RequireClipBounds(Rect2f? clipBounds)
