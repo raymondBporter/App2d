@@ -12,6 +12,7 @@ using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Immutable;
 using System.Numerics;
+using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace App2d.Rendering;
 
@@ -284,6 +285,45 @@ public sealed partial class Renderer2D
         if (outlineColor is { } outline && strokeWidth > 0f)
         {
             StrokePolygon(points, matrix, outline, DeviceStrokeWidth(strokeWidth, units));
+        }
+    }
+
+    /// <summary>Draws a solid-color world-space quad strip, transforming each spine vertex and premultiplying the color once.</summary>
+    public void DrawWorldQuadStrip(ReadOnlySpan<Vector2f> left, ReadOnlySpan<Vector2f> right, Color4b color)
+    {
+        RequireFrame();
+        Ensure.ThrowIfTooShort(left, 2);
+        Ensure.SameCount(right.Length, left.Length, "Left and right edges must have the same vertex count.", nameof(right));
+        SelectBatch(null, null);
+
+        var matrix = View.WorldToDeviceMatrix;
+        var premul = Color4b.FromNonPremultiplied(color.R, color.G, color.B, color.A);
+        var p0L = Vector2f.Transform(left[0], matrix);
+        var p0R = Vector2f.Transform(right[0], matrix);
+        var prevL = new VertexPositionColorTexture(new XnaVector3(p0L.X, p0L.Y, 0), premul, default);
+        var prevR = new VertexPositionColorTexture(new XnaVector3(p0R.X, p0R.Y, 0), premul, default);
+
+        for (var i = 1; i < left.Length; i++)
+        {
+            var piL = Vector2f.Transform(left[i], matrix);
+            var piR = Vector2f.Transform(right[i], matrix);
+            var curL = new VertexPositionColorTexture(new XnaVector3(piL.X, piL.Y, 0), premul, default);
+            var curR = new VertexPositionColorTexture(new XnaVector3(piR.X, piR.Y, 0), premul, default);
+
+            if (_vertexCount + 6 > _vertices.Length)
+            {
+                Flush();
+            }
+
+            _vertices[_vertexCount++] = prevL;
+            _vertices[_vertexCount++] = curL;
+            _vertices[_vertexCount++] = curR;
+            _vertices[_vertexCount++] = prevL;
+            _vertices[_vertexCount++] = curR;
+            _vertices[_vertexCount++] = prevR;
+
+            prevL = curL;
+            prevR = curR;
         }
     }
 

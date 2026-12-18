@@ -23,7 +23,7 @@ public sealed partial class Renderer2D : IDisposable
     private readonly GraphicsDevice _device;
     private readonly BasicEffect _effect;
     private readonly FontAtlas2D _font = new();
-    private readonly VertexPositionColorTexture[] _vertices = new VertexPositionColorTexture[8190];
+    private readonly VertexPositionColorTexture[] _vertices = new VertexPositionColorTexture[24576];
     private readonly Dictionary<Texture2D, Residency> _textures = [];
     private readonly LinkedList<Texture2D> _recentTextures = [];
     private readonly Dictionary<SamplerKey, SamplerState> _samplers = [];

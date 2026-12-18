@@ -45,7 +45,7 @@ public abstract record PosedGraphic
     public abstract PosedGraphic MapStyle(Func<RenderMaterial2D, RenderMaterial2D> mapMaterial, Func<RenderEffect2D, RenderEffect2D>? mapEffect = null);
 
     /// <summary>A smooth ribbon through two or more joints, interpolating joint layers along its length.</summary>
-    public static PosedGraphic Limb(ImmutableArray<JointId> joints, RenderMaterial2D material, float softness = 1, int sections = 20)
+    public static PosedGraphic Limb(ImmutableArray<JointId> joints, RenderMaterial2D material, float softness = 1, int sections = 6)
     {
         Ensure.ThrowIf(joints.IsDefault || joints.Length < 2, "A limb graphic needs at least two joints.");
         Ensure.NotNull(material);

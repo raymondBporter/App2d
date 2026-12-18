@@ -156,7 +156,7 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
         RenderMaterial2D material,
         float layer = 0,
         float softness = 1,
-        int sections = 20) =>
+        int sections = 6) =>
         new(name, RenderGraphic.Empty, Layer: layer)
         {
             Posed = PosedGraphic.Limb(joints, material, softness, sections)

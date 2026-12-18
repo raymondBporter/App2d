@@ -31,7 +31,9 @@ public sealed class VegetationPatch
     private static readonly Color4b FlowerCenterColor = new(255, 210, 58);
     private static readonly Color4b StemColor = new(62, 154, 42);
 
-    private readonly Blade[] _blades;
+    private readonly Blade[] _backBlades;
+    private readonly Blade[] _frontBlades;
+    private readonly float _midX;
     private readonly Flower[] _flowers;
     private readonly VegetationStyle _style;
 
@@ -109,11 +111,13 @@ public sealed class VegetationPatch
             }
             position += style.Spacing * float.Lerp(0.6f, 1.45f, random.NextSingle());
         }
-        _blades = [.. blades];
+        _midX = (startX + endX) * 0.5f;
+        _backBlades = [.. blades.Where(static b => b.Layer == VegetationLayer.Back)];
+        _frontBlades = [.. blades.Where(static b => b.Layer == VegetationLayer.Front)];
         _flowers = [.. flowers];
     }
 
-    public int BladeCount => _blades.Length;
+    public int BladeCount => _backBlades.Length + _frontBlades.Length;
 
     /// <summary>A couple of tiny blades below the cut line: they never get cut, so mowed and bare ground keep some green.</summary>
     private static void AddSprig(List<Blade> blades, float x, float groundY, VegetationStyle style, Random random)
@@ -203,13 +207,27 @@ public sealed class VegetationPatch
             }
         }
 
-        Span<Vector2f> quad = stackalloc Vector2f[4];
+        var blades = layer == VegetationLayer.Back ? _backBlades : _frontBlades;
+        if (blades.Length == 0)
+        {
+            return;
+        }
+
+        var time = (float)wind.TotalSeconds;
+        var windScale = wind.Strength * (1f + wind.Gust * 1.8f);
+        var freq = wind.SpatialFrequency;
+        var timePhase = time * wind.Speed;
+        var detailTimePhase = timePhase * 1.43f;
+        var slowGustTerm = MathF.Sin(_midX * freq * 0.37f + timePhase * 0.29f) * (0.16f + wind.Gust * 0.55f);
+
         Span<Vector2f> left = stackalloc Vector2f[SegmentCount + 1];
         Span<Vector2f> right = stackalloc Vector2f[SegmentCount + 1];
+        Span<Vector2f> inkLeft = stackalloc Vector2f[SegmentCount + 1];
+        Span<Vector2f> inkRight = stackalloc Vector2f[SegmentCount + 1];
         var inkPad = Ink(OutlineWidth);
-        foreach (var blade in _blades)
+        foreach (var blade in blades)
         {
-            if (blade.Layer != layer || !IsVisible(blade.Root.X, blade.Height, visibleLeft, visibleRight))
+            if (!IsVisible(blade.Root.X, blade.Height, visibleLeft, visibleRight))
             {
                 continue;
             }
@@ -220,38 +238,32 @@ public sealed class VegetationPatch
                 continue;
             }
 
-            var points = Math.Min(SegmentCount, (int)MathF.Ceiling(end * SegmentCount));
-            // Compute wind once per blade and reuse the spine points for both ink and fill.
-            var sway = blade.Lean + wind.Offset(blade.Root.X, 1f, blade.Phase, blade.WindResponse);
+            var points = blade.Uncuttable ? 1 : Math.Min(SegmentCount, (int)MathF.Ceiling(end * SegmentCount));
+            // Compute wind once per blade using hoisted patch constants, reusing spine points for both ink and fill.
+            var xFreq = blade.Root.X * freq;
+            var primary = MathF.Sin(xFreq + timePhase + blade.Phase);
+            var wave = blade.Uncuttable
+                ? primary + slowGustTerm
+                : primary + MathF.Sin(xFreq * 2.31f - detailTimePhase + blade.Phase * 1.71f) * 0.28f + slowGustTerm;
+            var sway = blade.Lean + windScale * blade.WindResponse * wave;
             for (var index = 0; index <= points; index++)
             {
                 var w = index == points ? end : index / (float)SegmentCount;
                 var centerX = blade.Root.X + sway * w * w;
                 var centerY = blade.Root.Y + blade.Height * w;
                 var hw = HalfWidth(blade, w);
-                left[index] = new(centerX - hw, centerY);
-                right[index] = new(centerX + hw, centerY);
+                var lx = centerX - hw;
+                var rx = centerX + hw;
+                left[index] = new(lx, centerY);
+                right[index] = new(rx, centerY);
+                var topPad = index == points ? inkPad : 0f;
+                inkLeft[index] = new(lx - inkPad, centerY + topPad);
+                inkRight[index] = new(rx + inkPad, centerY + topPad);
             }
 
-            // Ink goes down first as expanded quads so only a clean outer edge shows.
-            for (var index = 0; index < points; index++)
-            {
-                var topPad = index + 1 == points ? inkPad : 0f;
-                quad[0] = new(left[index].X - inkPad, left[index].Y);
-                quad[1] = new(left[index + 1].X - inkPad, left[index + 1].Y + topPad);
-                quad[2] = new(right[index + 1].X + inkPad, right[index + 1].Y + topPad);
-                quad[3] = new(right[index].X + inkPad, right[index].Y);
-                renderer.DrawWorldConvexPolygon(quad, InkColor);
-            }
-
-            for (var index = 0; index < points; index++)
-            {
-                quad[0] = left[index];
-                quad[1] = left[index + 1];
-                quad[2] = right[index + 1];
-                quad[3] = right[index];
-                renderer.DrawWorldConvexPolygon(quad, blade.Color);
-            }
+            // Ink goes down first as an expanded quad strip so only a clean outer edge shows.
+            renderer.DrawWorldQuadStrip(inkLeft[..(points + 1)], inkRight[..(points + 1)], InkColor);
+            renderer.DrawWorldQuadStrip(left[..(points + 1)], right[..(points + 1)], blade.Color);
         }
     }
 
@@ -264,28 +276,32 @@ public sealed class VegetationPatch
     {
         Ensure.NonNegative(cutHeight);
         Ensure.InRange(cutRoughness, 0f, 1f);
-        foreach (var blade in _blades)
+        for (var pass = 0; pass < 2; pass++)
         {
-            var start = CutWeight(blade, cutHeight, cutRoughness);
-            if (start >= 1f)
+            var blades = pass == 0 ? _backBlades : _frontBlades;
+            foreach (var blade in blades)
             {
-                continue;
-            }
-
-            var sections = new List<VegetationTipPolygon>(SegmentCount);
-            for (var index = 0; index < SegmentCount; index++)
-            {
-                var from = Math.Max(start, index / (float)SegmentCount);
-                var to = (index + 1f) / SegmentCount;
-                if (from >= to)
+                var start = CutWeight(blade, cutHeight, cutRoughness);
+                if (start >= 1f)
                 {
                     continue;
                 }
 
-                var section = Section(blade, from, to, wind, ClippingWidthScale, _style.LightColor);
-                sections.Add(new([section.A, section.B, section.C, section.D], section.Color, null, 0f));
+                var sections = new List<VegetationTipPolygon>(SegmentCount);
+                for (var index = 0; index < SegmentCount; index++)
+                {
+                    var from = Math.Max(start, index / (float)SegmentCount);
+                    var to = (index + 1f) / SegmentCount;
+                    if (from >= to)
+                    {
+                        continue;
+                    }
+
+                    var section = Section(blade, from, to, wind, ClippingWidthScale, _style.LightColor);
+                    sections.Add(new([section.A, section.B, section.C, section.D], section.Color, null, 0f));
+                }
+                yield return new(sections);
             }
-            yield return new(sections);
         }
 
         foreach (var flower in _flowers)
@@ -338,17 +354,14 @@ public sealed class VegetationPatch
             leafRight[index] = new(cx + hw, cy);
         }
 
-        Span<Vector2f> quad = stackalloc Vector2f[4];
-        quad[0] = new(leafLeft[0].X - leafInkPad, leafLeft[0].Y);
-        quad[1] = new(leafLeft[1].X - leafInkPad, leafLeft[1].Y + leafInkPad);
-        quad[2] = new(leafRight[1].X + leafInkPad, leafRight[1].Y + leafInkPad);
-        quad[3] = new(leafRight[0].X + leafInkPad, leafRight[0].Y);
-        renderer.DrawWorldConvexPolygon(quad, InkColor);
-        quad[0] = leafLeft[0];
-        quad[1] = leafLeft[1];
-        quad[2] = leafRight[1];
-        quad[3] = leafRight[0];
-        renderer.DrawWorldConvexPolygon(quad, leaf.Color);
+        Span<Vector2f> inkLeafLeft = stackalloc Vector2f[2];
+        Span<Vector2f> inkLeafRight = stackalloc Vector2f[2];
+        inkLeafLeft[0] = new(leafLeft[0].X - leafInkPad, leafLeft[0].Y);
+        inkLeafLeft[1] = new(leafLeft[1].X - leafInkPad, leafLeft[1].Y + leafInkPad);
+        inkLeafRight[0] = new(leafRight[0].X + leafInkPad, leafRight[0].Y);
+        inkLeafRight[1] = new(leafRight[1].X + leafInkPad, leafRight[1].Y + leafInkPad);
+        renderer.DrawWorldQuadStrip(inkLeafLeft, inkLeafRight, InkColor);
+        renderer.DrawWorldQuadStrip(leafLeft, leafRight, leaf.Color);
 
         var head = stem[SegmentCount];
         for (var petal = 0; petal < 5; petal++)
@@ -363,9 +376,10 @@ public sealed class VegetationPatch
     {
         // Every flower in view draws six of these every frame.
         Span<Vector2f> points = stackalloc Vector2f[DiscCorners];
+        VertexGenerator2D.WriteCircle(points, center, radius + Ink(DetailOutlineWidth) * 0.5f);
+        renderer.DrawWorldConvexPolygon(points, InkColor);
         VertexGenerator2D.WriteCircle(points, center, radius);
         renderer.DrawWorldConvexPolygon(points, color);
-        renderer.DrawWorldCircle(center, radius, InkColor, Ink(DetailOutlineWidth), StrokeUnits2D.World);
     }
 
     /// <summary>An ink width scaled to this patch's blade size, in world units.</summary>

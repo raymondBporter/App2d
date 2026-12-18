@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace App2d.Core.Hosting;
 
-public sealed class GameHost : IDisposable
+public sealed partial class GameHost : IDisposable
 {
     private const double FixedDeltaSeconds = 1d / 120d;
     private const double TargetFrameSeconds = 1d / 60d;
@@ -43,8 +43,15 @@ public sealed class GameHost : IDisposable
         public int Y;
     }
 
-    [DllImport("user32.dll")]
-    private static extern bool PeekMessage(out NativeMessage message, nint windowHandle, uint filterMin, uint filterMax, uint removeFlags);
+    [LibraryImport("user32.dll", EntryPoint = "PeekMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PeekMessage(out NativeMessage message, nint windowHandle, uint filterMin, uint filterMax, uint removeFlags);
+
+    [LibraryImport("winmm.dll")]
+    private static partial uint timeBeginPeriod(uint period);
+
+    [LibraryImport("winmm.dll")]
+    private static partial uint timeEndPeriod(uint period);
 
     public GameHost(Game2D game)
     {
@@ -76,12 +83,14 @@ public sealed class GameHost : IDisposable
         _clock.Start();
         _nextFrameTime = _clock.Elapsed.TotalSeconds;
         Application.Idle += OnIdle;
+        _ = timeBeginPeriod(1);
         try
         {
             Application.Run(_window);
         }
         finally
         {
+            _ = timeEndPeriod(1);
             Application.Idle -= OnIdle;
         }
     }
@@ -92,9 +101,9 @@ public sealed class GameHost : IDisposable
         {
             var now = _clock.Elapsed.TotalSeconds;
             var remaining = _nextFrameTime - now;
-            if (remaining > 0.002d)
+            if (remaining > 0.003d)
             {
-                Thread.Sleep((int)(remaining * 1000d - 1d));
+                Thread.Sleep(1);
                 continue;
             }
             if (remaining > 0d)

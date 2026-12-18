@@ -365,11 +365,91 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
 
     internal void Ribbon(ReadOnlySpan<Vector2f> points, ReadOnlySpan<float> layers, Color4b color, float width)
     {
-        _ribbonPoints.Clear();
-        foreach (var p in points) _ribbonPoints.Add(new(p, 0));
-        _pointMaterials.Clear();
-        foreach (var layer in layers) _pointMaterials.Add(new(color, Layer + layer));
-        _geometry.Ribbon(_ribbonPoints, new(color, Layer), width, _pointMaterials, CapSides(width * 0.5f));
+        Ensure.NonNegative(width);
+        Ensure.SameCount(layers.Length, points.Length, "Provide one material per ribbon point.", nameof(layers));
+        if (points.Length == 0 || width == 0f) return;
+
+        var radius = width * 0.5f;
+        var capSides = CapSides(radius);
+        var baseLayer = Layer;
+        var count = points.Length;
+
+        if (count > 1)
+        {
+            var quadVerts = (count - 1) * 6;
+            var dst = _geometry.Reserve(quadVerts);
+            var minX = float.PositiveInfinity;
+            var minY = float.PositiveInfinity;
+            var maxX = float.NegativeInfinity;
+            var maxY = float.NegativeInfinity;
+
+            var prevOff = RibbonOffset2D(points, 0, radius);
+            var prevP = points[0];
+            var prevL = baseLayer + layers[0];
+            var write = 0;
+
+            for (var i = 1; i < count; i++)
+            {
+                var curP = points[i];
+                var curL = baseLayer + layers[i];
+                var nextOff = RibbonOffset2D(points, i, radius);
+
+                var a = new Vector3f(prevP.X + prevOff.X, prevP.Y + prevOff.Y, 0f);
+                var b = new Vector3f(prevP.X - prevOff.X, prevP.Y - prevOff.Y, 0f);
+                var c = new Vector3f(curP.X + nextOff.X, curP.Y + nextOff.Y, 0f);
+                var d = new Vector3f(curP.X - nextOff.X, curP.Y - nextOff.Y, 0f);
+
+                var vA = new LayeredVertex(a, color, default, prevL);
+                var vB = new LayeredVertex(b, color, default, prevL);
+                var vC = new LayeredVertex(c, color, default, curL);
+                var vD = new LayeredVertex(d, color, default, curL);
+
+                dst[write++] = vA;
+                dst[write++] = vB;
+                dst[write++] = vC;
+                dst[write++] = vB;
+                dst[write++] = vD;
+                dst[write++] = vC;
+
+                minX = MathF.Min(minX, MathF.Min(MathF.Min(a.X, b.X), MathF.Min(c.X, d.X)));
+                minY = MathF.Min(minY, MathF.Min(MathF.Min(a.Y, b.Y), MathF.Min(c.Y, d.Y)));
+                maxX = MathF.Max(maxX, MathF.Max(MathF.Max(a.X, b.X), MathF.Max(c.X, d.X)));
+                maxY = MathF.Max(maxY, MathF.Max(MathF.Max(a.Y, b.Y), MathF.Max(c.Y, d.Y)));
+
+                prevP = curP;
+                prevL = curL;
+                prevOff = nextOff;
+            }
+
+            _geometry.Commit(quadVerts, new(minX, minY, 0f), new(maxX, maxY, 0f));
+        }
+
+        if (capSides > 0)
+        {
+            _geometry.FlatDisk(new(points[0], 0f), radius, new(color, baseLayer + layers[0]), capSides);
+            _geometry.FlatDisk(new(points[^1], 0f), radius, new(color, baseLayer + layers[^1]), capSides);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector2f RibbonOffset2D(ReadOnlySpan<Vector2f> points, int i, float radius)
+    {
+        var last = points.Length - 1;
+        var next = i < last ? i + 1 : last;
+        var prev = i > 0 ? i - 1 : 0;
+        var tangent = points[next] - points[prev];
+        var lenSq = tangent.LengthSquared();
+        if (lenSq < 1e-12f && i < last)
+        {
+            tangent = points[i + 1] - points[i];
+            lenSq = tangent.LengthSquared();
+        }
+        if (lenSq > 1e-12f)
+        {
+            var inv = radius / MathF.Sqrt(lenSq);
+            return new(-tangent.Y * inv, tangent.X * inv);
+        }
+        return new(-radius, 0f);
     }
 
     internal void Ribbon(ReadOnlySpan<Vector3f> points, ReadOnlySpan<float> layers, Color4b color, float width)
