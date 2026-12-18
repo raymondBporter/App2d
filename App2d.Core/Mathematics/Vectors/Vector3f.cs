@@ -72,8 +72,17 @@ public readonly record struct Vector3f : IVector3<Vector3f, float>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector3f Min(Vector3f left, Vector3f right) => new(Vector3.Min(left._value, right._value));
 
+    // Fold a triangle into a running bound without constructing intermediate Vector3f values in Debug.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector3f Min(Vector3f current, Vector3f a, Vector3f b, Vector3f c) =>
+        new(Vector3.Min(current._value, Vector3.Min(a._value, Vector3.Min(b._value, c._value))));
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector3f Max(Vector3f left, Vector3f right) => new(Vector3.Max(left._value, right._value));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector3f Max(Vector3f current, Vector3f a, Vector3f b, Vector3f c) =>
+        new(Vector3.Max(current._value, Vector3.Max(a._value, Vector3.Max(b._value, c._value))));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector3f Abs(Vector3f value) => new(Vector3.Abs(value._value));

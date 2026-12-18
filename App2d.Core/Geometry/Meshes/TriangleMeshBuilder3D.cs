@@ -101,8 +101,8 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
         _vertices[start + 2] = TFactory.Create(c, third, default);
         Count = start + 3;
         Version += 3;
-        Min = Vector3f.Min(Min, Vector3f.Min(a, Vector3f.Min(b, c)));
-        Max = Vector3f.Max(Max, Vector3f.Max(a, Vector3f.Max(b, c)));
+        Min = Vector3f.Min(Min, a, b, c);
+        Max = Vector3f.Max(Max, a, b, c);
     }
 
     /// <summary>A flat disk or a depth-rounded dome, centered in XY.</summary>
@@ -117,17 +117,34 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
 
         if (!dome)
         {
-            // A flat disk is a fan round its centre. It is written out plainly because it is drawn at every end and corner of
-            // every line: as a local function taking the centre by reference it is not always inlined, and then costs twice as much.
+            // Every round line cap uses this fan. Reserve it as a unit and check each rim point only
+            // when it first appears, even though adjacent triangles share it.
             const int sides = 12;
             const int step = VertexGenerator2D.UnitCircleSegments / sides;
-            var previous = center + new Vector3f(VertexGenerator2D.UnitCircle[0] * radius, 0f);
+            const int vertexCount = sides * 3;
+            var start = Count;
+            EnsureCapacity(start + vertexCount);
+            var output = _vertices.AsSpan(start, vertexCount);
+            var samples = VertexGenerator2D.UnitCircle;
+            var previous = Ensure.Finite(center + new Vector3f(samples[0] * radius, 0f));
+            var min = Vector3f.Min(Min, Vector3f.Min(center, previous));
+            var max = Vector3f.Max(Max, Vector3f.Max(center, previous));
             for (var side = 1; side <= sides; side++)
             {
-                var next = center + new Vector3f(VertexGenerator2D.UnitCircle[side * step] * radius, 0f);
-                Triangle(center, previous, next, material);
+                var next = Ensure.Finite(center + new Vector3f(samples[side * step] * radius, 0f));
+                var index = (side - 1) * 3;
+                output[index] = TFactory.Create(center, material, default);
+                output[index + 1] = TFactory.Create(previous, material, default);
+                output[index + 2] = TFactory.Create(next, material, default);
+                min = Vector3f.Min(min, next);
+                max = Vector3f.Max(max, next);
                 previous = next;
             }
+
+            Count = start + vertexCount;
+            Version += vertexCount;
+            Min = min;
+            Max = max;
             return;
         }
 

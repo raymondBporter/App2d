@@ -50,6 +50,49 @@ public sealed class TriangleMeshBuilder3DTests
     }
 
     [Fact]
+    public void FlatDiskGrowsAfterExistingGeometryAndMatchesTheTriangleFan()
+    {
+        var mesh = new TriangleMeshBuilder3D<(Vector3f Position, int Material), int, Tagged>(3);
+        var expected = new TriangleMeshBuilder3D<(Vector3f Position, int Material), int, Tagged>();
+        var seed = new Vector3f(-10, 2, 7);
+        mesh.Vertex(seed, 1);
+        expected.Vertex(seed, 1);
+        var center = new Vector3f(2, -3, .4f);
+        const float radius = 1.75f;
+        const int step = VertexGenerator2D.UnitCircleSegments / 12;
+        for (var i = 0; i < 12; i++)
+        {
+            var a = center + new Vector3f(VertexGenerator2D.UnitCircle[i * step] * radius, 0);
+            var b = center + new Vector3f(VertexGenerator2D.UnitCircle[(i + 1) * step] * radius, 0);
+            expected.Triangle(center, a, b, 7);
+        }
+
+        mesh.Disk(center, radius, 7);
+
+        Assert.Equal(expected.Vertices.ToArray(), mesh.Vertices.ToArray());
+        Assert.Equal(expected.Version, mesh.Version);
+        Assert.Equal(expected.Min, mesh.Min);
+        Assert.Equal(expected.Max, mesh.Max);
+    }
+
+    [Fact]
+    public void FailedFlatDiskDoesNotPublishPartialGeometryOrBounds()
+    {
+        var mesh = new TriangleMeshBuilder3D<Vector3f, bool, Failing>(3);
+        mesh.Vertex(Vector3f.One, false);
+        var version = mesh.Version;
+        Assert.Throws<InvalidOperationException>(() => mesh.Disk(Vector3f.Zero, 1, true));
+        // The first triangle is finite. The next rim point overflows in Y.
+        var center = new Vector3f(0, .4f * float.MaxValue, 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => mesh.Disk(center, float.MaxValue, false));
+        Assert.Equal(1, mesh.Count);
+        Assert.Equal(version, mesh.Version);
+        Assert.Equal(Vector3f.One, mesh.Vertices[0]);
+        Assert.Equal(Vector3f.One, mesh.Min);
+        Assert.Equal(Vector3f.One, mesh.Max);
+    }
+
+    [Fact]
     public void FailedVertexFactoryPreservesThePreviousMeshAndVersion()
     {
         var builder = new TriangleMeshBuilder3D<Vector3f, bool, Failing>(3);
