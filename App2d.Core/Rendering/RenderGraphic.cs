@@ -31,15 +31,106 @@ public abstract record RenderGraphic : IValidatable
 {
     public static RenderGraphic Empty { get; } = new EmptyGraphic();
 
+    private GraphicMeshCache _meshCache;
+
     public virtual string? Name { get; init; }
     public virtual bool IsEmpty => false;
     public virtual bool HasVertexEffects => false;
+    internal virtual bool IsCacheable => false;
     public abstract Rect2f Bounds { get; }
 
     /// <summary>Whether this graphic draws <paramref name="state"/> differently from any other. Hiding is not the graphic's business.</summary>
     public virtual bool HasState(string state) => false;
 
     public abstract void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default);
+
+    internal virtual void PaintUncached(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context) =>
+        Paint(mesh, placement, layer, in context);
+
+    protected void PaintCachedOrLive(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
+    {
+        var sx = placement.XAxis.Length();
+        var sy = placement.YAxis.Length();
+        if (sx > 1e-6f && MathF.Abs(sx - sy) <= 1e-3f * MathF.Max(1f, sx))
+        {
+            var vertices = _meshCache.GetOrBake(this, mesh.PixelsPerUnit, sx);
+            mesh.AddCached(vertices, placement, layer, 1f / sx);
+            return;
+        }
+        PaintUncached(mesh, placement, layer, in context);
+    }
+
+    /// <summary>
+    /// Lock-free, copy-on-write local mesh cache for static flat 2D graphics. Excluded from record equality.
+    /// </summary>
+    private struct GraphicMeshCache : IEquatable<GraphicMeshCache>
+    {
+        private const int MaxEntries = 8;
+        private sealed record CachedEntry(float PixelsPerUnit, float Scale, CachedGraphicVertex[] Vertices);
+
+        [ThreadStatic]
+        private static LayeredMesh? _bakeScratch;
+
+        private CachedEntry[]? _entries;
+
+        public CachedGraphicVertex[] GetOrBake(RenderGraphic owner, float ppu, float scale)
+        {
+            var entries = Volatile.Read(ref _entries);
+            if (entries is not null)
+            {
+                for (var i = 0; i < entries.Length; i++)
+                {
+                    var entry = entries[i];
+                    if (Matches(entry, ppu, scale)) return entry.Vertices;
+                }
+            }
+
+            var scratch = _bakeScratch ??= new(1024);
+            scratch.Clear();
+            scratch.PixelsPerUnit = ppu;
+            owner.PaintUncached(scratch, new Frame3D(Vector3f.Zero, Vector3f.UnitX * scale, Vector3f.UnitY * scale, Vector3f.UnitZ * scale), 0f, default);
+            var source = scratch.Vertices;
+            var baked = new CachedGraphicVertex[source.Length];
+            for (var i = 0; i < source.Length; i++)
+            {
+                ref readonly var v = ref source[i];
+                baked[i] = new(v.Position.X, v.Position.Y, v.Layer, v.Color);
+            }
+
+            var added = new CachedEntry(ppu, scale, baked);
+            CachedEntry[] updated;
+            if (entries is null)
+            {
+                updated = [added];
+            }
+            else if (entries.Length < MaxEntries)
+            {
+                updated = new CachedEntry[entries.Length + 1];
+                entries.CopyTo(updated, 0);
+                updated[^1] = added;
+            }
+            else
+            {
+                updated = new CachedEntry[MaxEntries];
+                Array.Copy(entries, 1, updated, 0, MaxEntries - 1);
+                updated[^1] = added;
+            }
+            Volatile.Write(ref _entries, updated);
+            return baked;
+        }
+
+        private static bool Matches(CachedEntry entry, float ppu, float scale)
+        {
+            if (MathF.Abs(scale - entry.Scale) > 1e-3f) return false;
+            return ppu <= 0f
+                ? entry.PixelsPerUnit <= 0f
+                : entry.PixelsPerUnit > 0f && MathF.Abs(ppu - entry.PixelsPerUnit) <= entry.PixelsPerUnit * 0.15f;
+        }
+
+        public readonly bool Equals(GraphicMeshCache other) => true;
+        public override readonly bool Equals(object? obj) => obj is GraphicMeshCache;
+        public override readonly int GetHashCode() => 0;
+    }
 
     /// <summary>Tests mounted artwork against a view in the character's coordinates before building its triangles.</summary>
     internal bool MayDrawIn(Frame3D frame, Rect2f view)
@@ -352,9 +443,20 @@ public abstract record RenderGraphic : IValidatable
 
         public IndexedMesh3D? ExtrudedSolid => Thickness <= 0 ? null : _extruded.TryGet(out var solid) ? solid : _extruded.Set(MeshGenerators3D.Extrude(Geometry, Thickness));
         public override bool HasVertexEffects => HasAnyVertexEffect(Effects);
+        internal override bool IsCacheable => Thickness <= 0f && !HasVertexEffects;
         public override Rect2f Bounds => _bounds.TryGet(out var bounds) ? bounds : _bounds.Set(ShapeBounds2D.Calculate(Geometry));
 
         public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default)
+        {
+            if (IsCacheable)
+            {
+                PaintCachedOrLive(mesh, placement, layer, in context);
+                return;
+            }
+            PaintUncached(mesh, placement, layer, in context);
+        }
+
+        internal override void PaintUncached(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
         {
             if (ExtrudedSolid is { } extrusion)
             {
@@ -376,11 +478,13 @@ public abstract record RenderGraphic : IValidatable
         public override RenderGraphic MapStyle(
             Func<RenderMaterial2D, RenderMaterial2D> mapMaterial,
             Func<RenderEffect2D, RenderEffect2D>? mapEffect = null) =>
-            this with
-            {
-                Material = mapMaterial(Material),
-                Effects = mapEffect is null || Effects.IsDefaultOrEmpty ? Effects : [.. Effects.Select(mapEffect)]
-            };
+            new ShapeGraphic(
+                Geometry,
+                mapMaterial(Material),
+                Layer,
+                Thickness,
+                mapEffect is null || Effects.IsDefaultOrEmpty ? Effects : [.. Effects.Select(mapEffect)])
+            { Name = Name };
 
         public override void CollectSummary(List<(string Label, RenderMaterial2D? Material)> into)
         {
@@ -413,9 +517,14 @@ public abstract record RenderGraphic : IValidatable
         public ImmutableArray<Vector2f> Points { get; } = Points;
         public RenderMaterial2D Material { get; } = Material;
 
+        internal override bool IsCacheable => true;
+
         public override Rect2f Bounds => _bounds.TryGet(out var bounds) ? bounds : _bounds.Set(Rect2f.FromPoints(Points.AsSpan(), (Material.StrokeWidth ?? 0f) * .5f));
 
         public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default) =>
+            PaintCachedOrLive(mesh, placement, layer, in context);
+
+        internal override void PaintUncached(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context) =>
             PaintStroke(mesh, Points.AsSpan(), placement, Material, layer + Layer, Closed);
 
         public override void TraceOutline(Frame2D placement, List<Vector2f> points)
@@ -478,11 +587,13 @@ public abstract record RenderGraphic : IValidatable
     {
         private Derived<Rect2f> _bounds;
         private readonly bool _hasVertexEffects = Items.Any(static item => item.HasVertexEffects);
+        private readonly bool _isCacheable = Items.All(static item => item.IsCacheable);
 
         // Get-only: everything kept here is worked out from the items.
         public ImmutableArray<RenderGraphic> Items { get; } = Items;
 
         public override bool HasVertexEffects => _hasVertexEffects;
+        internal override bool IsCacheable => _isCacheable;
         public override Rect2f Bounds => _bounds.TryGet(out var bounds) ? bounds : _bounds.Set(CalculateBounds());
 
         private Rect2f CalculateBounds()
@@ -506,7 +617,17 @@ public abstract record RenderGraphic : IValidatable
 
         public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default)
         {
+            if (_isCacheable)
+            {
+                PaintCachedOrLive(mesh, placement, layer, in context);
+                return;
+            }
             foreach (var item in Items) item.Paint(mesh, placement, layer, in context);
+        }
+
+        internal override void PaintUncached(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
+        {
+            foreach (var item in Items) item.PaintUncached(mesh, placement, layer, in context);
         }
 
         public override void TraceOutline(Frame2D placement, List<Vector2f> points)
@@ -543,12 +664,23 @@ public abstract record RenderGraphic : IValidatable
         public Similarity2D Transform { get; } = Transform;
 
         public override bool HasVertexEffects => Inner.HasVertexEffects;
+        internal override bool IsCacheable => Inner.IsCacheable;
         public override Rect2f Bounds => _bounds.TryGet(out var bounds) ? bounds : _bounds.Set(Inner.Bounds.IsFinite ? Inner.Bounds.TransformedBy(Transform.ToMatrix()) : default);
 
         public override bool HasState(string state) => Inner.HasState(state);
 
-        public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default) =>
-            Inner.Paint(mesh, Place(placement, Transform), layer + LayerOffset, in context);
+        public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default)
+        {
+            if (IsCacheable)
+            {
+                PaintCachedOrLive(mesh, placement, layer, in context);
+                return;
+            }
+            PaintUncached(mesh, placement, layer, in context);
+        }
+
+        internal override void PaintUncached(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context) =>
+            Inner.PaintUncached(mesh, Place(placement, Transform), layer + LayerOffset, in context);
 
         public override void TraceOutline(Frame2D placement, List<Vector2f> points) =>
             Inner.TraceOutline(Place(placement, Transform), points);

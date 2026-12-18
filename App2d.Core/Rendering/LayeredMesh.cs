@@ -14,6 +14,9 @@ namespace App2d.Core.Rendering;
 /// <summary>Physical vertex position and independent compositing layer.</summary>
 public readonly record struct LayeredVertex(Vector3f Position, Color4b Color, XVector2 TextureCoordinate, float Layer);
 
+/// <summary>Compact cached local-space vertex for static flat 2D graphics (16 bytes).</summary>
+internal readonly record struct CachedGraphicVertex(float X, float Y, float Layer, Color4b Color);
+
 /// <summary>
 /// A triangle mesh whose vertices carry a draw-order layer beside their real position, for cutout art drawn by a fixed camera.
 /// Only the fixed-camera GPU adapter encodes Layer into depth; positions and bounds never include it.
@@ -176,6 +179,35 @@ public sealed class LayeredMesh(int initialCapacity = 32768)
     }
 
     public void Clear() { _geometry.Clear(); Layer = 0; }
+
+    internal void AddCached(ReadOnlySpan<CachedGraphicVertex> source, Frame3D placement, float baseLayer, float inverseScale)
+    {
+        if (source.IsEmpty) return;
+        var origin = placement.Origin;
+        var xAxis = placement.XAxis * inverseScale;
+        var yAxis = placement.YAxis * inverseScale;
+        float ox = origin.X, oy = origin.Y, oz = origin.Z;
+        float xx = xAxis.X, xy = xAxis.Y, xz = xAxis.Z;
+        float yx = yAxis.X, yy = yAxis.Y, yz = yAxis.Z;
+        float minX = float.PositiveInfinity, minY = float.PositiveInfinity, minZ = float.PositiveInfinity;
+        float maxX = float.NegativeInfinity, maxY = float.NegativeInfinity, maxZ = float.NegativeInfinity;
+        var dst = _geometry.Reserve(source.Length);
+        for (var i = 0; i < source.Length; i++)
+        {
+            ref readonly var s = ref source[i];
+            var x = ox + xx * s.X + yx * s.Y;
+            var y = oy + xy * s.X + yy * s.Y;
+            var z = oz + xz * s.X + yz * s.Y;
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (z < minZ) minZ = z;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+            if (z > maxZ) maxZ = z;
+            dst[i] = new LayeredVertex(new(x, y, z), s.Color, default, baseLayer + s.Layer);
+        }
+        _geometry.Commit(source.Length, new(minX, minY, minZ), new(maxX, maxY, maxZ));
+    }
     public void Vertex(Vector2f point, Color4b color, Vector2f uv = default, float layer = 0) => Vertex(new Vector3f(point, 0), color, uv, layer);
     [OverloadResolutionPriority(1)]
     public void Vertex(Vector3f point, Color4b color, Vector2f uv = default, float layer = 0) => _geometry.Vertex(point, new(color, Layer + layer), uv);

@@ -377,4 +377,93 @@ public sealed class LayeredMeshShapeTests
         Assert.Equal(uv.Y, buffer[0].TextureCoordinate.Y);
         Assert.Equal((expectedZ, expectedZ), mesh.DepthRange);
     }
+
+    [Fact]
+    public void CachedGraphicsMatchUncachedAcrossPlacementsAndAllocateNothingOnHit()
+    {
+        var shape = RenderGraphic.Shape(
+            Rectangle2D.Create(new(-1f, -0.5f), new(1f, 0.5f)),
+            new RenderMaterial2D { Fill = "#cc4422", GradientEnd = "#2244cc", Outline = new("#111111", 0.08f) },
+            layer: 0.25f,
+            effects: [new ClippedMarkingsEffect([new("#eeee00", [new(-0.5f, -0.4f), new(0.6f, -0.4f), new(0f, 0.4f)])])]);
+        var path = RenderGraphic.Path(
+            [new(0f, 0f), new(0.5f, 0.2f), new(0.8f, -0.3f)],
+            new RenderMaterial2D { Fill = "#22aa55", StrokeWidth = 0.06f },
+            layer: -0.1f);
+        var group = RenderGraphic.Group(shape, path);
+
+        var placements = new (Frame3D Frame, bool Flipped)[]
+        {
+            (RenderGraphic.Place(Frame3D.Identity, Similarity2D.FromTranslation(new(3f, -2f))), false),
+            (RenderGraphic.Place(Frame3D.FromRotation(new(0f, 0f, 0.6f), new(1f, 2f, 0.5f)), Similarity2D.FromScale(0.72f)), false),
+            (RenderGraphic.Place(Frame3D.Identity, Similarity2D.FlipX.Then(Similarity2D.FromScale(0.9f))), true),
+            (RenderGraphic.Place(Frame3D.Identity, Similarity2D.FromScale(4f)), false),
+        };
+
+        foreach (var graphic in new[] { shape, path, group })
+        {
+            foreach (var (placement, flipped) in placements)
+            {
+                var expected = new LayeredMesh(256) { PixelsPerUnit = 40f };
+                graphic.PaintUncached(expected, placement, 1.5f, default);
+
+                var actual = new LayeredMesh(256) { PixelsPerUnit = 40f };
+                graphic.Paint(actual, placement, 1.5f); // warm cache
+                actual.Clear();
+                actual.PixelsPerUnit = 40f;
+                var beforeBytes = GC.GetAllocatedBytesForCurrentThread();
+                graphic.Paint(actual, placement, 1.5f); // cache hit
+                var allocated = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
+
+                Assert.Equal(0, allocated);
+                Assert.Equal(expected.Count, actual.Count);
+                Assert.InRange((expected.Min - actual.Min).Length(), 0f, 1e-4f);
+                Assert.InRange((expected.Max - actual.Max).Length(), 0f, 1e-4f);
+                if (flipped) continue; // FlipX swaps Band's +/- perpendicular corner order while covering the exact same pixels.
+                for (var i = 0; i < expected.Count; i++)
+                {
+                    var a = expected.Vertices[i];
+                    var b = actual.Vertices[i];
+                    Assert.InRange((a.Position - b.Position).Length(), 0f, 1e-4f);
+                    Assert.InRange(Math.Abs(a.Color.R - b.Color.R), 0, 1);
+                    Assert.InRange(Math.Abs(a.Color.G - b.Color.G), 0, 1);
+                    Assert.InRange(Math.Abs(a.Color.B - b.Color.B), 0, 1);
+                    Assert.Equal(a.Color.A, b.Color.A);
+                    Assert.InRange(MathF.Abs(a.Layer - b.Layer), 0f, 1e-5f);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void MapStyleProducesIndependentCachedColorsAndPreservesRecordEquality()
+    {
+        var rect = Rectangle2D.FromSize(1f, 1f);
+        var original = RenderGraphic.Shape(rect, new RenderMaterial2D { Fill = "#ff0000" });
+        var identical = RenderGraphic.Shape(rect, new RenderMaterial2D { Fill = "#ff0000" });
+
+        var mesh = new LayeredMesh(64) { PixelsPerUnit = 40f };
+        original.Paint(mesh, Frame3D.Identity);
+        Assert.Equal(Color4b.Red, mesh.Vertices[0].Color);
+        Assert.Equal(identical, original);
+
+        var recolored = original.MapStyle(m => m with { Fill = "#0000ff" });
+        mesh.Clear();
+        recolored.Paint(mesh, Frame3D.Identity);
+        Assert.Equal(Color4b.Blue, mesh.Vertices[0].Color);
+    }
+
+    [Fact]
+    public void Real3DSolidsStayUncached()
+    {
+        var solid = RenderGraphic.Solid(
+            MeshGenerators3D.Extrude(Rectangle2D.FromSize(1f, 1f), 0.25f),
+            new RenderMaterial2D { Fill = "#aaaaaa", Outline = new("#000000", 0.04f) });
+        var extruded = RenderGraphic.Extrude(
+            Rectangle2D.FromSize(1f, 1f),
+            new RenderMaterial2D { Fill = "#aaaaaa", Outline = new("#000000", 0.04f) },
+            0.25f);
+        Assert.False(solid.IsCacheable);
+        Assert.False(extruded.IsCacheable);
+    }
 }

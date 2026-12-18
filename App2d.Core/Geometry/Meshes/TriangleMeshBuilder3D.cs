@@ -43,6 +43,20 @@ public sealed class TriangleMeshBuilder3D<TVertex, TMaterial, TFactory> where TF
         return vertices;
     }
 
+    internal Span<TVertex> Reserve(int count)
+    {
+        EnsureCapacity(Count + count);
+        return _vertices.AsSpan(Count, count);
+    }
+
+    internal void Commit(int count, Vector3f min, Vector3f max)
+    {
+        Count += count;
+        Version += count;
+        Min = Vector3f.Min(Min, min);
+        Max = Vector3f.Max(Max, max);
+    }
+
     internal void TransformVertices(Func<TVertex, TVertex> transform, Func<TVertex, Vector3f> position)
     {
         Version++;
