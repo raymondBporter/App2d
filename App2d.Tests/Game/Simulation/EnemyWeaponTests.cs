@@ -4,7 +4,7 @@ using App2d.Simulation.Enemies;
 
 namespace App2d.Tests.Game.Simulation;
 
-/// <summary>Enemies that fight with a weapon from the catalog, bound to their actions as the player's is.</summary>
+/// <summary>Enemies that fight with a weapon from the catalog, which decides their attack.</summary>
 public sealed class EnemyWeaponTests
 {
     private const float Tick = 1 / 60f;
@@ -24,7 +24,7 @@ public sealed class EnemyWeaponTests
     }
 
     [Fact]
-    public void TheSwordsmanChainsThePlayersThreeSwingsAtItsWeaponsSpeedThenWaits()
+    public void TheSwordsmanChainsThePlayersThreeSwingsThenWaits()
     {
         var type = Roster.Swordsman;
         var enemy = Spawn(type);
@@ -42,9 +42,9 @@ public sealed class EnemyWeaponTests
         }
 
         Assert.Equal(["attack", "follow-up", "forehand", "attack"], swings.Take(4).Select(swing => swing.Name));
-        // Each swing runs straight into the next, at the weapon's speed rather than the clip's.
+        // Each swing runs straight into the next, and lasts as long as the enemy's slowed clip.
         var (Name, Start, End) = swings[0];
-        var expected = type.Character.Action("attack")!.Clip.Duration / type.Weapon!.Speed / Tick;
+        var expected = type.Character.Action("attack")!.Clip.Duration / Tick;
         Assert.InRange(End - Start, expected - 2, expected + 2);
         Assert.InRange(swings[1].Start - End, 0, 2);
         Assert.InRange(swings[2].Start - swings[1].End, 0, 2);
@@ -95,7 +95,7 @@ public sealed class EnemyWeaponTests
         }
 
         Assert.True(thrown);
-        Assert.Same(type.Weapon!.Projectile!.Part, WeaponCatalog.Get(App2d.Simulation.Player.WeaponId.ThrowingSpears).Part);
+        Assert.Same(type.Character.Action("attack")!.Projectile!.Part, WeaponCatalog.Get(App2d.Simulation.Player.WeaponId.ThrowingSpears).Part);
         Assert.InRange(nearest, 0, 16);
     }
 

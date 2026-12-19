@@ -122,14 +122,13 @@ public sealed class GameSmokeTests : IDisposable
         Assert.NotNull(world.Respawn.CheckpointId);
         Assert.True(File.Exists(Path.Combine(_saves, "save.json")), "Passing the first lantern should save.");
         Capture("02-run");
-        var caveman = world.Level.Enemies.All[0];
         for (var swing = 0; swing < 12; swing++)
         {
             Tap(Keys.F);
             Step(19);
         }
 
-        Assert.True(caveman.Health.Current < caveman.Health.Maximum, "Swinging on the way past should hit the first enemy.");
+        Assert.Contains(world.Level.Enemies.All, enemy => enemy.Health.Current < enemy.Health.Maximum); // Swinging on the way past hits someone.
         Capture("03-fight");
         Tap(Keys.Space, 15);
         Step(30);

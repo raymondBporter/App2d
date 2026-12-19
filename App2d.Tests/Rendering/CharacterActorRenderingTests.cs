@@ -245,16 +245,45 @@ public sealed class CharacterActorRenderingTests
     [Fact]
     public void GraftedDinoCentaursAndDinoHeadChargersRenderInIdleAndCharge()
     {
-        EnemyType[] lineup =
+        var pixels = RenderLineup(
         [
             Roster.DinoCentaurSword, Roster.DinoCentaurFalchion, Roster.DinoCentaurAxe,
             Roster.DinoCentaurSpear, Roster.DinoCentaurJavelin, Roster.CentaurHammer, Roster.CentaurAxe,
             Roster.DinoChargerSword, Roster.DinoChargerFalchion, Roster.DinoChargerHammer,
             Roster.DinoChargerClub, Roster.DinoChargerAxe, Roster.DinoChargerSpear,
-        ];
+        ], "grafted-raiders.png");
+        // Check that dino-teal (#79bdb0 -> R~121, G~189, B~176) and plate-steel (#adb6c2 -> R~173, G~182, B~194) both painted.
+        Assert.Contains(pixels, p => p.G > 175 && p.B > 160 && p.R is > 105 and < 140);
+        Assert.Contains(pixels, p => p.R is > 165 and < 185 && p.G is > 175 and < 192 && p.B is > 185 and < 205);
+    }
 
+    [Fact]
+    public void PeopleAndRolledRabbleRenderInIdleAndAttack()
+    {
+        EnemyType[] people =
+        [
+            Roster.SpearGuard, Roster.CinderArcher, Roster.MaulBrute, Roster.ClubCaveman,
+            Roster.RockThrower, Roster.ShieldDefender, Roster.Swordsman, Roster.WingedThrower,
+        ];
+        EnemyType[] rabble = [.. Enumerable.Range(1, Roster.RabbleCount).Select(Roster.Rabble)];
+        // The same seed is the same enemy, and the seeds do not all roll the same one.
+        Assert.True(rabble.Select(type => type.Character.Action(CharacterAnimator.Attack)!.Clip.Name).Distinct().Count() > 2);
+        Assert.Equal(Roster.RabbleCount, rabble.Select(type => type.Name).Distinct().Count());
+
+        var background = new Color4b(30, 38, 48);
+        foreach (var (lineup, file) in new[] { (people, "people.png"), (rabble, "rabble.png") })
+        {
+            var pixels = RenderLineup(lineup, file);
+            Assert.Contains(pixels, p => p != background);
+        }
+    }
+
+    /// <summary>Draws each enemy standing and again mid-attack, and returns the picture. Saved to APP2D_SMOKE_DIR when that is set.</summary>
+    private static Color4b[] RenderLineup(EnemyType[] lineup, string file)
+    {
         const int cols = 7, cellW = 220, cellH = 250;
-        const int width = cols * cellW, height = 4 * cellH;
+        var rows = (lineup.Length + cols - 1) / cols;
+        int width = cols * cellW, height = 2 * rows * cellH;
         using var graphics = new GraphicsTestContext();
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
         using var renderer = new PointCharacterRenderer(graphics.Device);
@@ -298,20 +327,17 @@ public sealed class CharacterActorRenderingTests
             for (var i = 0; i < lineup.Length; i++)
             {
                 DrawEnemy(lineup[i], actionPose: false, i, rowOffset: 0);
-                DrawEnemy(lineup[i], actionPose: true, i, rowOffset: 2);
+                DrawEnemy(lineup[i], actionPose: true, i, rowOffset: rows);
             }
         }
 
         var pixels = new Color4b[width * height];
         target.GetData(pixels);
-        // Check that dino-teal (#79bdb0 -> R~121, G~189, B~176) and plate-steel (#adb6c2 -> R~173, G~182, B~194) both painted.
-        Assert.Contains(pixels, p => p.G > 175 && p.B > 160 && p.R is > 105 and < 140);
-        Assert.Contains(pixels, p => p.R is > 165 and < 185 && p.G is > 175 and < 192 && p.B is > 185 and < 205);
-
         if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
         {
             Directory.CreateDirectory(directory);
-            target.SavePng(Path.Combine(directory, "grafted-raiders.png"));
+            target.SavePng(Path.Combine(directory, file));
         }
+        return pixels;
     }
 }

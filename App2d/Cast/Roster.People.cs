@@ -1,15 +1,12 @@
-using App2d.Cast.Clips;
-using App2d.Core.Animation;
-using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
-using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Geometry.Shapes;
-using App2d.Core.Kinematics;
-using System.Collections.Immutable;
+using App2d.Simulation.Player;
 
 namespace App2d.Cast;
 
-/// <summary>The enemies built on the person skeleton.</summary>
+/// <summary>
+/// The enemies built on the person skeleton. Each is a <see cref="Humanoid"/>: a build, a look, a weapon and a temperament.
+/// To add one, write its recipe here and list it in <c>EnemyDefinitions</c>.
+/// </summary>
 public static partial class Roster
 {
     private const string SpearGuardKey = "spear-guard";
@@ -21,308 +18,161 @@ public static partial class Roster
     private const string SwordsmanKey = "swordsman";
     private const string WingedThrowerKey = "winged-thrower";
 
-    private const string CavemanSkin = "#f3dcc6";
-    private const float CavemanTorso = .95f, CavemanWidth = 1.05f;
-    private static readonly ImmutableArray<Attachment> CavemanBody = PersonBody.Build(CavemanTorso, CavemanWidth, 1.05f, CavemanSkin);
-    private static Worn CavemanShirt(string color) =>
-        PersonWardrobe.SpottedHide(color, CavemanSkin, CavemanTorso, CavemanWidth).Wear(PersonSkeleton.BodyArt);
+    private const string DinoChargerSwordKey = "dino-charger-sword";
+    private const string DinoChargerFalchionKey = "dino-charger-falchion";
+    private const string DinoChargerHammerKey = "dino-charger-hammer";
+    private const string DinoChargerClubKey = "dino-charger-club";
+    private const string DinoChargerAxeKey = "dino-charger-axe";
+    private const string DinoChargerSpearKey = "dino-charger-spear";
 
-    /// <summary>The body a caveman moves with through the level.</summary>
-    private static readonly Rectangle2D CavemanMovement = Rectangle2D.FromSize(.353f, 2.01f, new(0, 1.005f));
-
-    /// <summary>The clips of someone on foot who can run: the person's own, around the walk and idle given.</summary>
-    private static Dictionary<string, SkeletonClip2D> PersonRoles(SkeletonClip2D walk, SkeletonClip2D? idle = null, bool jump = true)
+    /// <summary>A caveman in a spotted hide of this colour, with brown hair and a beard.</summary>
+    private static PersonLook CavemanLook(string hide) => new()
     {
-        var roles = new Dictionary<string, SkeletonClip2D>
-        {
-            ["idle"] = idle ?? PersonClips.PersonIdle,
-            ["walk"] = walk,
-            ["run"] = PersonClips.PersonRun,
-            ["hit"] = PersonClips.PersonHit,
-            ["death"] = PersonClips.PersonDeath,
-        };
-        if (jump) roles["jump"] = PersonClips.PersonJump;
-        return roles;
-    }
+        Face = "smug",
+        Shirt = hide,
+        Spotted = true,
+        Wrap = hide,
+        Hair = new(PersonHair.Brown, Beard: true),
+    };
 
     /// <summary>A tall, thin guard who thrusts a spear.</summary>
     public static EnemyType SpearGuard => ResolveEnemy(SpearGuardKey);
 
-    private static EnemyType CreateSpearGuard(GameResources resources)
+    private static Humanoid SpearGuardRecipe => new(SpearGuardKey, "Spear guard", "spear")
     {
-        var skeleton = PersonSkeleton.Build(1.2f, 1.12f, 1.15f, .8f);
-        var spear = resources.Get<CharacterPart>("weapons/spear");
-        var character = new Combatant
-        {
-            Name = SpearGuardKey,
-            Skeleton = skeleton,
-            Body = PersonBody.Build(1.12f, .8f, .92f),
-            Worn =
-            [
-                PersonWardrobe.Shirt("#d9e2ef", 1.12f, .8f).Wear(PersonSkeleton.BodyArt),
-                PersonFace.Wear(PersonSkeleton.HeadArt, .92f),
-                spear.Wear(PersonSkeleton.RightGrip, "spear"),
-            ],
-            Roles = new Dictionary<string, SkeletonClip2D>
-            {
-                ["idle"] = PersonClips.PersonIdle,
-                ["walk"] = PersonClips.PersonWalk,
-                ["hit"] = PersonClips.PersonHit,
-                ["death"] = PersonClips.PersonDeath,
-            },
-            Actions =
-            [
-                new("attack", EnemyClips.Thrust) { Hits = [Hit("spear-tip", EnemyClips.Thrust, "strike", "recover", "spear", new())], Cues = [Cue("swing", EnemyClips.Thrust, "strike", "swing")] },
-            ],
-            Movement = Rectangle2D.FromSize(.5f, 1.866f, new(0, .933f)),
-            Colliders = PersonLegHurt(1.2f, .8f),
-        };
-        return new("Spear guard", character, new() { WalkSpeed = .9f, Range = 2.1f, Cooldown = 1.1f }) { EditorColor = new(150, 190, 230) };
-    }
+        Build = PersonBuild.Lanky,
+        Look = new() { Shirt = "#d9e2ef" },
+        Control = new() { WalkSpeed = .9f, Cooldown = 1.1f },
+        EditorColor = new(150, 190, 230),
+    };
 
     /// <summary>An archer in a spotted hide.</summary>
     public static EnemyType CinderArcher => ResolveEnemy(CinderArcherKey);
 
-    private static EnemyType CreateCinderArcher(GameResources resources)
+    private static Humanoid CinderArcherRecipe => new(CinderArcherKey, "Cinder archer", "bow")
     {
-        var skeleton = PersonSkeleton.Build(.9f, CavemanTorso, .95f, CavemanWidth);
-        var character = new Combatant
-        {
-            Name = CinderArcherKey,
-            Skeleton = skeleton,
-            Body = CavemanBody,
-            Worn =
-            [
-                CavemanShirt(PersonWardrobe.HideRusset),
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Russet, large: true)),
-                new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, PersonHair.Russet, large: true)),
-                resources.Get<CharacterPart>("gear/sandal").Wear(PersonSkeleton.LeftFootArt, "sandal-left"),
-                resources.Get<CharacterPart>("gear/sandal").Wear(PersonSkeleton.RightFootArt, "sandal-right"),
-            ],
-            Roles = PersonRoles(PersonClips.PersonWalk),
-            Actions =
-            [
-                new("attack", PersonClips.BowAttack) { Cues = [Cue("launch", PersonClips.BowAttack, "release", "shot")], Projectile = new(new(.68f, .13f), new(2), Gravity: 5, FlightSeconds: .65f, Pointed: true) },
-            ],
-            Movement = CavemanMovement,
-            Colliders = PersonLegHurt(.9f, CavemanWidth),
-        };
-        return new("Cinder archer", character, new() { WalkSpeed = 1.4f, Range = 4.5f }) { Health = 7, EditorColor = new(240, 210, 110) };
-    }
+        Build = PersonBuild.Caveman,
+        Look = CavemanLook(PersonWardrobe.HideRusset) with { Hair = new(PersonHair.Russet, Large: true, Beard: true), Feet = Footwear.Sandals },
+        Control = new() { WalkSpeed = 1.4f },
+        Health = 7,
+        EditorColor = new(240, 210, 110),
+    };
 
     /// <summary>A broad brute who slams a hammer.</summary>
     public static EnemyType MaulBrute => ResolveEnemy(MaulBruteKey);
 
-    private static EnemyType CreateMaulBrute(GameResources resources)
+    private static Humanoid MaulBruteRecipe => new(MaulBruteKey, "Maul brute", "hammer")
     {
-        var skeleton = PersonSkeleton.Build(.95f, 1.05f, 1.1f, 1.45f);
-        var hammer = resources.Get<CharacterPart>("weapons/hammer");
-        var character = new Combatant
-        {
-            Name = MaulBruteKey,
-            Skeleton = skeleton,
-            Body = PersonBody.Build(1.05f, 1.45f, .95f, skin: "#ead6c1"),
-            Worn =
-            [
-                PersonFace.Wear(PersonSkeleton.HeadArt, .95f, "angry"),
-                hammer.Wear(PersonSkeleton.SwordHand, "hammer"),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre, wide: true)),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown)),
-                new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, PersonHair.Brown)),
-                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.LeftFootArt, "boot-left"),
-                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.RightFootArt, "boot-right"),
-            ],
-            Roles = PersonRoles(PersonClips.PersonHeavyWalk, jump: false),
-            Actions =
-            [
-                new("attack", EnemyClips.HammerSlam) { Hits = [Hit("hammer-head", EnemyClips.HammerSlam, "strike", "recover", "hammer", new(5, "heavy"))], Cues = [Cue("heavy", EnemyClips.HammerSlam, "strike", "heavy")] },
-            ],
-            Movement = Rectangle2D.FromSize(.319f, 2.123f, new(0, 1.0615f)),
-            Colliders = PersonLegHurt(.95f, 1.45f),
-        };
-        return new("Maul brute", character, new() { WalkSpeed = 1.1f, Range = 1.3f }) { Health = 22, KnockbackResistance = 3, EditorColor = new(240, 160, 100) };
-    }
+        Build = PersonBuild.Brute,
+        Look = new() { Face = "angry", Wrap = PersonWardrobe.HideOchre, Hair = new(PersonHair.Brown, Beard: true), Feet = Footwear.Boots },
+        Gait = Gait.Heavy,
+        Control = new() { WalkSpeed = 1.1f },
+        Range = 1.3f,
+        Health = 22,
+        KnockbackResistance = 3,
+        EditorColor = new(240, 160, 100),
+    };
 
     /// <summary>A caveman who runs in and slams a club.</summary>
     public static EnemyType ClubCaveman => ResolveEnemy(ClubCavemanKey);
 
-    private static EnemyType CreateClubCaveman(GameResources resources)
+    private static Humanoid ClubCavemanRecipe => new(ClubCavemanKey, "Club caveman", "wooden-club")
     {
-        var skeleton = PersonSkeleton.Build(.9f, CavemanTorso, .95f, CavemanWidth);
-        var club = resources.Get<CharacterPart>("weapons/wooden-club");
-        var character = new Combatant
-        {
-            Name = ClubCavemanKey,
-            Skeleton = skeleton,
-            Body = CavemanBody,
-            Worn =
-            [
-                CavemanShirt(PersonWardrobe.HideOchre),
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                club.Wear(PersonSkeleton.SwordHand, "wooden-club"),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown)),
-                new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, PersonHair.Brown)),
-            ],
-            Roles = PersonRoles(PersonClips.PersonRun),
-            Actions =
-            [
-                new("attack", EnemyClips.ClubCavemanSlam) { Hits = [Hit("club-head", EnemyClips.ClubCavemanSlam, "strike", "recover", "wooden-club", new(3, "heavy"))], Cues = [Cue("club-lift", EnemyClips.ClubCavemanSlam, "windup", "club-windup"), Cue("heavy", EnemyClips.ClubCavemanSlam, "strike", "heavy")] },
-            ],
-            Movement = CavemanMovement,
-            Colliders = PersonLegHurt(.9f, CavemanWidth),
-        };
-        return new("Club caveman", character, new() { WalkSpeed = 2.5f, Range = 1.15f, VerticalRange = .75f, Cooldown = .35f, RespectTerrain = true }) { Health = 9, EditorColor = new(215, 163, 72) };
-    }
+        Build = PersonBuild.Caveman,
+        Look = CavemanLook(PersonWardrobe.HideOchre),
+        Gait = Gait.Run,
+        Control = new() { WalkSpeed = 2.5f, VerticalRange = .75f, Cooldown = .35f, RespectTerrain = true },
+        Range = 1.15f,
+        Health = 9,
+        EditorColor = new(215, 163, 72),
+    };
 
     /// <summary>A caveman who keeps his distance and lobs rocks from a bag.</summary>
     public static EnemyType RockThrower => ResolveEnemy(RockThrowerKey);
 
-    private static EnemyType CreateRockThrower(GameResources resources)
+    private static Humanoid RockThrowerRecipe => new(RockThrowerKey, "Rock thrower", "rock-bag")
     {
-        var skeleton = PersonSkeleton.Build(.9f, CavemanTorso, 1.05f, CavemanWidth);
-        var character = new Combatant
-        {
-            Name = RockThrowerKey,
-            Skeleton = skeleton,
-            Body = CavemanBody,
-            Worn =
-            [
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                resources.Get<WeaponDefinition>("rock-bag").InHand(PersonSkeleton.SwordHand),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideRusset)),
-                resources.Get<CharacterPart>("props/rock-thrower-bag").Wear(PersonSkeleton.BodyArt, "rock-thrower-bag"),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown, large: true)),
-                new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, PersonHair.Brown, large: true)),
-            ],
-            Roles = PersonRoles(PersonClips.PersonRun),
-            Actions =
-            [
-                new("attack", EnemyClips.RockThrowerThrow) { Cues = [Cue("bag-search", EnemyClips.RockThrowerThrow, "search", "rock-search"), Cue("launch", EnemyClips.RockThrowerThrow, "release", "rock-throw")], Projectile = new(new(.36f, .36f), new(2), Gravity: 15, FlightSeconds: .85f) { Part = resources.Get<CharacterPart>("weapons/throwing-rock") } },
-            ],
-            Movement = CavemanMovement,
-            Colliders = PersonLegHurt(.9f, CavemanWidth),
-        };
-        return new("Rock thrower", character, new() { WalkSpeed = 1.8f, Range = 7, VerticalRange = 3, Cooldown = .7f, RetreatRange = 2, RespectTerrain = true }) { Health = 6, EditorColor = new(83, 142, 137) };
-    }
+        Build = PersonBuild.Caveman with { Arms = 1.05f },
+        Look = new() { Face = "smug", Wrap = PersonWardrobe.HideRusset, Hair = new(PersonHair.Brown, Large: true, Beard: true) },
+        Gait = Gait.Run,
+        Control = new() { WalkSpeed = 1.8f, VerticalRange = 3, Cooldown = .7f, RetreatRange = 2, RespectTerrain = true },
+        Range = 7,
+        Health = 6,
+        EditorColor = new(83, 142, 137),
+    };
 
     /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
     public static EnemyType ShieldDefender => ResolveEnemy(ShieldDefenderKey);
 
-    private static EnemyType CreateShieldDefender(GameResources resources)
+    private static Humanoid ShieldDefenderRecipe => new(ShieldDefenderKey, "Shell-shield defender", "scavenged-shell")
     {
-        var skeleton = PersonSkeleton.Build(.9f, CavemanTorso, .95f, CavemanWidth);
-        var shell = resources.Get<CharacterPart>("shields/scavenged-shell");
-        var character = new Combatant
-        {
-            Name = ShieldDefenderKey,
-            Skeleton = skeleton,
-            Body = CavemanBody,
-            Worn =
-            [
-                CavemanShirt(PersonWardrobe.HideOchre),
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1.05f, "smug"),
-                shell.Wear(PersonSkeleton.LeftGrip, "scavenged-shell"),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown)),
-                new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, PersonHair.Brown)),
-            ],
-            Roles = PersonRoles(EnemyClips.ShieldDefenderWalk, idle: EnemyClips.ShieldDefenderIdle),
-            Actions =
-            [
-                new("attack", EnemyClips.ShieldDefenderBash) { Hits = [Hit("shell-bash", EnemyClips.ShieldDefenderBash, "strike", "recover", "shell-bash", new(2, "hit"))], Cues = [Cue("guard-open", EnemyClips.ShieldDefenderBash, "pullback", "shield-pullback"), Cue("bash", EnemyClips.ShieldDefenderBash, "strike", "shield-bash")] },
-            ],
-            Movement = CavemanMovement,
-            Colliders = PersonLegHurt(.9f, CavemanWidth),
-        };
-        return new("Shell-shield defender", character, new() { WalkSpeed = .8f, Range = 1.1f, VerticalRange = .75f, Cooldown = .5f, RespectTerrain = true }) { Health = 8, KnockbackResistance = 1.5f, EditorColor = new(145, 162, 118) };
-    }
+        Build = PersonBuild.Caveman,
+        Look = CavemanLook(PersonWardrobe.HideOchre),
+        Control = new() { WalkSpeed = .8f, VerticalRange = .75f, Cooldown = .5f, RespectTerrain = true },
+        Health = 8,
+        KnockbackResistance = 1.5f,
+        EditorColor = new(145, 162, 118),
+    };
 
     /// <summary>A soldier in plate who fights with the player's own sword: the same three swings, slowed so each can be read.</summary>
     public static EnemyType Swordsman => ResolveEnemy(SwordsmanKey);
 
-    private static EnemyType CreateSwordsman(GameResources resources)
+    private static Humanoid SwordsmanRecipe => new(SwordsmanKey, "Swordsman", "sword")
     {
-        var sword = resources.Get<WeaponDefinition>("sword");
-        var combo = SwordCombo(new(sword.Damage, "hit"));
-        var character = new Combatant
+        Build = PersonBuild.Standard with { Skin = "#e9d3bd" },
+        Look = new()
         {
-            Name = SwordsmanKey,
-            Skeleton = resources.Get<Skeleton2D>("person"),
-            Body = PersonBody.Build(skin: "#e9d3bd"),
-            Worn =
-            [
-                PersonWardrobe.DarkShirt.Wear(PersonSkeleton.BodyArt),
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1, "angry"),
-                sword.Part!.Wear(PersonSkeleton.SwordHand, "weapon"),
-                resources.Get<CharacterPart>("armor/plate-cuirass").Wear(PersonSkeleton.BodyArt, "plate-cuirass"),
-                resources.Get<CharacterPart>("armor/plate-pauldron").Wear(PersonSkeleton.RightShoulderArt, "plate-pauldron"),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown)),
-                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.LeftFootArt, "boot-left"),
-                resources.Get<CharacterPart>("gear/boot").Wear(PersonSkeleton.RightFootArt, "boot-right"),
-            ],
-            Roles = PersonRoles(PersonClips.PersonWalk, jump: false),
-            Actions = combo,
-            Movement = Rectangle2D.FromSize(.55f, 1.705f, new(0, .8525f)),
-            Colliders = PersonLegHurt(),
-        };
-        return new("Swordsman", character, new() { WalkSpeed = 1.6f, Range = 1.5f, VerticalRange = .9f, Cooldown = 1.1f, Combo = 3, RespectTerrain = true })
-        {
-            Health = 12,
-            KnockbackResistance = 1.3f,
-            // The player's swings last a sixth to a quarter of a second. At that speed an enemy's cannot be answered.
-            Weapon = sword.WithSpeed(.4f),
-            EditorColor = new(170, 178, 196),
-        };
-    }
+            Face = "angry",
+            Shirt = "#3f4756",
+            Hair = new(PersonHair.Brown),
+            Feet = Footwear.Boots,
+            Armor = [("armor/plate-cuirass", PersonSkeleton.BodyArt), ("armor/plate-pauldron", PersonSkeleton.RightShoulderArt)],
+        },
+        Control = new() { WalkSpeed = 1.6f, VerticalRange = .9f, Cooldown = 1.1f, RespectTerrain = true },
+        Health = 12,
+        KnockbackResistance = 1.3f,
+        EditorColor = new(170, 178, 196),
+    };
 
     /// <summary>A javelin thrower with wings, who keeps to the air above its target.</summary>
     public static EnemyType WingedThrower => ResolveEnemy(WingedThrowerKey);
 
-    private static EnemyType CreateWingedThrower(GameResources resources)
+    private static Humanoid WingedThrowerRecipe => new(WingedThrowerKey, "Winged javelin thrower", "throwing-spears")
     {
-        var wings = Wings.OnPerson;
-        var javelins = resources.Get<WeaponDefinition>("throwing-spears");
-        var javelin = javelins.Part!;
-        var toss = EnemyClips.RockThrowerThrow;
-        var character = new Combatant
+        Build = PersonBuild.Standard with { Skin = "#f3dcc6" },
+        Look = new() { Face = "smug", Wrap = PersonWardrobe.HideOchre, Hair = new(PersonHair.Russet, Large: true) },
+        Control = new() { Cooldown = 1.3f, Flight = new(HoverHeight: 2.4f, Speed: 3.4f, ReadyDistance: 2) },
+        Health = 6,
+        KnockbackResistance = .9f,
+        EditorColor = new(214, 205, 180),
+    };
+
+    public static EnemyType DinoChargerSword => ResolveEnemy(DinoChargerSwordKey);
+    public static EnemyType DinoChargerFalchion => ResolveEnemy(DinoChargerFalchionKey);
+    public static EnemyType DinoChargerHammer => ResolveEnemy(DinoChargerHammerKey);
+    public static EnemyType DinoChargerClub => ResolveEnemy(DinoChargerClubKey);
+    public static EnemyType DinoChargerAxe => ResolveEnemy(DinoChargerAxeKey);
+    public static EnemyType DinoChargerSpear => ResolveEnemy(DinoChargerSpearKey);
+
+    /// <summary>A soldier in scattered plate with a triceratops head, who lowers its horns to charge from afar and fights with its weapon up close.</summary>
+    private static Humanoid DinoCharger(string key, string name, WeaponId weapon, int armorSeed) => new(key, name, weapon.Id)
+    {
+        DinoHead = true,
+        Look = new() { Shirt = "#3f4756", ArmorSeed = armorSeed },
+        Control = new()
         {
-            Name = WingedThrowerKey,
-            Skeleton = wings.Skeleton,
-            Body = [.. wings.Art, .. PersonBody.Build(skin: "#f3dcc6")],
-            Worn =
-            [
-                PersonFace.Wear(PersonSkeleton.HeadArt, 1, "smug"),
-                // The javelin leaves the hand from its middle, where it is held.
-                javelins.InHand(PersonSkeleton.SwordHand) with { LaunchPoint = javelin.LaunchPoint ?? javelin.Bounds().Center },
-                javelins.Carrier!.Value.Part.Wear(PersonSkeleton.BodyArt, "spear-quiver"),
-                new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, PersonWardrobe.HideOchre)),
-                new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Russet, large: true)),
-            ],
-            Roles = new Dictionary<string, SkeletonClip2D>
-            {
-                ["idle"] = wings.Beating(PersonClips.PersonIdle),
-                ["hit"] = PersonClips.PersonHit,
-                ["death"] = PersonClips.PersonDeath,
-            },
-            Actions =
-            [
-                // Over the hover, so the wings keep beating through the throw. What it throws is the weapon's.
-                new("attack", toss) { Mask = PersonSkeleton.UpperBody, BlendIn = .12f, BlendOut = .16f, Cues = [Cue("launch", toss, "release", "rock-throw")] },
-            ],
-            Movement = Rectangle2D.FromSize(.5f, 1.705f, new(0, .8525f)),
-            Colliders = PersonLegHurt(),
-        };
-        return new("Winged javelin thrower", character, new() { Range = 6, Cooldown = 1.3f, Flight = new(HoverHeight: 2.4f, Speed: 3.4f, ReadyDistance: 2) })
-        {
-            Health = 6,
-            KnockbackResistance = .9f,
-            // Slower in the air than from the player's hand, so it can be seen coming.
-            Weapon = javelins.WithProjectile(javelins.Projectile! with { Speed = 9 }),
-            EditorColor = new(214, 205, 180),
-        };
-    }
+            WalkSpeed = 1.7f,
+            VerticalRange = 1.15f,
+            ChargeRange = 5.4f,
+            ChargeSpeed = 6.5f,
+            ChargeStartSeconds = DinoPerson.RushStart,
+            ChargeEndSeconds = DinoPerson.BrakeStart,
+            BrakeSeconds = .3f,
+            Cooldown = .85f,
+            RespectTerrain = true,
+        },
+        Health = 15,
+        KnockbackResistance = 2f,
+        EditorColor = new(96, 184, 142),
+    };
 }

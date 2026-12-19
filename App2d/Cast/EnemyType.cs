@@ -42,11 +42,6 @@ public sealed record EnemyType(string Name, Combatant Character, EnemyControl Co
     /// <summary>The colour of its marker in the level editor.</summary>
     public Color4b EditorColor { get; init; } = new(215, 163, 72);
     public int Health { get; init; } = 3;
-    /// <summary>
-    /// What it fights with, bound to its actions as the player's weapon is to the player's: the weapon's speed, its damage
-    /// and reach on a swing, and what it launches. Without one its actions play as they were made.
-    /// </summary>
-    internal WeaponDefinition? Weapon { get; init; }
     /// <summary>A knockback is divided by this.</summary>
     public float KnockbackResistance { get; init; } = 1;
     /// <summary>How long it looks hurt after a hit.</summary>

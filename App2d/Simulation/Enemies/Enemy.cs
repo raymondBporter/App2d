@@ -70,7 +70,7 @@ public sealed class Enemy : ICombatant
         _animator = new(type.Character);
         _canStandOn = CanStandOn;
         _recoveryAltitude = RecoveryAltitude;
-        _shootsArrows = (type.Character.Action(CharacterAnimator.Attack)?.Projectile ?? type.Weapon?.Projectile)?.Pointed == true;
+        _shootsArrows = type.Character.Action(CharacterAnimator.Attack)?.Projectile?.Pointed == true;
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
         _physics = physics;
@@ -145,7 +145,7 @@ public sealed class Enemy : ICombatant
     private bool TryStartAction(string name)
     {
         if (Character.Action(name) is not { } action) return false;
-        if (!_resolved.TryGetValue(name, out var resolved)) _resolved[name] = resolved = Resolve(action);
+        if (!_resolved.TryGetValue(name, out var resolved)) _resolved[name] = resolved = Character.Resolve(action);
         _animator.Start(resolved);
         // A combo runs on without the wait until its last action.
         var chains = action.Next is not null && _comboStep + 1 < Type.Control.Combo;
@@ -155,11 +155,6 @@ public sealed class Enemy : ICombatant
         _chargeBlocked = false;
         return true;
     }
-
-    /// <summary>The action as this enemy performs it: with its weapon's speed, and on a swing the weapon's damage and reach.</summary>
-    private ResolvedAction Resolve(CharacterAction action) => Type.Weapon is not { } weapon ? Character.Resolve(action)
-        : action.Hits.IsDefaultOrEmpty ? Character.Resolve(action, weapon.Speed)
-        : weapon.ResolveMelee(Character, action, weapon.HandMount(Player.WeaponHand.Right));
 
     private void EndCombo()
     {
@@ -390,7 +385,7 @@ public sealed class Enemy : ICombatant
             }
 
             // An action launches its own projectile, or else what the weapon launches.
-            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && (_animator.Action?.Projectile ?? Type.Weapon?.Projectile) is { } shot)
+            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && _animator.Action?.Projectile is { } shot)
             {
                 Launch(shot);
             }

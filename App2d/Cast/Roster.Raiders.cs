@@ -29,13 +29,6 @@ public static partial class Roster
     private const string CentaurHammerKey = "centaur-hammer";
     private const string CentaurAxeKey = "centaur-axe";
 
-    private const string DinoChargerSwordKey = "dino-charger-sword";
-    private const string DinoChargerFalchionKey = "dino-charger-falchion";
-    private const string DinoChargerHammerKey = "dino-charger-hammer";
-    private const string DinoChargerClubKey = "dino-charger-club";
-    private const string DinoChargerAxeKey = "dino-charger-axe";
-    private const string DinoChargerSpearKey = "dino-charger-spear";
-
     public static EnemyType DinoCentaurSword => ResolveEnemy(DinoCentaurSwordKey);
     public static EnemyType DinoCentaurFalchion => ResolveEnemy(DinoCentaurFalchionKey);
     public static EnemyType DinoCentaurAxe => ResolveEnemy(DinoCentaurAxeKey);
@@ -44,13 +37,6 @@ public static partial class Roster
 
     public static EnemyType CentaurHammer => ResolveEnemy(CentaurHammerKey);
     public static EnemyType CentaurAxe => ResolveEnemy(CentaurAxeKey);
-
-    public static EnemyType DinoChargerSword => ResolveEnemy(DinoChargerSwordKey);
-    public static EnemyType DinoChargerFalchion => ResolveEnemy(DinoChargerFalchionKey);
-    public static EnemyType DinoChargerHammer => ResolveEnemy(DinoChargerHammerKey);
-    public static EnemyType DinoChargerClub => ResolveEnemy(DinoChargerClubKey);
-    public static EnemyType DinoChargerAxe => ResolveEnemy(DinoChargerAxeKey);
-    public static EnemyType DinoChargerSpear => ResolveEnemy(DinoChargerSpearKey);
 
     private static readonly string[] GlovePartKeys = ["armor/plate-gauntlet", "gear/glove-steel", "gear/glove-leather"];
 
@@ -124,7 +110,7 @@ public static partial class Roster
             dinoBody ? DinoCentaur.Person(personClip) : CentaurRig.Person(personClip);
 
         var (wornWeapon, carrierPieces, actions, meleeRange, combo, isRanged) =
-            BuildRaiderWeapon(item, weapon, graft.Guest, riderScale, RiderClip, riderMask, centaurCharge: true,
+            Arm(item, graft.Guest, riderScale, RiderClip, riderMask, centaurCharge: true,
                 scrapeTime: (dinoBody ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsScrape) : CentaurRig.Horse(QuadrupedClips.QuadrupedScrape)).Marker("scrape")!.Value);
 
         var worn = ImmutableArray.CreateBuilder<Worn>();
@@ -201,80 +187,23 @@ public static partial class Roster
         };
     }
 
-    private static EnemyType CreateDinoHeadCharger(GameResources resources, string key, string displayName, WeaponId weapon, int armorSeed)
+    /// <summary>What a weapon gives whoever holds it: the thing in the hand, what it comes with, the attacks it makes and how near they reach.</summary>
+    private sealed record Armament(Worn Held, ImmutableArray<Attachment> Carrier, ImmutableArray<CharacterAction> Actions, float Range, int Combo, bool IsRanged)
     {
-        var item = resources.Get<WeaponDefinition>(weapon.Id);
-        var armor = RandomUpperArmor(resources, armorSeed, allowHelmet: false, out _);
-        var identityMap = DinoPerson.Graft.Host;
-
-        var (wornWeapon, carrierPieces, weaponActions, meleeRange, combo, _) =
-            BuildRaiderWeapon(item, weapon, identityMap, 1f, static clip => clip, mask: null, centaurCharge: false, scrapeTime: 0f);
-
-        var hornCharge = new CharacterAction(CharacterAnimator.Charge, DinoPerson.HornCharge)
-        {
-            Mask = DinoPerson.UpperBody,
-            BlendIn = .12f,
-            BlendOut = .24f,
-            UninterruptibleUntil = DinoPerson.BrakeStart,
-            Hits = [new("horns", DinoPerson.RushStart, DinoPerson.BrakeStart, "horns", new(4, "heavy"))],
-            Cues =
-            [
-                new("scrape", DinoPerson.ChargeWindup.Marker("scrape")!.Value, "charge-scrape"),
-                new("rush", DinoPerson.RushStart, "charge-rush"),
-                new("brake", DinoPerson.BrakeStart, "charge-stop"),
-            ],
-        };
-
-        var roles = PersonRoles(PersonClips.PersonWalk, jump: false);
-        roles[CharacterAnimator.ChargeWindup] = DinoPerson.ChargeWindup;
-        roles[CharacterAnimator.ChargeRush] = PersonClips.PersonRun;
-        roles[CharacterAnimator.ChargeBrake] = DinoPerson.ChargeBrake;
-
-        var character = new Combatant
-        {
-            Name = key,
-            Skeleton = DinoPerson.Skeleton,
-            Body = [.. DinoPerson.Body, .. armor, .. carrierPieces],
-            Worn = [PersonWardrobe.DarkShirt.Wear(PersonSkeleton.BodyArt), wornWeapon],
-            Roles = roles,
-            Actions = [.. weaponActions, hornCharge],
-            Movement = Rectangle2D.FromSize(.55f, 1.78f, new(0, .89f)),
-            Colliders = PersonLegHurt(),
-        };
-
-        return new(displayName, character, new()
-        {
-            WalkSpeed = 1.7f,
-            Range = meleeRange,
-            VerticalRange = 1.15f,
-            Combo = combo,
-            ChargeRange = 5.4f,
-            ChargeSpeed = 6.5f,
-            ChargeStartSeconds = DinoPerson.RushStart,
-            ChargeEndSeconds = DinoPerson.BrakeStart,
-            BrakeSeconds = .3f,
-            Cooldown = .85f,
-            RespectTerrain = true,
-        })
-        {
-            Health = 15,
-            KnockbackResistance = 2f,
-            EditorColor = new(96, 184, 142),
-        };
+        /// <summary>How its holder stands and walks, when the weapon changes that: a shield is kept up.</summary>
+        public SkeletonClip2D? Idle { get; init; }
+        public SkeletonClip2D? Walk { get; init; }
     }
 
-    private static (Worn Held, ImmutableArray<Attachment> Carrier, ImmutableArray<CharacterAction> Actions, float Range, int Combo, bool IsRanged)
-        BuildRaiderWeapon(
-            WeaponDefinition item,
-            WeaponId kind,
-            SkeletonMap2D map,
-            float scale,
-            Func<SkeletonClip2D, SkeletonClip2D> mapClip,
-            SkeletonMask2D? mask,
-            bool centaurCharge,
-            float scrapeTime)
+    /// <summary>
+    /// Arms anyone with the person's arms from <see cref="WeaponCatalog"/>: the weapon decides the hand, the clip, the hit, the
+    /// damage, what is launched and the reach. <paramref name="map"/> and <paramref name="mapClip"/> carry the person's mounts
+    /// and clips onto a grafted skeleton; a <paramref name="mask"/> plays the attack over whatever the rest of the body does.
+    /// </summary>
+    private static Armament Arm(WeaponDefinition item, SkeletonMap2D map, float scale, Func<SkeletonClip2D, SkeletonClip2D> mapClip, SkeletonMask2D? mask, bool centaurCharge, float scrapeTime)
     {
-        var gripPerson = item.HandMount(WeaponHand.Right);
+        var kind = item.Kind;
+        var gripPerson = item.HandMount(item.Melee?.AuthoredHand ?? WeaponHand.Right);
         var grip = map[gripPerson];
         var transform = Similarity2D.FromScale(scale);
 
@@ -284,6 +213,24 @@ public static partial class Roster
             var carrierMount = map[carrier.Mount ?? PersonSkeleton.Back];
             if (carrierMount != MountId.None)
                 carriers.Add(carrier.Part.Bind(carrierMount, localTransform: transform));
+        }
+
+        if (item.IsDrawRanged)
+        {
+            var shoot = mapClip(PersonClips.BowAttack);
+            ImmutableArray<CharacterAction> shootActions =
+            [
+                new(CharacterAnimator.Attack, shoot)
+                {
+                    Mask = mask,
+                    BlendIn = mask is null ? 0f : .12f,
+                    BlendOut = mask is null ? 0f : .16f,
+                    Cues = [Cue("launch", shoot, "release", "shot")],
+                    // Lobbed onto its target rather than loosed flat, so it can be seen coming.
+                    Projectile = item.Projectile! with { FlightSeconds = .65f },
+                },
+            ];
+            return new(item.InHand(grip, scale), carriers.ToImmutable(), shootActions, 4.5f, 1, true);
         }
 
         if (item.IsThrown)
@@ -306,7 +253,7 @@ public static partial class Roster
                     Projectile = shot,
                 },
             ];
-            return (held, carriers.ToImmutable(), throwActions, 6f, 1, true);
+            return new(held, carriers.ToImmutable(), throwActions, 6f, 1, true);
         }
 
         var worn = item.Part!.Wear(grip, "weapon", localTransform: transform);
@@ -360,7 +307,7 @@ public static partial class Roster
                         });
                     }
 
-                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.3f + .2f * scale, 3, false);
+                    return new(worn, carriers.ToImmutable(), actions.ToImmutable(), 1.3f + .2f * scale, 3, false);
                 }
 
             case MeleeStyle.Overhead:
@@ -374,7 +321,9 @@ public static partial class Roster
                         BlendIn = mask is null ? 0f : .12f,
                         BlendOut = mask is null ? 0f : .18f,
                         Hits = [Hit("weapon-head", slam, "strike", "recover", "weapon", new(item.Damage, "heavy"))],
-                        Cues = [Cue("heavy", slam, "strike", "heavy")],
+                        Cues = kind == WeaponId.WoodenClub
+                            ? [Cue("club-lift", slam, "windup", "club-windup"), Cue("heavy", slam, "strike", "heavy")]
+                            : [Cue("heavy", slam, "strike", "heavy")],
                     });
 
                     if (centaurCharge)
@@ -395,7 +344,30 @@ public static partial class Roster
                         });
                     }
 
-                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.15f + .25f * scale, 1, false);
+                    return new(worn, carriers.ToImmutable(), actions.ToImmutable(), 1.15f + .25f * scale, 1, false);
+                }
+
+            case MeleeStyle.Bash:
+                {
+                    var bash = ScaleClip(mapClip(EnemyClips.ShieldDefenderBash), 1f / item.Speed);
+                    // The shield strikes with the edge its part marks for it; the rest of it is the guard.
+                    var edge = item.Part!.Colliders.First(collider => collider.Collision.Overlaps(Core.Collision.CollisionMask.Attack)).Name;
+                    ImmutableArray<CharacterAction> bashActions =
+                    [
+                        new(CharacterAnimator.Attack, bash)
+                        {
+                            Mask = mask,
+                            BlendIn = mask is null ? 0f : .12f,
+                            BlendOut = mask is null ? 0f : .18f,
+                            Hits = [Hit("bash", bash, "strike", "recover", edge, new(item.Damage, "hit"))],
+                            Cues = [Cue("guard-open", bash, "pullback", "shield-pullback"), Cue("bash", bash, "strike", "shield-bash")],
+                        },
+                    ];
+                    return new(worn, carriers.ToImmutable(), bashActions, 1.1f, 1, false)
+                    {
+                        Idle = mapClip(EnemyClips.ShieldDefenderIdle),
+                        Walk = mapClip(EnemyClips.ShieldDefenderWalk),
+                    };
                 }
 
             default:
@@ -434,7 +406,7 @@ public static partial class Roster
                     }
 
                     var reach = kind == WeaponId.ShortSpear ? 1.35f + .3f * scale : 1.75f + .35f * scale;
-                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), reach, 1, false);
+                    return new(worn, carriers.ToImmutable(), actions.ToImmutable(), reach, 1, false);
                 }
         }
     }

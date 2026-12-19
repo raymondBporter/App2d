@@ -328,7 +328,7 @@ public sealed class GameResourcesTests : IDisposable
     {
         using var local = new GameResources(_root);
         var enemy = local.Get<EnemyType>("spear-guard");
-        var weapon = Assert.Single(enemy.Character.Worn, item => item.Name == "spear");
+        var weapon = Assert.Single(enemy.Character.Worn, item => item.Name == "weapon");
         var spear = local.Get<CharacterPart>("weapons/spear");
         Assert.Same(spear.Visual, weapon.Pieces[0].Visual);
     }
