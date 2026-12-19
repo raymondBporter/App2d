@@ -16,50 +16,70 @@ public sealed partial class Arsenal
     private double _energyRecharge;
     private Cast _cast;
     private float _castElapsed;
+    private bool _blastReady;
+    private bool _castButtonReleased;
     private bool _healNeedsRelease;
-    private bool SpellBusy => _cast != Cast.None || _ranged.IsCharging || _ranged.CaptureActionState().IsActive;
+    internal bool IsCasting => _cast != Cast.None && !_blastReady;
+    private bool RangedBusy => _ranged.IsCharging || _ranged.CaptureActionState().IsActive;
 
     public SpellState CaptureSpellState() => new(_energy, _spellTuning.MaximumEnergy,
         _spellTuning.HealCost, _cast == Cast.Heal,
         _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0)
     {
         BlastCost = _spellTuning.BlastCost,
-        IsCastingBlast = _cast == Cast.Blast,
-        BlastProgress = _cast == Cast.Blast ? _castElapsed / _spellTuning.BlastSeconds : 0,
+        IsCastingBlast = _cast == Cast.Blast && !_blastReady,
+        BlastProgress = BlastProgress(Cast.Blast, _spellTuning.BlastSeconds),
         Blasts = _blasts.Capture(),
         StickyBlastCost = _spellTuning.StickyBlastCost,
-        IsCastingStickyBlast = _cast == Cast.StickyBlast,
-        StickyBlastProgress = _cast == Cast.StickyBlast ? _castElapsed / _spellTuning.StickyBlastCastSeconds : 0,
+        IsCastingStickyBlast = _cast == Cast.StickyBlast && !_blastReady,
+        StickyBlastProgress = BlastProgress(Cast.StickyBlast, _spellTuning.StickyBlastCastSeconds),
         StickyBlasts = _stickyBlasts.Shots.Capture(),
         StickyCharges = _stickyBlasts.Capture()
     };
 
-    internal void SetSpellInput(bool healHeld, bool blastPressed, bool stickyBlastPressed, bool canCast)
+    private float BlastProgress(Cast blast, float duration)
     {
-        if (!healHeld) _healNeedsRelease = false;
-        if (!canCast || (_cast == Cast.Heal && !healHeld)) CancelCast();
-        if (!canCast || SpellBusy || IsMeleeAttackActive || !_spellHealth.IsAlive) return;
+        if (_cast != blast) return 0;
+        return _blastReady ? 1f : Realf.Clamp01(_castElapsed / duration);
+    }
 
-        if (blastPressed && _energy >= _spellTuning.BlastCost)
+    internal void SetSpellInput(PlayerCommand command, PlayerCommand previous, bool canStartCast)
+    {
+        if (!command.HealHeld) _healNeedsRelease = false;
+        if (_cast is Cast.Blast or Cast.StickyBlast)
+        {
+            // Only the original press can hold this spell. A tap commits to firing at completion.
+            _castButtonReleased |= _cast == Cast.Blast ? !command.BlastHeld : !command.StickyBlastHeld;
+            return;
+        }
+        if (!canStartCast || _cast != Cast.None || RangedBusy || IsMeleeAttackActive || !_spellHealth.IsAlive) return;
+
+        if (command.BlastHeld && !previous.BlastHeld && _energy >= _spellTuning.BlastCost)
         {
             _cast = Cast.Blast;
         }
-        else if (stickyBlastPressed && _energy >= _spellTuning.StickyBlastCost)
+        else if (command.StickyBlastHeld && !previous.StickyBlastHeld && _energy >= _spellTuning.StickyBlastCost)
         {
             _cast = Cast.StickyBlast;
         }
-        else if (healHeld && !_healNeedsRelease && _energy >= _spellTuning.HealCost && _spellHealth.Current < _spellHealth.Maximum)
+        else if (command.HealHeld && !_healNeedsRelease && _energy >= _spellTuning.HealCost && _spellHealth.Current < _spellHealth.Maximum)
         {
             _cast = Cast.Heal;
             Publish(new HealStarted(_spellPosition()));
         }
     }
 
-    internal void CancelCast()
+    private void CancelCast()
     {
         if (_cast == Cast.Heal) Publish(new HealCancelled(_spellPosition()));
+        ClearSpell();
+    }
+
+    private void ClearSpell()
+    {
         _cast = Cast.None;
         _castElapsed = 0;
+        _blastReady = _castButtonReleased = false;
     }
 
     private bool SpendEnergy(int amount)
@@ -85,10 +105,10 @@ public sealed partial class Arsenal
 
     internal void ResolveStickyBlasts(Combat.Combat combat, float dt) => _stickyBlasts.DetonateDueCharges(combat, dt);
 
-    // Resolve incoming damage first so a hit on the release tick can still interrupt the spell.
+    // Damage on the last casting tick can still interrupt. Once ready, only release is required.
     internal void ResolveCast(float facing)
     {
-        if (_cast == Cast.None) return;
+        if (_cast == Cast.None || (_blastReady && !_castButtonReleased)) return;
         var cast = _cast;
         var (duration, cost) = cast switch
         {
@@ -97,14 +117,18 @@ public sealed partial class Arsenal
             _ => (_spellTuning.StickyBlastCastSeconds, _spellTuning.StickyBlastCost)
         };
         if (_castElapsed + .000001f < duration) return;
+        if (cast != Cast.Heal && !_castButtonReleased)
+        {
+            _blastReady = true;
+            return;
+        }
         if (!_spellHealth.IsAlive || (cast == Cast.Heal && _spellHealth.Current >= _spellHealth.Maximum) || !SpendEnergy(cost))
         {
             CancelCast();
             return;
         }
 
-        _cast = Cast.None;
-        _castElapsed = 0;
+        ClearSpell();
         var owner = _spellPosition();
         if (cast == Cast.Heal)
         {

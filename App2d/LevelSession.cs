@@ -95,7 +95,7 @@ internal sealed class LevelSession : IDisposable
         _hero.ApplyState(_player);
     }
 
-    /// <summary>While paused the world does not advance. Pausing drops whatever the player was in the middle of and silences ongoing effects.</summary>
+    /// <summary>Pausing freezes the world, including casts in progress, and silences ongoing effects.</summary>
     public bool Paused
     {
         get => _paused;

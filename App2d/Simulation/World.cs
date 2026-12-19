@@ -201,8 +201,11 @@ public sealed class World : IDisposable
         _pendingTravel = destination;
     }
 
-    /// <summary>Interrupts the player's current weapon action or spell cast when play is paused.</summary>
-    public void InterruptPlayer() => Arsenal.InterruptActions();
+    /// <summary>Pausing drops weapons in use and ready blasts. A cast in progress resumes with the world.</summary>
+    public void InterruptPlayer()
+    {
+        if (!Arsenal.IsCasting) Arsenal.InterruptActions();
+    }
 
     /// <summary>Advances one tick. The command is what the player holds this tick; presses and releases are worked out from the tick before.</summary>
     public void Step(PlayerCommand command)
@@ -234,7 +237,7 @@ public sealed class World : IDisposable
 
         var mountPressed = command.MountHeld && !_mountHeld;
         _mountHeld = command.MountHeld;
-        if (mountPressed && Player.IsAlive && !restarting)
+        if (mountPressed && Player.IsAlive && !restarting && !Arsenal.IsCasting)
         {
             ToggleMount();
         }

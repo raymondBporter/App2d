@@ -34,8 +34,8 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Reach the signal flag",
-      "hint": "Hold the bow button to draw  /  Tap C to blast  /  Hold R to heal",
-      "gamepadHint": "Hold the bow button to draw  /  Tap X to blast  /  Hold B to heal"
+      "hint": "Hold the bow button to draw  /  Tap C to blast  /  Tap R to heal",
+      "gamepadHint": "Hold the bow button to draw  /  Tap X to blast  /  Tap B to heal"
     }
   ]
 }

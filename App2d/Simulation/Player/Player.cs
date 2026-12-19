@@ -154,6 +154,14 @@ public sealed class Player : ICombatant
             return;
         }
 
+        // Keep physics and spell release live, but consume other presses during the cast.
+        if (_actions is { IsCasting: true })
+        {
+            _motor.UpdateBeforePhysics(default, Facing, deltaSeconds);
+            _actions.SetSpellInput(command, previous, canStartCast: false);
+            return;
+        }
+
         var intent = MovementIntent.Derive(command, previous);
         if (Mount is not null)
         {
@@ -178,12 +186,11 @@ public sealed class Player : ICombatant
 
         var previousWallDirection = _motor.IsWallGripping ? _motor.WallDirection : 0f;
         _motor.UpdateBeforePhysics(intent, Facing, deltaSeconds);
-        var canCast = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
+        var canStartCast = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
             MathF.Abs(command.MoveX) < .01f && MathF.Abs(command.ClimbY) < .01f &&
             !command.JumpHeld && !command.DashHeld && !command.LeftWeaponHeld && !command.RightWeaponHeld &&
             MathF.Abs(Body.LinearVelocity.X - _motor.GroundVelocity.X) < 1f;
-        _actions?.SetSpellInput(command.HealHeld, command.BlastHeld && !previous.BlastHeld,
-            command.StickyBlastHeld && !previous.StickyBlastHeld, canCast);
+        _actions?.SetSpellInput(command, previous, canStartCast);
         _actions?.SetBowInput(command, !IsDashing && !IsClimbingLadder && !command.DashHeld);
         if ((leftPressed || rightPressed) && _actions is not null)
         {
@@ -221,11 +228,6 @@ public sealed class Player : ICombatant
         if (IsWallGripping)
         {
             Face(-_motor.WallDirection);
-        }
-
-        if (!IsGrounded || IsDashing || IsClimbingLadder || IsWallGripping)
-        {
-            _actions?.CancelCast();
         }
 
         _actions?.AdvanceWeapons(deltaSeconds, Facing);
@@ -276,7 +278,7 @@ public sealed class Player : ICombatant
         }
 
         Health.Damage(damage);
-        _actions?.InterruptActions();
+        _actions?.InterruptActions(includeReadySpell: false);
         _motor.DetachFromLadder();
         InvulnerabilitySeconds = 0.9f;
         Body.LinearVelocity = knockback;

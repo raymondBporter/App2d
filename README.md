@@ -25,11 +25,14 @@ plays the campaign from the saved game. To play one level on its own, without sa
 dotnet run --project App2d -- --level cavern
 ```
 
-`A`/`D` move, `Space` jumps, `Shift` dashes, hold `R` to heal, and `P` pauses.
+`A`/`D` move, `Space` jumps, `Shift` dashes, `R` heals, and `P` pauses.
 Use the left weapon with `F`, left click, or `LT`. Use the right weapon with `Q`, right click, or `RT`. Either bumper dashes in the usual movement or facing direction.
 The hero starts with a sword and shell shield. With a bow equipped, hold its button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
 The sword and falchion share a three-cut combo, the spear and short spear share a thrust, and the bearded axe and war hammer share an overhead swing. The weapon catalog sets each item's art, reach, damage and swing speed.
-Tap `C` or gamepad `X` for Energy Blast. Stand still for 0.6 seconds to launch a lightning orb in the direction you face. Tap `V` or gamepad `Y` for Sticky Blast. After a 0.35-second cast, it launches an ember that sticks on an unblocked enemy hit and explodes 1.5 seconds later. Hold `R` or gamepad `B` for one second to heal 20% of maximum health. Each completed cast costs 30 energy. Moving, using a weapon, or taking damage interrupts the cast and preserves the energy.
+Stand still to start a spell. Once casting, you stay in place and can't turn, jump, dash, use weapons, or mount until the cast finishes. Taking damage interrupts the cast without spending energy. You can only cast or hold one spell at a time.
+Use `C` or gamepad `X` for Energy Blast (0.6 seconds) and `V` or gamepad `Y` for Sticky Blast (0.35 seconds). Sticky Blast sticks on an unblocked enemy hit and explodes 1.5 seconds later.
+Tap to fire when the cast finishes, or keep holding to save the blast. Once the bar fills, you can move, attack, or take a hit without losing it. Release to fire in the direction you face.
+Press `R` or gamepad `B` to heal 20% of maximum health after one second. Keep holding to repeat. Firing a blast or completing a heal costs 30 energy.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
 The wizard robe and crimson cape are in the starting inventory and fit over plate armor. The wizard hat swaps with your helmet in the Head slot. Double-click any inventory item to equip it.
 On a controller, move the cursor freely with the left stick or step between slots with the D-pad. Hold `A` to drag, then release over a highlighted slot to move or swap the item. Green checks mark compatible gear slots. Double-tap `A` or press `X` to equip or unequip. Press `A` on Close to return to the game. `B` cancels a drag or closes equipment.

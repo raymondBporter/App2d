@@ -117,14 +117,14 @@ public sealed partial class Arsenal
     public WeaponId DrawingWeapon => _ranged.ChargingWeapon;
     public float DrawProgress => _ranged.ChargeProgress;
 
-    public void InterruptActions()
+    public void InterruptActions(bool includeReadySpell = true)
     {
         _ranged.CancelCharge();
         _melee.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
-        CancelCast();
+        if (IsCasting || includeReadySpell) CancelCast();
         _healNeedsRelease = true;
     }
 
@@ -171,7 +171,7 @@ public sealed partial class Arsenal
         _ranged.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
         _stickyBlasts.Shots.Update(deltaSeconds);
-        if (_cast != Cast.None) _castElapsed += deltaSeconds;
+        if (IsCasting) _castElapsed += deltaSeconds;
         SyncPose(deltaSeconds, facing);
     }
 
@@ -195,7 +195,7 @@ public sealed partial class Arsenal
 
     public void SetShieldInput(PlayerCommand command, bool canGuard)
     {
-        if (Shield is not { } shield || !canGuard || _cast != Cast.None || IsDrawingBow || !_spellHealth.IsAlive)
+        if (Shield is not { } shield || !canGuard || IsCasting || IsDrawingBow || !_spellHealth.IsAlive)
         {
             _shieldHeld = false;
             IsGuarding = false;
@@ -209,7 +209,7 @@ public sealed partial class Arsenal
 
     public void SetBowInput(PlayerCommand command, bool canShoot)
     {
-        _ranged.SetInput(Weapons, command, canShoot && _cast == Cast.None && !_melee.IsAttackActive);
+        _ranged.SetInput(Weapons, command, canShoot && !IsCasting && !_melee.IsAttackActive);
     }
 
     public void UseWeapon(WeaponHand hand, float facing, bool downward = false)
@@ -217,7 +217,7 @@ public sealed partial class Arsenal
         var weapon = Weapons[hand];
         var item = WeaponCatalog.Get(weapon);
         if (item.Ranged is { Mode: RangedMode.Draw } draw) _ranged.Use(weapon, hand, draw, facing);
-        else if (!SpellBusy) _melee.Use(weapon, hand, facing, downward);
+        else if (!IsCasting && !RangedBusy) _melee.Use(weapon, hand, facing, downward);
     }
 
     /// <summary>What a ranged weapon launches.</summary>

@@ -107,7 +107,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     public void Draw(Renderer2D renderer)
     {
         var spells = _state.Spells;
-        if (spells.IsCastingBlast)
+        if (spells.BlastProgress > 0)
         {
             var progress = spells.BlastProgress;
             var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
@@ -171,7 +171,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
 
     private void DrawStickyBlast(Renderer2D renderer, SpellState spells)
     {
-        if (spells.IsCastingStickyBlast)
+        if (spells.StickyBlastProgress > 0)
         {
             var progress = spells.StickyBlastProgress;
             var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
