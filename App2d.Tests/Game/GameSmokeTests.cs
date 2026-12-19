@@ -391,16 +391,16 @@ public sealed class GameSmokeTests : IDisposable
         var wardrobe = game.Session.Wardrobe;
         var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == WeaponId.Spear);
         var tickWhileEquipping = game.Session.World.Tick;
-        var boot = wardrobe.Inventory[0];
+        var helmet = wardrobe.Inventory[0];
         const GamepadButton2D drag = GamepadButton2D.A;
         Color4b[] FirstIconPixels()
         {
-            var pixels = new Color4b[52 * 52];
-            target.GetData(0, new Microsoft.Xna.Framework.Rectangle(676, 196, 52, 52), pixels, 0, pixels.Length);
+            var pixels = new Color4b[44 * 44];
+            target.GetData(0, new Microsoft.Xna.Framework.Rectangle(680, 159, 44, 44), pixels, 0, pixels.Length);
             return pixels;
         }
 
-        // Grabbing the boot off-center must leave it at exactly the same size and position.
+        // Grabbing the helmet off-center must leave it at exactly the same size and position.
         SetPad(stick: new(.5f, .4f));
         SetPad();
         var beforePickup = FirstIconPixels();
@@ -410,11 +410,11 @@ public sealed class GameSmokeTests : IDisposable
         SetPad(drag | GamepadButton2D.B);
         SetPad();
         Assert.True(tools.IsPaperDollOpen);
-        Assert.Same(boot, wardrobe.Inventory[0]);
+        Assert.Same(helmet, wardrobe.Inventory[0]);
         SetPad(drag);
         SetPad(drag, -Vector2f.UnitX, 3);
         SetPad();
-        Assert.Same(boot, wardrobe.Inventory[1]);
+        Assert.Same(helmet, wardrobe.Inventory[1]);
 
         void FromFirstCellToSpear()
         {
@@ -471,8 +471,8 @@ public sealed class GameSmokeTests : IDisposable
 
         // Go straight from View to the physical mouse. Positions are on the scaled 1280 x 720 panel.
         Pad(GamepadButton2D.View);
-        var firstCell = new Point(702, 222);
-        var secondCell = new Point(775, 222);
+        var firstCell = new Point(702, 181);
+        var secondCell = new Point(775, 181);
         void MouseClick(Point start, Point end, MouseButtons button = MouseButtons.Left)
         {
             surface.PressMouse(start, button);
@@ -481,13 +481,13 @@ public sealed class GameSmokeTests : IDisposable
             Frames(2);
         }
         MouseClick(secondCell, firstCell);
-        Assert.Same(boot, wardrobe.Inventory[0]);
+        Assert.Same(helmet, wardrobe.Inventory[0]);
         MouseClick(firstCell, firstCell);
         MouseClick(firstCell, firstCell);
-        Assert.Same(boot, wardrobe.Equipped(WardrobeSlot.Shoes));
-        var feet = new Point(570, 408);
-        MouseClick(feet, feet, MouseButtons.Right);
-        Assert.Null(wardrobe.Equipped(WardrobeSlot.Shoes));
+        Assert.Same(helmet, wardrobe.Equipped(WardrobeSlot.Head));
+        var head = new Point(181, 172);
+        MouseClick(head, head, MouseButtons.Right);
+        Assert.Null(wardrobe.Equipped(WardrobeSlot.Head));
         var close = new Point(1085, 58);
         MouseClick(close, close);
         Assert.False(tools.IsPaperDollOpen);

@@ -6,6 +6,7 @@ using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Player;
+using App2d.Tests.Characters;
 using App2d.Views.Hero;
 using App2d.Views.Hud;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,6 +19,99 @@ namespace App2d.Tests.Rendering;
 public sealed class CharacterActorRenderingTests
 {
     private static readonly Matrix Projection = LayeredMeshRenderer.Projection(128, 128, new(64), 1);
+
+    [Fact]
+    public void HeadgearSwapsKeepOpenFacesAndHideTheHair()
+    {
+        var wardrobe = new Wardrobe(new(Roster.Hero));
+        var helmets = wardrobe.Items.Where(item => item.Headgear is not null).ToArray();
+        var idle = wardrobe.Moves[HeroMoves.Idle];
+        var climb = wardrobe.Moves[HeroMoves.Climb];
+        var front = CharacterPose.Sample(wardrobe.Moves.Skeleton, idle, .4f).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
+        var back = CharacterPose.Sample(wardrobe.Moves.Skeleton, climb, .4f);
+        Assert.True(back.SeenFromBehind);
+        const int cellWidth = 168, height = 184, scale = 179;
+        var width = cellWidth * helmets.Length;
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        var drawn = new List<Attachment>();
+        var scene = new LayeredMesh();
+        using (graphics.Device.UseRenderTarget(target, new Color4b(27, 37, 54)))
+        {
+            for (var i = 0; i < helmets.Length; i++)
+            {
+                var helmet = helmets[i];
+                var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), index => wardrobe.Inventory[index] == helmet);
+                Assert.True(wardrobe.Equip(cell));
+                Assert.Same(helmet, wardrobe.Equipped(WardrobeSlot.Head));
+                wardrobe.Dress(drawn, back, climb, .4f, WeaponId.None);
+                Assert.Contains(drawn, p => p.Name == helmet.Id + "-back");
+                Assert.DoesNotContain(drawn, p => p.Name == PersonFace.Slot);
+                wardrobe.Dress(drawn, front, idle, .4f, WeaponId.None);
+                var open = helmet.Id is "leather-cap" or "studded-leather-cap" or "chainmail-coif" or "helmet" or "norse-helmet";
+                Assert.Equal(open, drawn.Any(p => p.Name == PersonFace.Slot));
+                Assert.DoesNotContain(drawn, p => p.Name.Contains("hair", StringComparison.Ordinal));
+                drawn.RemoveAll(p => p.Mount != PersonSkeleton.HeadArt);
+                scene.Clear();
+                AttachmentPainter.Paint(scene, front.Posed, CollectionsMarshal.AsSpan(drawn), .4f);
+                var anchor = new Vector2f(i * cellWidth + cellWidth / 2, 87)
+                    - front.MountPoint(PersonSkeleton.HeadArt, default) * new Vector2f(scale, -scale);
+                renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, scale), Matrix.Identity);
+            }
+        }
+        if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            target.SavePng(Path.Combine(directory, "headgear.png"));
+        }
+    }
+
+    [Fact]
+    public void AllArmorFinishesAreDistinctOnTheRunningHero()
+    {
+        const int cellWidth = 260, height = 340;
+        var sets = ArmorSet.All;
+        var width = cellWidth * sets.Length;
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        var wardrobe = new Wardrobe(new(Roster.Hero));
+        Assert.True(wardrobe.Unequip(WardrobeSlot.LeftWeapon));
+        Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
+        var clip = wardrobe.Moves[HeroMoves.Run];
+        var time = clip.Duration * .23f;
+        var pose = CharacterPose.Sample(wardrobe.Moves.Skeleton, clip, time);
+        var drawn = new List<Attachment>();
+        var scene = new LayeredMesh();
+        using (graphics.Device.UseRenderTarget(target, new Color4b(27, 37, 54)))
+        {
+            for (var i = 0; i < sets.Length; i++)
+            {
+                if (sets[i].Head is null) wardrobe.Unequip(WardrobeSlot.Head);
+                TestArmor.EquipSet(wardrobe, sets[i].Id);
+                wardrobe.Dress(drawn, pose, clip, time, WeaponId.None);
+                scene.Clear();
+                AttachmentPainter.Paint(scene, pose.Posed, CollectionsMarshal.AsSpan(drawn), time);
+                var anchor = new Vector2f(i * cellWidth + 103, height - 32);
+                renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, 135), Matrix.Identity);
+            }
+        }
+
+        Assert.Equal(sets.Length, sets.Select(set => set.Fill).Distinct().Count());
+        var pixels = new Color4b[cellWidth * height];
+        for (var i = 0; i < sets.Length; i++)
+        {
+            target.GetData(0, new Microsoft.Xna.Framework.Rectangle(i * cellWidth, 0, cellWidth, height), pixels, 0, pixels.Length);
+            Assert.Contains(ColorExtensions.FromHexRgb(sets[i].Fill), pixels);
+            Assert.Contains(ColorExtensions.FromHexRgb(sets[i].Shadow), pixels);
+        }
+        if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            target.SavePng(Path.Combine(directory, "armor-sets.png"));
+        }
+    }
 
     [Fact]
     public void EquippingATallHatKeepsThePaperDollTheSameSize()
@@ -37,6 +131,7 @@ public sealed class CharacterActorRenderingTests
 
         try
         {
+            TestArmor.EquipSet(wardrobe, "plate");
             var helmet = Capture();
             var hatCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "wizard-hat");
             Assert.True(wardrobe.Equip(hatCell));
@@ -58,6 +153,7 @@ public sealed class CharacterActorRenderingTests
     public void DressingAndPaintingTheRunningWizardAllocatesNothingOnceWarm()
     {
         var wardrobe = new Wardrobe(new(Roster.Hero));
+        TestArmor.EquipSet(wardrobe, "plate");
         foreach (var id in new[] { "wizard-hat", "wizard-robe", "cape" })
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
@@ -96,6 +192,7 @@ public sealed class CharacterActorRenderingTests
     public void ControllerEquippedWizardClothingRendersInIdleAndMotion()
     {
         var wardrobe = new Wardrobe(new(Roster.Hero));
+        TestArmor.EquipSet(wardrobe, "plate");
         var equipment = new EquipmentScreen(wardrobe);
         var now = 0d;
         void Pad(GamepadButton2D button)
@@ -160,7 +257,7 @@ public sealed class CharacterActorRenderingTests
         }
 
         Pad(GamepadButton2D.DPadLeft);
-        for (var row = 0; row < 4; row++) Pad(GamepadButton2D.DPadDown);
+        for (var row = 0; row < 3; row++) Pad(GamepadButton2D.DPadDown);
         Pad(GamepadButton2D.X);
         Assert.Null(wardrobe.Equipped(WardrobeSlot.Cape));
         Assert.Contains(wardrobe.Inventory, item => item?.Id == "cape");

@@ -9,6 +9,7 @@ using App2d.Core.Rendering.Characters;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
+using App2d.Tests.Characters;
 using App2d.Tests.Game.Simulation;
 using App2d.Views.Hero;
 
@@ -111,6 +112,7 @@ public sealed class HeroShieldTests
         using var view = new HeroView(scene, world.Arsenal.Director);
         var visual = Assert.Single(scene.OfType<CharacterVisual2D>(), drawing => drawing.Swoosh is not null); // The other is a rider's far leg.
         var wardrobe = view.Wardrobe;
+        TestArmor.EquipSet(wardrobe, "plate");
         // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
         if (left) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
         world.Player.Face(facing);

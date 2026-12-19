@@ -21,9 +21,11 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
 {
     private readonly record struct Cell(int X, int Y, int Index = 0, WardrobeSlot? Slot = null, string? Label = null)
     {
-        public int Width => Slot is null ? 66 : 46;
-        public Vector2f Center => new(X + Width / 2, Y + Width / 2);
-        public ScreenRectangle2D Bounds => new(X, Y, X + Width, Y + Width);
+        public const int InventoryHeight = 48;
+        public int Height => Slot is null ? InventoryHeight : 54;
+        public int Width => Slot is null ? 66 : Height;
+        public Vector2f Center => new(X + Width / 2, Y + Height / 2);
+        public ScreenRectangle2D Bounds => new(X, Y, X + Width, Y + Height);
     }
 
     private static readonly Vector2f PanelSize = new(1080, 700);
@@ -45,28 +47,24 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
     private static readonly Color4b DropFill = new(29, 67, 68), DropBorder = new(74, 146, 136);
     private static readonly (WardrobeSlot Slot, string Label)[] LeftSlots =
     [
-        (WardrobeSlot.Head, "Head"), (WardrobeSlot.Neck, "Neck"), (WardrobeSlot.Torso, "Torso"),
-        (WardrobeSlot.Hips, "Hips"), (WardrobeSlot.Thighs, "Upper legs"), (WardrobeSlot.Shins, "Lower legs"),
-        (WardrobeSlot.Robe, "Robe"),
+        (WardrobeSlot.Head, "Head"), (WardrobeSlot.Neck, "Neck"), (WardrobeSlot.Body, "Body"),
+        (WardrobeSlot.Legs, "Legs"), (WardrobeSlot.LeftWeapon, "Left weapon"),
     ];
     private static readonly (WardrobeSlot Slot, string Label)[] RightSlots =
     [
-        (WardrobeSlot.Shoulders, "Shoulders"), (WardrobeSlot.UpperArms, "Upper arms"),
-        (WardrobeSlot.Forearms, "Forearms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Shoes, "Feet"),
+        (WardrobeSlot.Arms, "Arms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Robe, "Robe"),
+        (WardrobeSlot.Cape, "Cape"), (WardrobeSlot.RightWeapon, "Right weapon"),
     ];
     private static readonly Cell[] Cells = [.. Layout()];
 
     private static IEnumerable<Cell> Layout()
     {
         for (var i = 0; i < Wardrobe.Columns * Wardrobe.Rows; i++)
-            yield return new(570 + i % Wardrobe.Columns * 74, 176 + i / Wardrobe.Columns * 74, Index: i);
+            yield return new(570 + i % Wardrobe.Columns * 74, 144 + i / Wardrobe.Columns * (Cell.InventoryHeight + 5), Index: i);
         for (var i = 0; i < LeftSlots.Length; i++)
-            yield return new(46, 120 + i * 64, Slot: LeftSlots[i].Slot, Label: LeftSlots[i].Label);
+            yield return new(46, 132 + i * 108, Slot: LeftSlots[i].Slot, Label: LeftSlots[i].Label);
         for (var i = 0; i < RightSlots.Length; i++)
-            yield return new(446, 120 + i * 64, Slot: RightSlots[i].Slot, Label: RightSlots[i].Label);
-        yield return new(446, 504, Slot: WardrobeSlot.Cape, Label: "Cape");
-        yield return new(46, 570, Slot: WardrobeSlot.LeftWeapon, Label: "Left weapon");
-        yield return new(446, 570, Slot: WardrobeSlot.RightWeapon, Label: "Right weapon");
+            yield return new(446, 132 + i * 108, Slot: RightSlots[i].Slot, Label: RightSlots[i].Label);
     }
 
     /// <summary>
@@ -118,7 +116,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         draw.AddImage(_previewId, At(142, 151).ToVector2(), At(410, 551).ToVector2());
         draw.AddLine(At(170, 548).ToVector2(), At(383, 548).ToVector2(), Border.PackedValue, _scale);
 
-        Text(draw, At(570, 111), "Inventory", 23, Color4b.White);
+        Text(draw, At(570, 103), "Inventory", 23, Color4b.White);
+        Text(draw, At(942, 108), $"{wardrobe.Inventory.Count(item => item is not null)} / {wardrobe.Inventory.Count}", 16, Muted);
         foreach (var cell in Cells) DrawCell(draw, cell);
 
         if (_usingGamepad) DrawGamepadCursor();
@@ -176,7 +175,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
     private void DrawCell(ImDrawListPtr draw, Cell cell)
     {
         var min = At(cell.X, cell.Y);
-        var max = min + new Vector2f(cell.Width) * _scale;
+        var max = min + new Vector2f(cell.Width, cell.Height) * _scale;
         var item = Item(cell);
         var hovered = _hovered == cell;
         // Preview compatible gear slots on hover. During a drag, also show legal inventory swaps.
@@ -195,7 +194,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
             var dragging = DragSource == cell;
             var layer = dragging ? ImGui.GetForegroundDrawList() : draw;
             var offset = dragging ? (CursorPosition - _pressPosition) * _scale : Vector2f.Zero;
-            var pad = new Vector2f(7) * _scale;
+            var pad = new Vector2f((cell.Width - 44) / 2, (cell.Height - 44) / 2) * _scale;
             var alpha = IsDragging && hovered && !dragging ? 80 : 255;
             layer.AddImage(_icons[item.Id].Id, (min + pad + offset).ToVector2(), (max - pad + offset).ToVector2(),
                 Vector2.Zero, Vector2.One, new Color4b(255, 255, 255, alpha).PackedValue);
@@ -203,7 +202,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         else if (cell.Slot is not null && !(hovered && IsDragging))
         {
             var empty = cell.Slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon ? "Punch" : "Empty";
-            Text(draw, min + new Vector2f(7, (cell.Width - 14) / 2) * _scale, empty, 14, Muted);
+            Text(draw, min + new Vector2f(10, (cell.Height - 14) / 2) * _scale, empty, 14, Muted);
         }
         if (cell.Label is { } label) Text(draw, min - new Vector2f(0, 18) * _scale, label, 13, Gold);
         if (gearTarget || (hovered && fits))

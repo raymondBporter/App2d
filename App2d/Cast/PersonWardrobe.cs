@@ -2,7 +2,6 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
-using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Rendering.Paints;
@@ -29,8 +28,6 @@ public static class PersonWardrobe
         new(-0.037f, 0.003f), new(-0.015f, 0.003f), new(0.009f, 0.072f), new(-0.014f, 0.078f)]);
     private static readonly SimplePolygon2D SandalFrontStrap = SimplePolygon2D.Create([
         new(0.054f, 0.003f), new(0.079f, 0.003f), new(0.06f, 0.038f), new(0.037f, 0.033f)]);
-    private static readonly SimplePolygon2D CopperGreaveShape = SimplePolygon2D.Create([
-        new(0.0081f, 0.0725f), new(-0.0179f, 0.0482f), new(-0.0208f, 0.4086f), new(0.0052f, 0.4115f), new(0.0289f, 0.2781f)]);
 
     private static readonly SimplePolygon2D HideWrapBodyWide = SimplePolygon2D.Create([
         new(-0.29f, -0.0788f), new(-0.1668f, -0.0525f), new(-0.0798f, -0.1155f),
@@ -73,13 +70,6 @@ public static class PersonWardrobe
             ("gear/boot-cuff", static () => Paint("#b98a59", 0.01f)),
             ("gear/sandal-sole", static () => Paint("#68432e", 0.008f)),
             ("gear/sandal-strap", static () => Paint("#bc8853", 0.008f)),
-            ("metals/copper-flat", static () => Paint("#856d43")),
-            ("gear/glove-russet", static () => Paint("#b7593f", 0.01f, "#402d32")),
-            ("gear/glove-trim", static () => Paint("#e6b87a", 0.008f, "#402d32")),
-            ("gear/glove-stitch", static () => Paint("#e6b87a")),
-            ("gear/gauntlet-blue", static () => Paint("#679fb8", 0.011f, "#24384c")),
-            ("gear/gauntlet-cuff", static () => Paint("#365b79", 0.009f, "#24384c")),
-            ("gear/gauntlet-plate", static () => Paint("#c6e4e9", 0.004f, "#365b79")),
         ];
         foreach (var (key, create) in materials) resources.Register(key, create, source);
         RenderMaterial2D Mat(string key) => resources.Get<RenderMaterial2D>(key);
@@ -93,30 +83,10 @@ public static class PersonWardrobe
             RenderGraphic.Shape(SandalSole, Mat("gear/sandal-sole"), -0.03f, name: "sandal/sole"),
             RenderGraphic.Shape(SandalBackStrap, Mat("gear/sandal-strap"), -0.034f, name: "sandal/back-strap"),
             RenderGraphic.Shape(SandalFrontStrap, Mat("gear/sandal-strap"), -0.034f, name: "sandal/front-strap"))), source);
-
-        resources.Register("gear/copper-greaves", () => CharacterPart.FromShape(
-            "gear/copper-greaves", CopperGreaveShape, Mat("metals/copper-flat")), source);
-
-        resources.Register("gear/glove-leather", () => new CharacterPart("gear/glove-leather", RenderGraphic.Group(
-            RenderGraphic.Shape(Ellipse2D.Create(new(0.053f, 0.068f), new(0f, -0.018f)), Mat("gear/glove-russet"), -0.016f, name: "glove-leather/palm"),
-            RenderGraphic.Shape(Rectangle2D.FromSize(0.114f, 0.032f, new(0f, 0.034f)), Mat("gear/glove-trim"), -0.018f, name: "glove-leather/cuff"),
-            RenderGraphic.Shape(Rectangle2D.FromSize(0.058f, 0.009f, new(0f, -0.012f)), Mat("gear/glove-stitch"), -0.02f, name: "glove-leather/stitch"))), source);
-
-        resources.Register("gear/glove-steel", () => new CharacterPart("gear/glove-steel", RenderGraphic.Group(
-            RenderGraphic.Shape(Ellipse2D.Create(new(0.058f, 0.071f), new(0f, -0.018f)), Mat("gear/gauntlet-blue"), -0.016f, name: "glove-steel/palm"),
-            RenderGraphic.Shape(Rectangle2D.FromSize(0.124f, 0.055f, new(0f, 0.045f)), Mat("gear/gauntlet-cuff"), -0.018f, name: "glove-steel/cuff"),
-            RenderGraphic.Shape(Rectangle2D.FromSize(0.073f, 0.018f, new(0f, -0.014f)), Mat("gear/gauntlet-plate"), -0.02f, name: "glove-steel/plate"))), source);
     }
 
-    private static Attachment BindPart(string key, MountId mount, float layer = 0, Similarity2D? localTransform = null) =>
-        GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer, localTransform);
-
-    public static Attachment Boot(MountId mount, float layer = 0) => BindPart("gear/boot", mount, layer);
-    public static Attachment Sandal(MountId mount, float layer = 0) => BindPart("gear/sandal", mount, layer);
-    public static Attachment CopperGreaves(MountId mount, float layer = 0, Similarity2D? localTransform = null) =>
-        BindPart("gear/copper-greaves", mount, layer, localTransform);
-    public static Attachment GloveLeather(MountId mount, float layer = 0) => BindPart("gear/glove-leather", mount, layer);
-    public static Attachment GloveSteel(MountId mount, float layer = 0) => BindPart("gear/glove-steel", mount, layer);
+    public static Attachment Boot(MountId mount, float layer = 0) => GameResources.Shared.Get<CharacterPart>("gear/boot").Bind(mount, layer);
+    public static Attachment Sandal(MountId mount, float layer = 0) => GameResources.Shared.Get<CharacterPart>("gear/sandal").Bind(mount, layer);
 
     /// <summary>A fitted shirt sits just above the skin, under the cuirass. Patterns belong to its surface.</summary>
     public static CharacterPart Shirt(string color, float torso = 1, float width = 1, ImmutableArray<RenderEffect2D> effects = default) =>

@@ -37,7 +37,8 @@ public static partial class Roster
     public static EnemyType CentaurHammer => ResolveEnemy(CentaurHammerKey);
     public static EnemyType CentaurAxe => ResolveEnemy(CentaurAxeKey);
 
-    private static readonly string[] GlovePartKeys = ["armor/plate-gauntlet", "gear/glove-steel", "gear/glove-leather"];
+    private static readonly string[] GlovePartKeys =
+        [ArmorSet.Platemail.PartKey("gauntlet"), ArmorSet.Chainmail.PartKey("gauntlet"), ArmorSet.Leather.PartKey("gauntlet")];
 
     /// <summary>
     /// Builds a deterministic random upper-body armor loadout on <see cref="PersonSkeleton"/> mounts: always a cuirass on the

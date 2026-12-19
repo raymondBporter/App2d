@@ -1,8 +1,7 @@
 using App2d.Animation;
+using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Kinematics;
-using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
@@ -11,7 +10,7 @@ using static App2d.Cast.Skeletons.PersonSkeleton;
 namespace App2d.Views.Hero;
 
 /// <summary>A slot decides what an item replaces. Each attachment decides its own draw order on its mount.</summary>
-internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulders, UpperArms, Forearms, Neck, Head, LeftWeapon, RightWeapon, Robe, Cape }
+internal enum WardrobeSlot { Head, Neck, Body, Arms, Gloves, Legs, LeftWeapon, RightWeapon, Robe, Cape }
 
 /// <summary>
 /// Something the player can wear: its attachments on the hero's mounts, and its standalone <see cref="RenderGraphic"/> for an icon.
@@ -19,7 +18,7 @@ internal enum WardrobeSlot { Shoes, Gloves, Shins, Thighs, Hips, Torso, Shoulder
 internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, ImmutableArray<Attachment> Worn, RenderGraphic Icon)
 {
     public WeaponArt? Weapon { get; init; }
-    public bool CoversHeadDetails { get; init; }
+    public Headgear? Headgear { get; init; }
     public Action<List<Attachment>, CharacterPose, Vector2f>? Dress { get; init; }
     public bool Fits(WardrobeSlot slot) => Weapon is null ? slot == Slot : slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon;
 }
@@ -29,7 +28,7 @@ internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, I
 /// </summary>
 internal sealed class Wardrobe
 {
-    public const int Columns = 6, Rows = 6;
+    public const int Columns = 6, Rows = 9;
 
     private readonly WardrobeItem?[] _inventory = new WardrobeItem?[Columns * Rows];
     private readonly WardrobeItem?[] _equipped = new WardrobeItem?[Enum.GetValues<WardrobeSlot>().Length];
@@ -38,46 +37,22 @@ internal sealed class Wardrobe
     {
         Moves = moves;
         var cape = new PersonWizardClothing.CapeRig();
-        WardrobeItem[] spares =
+        var hat = PersonWizardClothing.Hat(HeadArt);
+        WardrobeItem?[] spares =
         [
-            Item("boot", "Boot", WardrobeSlot.Shoes, PersonWardrobe.Boot(LeftFootArt), RightFootArt),
-            Item("sandal", "Sandal", WardrobeSlot.Shoes, PersonWardrobe.Sandal(LeftFootArt), RightFootArt),
-            Item("glove-leather", "Leather glove", WardrobeSlot.Gloves, PersonWardrobe.GloveLeather(LeftHandArt), RightHandArt),
-            Item("glove-steel", "Steel glove", WardrobeSlot.Gloves, PersonWardrobe.GloveSteel(LeftHandArt), RightHandArt),
-            Item("copper-greaves", "Copper greaves", WardrobeSlot.Shins, PersonWardrobe.CopperGreaves(LeftShinArt), RightShinArt, mirror: true),
+            .. ArmorSet.All.SelectMany(ArmorArt.Row),
             .. WeaponCatalog.All.Where(item => !item.Kind.IsNone && !WeaponLoadout.Starting.Contains(item.Kind)).Select(WeaponArt.Item),
-            Item("wizard-hat", "Wizard hat", WardrobeSlot.Head, PersonWizardClothing.Hat(HeadArt)),
+            new("wizard-hat", "Wizard hat", WardrobeSlot.Head, [hat], hat.Visual),
             new("wizard-robe", "Wizard robe", WardrobeSlot.Robe, PersonWizardClothing.Robe, PersonWizardClothing.RobeIcon()),
             new("cape", "Crimson cape", WardrobeSlot.Cape, cape.CapeArt.Pieces, PersonWizardClothing.CapeIcon()) { Dress = cape.Dress },
-        ];
-        WardrobeItem[] plate =
-        [
-            Item("plate-boot", "Plate boots", WardrobeSlot.Shoes, PersonPlateArmor.Boot(LeftFootArt), RightFootArt),
-            Item("plate-greave", "Steel greaves", WardrobeSlot.Shins, PersonPlateArmor.Greave(LeftShinArt), RightShinArt),
-            Item("plate-cuisse", "Cuisses", WardrobeSlot.Thighs, PersonPlateArmor.Cuisse(LeftThighArt), RightThighArt),
-            Item("plate-fauld", "Fauld", WardrobeSlot.Hips, PersonPlateArmor.Fauld(HipsArt)),
-            Item("plate-cuirass", "Cuirass", WardrobeSlot.Torso, PersonPlateArmor.Cuirass(BodyArt)),
-            Item("plate-pauldron", "Pauldrons", WardrobeSlot.Shoulders, PersonPlateArmor.Pauldron(LeftShoulderArt), RightShoulderArt),
-            Item("plate-rerebrace", "Rerebraces", WardrobeSlot.UpperArms, PersonPlateArmor.Rerebrace(LeftUpperArmArt), RightUpperArmArt),
-            Item("plate-vambrace", "Vambraces", WardrobeSlot.Forearms, PersonPlateArmor.Vambrace(LeftForearmArt), RightForearmArt),
-            Item("plate-gauntlet", "Gauntlets", WardrobeSlot.Gloves, PersonPlateArmor.Gauntlet(LeftHandArt), RightHandArt),
-            Item("plate-gorget", "Gorget", WardrobeSlot.Neck, PersonPlateArmor.Gorget(NeckArt)),
-            Item("plate-helmet", "Plate helmet", WardrobeSlot.Head, PersonPlateArmor.Helmet(HeadArt)) with { CoversHeadDetails = true },
+            .. ExtraHelmets.All.Select(ArmorArt.HeadItem),
         ];
         spares.CopyTo(_inventory, 0);
-        foreach (var item in plate) _equipped[(int)item.Slot] = item;
         var left = WeaponArt.Item(WeaponCatalog.Get(WeaponLoadout.Starting.Left));
         var right = WeaponArt.Item(WeaponCatalog.Get(WeaponLoadout.Starting.Right));
         _equipped[(int)WardrobeSlot.LeftWeapon] = left;
         _equipped[(int)WardrobeSlot.RightWeapon] = right;
-        Items = [.. spares, .. plate, left, right];
-    }
-
-    private static WardrobeItem Item(string id, string name, WardrobeSlot slot, Attachment piece, MountId? other = null, bool mirror = false)
-    {
-        if (other is null) return new(id, name, slot, [piece], piece.Visual);
-        var pair = piece with { Mount = other.Value };
-        return new(id, name, slot, [piece, mirror ? pair.Transformed(Similarity2D.FlipX) : pair], piece.Visual);
+        Items = [.. spares.OfType<WardrobeItem>(), left, right];
     }
 
     public HeroMoves Moves { get; }
@@ -143,11 +118,13 @@ internal sealed class Wardrobe
     /// </summary>
     public void Dress(List<Attachment> drawn, CharacterPose pose, SkeletonClip2D clip, float seconds, WeaponId gear, Vector2f capeAirflow = default)
     {
-        var covered = Equipped(WardrobeSlot.Head) is { CoversHeadDetails: true };
         drawn.Clear();
-        Moves.Hero.AppendDrawn(drawn, pose, covered
-            ? static worn => worn.Mount is not (SwordHand or BowHand or HeadArt)
-            : static worn => worn.Mount is not (SwordHand or BowHand));
+        Moves.Hero.AppendDrawn(drawn, pose, Equipped(WardrobeSlot.Head)?.Headgear switch
+        {
+            null => static worn => worn.Mount is not (SwordHand or BowHand),
+            { CoversFace: true } => static worn => worn.Mount is not (SwordHand or BowHand or HeadArt),
+            _ => static worn => worn.Mount is not (SwordHand or BowHand or HeadArt) || worn.Name == PersonFace.Slot,
+        });
         for (var i = 0; i < _equipped.Length; i++)
         {
             if (_equipped[i] is not { } item) continue;

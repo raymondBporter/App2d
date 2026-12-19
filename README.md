@@ -34,7 +34,10 @@ Use `C` or gamepad `X` for Energy Blast (0.6 seconds) and `V` or gamepad `Y` for
 Tap to fire when the cast finishes, or keep holding to save the blast. Once the bar fills, you can move, attack, or take a hit without losing it. Release to fire in the direction you face.
 Press `R` or gamepad `B` to heal 20% of maximum health after one second. Keep holding to repeat. Firing a blast or completing a heal costs 30 energy.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
-The wizard robe and crimson cape are in the starting inventory and fit over plate armor. The wizard hat swaps with your helmet in the Head slot. Double-click any inventory item to equip it.
+The hero starts without armor. The first six inventory rows hold Leather, Studded Leather, Ringmail, Chainmail, Platemail and Bone.
+Each row runs from Head through Neck, Body, Arms, Gloves and Legs. Ringmail leaves its Head cell empty.
+The last row has four standalone helmets. Double-click a piece to equip it. You can mix sets.
+The wizard robe and crimson cape fit over armor. The wizard hat swaps with your helmet in the Head slot.
 On a controller, move the cursor freely with the left stick or step between slots with the D-pad. Hold `A` to drag, then release over a highlighted slot to move or swap the item. Green checks mark compatible gear slots. Double-tap `A` or press `X` to equip or unequip. Press `A` on Close to return to the game. `B` cancels a drag or closes equipment.
 Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump arcs, `F5` debug panel, `F6` resource browser, `F7` equipment.
 
@@ -86,8 +89,13 @@ For a custom build, give the shirt the same `torso` and `width` as the body. Eac
 mount. Smaller values sit closer to the camera. This lets a shirt sit under a cuirass and a robe over it.
 Use `Worn.Behind` when the back view needs different art.
 
-The player's [wardrobe](App2d/Views/Hero/Wardrobe.cs) decides what can be equipped together. One slot can
-equip several attachments, as the robe does for the torso and arms. For weapons, put art and colliders in
+The player's [wardrobe](App2d/Views/Hero/Wardrobe.cs) decides what can be equipped together. Each set has its
+own file in [Cast/Armor](App2d/Cast/Armor) for colors, markings, headgear and foot coverage. Most use the outlines in
+[ArmorParts](App2d/Cast/Armor/ArmorParts.cs). [Bone](App2d/Cast/Armor/Bone.cs) supplies its own skeleton artwork.
+[ExtraHelmets](App2d/Cast/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
+the animated face visible. [ArmorArt](App2d/Views/Hero/ArmorArt.cs) groups the shoulder and arm
+mounts into Arms and the hip and leg mounts into Legs. Platemail legs also cover the feet. Each mount still animates
+independently. For weapons, put art and colliders in
 [WeaponParts](App2d/Cast/WeaponParts.cs) and define handling and attacks in [WeaponCatalog](App2d/Cast/WeaponCatalog.cs).
 
 ### Game resources

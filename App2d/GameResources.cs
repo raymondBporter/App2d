@@ -155,7 +155,7 @@ public sealed class GameResources : IDisposable
 
         // Character materials, parts, clips, weapons, and cast.
         PersonHair.Register(this);
-        PersonPlateArmor.Register(this);
+        ArmorParts.Register(this);
         PersonWardrobe.Register(this);
         PersonWizardClothing.Register(this);
         WeaponParts.Register(this);

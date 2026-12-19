@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Tests.Characters;
 using App2d.Views.Hero;
 using App2d.Views.Hud;
 using static App2d.Core.Input.GamepadButton2D;
@@ -64,57 +65,90 @@ public sealed class EquipmentScreenTests
     [Fact]
     public void OnlyTwoQuickTapsOnTheSameItemEquipOrUnequip()
     {
-        var worn = _wardrobe.Equipped(WardrobeSlot.Shoes);
-        var sandal = _wardrobe.Inventory[1];
+        var collar = _wardrobe.Inventory[1];
         Tap();
         Tick(count: 30);
         Tap();
-        Assert.Same(worn, _wardrobe.Equipped(WardrobeSlot.Shoes));
+        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Head));
         Tick(DPadRight);
         Tap();
-        Assert.Same(worn, _wardrobe.Equipped(WardrobeSlot.Shoes));
+        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Neck));
         Tap();
-        Assert.Same(sandal, _wardrobe.Equipped(WardrobeSlot.Shoes));
-        Assert.Same(worn, _wardrobe.Inventory[1]);
-        MoveTo(new(469, 399));
+        Assert.Same(collar, _wardrobe.Equipped(WardrobeSlot.Neck));
+        Assert.Null(_wardrobe.Inventory[1]);
+        MoveTo(new(73, 267));
         Tap();
         Tap();
-        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Shoes));
-        Assert.Contains(sandal, _wardrobe.Inventory);
+        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Neck));
+        Assert.Contains(collar, _wardrobe.Inventory);
+    }
+
+    [Fact]
+    public void DPadAndQuickEquipCanSwapAllArmorRowsAndReachTheLastInventoryCell()
+    {
+        for (var row = 0; row < 6; row++)
+        {
+            for (var step = 0; step < Wardrobe.Columns; step++)
+            {
+                var col = row % 2 == 0 ? step : Wardrobe.Columns - 1 - step;
+                var cell = row * Wardrobe.Columns + col;
+                var item = _wardrobe.Inventory[cell];
+                var slot = item?.Slot ?? WardrobeSlot.Head;
+                var previous = _wardrobe.Equipped(slot);
+                Tick(X);
+                Assert.Same(item ?? previous, _wardrobe.Equipped(slot));
+                Assert.Same(item is null ? null : previous, _wardrobe.Inventory[cell]);
+                if (step < Wardrobe.Columns - 1) Tick(row % 2 == 0 ? DPadRight : DPadLeft);
+            }
+            Tick(DPadDown);
+        }
+        for (var col = 1; col < Wardrobe.Columns; col++)
+        {
+            Tick(DPadRight);
+            Tick();
+        }
+        Tick(DPadDown);
+        var cape = _wardrobe.Inventory[^(Wardrobe.Columns + 1)];
+        Assert.Equal("cape", cape?.Id);
+        Tick(A);
+        Tick(A | DPadDown);
+        Tick();
+        Assert.Same(cape, _wardrobe.Inventory[^1]);
     }
 
     [Fact]
     public void HoldingAfterATapStartsADragAndOnlyTheReleaseSwapsGear()
     {
-        var boot = _wardrobe.Inventory[0];
-        var worn = _wardrobe.Equipped(WardrobeSlot.Shoes);
+        TestArmor.EquipSet(_wardrobe, "plate");
+        var helmet = _wardrobe.Inventory[0];
+        var worn = _wardrobe.Equipped(WardrobeSlot.Head);
         Tap();
         Tick(A, count: 14);
         Assert.True(_screen.IsDragging);
-        MoveTo(new(469, 399), A);
-        Assert.Same(boot, _wardrobe.Inventory[0]);
+        MoveTo(new(73, 159), A);
+        Assert.Same(helmet, _wardrobe.Inventory[0]);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Same(boot, _wardrobe.Equipped(WardrobeSlot.Shoes));
+        Assert.Same(helmet, _wardrobe.Equipped(WardrobeSlot.Head));
         Assert.Same(worn, _wardrobe.Inventory[0]);
 
         Tick(A);
-        MoveTo(new(751, 209), A); // A glove cannot replace the equipped boots.
+        MoveTo(new(751, 168), A); // Body armor cannot replace a helmet.
         Tick();
-        Assert.Same(boot, _wardrobe.Equipped(WardrobeSlot.Shoes));
-        Assert.Equal("glove-leather", _wardrobe.Inventory[2]?.Id);
+        Assert.Same(helmet, _wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Equal("leather-body", _wardrobe.Inventory[2]?.Id);
     }
 
     [Fact]
     public void DroppingOnCloseCancelsTheDragAndASeparateClickCloses()
     {
-        var boot = _wardrobe.Inventory[0];
+        var helmet = _wardrobe.Inventory[0];
         Tick(A);
         MoveTo(new(993, 43), A);
         Tick();
         Assert.True(_screen.IsOpen);
         Assert.False(_screen.IsDragging);
-        Assert.Same(boot, _wardrobe.Inventory[0]);
+        Assert.Same(helmet, _wardrobe.Inventory[0]);
         Tap();
         Assert.False(_screen.IsOpen);
     }
@@ -122,12 +156,12 @@ public sealed class EquipmentScreenTests
     [Fact]
     public void ControllerDisconnectDoesNotActAsAReleaseOverAValidTarget()
     {
-        var boot = _wardrobe.Inventory[0];
+        var helmet = _wardrobe.Inventory[0];
         Tick(A);
-        MoveTo(new(677, 209), A);
+        MoveTo(new(677, 168), A);
         Assert.True(_screen.IsDragging);
         _screen.UpdateGamepad(default, _now + World.TickSeconds);
         Assert.False(_screen.IsDragging);
-        Assert.Same(boot, _wardrobe.Inventory[0]);
+        Assert.Same(helmet, _wardrobe.Inventory[0]);
     }
 }
