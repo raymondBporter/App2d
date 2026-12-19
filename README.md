@@ -66,6 +66,27 @@ List the folder in `Assets/Static/levels/campaign.json` to put it in the campaig
 Write its `EnemyType` factory in `Cast` and register its key and factory in `Roster.EnemyDefinitions`.
 Levels place it by that key and the level editor lists it.
 
+### Dressing a character
+
+`PersonBody` supplies the bare shapes and colliders. Add the face, hair and default outfit to `Worn` in the
+roster. A `CharacterPart` holds reusable art. Binding it to a mount makes an `Attachment`. For a yellow shirt
+with orange spots, give the shirt its color and use an effect for the pattern.
+
+```csharp
+var shirt = PersonWardrobe.Shirt("#ffdc38", effects: [
+    new EllipticalSpotsEffect("#ff8600", Seed: 7, Count: 6, Radii: new(.035f, .05f))
+]);
+var worn = shirt.Wear(PersonSkeleton.BodyArt);
+```
+
+For a custom build, give the shirt the same `torso` and `width` as the body. Each piece's layer is relative to its
+mount. Smaller values sit closer to the camera. This lets a shirt sit under a cuirass and a robe over it.
+Use `Worn.Behind` when the back view needs different art.
+
+The player's [wardrobe](App2d/Views/Hero/Wardrobe.cs) decides what can be equipped together. One slot can
+equip several attachments, as the robe does for the torso and arms. For weapons, put art and colliders in
+[WeaponParts](App2d/Cast/WeaponParts.cs) and define handling and attacks in [WeaponCatalog](App2d/Cast/WeaponCatalog.cs).
+
 ### Game resources
 
 `GameResources.Shared.Get<T>(name)` returns the shared definition for a typed resource key. Render, physics and surface
@@ -88,7 +109,7 @@ An object with its own inline `material` saves that definition directly.
 
 `renderer.Draw(shape, material, localToWorld)` draws a flat shape. Pass an ordered array of effects as the fourth
 argument to decorate or deform it. Keep that array with the artwork so repeated draws share the prepared geometry.
-Character `PartShape`, `MountedShape`, and `SkinnedShape` accept the same array through `Effects`.
+`CharacterPart.FromShape`, `Attachment.Shape`, and `Attachment.Skin` accept the same array through `effects`.
 
 ```csharp
 ImmutableArray<RenderEffect2D> hide = [

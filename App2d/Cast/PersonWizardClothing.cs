@@ -1,9 +1,10 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
-using App2d.Core.Rendering.Characters;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
@@ -13,9 +14,8 @@ namespace App2d.Cast;
 internal static class PersonWizardClothing
 {
     private const string HatKey = "clothing/wizard-hat", RobeKey = "clothing/wizard-robe", CapeKey = "clothing/cape";
-    private const string SkirtName = "robe-skirt", HemName = "robe-hem", BeltName = "robe-belt", BuckleName = "robe-buckle";
-    private const string FastenerName = "cape-fastener";
-    private const float SkirtLayer = -.133f;
+    // The near boot is at -.1039 (leg) - .036 (plate). Keep the skirt in front of it and behind the near sleeve.
+    private const float SkirtLayer = -.15f;
     private static readonly RenderMaterial2D Violet = Cloth("#8964ab", "#50355f", "#291b3a");
     private static readonly RenderMaterial2D Brim = Cloth("#735089", "#413052", "#291b3a");
     private static readonly RenderMaterial2D Teal = Cloth("#529e9c", "#245464", "#18343c");
@@ -23,43 +23,40 @@ internal static class PersonWizardClothing
     private static readonly RenderMaterial2D Leather = Cloth("#563849", "#322638", "#291d30");
     private static readonly RenderMaterial2D Gold = new() { Fill = "#f8d68b", GradientEnd = "#be854d" };
 
-    private static readonly IndexedMesh3D RobeBodiceMesh = Loft(20, loop: false,
-        new(0, .045f, .204f, .181f, .03f), new(0, .19f, .201f, .172f, .06f),
-        new(.006f, .48f, .226f, .178f, .06f), new(-.002f, .57f, .209f, .157f),
-        new(0, .625f, .122f, .114f));
-    private static readonly IndexedMesh3D RobeLapelMesh = MeshGenerators3D.Extrude(new Vector3f[]
-    {
-        new(-.102f, .612f, -.126f), new(-.073f, .616f, -.141f), new(.104f, .474f, -.181f),
-        new(.028f, .135f, -.186f), new(-.001f, .135f, -.192f), new(.062f, .456f, -.193f),
-    }, .015f);
-    private static readonly IndexedMesh3D RobeSkirtMesh = Loft(26, loop: false,
-        new(-.05f, -.655f, .298f, .219f, .14f), new(-.040f, -.58f, .282f, .211f, .14f),
-        new(-.018f, -.36f, .249f, .203f, .125f), new(-.003f, -.13f, .226f, .188f, .09f),
-        new(0, .094f, .19f, .164f, .045f));
-    private static readonly IndexedMesh3D RobeHemMesh = Loft(26, loop: false,
-        new(-.050f, -.649f, .301f, .223f, .14f), new(-.046f, -.612f, .294f, .221f, .14f));
-    private static readonly IndexedMesh3D RobeBeltMesh = Loft(20, loop: false,
-        new(0, .056f, .215f, .197f, .025f), new(0, .118f, .209f, .191f, .025f));
-    private static readonly IndexedMesh3D RobeBuckleMesh = Diamond(.018f, .088f, -.207f, .042f, .037f);
-    private static readonly IndexedMesh3D RobeShoulderMesh = Loft(16, loop: false,
-        new(0, -.141f, .103f, .087f), new(0, -.071f, .133f, .102f),
-        new(0, .057f, .126f, .106f), new(0, .122f, .061f, .074f));
-    private static readonly IndexedMesh3D RobeUpperSleeveMesh = Loft(16, loop: false,
-        new(0, -.077f, .092f, .085f), new(0, .042f, .087f, .087f), new(0, .240f, .092f, .090f),
-        new(0, .313f, .099f, .095f));
-    private static readonly IndexedMesh3D RobeLowerSleeveMesh = Loft(16, loop: false,
-        new(-.016f, .045f, .121f, .099f, .065f), new(-.012f, .109f, .111f, .099f, .055f),
-        new(0, .202f, .095f, .087f), new(0, .330f, .090f, .081f));
-    private static readonly IndexedMesh3D RobeCuffMesh = Loft(16, loop: false,
-        new(-.016f, .045f, .123f, .104f, .065f), new(-.014f, .077f, .119f, .103f, .06f));
+    // The fixed panels use the same cached 2D art in the icon and on both arms. Only hanging fabric bends.
+    private static readonly RenderGraphic Bodice = RenderGraphic.Group(
+        Panel("robe-bodice", Teal, -.064f, [new(-.204f, .06f), new(-.222f, .48f), new(-.16f, .62f),
+            new(-.08f, .67f), new(.105f, .67f), new(.216f, .52f), new(.19f, .07f)]),
+        Panel("robe-lapel", Gold, -.067f, [new(-.11f, .65f), new(-.08f, .66f), new(.111f, .48f),
+            new(.03f, .105f), new(0, .105f), new(.075f, .46f)]));
+    private static readonly RenderGraphic Belt = RenderGraphic.Group(
+        Panel("robe-belt", Leather, SkirtLayer - .004f, [new(-.216f, .05f), new(-.21f, .119f),
+            new(.209f, .119f), new(.215f, .05f)]),
+        RenderGraphic.Solid(Diamond(.045f, .085f, -.02f, .048f, .043f), Gold, SkirtLayer - .006f, name: "robe-buckle"));
+    private static readonly RenderGraphic Shoulder = Panel("robe-shoulder", Teal, -.059f,
+        [new(-.14f, -.08f), new(-.12f, .062f), new(-.06f, .127f), new(.059f, .126f),
+            new(.13f, .058f), new(.14f, -.082f), new(.065f, -.14f), new(-.075f, -.14f)]);
+    private static readonly RenderGraphic UpperSleeve = Panel("robe-upper-sleeve", Teal, -.033f,
+        [new(-.091f, -.07f), new(-.086f, .28f), new(.086f, .28f), new(.096f, -.045f), new(.036f, -.08f)]);
+    private static readonly RenderGraphic LowerSleeve = RenderGraphic.Group(
+        Panel("robe-lower-sleeve", Teal, -.031f,
+            [new(-.14f, .041f), new(-.083f, .28f), new(-.055f, .36f), new(.065f, .36f),
+                new(.085f, .29f), new(.105f, .064f)]),
+        Panel("robe-cuff", Gold, -.033f, [new(-.14f, .041f), new(-.132f, .073f), new(.102f, .096f), new(.105f, .064f)]));
 
-    private static readonly float[] CapeAcross = [-1, -.93f, -.75f, -.56f, -.37f, -.19f, 0, .19f, .37f, .56f, .75f, .93f, 1];
-    private const float CapeHem = .967f;
-    private static readonly IndexedMesh3D CapeClothMesh = CapePanel(CapeAcross.AsSpan(1..^1), 0, CapeHem, 16, .020f);
-    private static readonly IndexedMesh3D CapeLeadingEdgeMesh = CapePanel(CapeAcross.AsSpan(..2), 0, CapeHem, 16, .030f);
-    private static readonly IndexedMesh3D CapeTrailingEdgeMesh = CapePanel(CapeAcross.AsSpan(^2..), 0, CapeHem, 16, .030f);
-    private static readonly IndexedMesh3D CapeHemMesh = CapePanel(CapeAcross, CapeHem, 1, 1, .030f);
-    private static readonly IndexedMesh3D CapeFastenerMesh = Diamond(-.135f, .549f, -.177f, .063f, .055f);
+    private static RenderGraphic Panel(string name, RenderMaterial2D material, float layer, Vector2f[] points) =>
+        RenderGraphic.Shape(SimplePolygon2D.Create(points), material, layer, name: name);
+
+    private const float HemStart = .953f;
+    private const float Waist = .09f, SkirtLength = .73f;
+    private static readonly Vector2f CapeAnchor = new(-.15f, .58f);
+    private const float CapeDrop = 1.26f, CapeTrail = .36f;
+    private static readonly IndexedMesh3D Skirt = Sheet(SkirtPoint, 4, 0, HemStart);
+    private static readonly IndexedMesh3D SkirtHem = Sheet(SkirtPoint, 1, HemStart, 1);
+    private static readonly IndexedMesh3D Cape = Sheet(CapePoint, 10, 0, HemStart);
+    private static readonly IndexedMesh3D CapeHem = Sheet(CapePoint, 1, HemStart, 1);
+    private static readonly RenderGraphic Fastener =
+        RenderGraphic.Solid(Diamond(0, 0, -.177f, .048f, .048f), Gold, -.07f, name: "cape-fastener");
 
     internal static void Register(GameResources resources)
     {
@@ -71,93 +68,72 @@ internal static class PersonWizardClothing
 
     private static CharacterPart Part(string key) => GameResources.Shared.Get<CharacterPart>(key);
 
-    public static RenderGraphic HatIcon() => Part(HatKey).Visual;
     public static Attachment Hat(MountId mount) => Part(HatKey).Bind(mount, name: "hat-brim");
 
     public static RenderGraphic RobeIcon() => Part(RobeKey).Visual;
 
-    public static ImmutableArray<Attachment> Robe() =>
+    public static ImmutableArray<Attachment> Robe { get; } =
     [
-        Attachment.Solid("robe-bodice", BodyArt, RobeBodiceMesh, Teal, -.064f),
-        Attachment.Solid("robe-lapel", BodyArt, RobeLapelMesh, Gold, -.064f),
-        Attachment.Solid(SkirtName, BodyArt, RobeSkirtMesh, Teal, SkirtLayer, PoseSkirt),
-        Attachment.Solid(HemName, BodyArt, RobeHemMesh, Gold, SkirtLayer, PoseSkirt),
-        Attachment.Solid(BeltName, BodyArt, RobeBeltMesh, Leather, -.138f),
-        Attachment.Solid(BuckleName, BodyArt, RobeBuckleMesh, Gold, -.139f),
-        Attachment.Solid("robe-shoulder-left", LeftShoulderArt, RobeShoulderMesh, Teal, -.059f),
-        Attachment.Solid("robe-shoulder-right", RightShoulderArt, RobeShoulderMesh, Teal, -.059f),
-        Attachment.Solid("robe-upper-sleeve-left", LeftUpperArmArt, RobeUpperSleeveMesh, Teal, -.033f),
-        Attachment.Solid("robe-upper-sleeve-right", RightUpperArmArt, RobeUpperSleeveMesh, Teal, -.033f),
-        Attachment.Solid("robe-lower-sleeve-left", LeftForearmArt, RobeLowerSleeveMesh, Teal, -.031f),
-        Attachment.Solid("robe-lower-sleeve-right", RightForearmArt, RobeLowerSleeveMesh, Teal, -.031f),
-        Attachment.Solid("robe-cuff-left", LeftForearmArt, RobeCuffMesh, Gold, -.031f),
-        Attachment.Solid("robe-cuff-right", RightForearmArt, RobeCuffMesh, Gold, -.031f),
+        Attachment.Graphic("robe-bodice", BodyArt, Bodice),
+        Attachment.Solid("robe-skirt", BodyArt, Skirt, Teal, SkirtLayer, PoseSkirt),
+        Attachment.Solid("robe-hem", BodyArt, SkirtHem, Gold, SkirtLayer, PoseSkirt),
+        Attachment.Graphic("robe-belt", BodyArt, Belt),
+        Attachment.Graphic("robe-shoulder-left", LeftShoulderArt, Shoulder),
+        Attachment.Graphic("robe-shoulder-right", RightShoulderArt, Shoulder),
+        Attachment.Graphic("robe-upper-sleeve-left", LeftUpperArmArt, UpperSleeve),
+        Attachment.Graphic("robe-upper-sleeve-right", RightUpperArmArt, UpperSleeve),
+        Attachment.Graphic("robe-lower-sleeve-left", LeftForearmArt, LowerSleeve),
+        Attachment.Graphic("robe-lower-sleeve-right", RightForearmArt, LowerSleeve),
     ];
-
-    public static void DressRobe(List<Attachment> drawn, ImmutableArray<Attachment> pieces, PosedSkeleton2D pose)
-    {
-        var thighs = MathF.Min(pose.MountLayer(LeftThighArt), pose.MountLayer(RightThighArt));
-        var shins = MathF.Min(pose.MountLayer(LeftShinArt), pose.MountLayer(RightShinArt));
-        var feet = MathF.Min(pose.MountLayer(LeftFootArt), pose.MountLayer(RightFootArt));
-        var legArmor = MathF.Min(MathF.Min(thighs, shins) - .014f, feet - .036f);
-        var skirtLayer = MathF.Min(SkirtLayer, legArmor - pose.MountLayer(BodyArt) - .009f);
-        var lift = skirtLayer - SkirtLayer;
-        if (lift >= 0)
-        {
-            drawn.AddRange(pieces.AsSpan());
-            return;
-        }
-        foreach (var piece in pieces)
-        {
-            drawn.Add(piece.Name is SkirtName or HemName or BeltName or BuckleName
-                ? piece.WithLayerOffset(lift)
-                : piece);
-        }
-    }
 
     public static RenderGraphic CapeIcon() => Part(CapeKey).Visual;
 
-    /// <summary>Per-wardrobe reusable cape attachments so updating airflow allocates zero closures or records per frame.</summary>
+    /// <summary>The mesh is shared. The wind and the two views belong to one wearer.</summary>
     internal sealed class CapeRig
     {
         private Vector2f _airflow;
-        public ImmutableArray<Attachment> Front { get; }
-        public ImmutableArray<Attachment> Behind { get; }
+        public Worn CapeArt { get; }
 
         public CapeRig()
         {
-            SolidPoseDeform drape = Drape;
-            var cloth = Attachment.Solid("cape-cloth", BodyArt, CapeClothMesh, Crimson, .31f, drape);
-            var leading = Attachment.Solid("cape-leading-edge", BodyArt, CapeLeadingEdgeMesh, Gold, .31f, drape);
-            var trailing = Attachment.Solid("cape-trailing-edge", BodyArt, CapeTrailingEdgeMesh, Gold, .31f, drape);
-            var hem = Attachment.Solid("cape-hem", BodyArt, CapeHemMesh, Gold, .31f, drape);
-            var fastener = Attachment.Solid(FastenerName, BodyArt, CapeFastenerMesh, Gold, -.202f);
-            Front = [cloth, leading, trailing, hem, fastener];
-            Behind = [cloth.WithLayerOffset(-.77f), leading.WithLayerOffset(-.77f), trailing.WithLayerOffset(-.77f), hem.WithLayerOffset(-.77f)];
+            var cloth = Attachment.Solid("cape-cloth", BodyArt, Cape, Crimson, .31f, Drape);
+            var hem = Attachment.Solid("cape-hem", BodyArt, CapeHem, Gold, .31f, Drape);
+            var clasp = Attachment.Graphic("cape-fastener", LeftShoulderArt, Fastener);
+            // From behind, center the hanging cloth on the spine and leave the clasp on the hidden side.
+            var back = Similarity2D.FromRotation(.29f).Translated(new(.31f, .065f));
+            CapeArt = new("cape", BodyArt, [cloth, hem, clasp],
+                Behind: [cloth.Transformed(back).WithLayerOffset(-.77f), hem.Transformed(back).WithLayerOffset(-.77f)]);
         }
 
-        public void Dress(List<Attachment> drawn, Vector2f airflow, bool fromBehind)
+        public void Dress(List<Attachment> drawn, CharacterPose pose, Vector2f airflow)
         {
             _airflow = airflow;
-            drawn.AddRange((fromBehind ? Behind : Front).AsSpan());
+            CapeArt.AppendDrawn(drawn, pose);
         }
 
         private void Drape(MountId mountId, PosedSkeleton2D pose, Span<Vector3f> vertices, float time)
         {
-            var airflow = _airflow;
             var mount = pose.MountFrame2D(mountId);
             var foot = MathF.Min(mount.ToLocal(pose.World[(int)LeftFoot].Translation).Y,
                 mount.ToLocal(pose.World[(int)RightFoot].Translation).Y);
-            var shortening = Math.Clamp(foot + .75f, 0, .52f);
-            foreach (ref var vertex in vertices)
+            var length = 1.3f - Math.Clamp(foot + .75f, 0, .52f);
+            var speed = _airflow.X;
+            // Compensate for the chest tipping forward in a dash so the hem still trails the wearer.
+            var lean = Math.Clamp(mount.YAxis.X, 0, .8f);
+            var (sin, cos) = MathF.SinCos(.29f + (.93f - .72f * lean) * speed - .35f * _airflow.Y);
+            var along = new Vector2f(-sin, -cos);
+            var across = new Vector2f(cos, -sin);
+            foreach (ref var point in vertices)
             {
-                var length = Math.Clamp((.58f - vertex.Y) / 1.27f, 0, 1);
-                var loose = length * length;
-                var ripple = MathF.Sin(time * (4.2f + 3.6f * airflow.X) - length * 7.8f + vertex.X * 4f);
-                vertex += new Vector3f(
-                    (-.58f * airflow.X + .065f * ripple) * loose,
-                    (.54f * airflow.X - .28f * airflow.Y + shortening + .045f * ripple) * loose,
-                    (.11f + .12f * airflow.X) * ripple * loose);
+                // Rotate the flowing part across the wind. The top stays pinned at the shoulders.
+                var t = (CapeAnchor.Y - point.Y) / CapeDrop;
+                var x = point.X - CapeAnchor.X + CapeTrail * t;
+                var wave = MathF.Sin(time * (4.2f + 3.6f * speed) - t * 7.8f + x * 4f);
+                var span = Vector2f.Lerp(Vector2f.UnitX, across, t) * (x * (1 - .26f * speed * t));
+                var billow = (.04f + .085f * speed) * wave * t + .22f * speed * t * (1 - t);
+                var scallop = .5f * x * x + .014f * MathF.Cos(x * 26f);
+                var offset = along * ((length - scallop) * t) + span + across * billow;
+                point = new(CapeAnchor + offset, point.Z + .018f * wave * t);
             }
         }
     }
@@ -173,14 +149,17 @@ internal static class PersonWizardClothing
         var leftFoot = mount.ToLocal(pose.World[(int)LeftFoot].Translation);
         var rightFoot = mount.ToLocal(pose.World[(int)RightFoot].Translation);
         var lift = Math.Clamp(MathF.Min(leftFoot.Y, rightFoot.Y) + .73f, 0, .46f);
-        var flare = Math.Clamp(MathF.Abs(left.X - right.X) - .12f, 0, .46f) * .55f;
-        var swing = Math.Clamp((left.X + right.X) * .40f, -.22f, .26f);
+        var stride = MathF.Abs(left.X - right.X) + .5f * MathF.Abs(leftFoot.X - rightFoot.X);
+        var flare = Math.Clamp(stride - .18f, 0, .8f) * .62f;
+        var swing = Math.Clamp((left.X + right.X) * .32f + (leftFoot.X + rightFoot.X) * .12f, -.27f, .27f);
         foreach (ref var vertex in vertices)
         {
-            var length = Math.Clamp((.10f - vertex.Y) / .73f, 0, 1);
-            var loose = length * length;
-            vertex += new Vector3f((swing + vertex.X * flare + .022f * MathF.Sin(5f * time + vertex.Z * 8f)) * loose,
-                lift * loose, .022f * MathF.Sin(time * 5f - length * 6f) * loose);
+            var t = (Waist - vertex.Y) / SkirtLength;
+            var x = (vertex.X - SkirtCenter(t)) / SkirtHalfWidth(t);
+            var ripple = .018f * MathF.Sin(time * 5f + 4f * x - t * 6f);
+            var edge = .05f * x * x + .014f * MathF.Cos(x * 9f);
+            vertex += new Vector3f((swing + vertex.X * flare + ripple) * t * t,
+                lift * t + (edge + ripple) * t * t, ripple * t);
         }
     }
 
@@ -198,35 +177,52 @@ internal static class PersonWizardClothing
         RenderGraphic.Solid(Diamond(.075f, .278f, -.229f, .047f, .042f), Gold, -.16f, name: "hat-buckle"),
         RenderGraphic.Solid(Diamond(.075f, .278f, -.241f, .024f, .020f), Violet, -.16f, name: "hat-buckle-inset")));
 
-    private static CharacterPart BuildRobe()
-    {
-        var shoulder = RenderGraphic.Solid(RobeShoulderMesh, Teal, -.059f, name: "robe-shoulder");
-        var upper = RenderGraphic.Solid(RobeUpperSleeveMesh, Teal, -.033f, name: "robe-upper-sleeve");
-        var lower = RenderGraphic.Solid(RobeLowerSleeveMesh, Teal, -.031f, name: "robe-lower-sleeve");
-        var cuff = RenderGraphic.Solid(RobeCuffMesh, Gold, -.031f, name: "robe-cuff");
-        return new(RobeKey, RenderGraphic.Group(
-            RenderGraphic.Solid(RobeBodiceMesh, Teal, -.064f, name: "robe-bodice"),
-            RenderGraphic.Solid(RobeLapelMesh, Gold, -.064f, name: "robe-lapel"),
-            RenderGraphic.Solid(RobeSkirtMesh, Teal, SkirtLayer, name: SkirtName),
-            RenderGraphic.Solid(RobeHemMesh, Gold, SkirtLayer, name: HemName),
-            RenderGraphic.Solid(RobeBeltMesh, Leather, -.138f, name: BeltName),
-            RenderGraphic.Solid(RobeBuckleMesh, Gold, -.139f, name: BuckleName),
-            shoulder.Transformed(SleeveIcon(-1, .59f, 0), -.06f),
-            shoulder.Transformed(SleeveIcon(1, .59f, 0), -.06f),
-            upper.Transformed(SleeveIcon(-1, .30f, .09f), -.06f),
-            upper.Transformed(SleeveIcon(1, .30f, .09f), -.06f),
-            lower.Transformed(SleeveIcon(-1, .01f, .15f), -.06f),
-            lower.Transformed(SleeveIcon(1, .01f, .15f), -.06f),
-            cuff.Transformed(SleeveIcon(-1, .01f, .15f), -.06f),
-            cuff.Transformed(SleeveIcon(1, .01f, .15f), -.06f)));
-    }
+    private static CharacterPart BuildRobe() => new(RobeKey, RenderGraphic.Group(
+        Bodice, Belt,
+        RenderGraphic.Solid(Skirt, Teal, SkirtLayer, name: "robe-skirt"),
+        RenderGraphic.Solid(SkirtHem, Gold, SkirtLayer, name: "robe-hem"),
+        Shoulder.Transformed(SleeveIcon(-1, .59f, 0), -.06f),
+        Shoulder.Transformed(SleeveIcon(1, .59f, 0), -.06f),
+        UpperSleeve.Transformed(SleeveIcon(-1, .30f, .09f), -.06f),
+        UpperSleeve.Transformed(SleeveIcon(1, .30f, .09f), -.06f),
+        LowerSleeve.Transformed(SleeveIcon(-1, .01f, .15f), -.06f),
+        LowerSleeve.Transformed(SleeveIcon(1, .01f, .15f), -.06f)));
 
     private static CharacterPart BuildCape() => new(CapeKey, RenderGraphic.Group(
-        RenderGraphic.Solid(CapeClothMesh, Crimson, .31f, name: "cape-cloth"),
-        RenderGraphic.Solid(CapeLeadingEdgeMesh, Gold, .31f, name: "cape-leading-edge"),
-        RenderGraphic.Solid(CapeTrailingEdgeMesh, Gold, .31f, name: "cape-trailing-edge"),
-        RenderGraphic.Solid(CapeHemMesh, Gold, .31f, name: "cape-hem"),
-        RenderGraphic.Solid(CapeFastenerMesh, Gold, -.202f, name: FastenerName)));
+        RenderGraphic.Solid(Cape, Crimson, .31f, name: "cape-cloth"),
+        RenderGraphic.Solid(CapeHem, Gold, .31f, name: "cape-hem"),
+        Fastener.Transformed(Similarity2D.FromTranslation(new(-.15f, .56f)), -.14f)));
+
+    private static float SkirtCenter(float t) => -.045f * t * t;
+    private static float SkirtHalfWidth(float t) => .20f + .13f * t;
+
+    private static Vector3f SkirtPoint(float x, float t) =>
+        new(SkirtCenter(t) + x * SkirtHalfWidth(t), Waist - SkirtLength * t,
+            -.11f + .11f * x * x + .015f * MathF.Cos(9f * x));
+
+    private static Vector3f CapePoint(float x, float t) =>
+        new(CapeAnchor.X - CapeTrail * t + x * (.105f + .22f * t), CapeAnchor.Y - CapeDrop * t,
+            .12f + .065f * x + (.004f + .013f * t) * MathF.Cos(x * 9f + t * 1.6f));
+
+    // One surface per panel. Adjacent rows of cloth and trim meet on exactly the same samples.
+    private static IndexedMesh3D Sheet(Func<float, float, Vector3f> point, int rows, float top, float bottom)
+    {
+        const int columns = 10;
+        var vertices = new List<Vector3f>();
+        var indices = new List<int>();
+        for (var row = 0; row <= rows; row++)
+        {
+            var t = float.Lerp(top, bottom, (float)row / rows);
+            for (var col = 0; col <= columns; col++)
+            {
+                var i = vertices.Count;
+                vertices.Add(point(2f * col / columns - 1, t));
+                if (row < rows && col < columns)
+                    Quad(indices, i, i + 1, i + columns + 2, i + columns + 1);
+            }
+        }
+        return IndexedMesh3D.Create(vertices, indices);
+    }
 
     private static RenderMaterial2D Cloth(string light, string dark, string ink) =>
         new() { Fill = light, GradientEnd = dark, Outline = new(ink, .011f) };
@@ -277,47 +273,6 @@ internal static class PersonWizardClothing
             }
         }
         return IndexedMesh3D.Create(vertices, indices);
-    }
-
-    private static IndexedMesh3D CapePanel(ReadOnlySpan<float> across, float top, float bottom, int rows, float thickness)
-    {
-        var stride = across.Length;
-        var count = stride * (rows + 1);
-        var points = new Vector3f[count * 2];
-        var indices = new List<int>();
-        for (var row = 0; row <= rows; row++)
-        {
-            var length = top + (bottom - top) * row / rows;
-            for (var col = 0; col < stride; col++)
-            {
-                var width = across[col];
-                var fold = MathF.Cos(width * 10f + length * 2.2f);
-                var point = new Vector3f(-.20f - .335f * length + width * (.100f + .235f * length),
-                    .58f - 1.27f * length + (.062f * width * width + .022f * fold) * length * length,
-                    .155f + .13f * width + (.018f + .064f * length) * fold);
-                var index = row * stride + col;
-                var depth = Vector3f.UnitZ * (thickness / 2);
-                points[index] = point - depth;
-                points[index + count] = point + depth;
-            }
-        }
-        for (var row = 0; row < rows; row++)
-        {
-            for (var col = 0; col < stride - 1; col++)
-            {
-                var a = row * stride + col;
-                var b = a + 1;
-                var d = a + stride;
-                var c = d + 1;
-                Quad(indices, a, b, c, d);
-                Quad(indices, a + count, d + count, c + count, b + count);
-                if (row == 0) Quad(indices, b, a, a + count, b + count);
-                if (row == rows - 1) Quad(indices, d, c, c + count, d + count);
-                if (col == 0) Quad(indices, a, d, d + count, a + count);
-                if (col == stride - 2) Quad(indices, c, b, b + count, c + count);
-            }
-        }
-        return IndexedMesh3D.Create(points, indices);
     }
 
     private static void Quad(List<int> indices, int a, int b, int c, int d) => indices.AddRange([a, b, c, a, c, d]);

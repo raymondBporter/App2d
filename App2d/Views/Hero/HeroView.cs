@@ -123,7 +123,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(_director.Moves.Skeleton, clip, time), mount, PersonWardrobe.SwordGuard, PersonWardrobe.SwordTip);
+                var (guard, tip) = Blade(CharacterPose.Sample(_director.Moves.Skeleton, clip, time), mount, WeaponParts.SwordGuard, WeaponParts.SwordTip);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;
@@ -140,12 +140,13 @@ public sealed class HeroView : IDisposable
     {
         var clip = frame.PropClip;
         var weapon = WeaponCatalog.Get(frame.Gear);
-        if (weapon.Style != SwingStyle.Slash || !clip.SwordInHand(seconds))
+        if (!weapon.Rig.BladeTrail || (weapon.Rig.Presence == WeaponPresence.Sheathed && !clip.SwordInHand(seconds)))
         {
             _swoosh.Record((float)_clock, default, default, false);
             return;
         }
-        var mount = _state.Weapons.Left == frame.Gear ? PersonSkeleton.LeftWeaponHand : PersonSkeleton.SwordHand;
+        var hand = _state.Weapons.Left == frame.Gear ? WeaponHand.Left : WeaponHand.Right;
+        var mount = weapon.HandMount(hand);
         var backhand = Backhand(clip, mount);
         _swoosh.Sweep = backhand ? 1 : -1;
         _swoosh.Style = backhand ? SwooshStyle.FollowUp : SwooshStyle.Primary;

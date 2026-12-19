@@ -23,6 +23,7 @@ public sealed class Attack(EntityId2D attacker, Faction faction, HitLedger? ledg
     /// <summary>Zero permits contact and guard handling without applying damage.</summary>
     public int Damage { get; set; } = 1;
     public ImpactKind Impact { get; set; }
+    public Player.WeaponId Weapon { get; set; }
     /// <summary>The sound it makes when it lands, when it has one of its own.</summary>
     public string? Sound { get; set; }
     /// <summary>Where it comes from: the side a guard has to face to stop it.</summary>
@@ -223,7 +224,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
 
         DamageResolved?.Invoke(new CombatDamage(target.Id, target.Faction, target.Position, killed)
         {
-            Contact = new CombatContact(attack.Attacker, attack.Sequence, position, direction, attack.Impact)
+            Contact = new CombatContact(attack.Attacker, attack.Sequence, position, direction, attack.Impact) { Weapon = attack.Weapon }
         });
         return true;
     }

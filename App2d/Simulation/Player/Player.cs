@@ -99,6 +99,8 @@ public sealed class Player : ICombatant
     {
         Action = _actions?.CaptureActionState() ?? default,
         Weapons = _actions?.Weapons ?? default,
+        DrawingWeapon = _actions?.DrawingWeapon ?? default,
+        DrawProgress = _actions?.DrawProgress ?? 0f,
         GroundVelocity = _motor.GroundVelocity,
         Spells = _actions?.CaptureSpellState() ?? default,
         IsGuarding = _actions?.IsGuarding == true
@@ -159,7 +161,8 @@ public sealed class Player : ICombatant
         }
         if (holdingShield)
         {
-            intent = intent with { MoveX = intent.MoveX * _motor.Metrics.GuardSpeedMultiplier };
+            var guardSpeed = _actions?.ShieldSpeedMultiplier ?? _motor.Metrics.GuardSpeedMultiplier;
+            intent = intent with { MoveX = intent.MoveX * guardSpeed };
         }
 
         var previousWallDirection = _motor.IsWallGripping ? _motor.WallDirection : 0f;

@@ -16,8 +16,12 @@ public static class Centaur
     public const float RiderScale = 0.9f;
 
     /// <summary>How the two skeletons are joined, and where each one's joints, limbs and mounts went.</summary>
-    public static SkeletonGraft2D Graft { get; } = new(QuadrupedSkeleton.Skeleton, [QuadrupedSkeleton.Head], PersonSkeleton.Skeleton,
-        [PersonSkeleton.LeftHip, PersonSkeleton.RightHip], QuadrupedSkeleton.Body, new(new(0.42f, 0.395f)), RiderScale, -0.05f);
+    public static SkeletonGraft2D Graft { get; } = new(
+        QuadrupedSkeleton.Skeleton, [QuadrupedSkeleton.Head],
+        PersonSkeleton.Skeleton, [PersonSkeleton.LeftHip, PersonSkeleton.RightHip],
+        QuadrupedSkeleton.Body,
+        new(new(0.42f, 0.395f)),
+        RiderScale, -0.05f);
 
     public static Skeleton2D Skeleton => Graft.Skeleton;
 

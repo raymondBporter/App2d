@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
 
 namespace App2d.Simulation;
 
@@ -11,7 +12,10 @@ public sealed record PlayerAirJumped(Vector2f Position) : WorldEvent;
 public sealed record PlayerLanded(float ImpactSpeed) : WorldEvent;
 public sealed record PlayerStepped : WorldEvent;
 public sealed record PlayerDamaged : WorldEvent;
-public sealed record PlayerBlocked(Vector2f Position) : WorldEvent;
+public sealed record PlayerBlocked(Vector2f Position) : WorldEvent
+{
+    public WeaponId Weapon { get; init; }
+}
 public sealed record PlayerDied : WorldEvent;
 public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;
 public sealed record GoalReached : WorldEvent;
@@ -26,17 +30,38 @@ public enum AttackKind
     Melee, Downward, Shot, Punch, Throw
 }
 
-/// <summary>Something the player's sword, bow, throw or spells did.</summary>
+/// <summary>Something the player's weapons or spells did.</summary>
 public abstract record WeaponEvent(Vector2f Position) : WorldEvent;
-public sealed record PlayerActionSound(Vector2f Position, string Sound) : WeaponEvent(Position);
-public sealed record ChargeStarted(Vector2f Position) : WeaponEvent(Position);
-public sealed record ChargeCancelled(Vector2f Position, float Progress) : WeaponEvent(Position);
-public sealed record ArrowShot(Vector2f Position) : WeaponEvent(Position);
+public sealed record PlayerActionSound(Vector2f Position, string Sound) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; }
+}
+public sealed record ChargeStarted(Vector2f Position) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; } = WeaponId.Bow;
+}
+public sealed record ChargeCancelled(Vector2f Position, float Progress) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; } = WeaponId.Bow;
+}
+public sealed record ArrowShot(Vector2f Position) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; } = WeaponId.Bow;
+}
 /// <summary>Something thrown left the hand.</summary>
-public sealed record WeaponThrown(Vector2f Position) : WeaponEvent(Position);
-/// <summary>An arrow or something thrown ended its flight; a pointed one sticks, another knocks.</summary>
-public sealed record ShotLanded(Vector2f Position, bool Pointed) : WeaponEvent(Position);
-public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record WeaponThrown(Vector2f Position) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; }
+}
+/// <summary>An arrow, bolt, or thrown item ended its flight; a pointed one sticks, another knocks.</summary>
+public sealed record ShotLanded(Vector2f Position, bool Pointed) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; }
+}
+public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position)
+{
+    public WeaponId Weapon { get; init; }
+}
 public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position);
 public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position);

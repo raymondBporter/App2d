@@ -28,8 +28,8 @@ public sealed class HeroCombat
     private const string Attack = "attack";
     public const string Launch = "launch";
     private readonly float _halfHeight;
-    private Vector2f? _standingBow, _wallBow;
-    private readonly Dictionary<WeaponId, ThrowProfile> _throws = [];
+    private readonly Dictionary<(WeaponId, bool), Vector2f> _rangedLaunchPoints = [];
+    private readonly Dictionary<(WeaponId, string), ThrowProfile> _throws = [];
     private readonly Dictionary<(string, WeaponId, WeaponHand), MeleeAttackProfile> _profiles = [];
 
     public HeroCombat(Combatant character, Vector2f colliderSize)
@@ -59,7 +59,8 @@ public sealed class HeroCombat
         {
             // The bounce uses a fixed world-space probe and must recheck airborne eligibility on every press.
             var window = new ActionWindow(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value).Validate(swing.Clip.Duration);
-            var down = swing with { Hits = [new("", window.Start, window.Finish, DownAttack, new(item.Damage, Sword: true))] };
+            var cuts = item.Melee?.Cuts ?? true;
+            var down = swing with { Hits = [new("", window.Start, window.Finish, DownAttack, new(item.Damage, Sword: cuts))] };
             var probe = CharacterCollider.OnBody(DownAttack, CollisionMask.Attack,
                 AxisAlignedRectangle2D.FromSize(64 / WorldUnitsPerModelUnit, 48 / WorldUnitsPerModelUnit),
                 new(0, (_halfHeight - 32) / WorldUnitsPerModelUnit));
@@ -67,19 +68,19 @@ public sealed class HeroCombat
             return _profiles[key] = new(bounce, weapon, AttackKind.Downward, 0);
         }
 
-        var grip = item.MeleeMount(hand);
+        var grip = item.HandMount(hand);
         var resolved = item.ResolveMelee(Character, swing, grip);
-        var kind = item.Style == SwingStyle.Punch ? AttackKind.Punch : AttackKind.Melee;
+        var kind = item.Melee?.Style == MeleeStyle.Unarmed ? AttackKind.Punch : AttackKind.Melee;
         return _profiles[key] = new(resolved, weapon, kind, resolved.Timing.Duration);
     }
 
     /// <summary>
     /// The swing a press plays <paramref name="sinceEnd"/> seconds after <paramref name="last"/> ended (zero while it runs):
-    /// its next while its recovery still holds the sword out, otherwise the first swing again.
+    /// its next while its recovery still holds the weapon out, otherwise <paramref name="root"/> again.
     /// </summary>
-    public string Chain(string? last, float sinceEnd)
+    public string Chain(string? last, float sinceEnd, string root = Attack)
     {
-        return last is null ? Attack : Swing(last).FollowUp(sinceEnd) ?? Attack;
+        return last is null ? root : Swing(last).FollowUp(sinceEnd) ?? root;
     }
 
     /// <summary>What the energy blast launches.</summary>
@@ -92,14 +93,15 @@ public sealed class HeroCombat
     /// A throw with a weapon: the throw's clip and launch cue at the weapon's speed, and the point of the weapon that is in
     /// the hand at that cue. It is worked out once for each weapon.
     /// </summary>
-    internal ThrowProfile ThrowProfile(WeaponId weapon)
+    internal ThrowProfile ThrowProfile(WeaponId weapon, string actionName = Throw)
     {
-        if (_throws.TryGetValue(weapon, out var profile)) return profile;
-        var action = Swing(Throw);
+        var key = (weapon, actionName);
+        if (_throws.TryGetValue(key, out var profile)) return profile;
+        var action = Swing(actionName);
         var item = WeaponCatalog.Get(weapon);
         var held = item.Part is { } part ? part.LaunchPoint ?? part.Bounds().Center : default;
         var resolved = Character.Resolve(action, item.Speed);
-        return _throws[weapon] = new(resolved, weapon, action.RequireCue(Launch), LaunchPointOf(Throw, PersonSkeleton.RightGrip, held));
+        return _throws[key] = new(resolved, weapon, action.RequireCue(Launch), LaunchPointOf(actionName, item.Rig.RightHand, held));
     }
 
     /// <summary>A point on what a hand holds, at the moment an action launches.</summary>
@@ -111,18 +113,33 @@ public sealed class HeroCombat
     }
 
     /// <summary>Where an arrow leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>
-    public Vector2f BowLaunchPoint(float facing, bool wallGrip)
+    public Vector2f BowLaunchPoint(float facing, bool wallGrip) => RangedLaunchPoint(WeaponId.Bow, facing, wallGrip);
+
+    /// <summary>Where a projectile leaves a drawn ranged weapon (bow, crossbow, etc.) at release, standing or gripping a wall.</summary>
+    public Vector2f RangedLaunchPoint(WeaponId weapon, float facing, bool wallGrip)
     {
-        ref var cached = ref (wallGrip ? ref _wallBow : ref _standingBow);
-        var offset = cached ??= SampleBowLaunchPoint(wallGrip);
+        var key = (weapon, wallGrip);
+        if (!_rangedLaunchPoints.TryGetValue(key, out var offset))
+        {
+            _rangedLaunchPoints[key] = offset = SampleRangedLaunchPoint(weapon, wallGrip);
+        }
         return facing < 0 ? Similarity2D.FlipX.TransformPoint(offset) : offset;
     }
 
-    private Vector2f SampleBowLaunchPoint(bool wallGrip)
+    private Vector2f SampleRangedLaunchPoint(WeaponId weapon, bool wallGrip)
     {
-        var action = (wallGrip ? Character.Action(WallShot) : null) ?? Character.Action(Shoot) ?? throw new InvalidOperationException($"'{Character.Name}' has no shoot action.");
+        var item = WeaponCatalog.Get(weapon);
+        var ranged = item.Ranged;
+        var shootName = ranged?.ShootAction ?? Shoot;
+        var wallName = ranged?.WallShootAction ?? WallShot;
+        var action = (wallGrip ? Character.Action(wallName) : null) ?? Character.Action(shootName)
+            ?? throw new InvalidOperationException($"'{Character.Name}' has no '{shootName}' shoot action.");
         var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.RequireCue(Launch).Seconds);
-        return ToWorld(Character.LaunchPoint(pose).Point);
+        if (weapon == WeaponId.Bow && Character.Worn.Any(w => w.LaunchPoint is not null))
+        {
+            return ToWorld(Character.LaunchPoint(pose).Point);
+        }
+        return ToWorld(pose.Place(pose.MountPoint(item.Rig.RightHand, item.LaunchOffset)));
     }
 
     private Vector2f ToWorld(Vector2f units) => units * WorldUnitsPerModelUnit - new Vector2f(0, _halfHeight);

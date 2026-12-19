@@ -55,6 +55,44 @@ public sealed class CharacterActorRenderingTests
     }
 
     [Fact]
+    public void DressingAndPaintingTheRunningWizardAllocatesNothingOnceWarm()
+    {
+        var wardrobe = new Wardrobe(new(Roster.Hero));
+        foreach (var id in new[] { "wizard-hat", "wizard-robe", "cape" })
+        {
+            var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
+            Assert.True(wardrobe.Equip(cell));
+        }
+
+        var clip = wardrobe.Moves[HeroMoves.Run];
+        var pose = CharacterPose.Rest(wardrobe.Moves.Skeleton);
+        var mesh = new LayeredMesh { PixelsPerUnit = 120 };
+        var drawn = new List<Attachment>();
+        void Run()
+        {
+            for (var i = 0; i < 32; i++)
+            {
+                var t = clip.Duration * i / 32;
+                pose.Resample(clip, t);
+                wardrobe.Dress(drawn, pose, clip, t, WeaponId.None, new(i / 32f, 0));
+                mesh.Clear();
+                AttachmentPainter.Paint(mesh, pose.Posed, CollectionsMarshal.AsSpan(drawn), t);
+            }
+        }
+
+        // Run with the other graphics tests so concurrent previews cannot evict the hero's cached meshes.
+        Run();
+        var least = long.MaxValue;
+        for (var attempt = 0; attempt < 5 && least > 0; attempt++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            Run();
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Assert.Equal(0, least);
+    }
+
+    [Fact]
     public void ControllerEquippedWizardClothingRendersInIdleAndMotion()
     {
         var wardrobe = new Wardrobe(new(Roster.Hero));

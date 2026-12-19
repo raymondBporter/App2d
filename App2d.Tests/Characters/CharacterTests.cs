@@ -64,7 +64,7 @@ public sealed class CharacterTests
                 continue;
             }
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
-            var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Style == SwingStyle.Shield
+            var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Rig.Presence == WeaponPresence.AlwaysInHand
                 ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide).Pieces
                 : item.Worn;
             Assert.All(expectedAtIdle, piece => Assert.Contains(piece, dressed));
@@ -101,6 +101,67 @@ public sealed class CharacterTests
         Assert.True(wardrobe.Equip(copperCell, WardrobeSlot.Shins));
         Assert.Equal("copper-greaves", wardrobe.Equipped(WardrobeSlot.Shins)?.Id);
         Assert.Same(steelGreaves, wardrobe.Inventory[copperCell]);
+    }
+
+    [Fact]
+    public void APatternedShirtUsesTheTorsoOutlineWithoutAddingAnotherHitbox()
+    {
+        var person = Roster.ClubCaveman.Character;
+        var pose = CharacterPose.Rest(person.Skeleton);
+        var bare = person.Drawn(pose, worn => worn.Name != "shirt");
+        var body = Assert.Single(bare, piece => piece.Name == "body");
+        var hide = Assert.Single(person.Drawn(pose), piece => piece.Name == "shirt");
+        Assert.DoesNotContain(hide, bare);
+        Assert.Single(body.Colliders);
+        Assert.Empty(hide.Colliders);
+        Assert.Equal(body.Visual.Bounds, hide.Visual.Bounds);
+
+        var shirt = PersonWardrobe.Shirt("#ffdc38", effects: [new EllipticalSpotsEffect("#ff8600", 7, 6, new(.035f, .05f))]);
+        var mesh = new LayeredMesh();
+        shirt.Visual.Paint(mesh, Frame3D.Identity);
+        var colors = mesh.Vertices.ToArray().Select(v => v.Color).ToArray();
+        Assert.Contains(ColorExtensions.FromHexRgb("#ffdc38"), colors);
+        Assert.Contains(ColorExtensions.FromHexRgb("#ff8600"), colors);
+    }
+
+    [Fact]
+    public void ClothesStayOnTheCorrectSideOfPlateThroughTheClimbTurn()
+    {
+        var wardrobe = new Wardrobe(new(Roster.Hero));
+        foreach (var id in new[] { "wizard-hat", "wizard-robe", "cape" })
+        {
+            var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
+            Assert.True(wardrobe.Equip(cell));
+        }
+
+        var drawn = new List<Attachment>();
+        var mesh = new LayeredMesh();
+        foreach (var role in new[] { HeroMoves.Idle, HeroMoves.Run, HeroMoves.ClimbOn, HeroMoves.Climb, HeroMoves.ClimbOff })
+        {
+            var clip = wardrobe.Moves[role];
+            for (var i = 0; i <= 10; i++)
+            {
+                var t = clip.Duration * i / 10;
+                var pose = CharacterPose.Sample(wardrobe.Moves.Skeleton, clip, t);
+                wardrobe.Dress(drawn, pose, clip, t, WeaponId.None);
+                float Layer(Attachment piece)
+                {
+                    mesh.Clear();
+                    piece.Paint(mesh, pose.Posed, t);
+                    return mesh.Vertices[0].Layer;
+                }
+                float Depth(string name) => Layer(Assert.Single(drawn, piece => piece.Name == name));
+
+                Assert.True(Depth("body") > Depth("shirt"));
+                Assert.True(Depth("shirt") > Depth("plate-cuirass"));
+                Assert.True(Depth("plate-cuirass") > Depth("robe-bodice"));
+                var skirt = Depth("robe-skirt");
+                foreach (var piece in drawn.Where(p => p.Name is "plate-fauld" or "plate-cuisse" or "plate-greave" or "plate-boot"))
+                    Assert.True(skirt < Layer(piece), $"{piece.Name} through skirt in {role} at {t}");
+                Assert.Equal(pose.SeenFromBehind, Depth("cape-cloth") < skirt);
+                Assert.Equal(!pose.SeenFromBehind, drawn.Any(p => p.Name == "cape-fastener"));
+            }
+        }
     }
 
     [Fact]
@@ -207,7 +268,7 @@ public sealed class CharacterTests
             wardrobe.Dress(drawn, pose, clip, time, WeaponId.Bow);
             var bow = Assert.Single(drawn, piece => piece.Name == "bow");
             Assert.Equal(shieldOnLeft ? PersonSkeleton.BowHand : PersonSkeleton.LeftWeaponHand, bow.Mount);
-            var (drawAmount, nocked) = PersonWardrobe.ParseBowState(pose.AttachmentState("bow"));
+            var (drawAmount, nocked) = WeaponParts.ParseBowState(pose.AttachmentState("bow"));
             Assert.True(nocked);
             Assert.Equal(stage / 8f, drawAmount, 5);
             mesh.Clear();
@@ -513,9 +574,9 @@ public sealed class CharacterTests
         const MountId mount = PersonSkeleton.LeftShinArt;
         Attachment[] things =
         [
-            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), PersonWardrobe.Sword(mount),
-            PersonWardrobe.Bow(mount), PersonWardrobe.Sheath(mount), PersonWardrobe.ScavengedShell(mount), PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairRusset, large: true),
-            PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
+            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), WeaponParts.Sword(mount),
+            WeaponParts.Bow(mount), WeaponParts.Sheath(mount), WeaponParts.ScavengedShell(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
+            PersonHair.Wild(mount, PersonHair.Brown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];
         foreach (var piece in things)
         {
@@ -682,14 +743,14 @@ public sealed class CharacterTests
             {
                 Assert.Equal(scale, Assert.IsType<RenderGraphic.TransformedGraphic>(bowGraphic).Transform.Scale, 5);
             }
-            var (drawAmount, nocked) = PersonWardrobe.ParseBowState(firing.AttachmentState("bow"));
+            var (drawAmount, nocked) = WeaponParts.ParseBowState(firing.AttachmentState("bow"));
             Assert.True(nocked);
             Assert.Equal(i / 8f, drawAmount, 5);
         }
         var held = CharacterPose.Sample(hero.Skeleton, draw, release);
         var shot = CharacterPose.Sample(archer.Skeleton, attack.Clip, release);
-        Assert.True(PersonWardrobe.ParseBowState(held.AttachmentState("bow")).Nocked);
-        Assert.False(PersonWardrobe.ParseBowState(shot.AttachmentState("bow")).Nocked);
+        Assert.True(WeaponParts.ParseBowState(held.AttachmentState("bow")).Nocked);
+        Assert.False(WeaponParts.ParseBowState(shot.AttachmentState("bow")).Nocked);
     }
 
     [Fact]
@@ -743,15 +804,16 @@ public sealed class CharacterTests
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
         const MountId mount = PersonSkeleton.BodyArt;
+        var shortHair = PersonHair.Short(GameResources.Shared, mount);
         Attachment[] flatItems =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount),
-            PersonWardrobe.CavemanBeard(mount, PersonWardrobe.HairBrown, large: true),
-            PersonWardrobe.WildHair(mount, PersonWardrobe.HairBrown, large: true),
+            PersonHair.Beard(mount, PersonHair.Brown, large: true),
+            PersonHair.Wild(mount, PersonHair.Brown, large: true),
             PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
-            PersonWardrobe.HairShort(mount), PersonWardrobe.HairShortBack(mount),
-            PersonWardrobe.RockThrowerBag(mount),
-            PersonWardrobe.ThrowingRock(mount),
+            .. shortHair.Pieces, .. shortHair.Behind,
+            WeaponParts.RockThrowerBag(mount),
+            WeaponParts.ThrowingRock(mount),
         ];
         var mesh = new LayeredMesh();
         foreach (var item in flatItems)
@@ -762,7 +824,7 @@ public sealed class CharacterTests
             Assert.Equal(0, mesh.Max.Z);
         }
 
-        var shell = PersonWardrobe.ScavengedShell(PersonSkeleton.LeftGrip);
+        var shell = WeaponParts.ScavengedShell(PersonSkeleton.LeftGrip);
         mesh.Clear();
         shell.Paint(mesh, pose.Posed);
         Assert.True(mesh.Min.Z < -0.2f);

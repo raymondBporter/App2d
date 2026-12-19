@@ -91,11 +91,11 @@ public static class PlayerHud
 
         void DrawWeapon(float x, string keys, WeaponId weapon)
         {
-            if (!WeaponLabels.TryGetValue((keys, weapon), out var label)) WeaponLabels.Add((keys, weapon), label = $"{keys}  {WeaponCatalog.Get(weapon).Name.ToUpperInvariant()}");
-            var ready = weapon != WeaponId.Bow || spells.Energy >= spells.ShotCost;
-            renderer.DrawScreenText(label, new(x, energyTop + 66), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .78f);
-            if (weapon == WeaponId.Bow && player.IsDrawingBow)
-                renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * spells.ChargeProgress, energyTop + 72), 1, accentColor);
+            var item = WeaponCatalog.Get(weapon);
+            if (!WeaponLabels.TryGetValue((keys, weapon), out var label)) WeaponLabels.Add((keys, weapon), label = $"{keys}  {item.Name.ToUpperInvariant()}");
+            renderer.DrawScreenText(label, new(x, energyTop + 66), GameUiTheme.Text, .78f);
+            if (player.IsDrawingBow && (player.DrawingWeapon == weapon || (player.DrawingWeapon.IsNone && item.IsDrawRanged)))
+                renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * player.DrawProgress, energyTop + 72), 1, accentColor);
         }
     }
 }

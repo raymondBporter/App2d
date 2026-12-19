@@ -33,7 +33,11 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", StalkerClips.StalkerLunge) { Hits = [Hit("sting", StalkerClips.StalkerLunge, "strike", "recover", "sting", new())], Cues = [Cue("bite", StalkerClips.StalkerLunge, "strike", "bite")] },
+                new("attack", StalkerClips.StalkerLunge)
+                {
+                    Hits = [Hit("sting", StalkerClips.StalkerLunge, "strike", "recover", "sting", new())],
+                    Cues = [Cue("bite", StalkerClips.StalkerLunge, "strike", "bite")]
+                },
             ],
             Movement = Rectangle2D.FromSize(1, 1.1f, new(0, .55f)),
             Colliders =
@@ -71,8 +75,17 @@ public static partial class Roster
             [
                 new("attack", BabyTriceratopsClips.BabyTriceratopsCharge)
                 {
-                    Hits = [Hit("horns", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "brake", "horns", new(3, "hit"))],
-                    Cues = [Cue("scrape", BabyTriceratopsClips.BabyTriceratopsCharge, "scrape", "charge-scrape"), Cue("rush", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "charge-rush"), Cue("brake", BabyTriceratopsClips.BabyTriceratopsCharge, "brake", "charge-stop")] },
+                    Hits =
+                    [
+                        Hit("horns", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "brake", "horns", new(3, "hit"))
+                    ],
+                    Cues =
+                    [
+                        Cue("scrape", BabyTriceratopsClips.BabyTriceratopsCharge, "scrape", "charge-scrape"),
+                        Cue("rush", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "charge-rush"),
+                        Cue("brake", BabyTriceratopsClips.BabyTriceratopsCharge, "brake", "charge-stop")
+                    ]
+                },
             ],
             Movement = Rectangle2D.FromSize(1.6f, .95f, new(-.1f, .475f)),
         };
@@ -118,7 +131,22 @@ public static partial class Roster
             },
             Actions =
             [
-                new("attack", PterosaurClips.PterosaurSwoop) { Hits = [Hit("beak", PterosaurClips.PterosaurSwoop, "rush", "brake", "beak", new(2, "hit"))], Cues = [Cue("screech", PterosaurClips.PterosaurSwoop, "screech", "pterosaur-screech"), Cue("commit", PterosaurClips.PterosaurSwoop, "commit"), Cue("rush", PterosaurClips.PterosaurSwoop, "rush", "pterosaur-rush"), Cue("brake", PterosaurClips.PterosaurSwoop, "brake", "pterosaur-brake"), Cue("low", PterosaurClips.PterosaurSwoop, "low"), Cue("reset", PterosaurClips.PterosaurSwoop, "reset", "pterosaur-reset")] },
+                new("attack", PterosaurClips.PterosaurSwoop)
+                {
+                    Hits =
+                    [
+                        Hit("beak", PterosaurClips.PterosaurSwoop, "rush", "brake", "beak", new(2, "hit"))
+                    ],
+                    Cues =
+                    [
+                        Cue("screech", PterosaurClips.PterosaurSwoop, "screech", "pterosaur-screech"),
+                        Cue("commit", PterosaurClips.PterosaurSwoop, "commit"),
+                        Cue("rush", PterosaurClips.PterosaurSwoop, "rush", "pterosaur-rush"),
+                        Cue("brake", PterosaurClips.PterosaurSwoop, "brake", "pterosaur-brake"),
+                        Cue("low", PterosaurClips.PterosaurSwoop, "low"),
+                        Cue("reset", PterosaurClips.PterosaurSwoop, "reset", "pterosaur-reset")
+                    ]
+                },
             ],
             Movement = Rectangle2D.FromSize(.85f, .6f, new(0, .7f)),
         };

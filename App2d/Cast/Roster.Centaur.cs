@@ -5,6 +5,7 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
@@ -32,7 +33,7 @@ public static partial class Roster
         var wings = winged ? Wings.OnCentaur : null;
         var graft = CentaurRig.Graft;
         var item = resources.Get<WeaponDefinition>(weapon.Id);
-        var archer = item.Style == SwingStyle.Bow;
+        var archer = item.IsDrawRanged;
         var hand = archer ? PersonSkeleton.BowHand : PersonSkeleton.RightGrip;
         var mount = graft.Guest[hand];
         var thrust = CentaurRig.Person(EnemyClips.Thrust);
@@ -43,7 +44,7 @@ public static partial class Roster
             [
                 resources.Get<CharacterPart>("armor/plate-cuirass").Bind(PersonSkeleton.BodyArt),
                 resources.Get<CharacterPart>("armor/plate-pauldron").Bind(PersonSkeleton.RightShoulderArt),
-                PersonWardrobe.WildHair(PersonSkeleton.HeadArt, PersonWardrobe.HairBrown),
+                PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown),
             ],
             graft.Guest, CentaurRig.RiderScale);
         var bowAttack = CentaurRig.Person(PersonClips.BowAttack);
@@ -54,6 +55,7 @@ public static partial class Roster
             Body = [.. wings?.Art ?? [], .. CentaurRig.Body.Select(PaintCoat), .. riderGear],
             Worn =
             [
+                PersonWardrobe.LinenShirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(CentaurRig.RiderScale)),
                 PersonFace.Wear(graft.Guest[PersonSkeleton.HeadArt], CentaurRig.RiderScale, "angry"),
                 archer ? item.InHand(mount, CentaurRig.RiderScale) : item.InHand(mount, CentaurRig.RiderScale) with { Name = "spear-tip" },
             ],

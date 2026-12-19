@@ -60,11 +60,12 @@ public sealed class HeroMoves
     internal CharacterFrame EquipHand(CharacterFrame frame, WeaponId leftWeapon)
     {
         if (frame.Gear.IsNone) return frame;
-        var style = WeaponCatalog.Get(frame.Gear).Style;
+        var weapon = WeaponCatalog.Get(frame.Gear);
         // Shield bashes are authored on the left grip; all other weapon clips are authored on the right hand.
-        var swapArms = style == SwingStyle.Shield ? frame.Gear != leftWeapon : frame.Gear == leftWeapon;
+        var authoredLeft = weapon.Melee?.AuthoredHand == WeaponHand.Left;
+        var swapArms = authoredLeft ? frame.Gear != leftWeapon : frame.Gear == leftWeapon;
         if (!swapArms) return frame;
-        if (style == SwingStyle.Slash && frame.PropClip.Marker(ClipMarkers.Draw) is null
+        if (weapon.Rig.Presence == WeaponPresence.Sheathed && frame.PropClip.Marker(ClipMarkers.Draw) is null
             && frame.PropClip.Marker(ClipMarkers.Sheathe) is null)
         {
             return frame;

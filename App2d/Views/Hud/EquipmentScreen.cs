@@ -265,9 +265,9 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
     {
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var leftShield = wardrobe.Equipped(WardrobeSlot.LeftWeapon)?.Weapon is { } lw && WeaponCatalog.Get(lw.Kind).Style == SwingStyle.Shield
+        var leftShield = wardrobe.Equipped(WardrobeSlot.LeftWeapon)?.Weapon is { } lw && WeaponCatalog.Get(lw.Kind).IsShield
             ? HeldShield.RestOverlay(PersonSkeleton.LeftGrip) : (PoseOverlay?)null;
-        var rightShield = wardrobe.Equipped(WardrobeSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).Style == SwingStyle.Shield
+        var rightShield = wardrobe.Equipped(WardrobeSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).IsShield
             ? HeldShield.RestOverlay(PersonSkeleton.RightGrip) : (PoseOverlay?)null;
         var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton))
             .Resample(idle, _clock, repeat: true, overlays: [leftShield, rightShield])

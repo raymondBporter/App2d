@@ -43,7 +43,7 @@ internal sealed class AttackExecution(CollisionSystem2D system, EntityId2D owner
     }
 
     public void Place(in ActionClock step, HitWindow hit, Vector2f from, CharacterPose pose, float scale,
-        bool? bodyMirror = null, Vector2f direction = default)
+        bool? bodyMirror = null, Vector2f direction = default, Player.WeaponId weapon = default)
     {
         foreach (var definition in step.Resolved.Colliders)
         {
@@ -55,6 +55,7 @@ internal sealed class AttackExecution(CollisionSystem2D system, EntityId2D owner
             attack.Damage = hit.Strike.Damage;
             attack.Sound = hit.Strike.Sound;
             attack.Impact = hit.Strike.Sword ? ImpactKind.Sword : ImpactKind.Generic;
+            attack.Weapon = weapon;
             attack.From = from;
             attack.Direction = direction;
             sensor.Collider.Pose = definition.Place(pose, scale, bodyMirror);

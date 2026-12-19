@@ -146,7 +146,7 @@ public sealed class World : IDisposable
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
-            bounds => Level.TryGetSpikeSource(bounds, out _), hero, facing => hero.BowLaunchPoint(facing, Player.IsWallGripping), Player.Health, setup.Spells,
+            bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping), Player.Health, setup.Spells,
             Player.CaptureState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
 
@@ -176,7 +176,7 @@ public sealed class World : IDisposable
             Arsenal.SyncPose(0, Player.Facing);
             _events.Add(new PlayerDied());
         };
-        Player.Blocked += position => _events.Add(new PlayerBlocked(position));
+        Player.Blocked += position => _events.Add(new PlayerBlocked(position) { Weapon = Arsenal.GuardWeapon });
         Arsenal.WeaponOccurred += _events.Add;
     }
 

@@ -66,9 +66,12 @@ public sealed class GameResourcesTests : IDisposable
         var role = roleBits == 0 ? CollisionMask.None : roleBits == (1u << 6) ? CollisionMask.Guard : CollisionMask.Attack;
         using var resources = new GameResources(_root);
         var part = role.IsEmpty ? null : CharacterPart.FromShape("rim", AxisAlignedRectangle2D.FromSize(1, 1), new(), collision: role);
-        WeaponDefinition item = new("test-shield", "test-shield", "Test shield", SwingStyle.Shield,
-            default, 1, 1f, _ => [])
-        { Part = part };
+        WeaponDefinition item = new("test-shield", "test-shield", "Test shield", WeaponRig.Shield, default, _ => [])
+        {
+            Part = part,
+            ShieldSpec = WeaponShieldSpec.Default,
+            Melee = WeaponMelee.Bash(1),
+        };
         resources.Register(item.Id, () => item, "test");
 
         var error = Assert.Throws<InvalidDataException>(() => resources.Get<WeaponDefinition>(item.Id));
@@ -76,7 +79,14 @@ public sealed class GameResourcesTests : IDisposable
         Assert.Contains(missing, error.Message);
         if (role == CollisionMask.Guard)
         {
-            var passive = item with { Id = "parrying-sword", Kind = "parrying-sword", Style = SwingStyle.Slash };
+            var passive = item with
+            {
+                Id = "parrying-sword",
+                Kind = "parrying-sword",
+                Rig = WeaponRig.Blade,
+                ShieldSpec = null,
+                Melee = WeaponMelee.Slash(1),
+            };
             resources.Register(passive.Id, () => passive, "test");
             var guard = resources.Get<WeaponDefinition>(passive.Id).Shield;
             Assert.Equal("rim", guard?.Guard.Name);
@@ -121,8 +131,8 @@ public sealed class GameResourcesTests : IDisposable
     public void TwoFalchionMountsShareCharacterPartExtrudedShapesAndRenderMaterials()
     {
         var part = GameResources.Shared.Get<CharacterPart>(FalchionAssets.Key);
-        var right = PersonWardrobe.Falchion(PersonSkeleton.RightGrip);
-        var left = PersonWardrobe.Falchion(PersonSkeleton.LeftGrip);
+        var right = WeaponParts.Falchion(PersonSkeleton.RightGrip);
+        var left = WeaponParts.Falchion(PersonSkeleton.LeftGrip);
         Assert.Equal(new Vector2f(.85f, .09f), part.Tip);
         Assert.Equal(PersonSkeleton.RightGrip, right.Mount);
         Assert.Equal(PersonSkeleton.LeftGrip, left.Mount);
@@ -203,7 +213,7 @@ public sealed class GameResourcesTests : IDisposable
         // Plate armor and weapon catalog share their underlying CharacterPart definitions.
         Assert.Same(PersonPlateArmor.Boot(PersonSkeleton.LeftFootArt).Visual, PersonPlateArmor.Boot(PersonSkeleton.RightFootArt).Visual);
         Assert.Equal("weapons/hammer", WeaponCatalog.Get(WeaponId.Hammer).PartKey);
-        Assert.Equal(PersonWardrobe.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
+        Assert.Equal(WeaponParts.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
 
         var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell");
         var shellColliders = shell.Colliders;

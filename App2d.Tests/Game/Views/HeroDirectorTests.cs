@@ -76,7 +76,9 @@ public sealed class PersonAnimationDirectorTests
         var state = StandingWithBow with
         {
             IsDrawingBow = true,
-            Spells = new(90, 90, 30, 30, false, 0, .6f, 1, .25f)
+            DrawingWeapon = WeaponId.Bow,
+            DrawProgress = .6f,
+            Spells = new(90, 90, 30, false, 0, 1)
         };
         var charging = d.Step(state);
         Assert.Equal(WeaponId.Bow, charging.Gear);

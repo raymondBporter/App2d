@@ -30,7 +30,7 @@ public static class DinoCentaur
     public static ImmutableArray<Attachment> Body { get; } =
     [
         .. Attachment.Renumbered(QuadrupedBodies.BabyTriceratops, Graft.Host),
-        .. Attachment.Renumbered(PersonBody.Build(skin: "#e9d3bd", shirt: "#3f4756"), Graft.Guest, RiderScale),
+        .. Attachment.Renumbered(PersonBody.Build(skin: "#e9d3bd"), Graft.Guest, RiderScale),
     ];
 
     public static SkeletonMask2D Rider { get; } = PersonSkeleton.UpperBody.Renumbered(Graft.Guest);

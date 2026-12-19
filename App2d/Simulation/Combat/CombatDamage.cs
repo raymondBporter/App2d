@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Simulation.Player;
 
 namespace App2d.Simulation.Combat;
 
@@ -17,4 +18,5 @@ public readonly record struct CombatContact(EntityId2D SourceId, int AttackId, V
 {
     /// <summary>The actor wielding the attack; SourceId can identify a separate weapon for hit deduplication.</summary>
     public EntityId2D AttackerId { get; init; } = SourceId;
+    public WeaponId Weapon { get; init; }
 }

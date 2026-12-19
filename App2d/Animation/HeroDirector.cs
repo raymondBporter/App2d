@@ -55,7 +55,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
     public void PlayCelebrate()
     {
         // The level stops ticking at the goal. A held action must not mask the celebration forever.
-        State = State with { Action = default, IsDrawingBow = false, IsDashing = false, Spells = default, IsGuarding = false };
+        State = State with { Action = default, IsDrawingBow = false, DrawingWeapon = default, DrawProgress = 0f, IsDashing = false, Spells = default, IsGuarding = false };
         Interrupt();
         _face.Celebrate();
         _celebrateStart = Clock;
@@ -145,7 +145,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
 
         var selected = action.IsActive ? action.Clock.Action ?? action.Kind switch
         {
-            AttackKind.Shot when state.Weapons.Contains(WeaponId.Bow) => moves.Action(state.IsWallGripping ? HeroCombat.WallShot : HeroCombat.Shoot),
+            AttackKind.Shot when ShotAction(state) is { } shotAction => moves.Action(shotAction),
             AttackKind.Downward => moves.Action(HeroMoves.DownAttack),
             AttackKind.Melee or AttackKind.Punch or AttackKind.Throw => moves.Action(action.Swing),
             _ => null
@@ -214,11 +214,33 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         return new(id, clip, seconds, clip.Loop, overlay, gear);
     }
 
+    private static WeaponId DefaultSheathedGear(WeaponLoadout weapons) =>
+        WeaponCatalog.Get(weapons.Left).Rig.Presence == WeaponPresence.Sheathed ? weapons.Left
+        : WeaponCatalog.Get(weapons.Right).Rig.Presence == WeaponPresence.Sheathed ? weapons.Right
+        : WeaponId.None;
+
+    private static WeaponId ResolveDrawWeapon(PlayerState state)
+    {
+        if (!state.DrawingWeapon.IsNone) return state.DrawingWeapon;
+        if (!state.Action.Weapon.IsNone && WeaponCatalog.Get(state.Action.Weapon).IsDrawRanged) return state.Action.Weapon;
+        if (WeaponCatalog.Get(state.Weapons.Left).IsDrawRanged) return state.Weapons.Left;
+        if (WeaponCatalog.Get(state.Weapons.Right).IsDrawRanged) return state.Weapons.Right;
+        return WeaponId.None;
+    }
+
+    private static string? ShotAction(PlayerState state)
+    {
+        var weapon = !state.Action.Weapon.IsNone && WeaponCatalog.Get(state.Action.Weapon).IsDrawRanged
+            ? state.Action.Weapon
+            : ResolveDrawWeapon(state);
+        if (weapon.IsNone || WeaponCatalog.Get(weapon).Ranged is not { Mode: RangedMode.Draw } ranged) return null;
+        return state.IsWallGripping ? ranged.WallShootAction : ranged.ShootAction;
+    }
+
     private CharacterFrame SelectFrame()
     {
         var s = State;
-        var gear = _recovery?.Weapon ??
-            (s.Weapons.Contains(WeaponId.Sword) ? WeaponId.Sword : WeaponId.None);
+        var gear = _recovery?.Weapon ?? DefaultSheathedGear(s.Weapons);
 
         if (!s.IsAlive)
             return Play(HeroMoves.Death, _reaction == HeroMoves.Death ? Clock - _reactionStart : moves[HeroMoves.Death].Duration, gear);
@@ -229,8 +251,8 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         {
             gear = action.Name switch
             {
-                HeroCombat.Shoot or HeroCombat.WallShot => WeaponId.Bow,
                 HeroCombat.EnergyBlast or HeroCombat.LeftPunch or HeroCombat.RightPunch => WeaponId.None,
+                _ when s.Action.Kind == AttackKind.Shot => !s.Action.Weapon.IsNone ? s.Action.Weapon : ResolveDrawWeapon(s),
                 _ => s.Action.Weapon
             };
             return Locomotion(gear);
@@ -239,11 +261,21 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
             return Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration, gear);
         if (s.IsDrawingBow)
         {
-            var progress = s.Spells.Enabled ? s.Spells.ChargeProgress : .5f;
-            return s.IsWallGripping ? Play(HeroMoves.BowWallShot, 0, WeaponId.Bow)
-                : Locomotion(WeaponId.Bow) with
+            var drawWeapon = ResolveDrawWeapon(s);
+            if (drawWeapon.IsNone) drawWeapon = WeaponId.Bow;
+            var ranged = WeaponCatalog.Get(drawWeapon).Ranged;
+            var progress = s.DrawProgress;
+            if (s.IsWallGripping)
+            {
+                var wallClip = ranged is not null ? moves.Action(ranged.WallShootAction).Clip : moves[HeroMoves.BowWallShot];
+                return Play(moves.KeyFor(wallClip), 0, drawWeapon);
+            }
+            var drawRole = ranged?.DrawRole;
+            return drawRole is null
+                ? Locomotion(drawWeapon)
+                : Locomotion(drawWeapon) with
                 {
-                    Overlay = new(moves[HeroMoves.BowDraw], progress * moves[HeroMoves.BowDraw].Duration, PersonSkeleton.UpperBody)
+                    Overlay = new(moves[drawRole], progress * moves[drawRole].Duration, PersonSkeleton.UpperBody)
                 };
         }
         if (s.IsDashing) return Play(HeroMoves.Dash, Clock - _dashStart, gear);

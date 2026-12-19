@@ -130,9 +130,11 @@ public sealed class MeleeAttack2DTests
         using var world = new World(new(TestLevels.Body(), map,
             [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 28))])
         {
-            Spells = GameResources.Shared.Get<SpellTuning>("player-spells")
+            // Even with zero spell energy, the bow draws and shoots without spending any energy.
+            Spells = new() { StartingEnergy = 0, EnergyPerSecond = 0 }
         });
         world.Arsenal.EquipWeapons(new(WeaponId.Bow, WeaponId.Sword));
+        var bow = WeaponCatalog.Get(WeaponId.Bow).Ranged!;
         var left = new PlayerCommand { LeftWeaponHeld = true };
         var right = new PlayerCommand { RightWeaponHeld = true };
         world.Step(left);
@@ -141,16 +143,17 @@ public sealed class MeleeAttack2DTests
         Assert.False(world.Arsenal.IsMeleeAttackActive);
         var attack = Roster.CinderArcher.Character.Action("attack")!;
         var release = attack.Cue("launch")!.Seconds;
-        Assert.Equal(release, world.Setup.Spells.ShotChargeSeconds);
-        Assert.Equal(attack.Clip.Duration - release, world.Setup.Spells.ShotRecoverySeconds);
+        Assert.Equal(release, bow.DrawSeconds);
+        Assert.Equal(attack.Clip.Duration - release, bow.RecoverySeconds);
         var chargeTicks = (int)Math.Ceiling(release / World.TickSeconds);
         for (var i = 2; i < chargeTicks - 1; i++) world.Step(left);
         Assert.True(world.Player.CaptureState().IsDrawingBow);
         world.Step(left);
-        Assert.Contains(world.Events, e => e is ArrowShot);
+        Assert.Contains(world.Events, e => e is ArrowShot { Weapon: var w } && w == WeaponId.Bow);
+        Assert.Equal(0, world.Arsenal.CaptureSpellState().Energy);
         world.Step(right);
         Assert.Equal(AttackKind.Shot, world.Player.CaptureState().Action.Kind);
-        var recoveryTicks = (int)Math.Ceiling(world.Setup.Spells.ShotRecoverySeconds / World.TickSeconds);
+        var recoveryTicks = (int)Math.Ceiling(bow.RecoverySeconds / World.TickSeconds);
         for (var i = 0; i < recoveryTicks; i++) world.Step(default);
         world.Step(right);
         Assert.Equal("attack", world.Player.CaptureState().Action.Swing);
@@ -216,8 +219,8 @@ public sealed class MeleeAttack2DTests
         Assert.True(spear.Height < sword.Height);
 
         var livePose = arsenal.Director.Animator.Pose;
-        var tip = livePose.Place(livePose.MountPoint(PersonSkeleton.LeftGrip, PersonWardrobe.SpearTip)) * arsenal.Director.Scale;
-        var actualTip = spearSensor.Pose.TransformPoint(PersonWardrobe.SpearTip);
+        var tip = livePose.Place(livePose.MountPoint(PersonSkeleton.LeftGrip, WeaponParts.SpearTip)) * arsenal.Director.Scale;
+        var actualTip = spearSensor.Pose.TransformPoint(WeaponParts.SpearTip);
         Assert.Equal(tip.X, actualTip.X, 3);
         Assert.Equal(tip.Y, actualTip.Y, 3);
     }
@@ -542,6 +545,60 @@ public sealed class MeleeAttack2DTests
         Assert.NotNull(cut.Next);
         Assert.Equal(cut.Next, cut.FollowUp(end));
         Assert.Null(cut.FollowUp(MathF.BitIncrement(end)));
+    }
+
+    [Fact]
+    public void CustomCrossbowDefinitionFiresImmediatelyAndEnforcesItsReloadRecovery()
+    {
+        const string crossbowId = "test-crossbow";
+        WeaponId crossbow = crossbowId;
+        if (!GameResources.Shared.IsRegistered<WeaponDefinition>(crossbowId))
+        {
+            GameResources.Shared.Register(crossbowId, () => new WeaponDefinition(
+                crossbow,
+                crossbowId,
+                "Test crossbow",
+                WeaponRig.Crossbow,
+                WeaponParts.ArrowRest,
+                _ => [])
+            {
+                Ranged = WeaponRanged.Draw(
+                    damage: 4,
+                    size: new(.62f, .14f),
+                    projectileSpeed: 34f,
+                    lifetime: 1.4f,
+                    gravity: 2f,
+                    pointed: true,
+                    drawSeconds: 0f,
+                    recoverySeconds: .45f,
+                    drawRole: null),
+                Sounds = WeaponSounds.Bow,
+            }, "test");
+        }
+
+        var map = TestLevels.Map();
+        map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(TestLevels.Body(), map,
+        [
+            new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Target", true, new(160, 36)) { Enemy = Roster.ClubCaveman }
+        ]));
+        world.Arsenal.EquipWeapons(new(WeaponId.Sword, crossbow));
+
+        // Instant-trigger crossbow fires a bolt on the very first pressed tick and enters its reload recovery.
+        world.Step(new() { RightWeaponHeld = true });
+        Assert.False(world.Player.CaptureState().IsDrawingBow);
+        var shotEvent = Assert.Single(world.Events.OfType<ArrowShot>());
+        Assert.Equal(crossbow, shotEvent.Weapon);
+        var action = world.Player.CaptureState().Action;
+        Assert.Equal((AttackKind.Shot, crossbow, .45f), (action.Kind, action.Weapon, action.DurationSeconds));
+        var bolt = Assert.Single(world.Arsenal.Shots);
+        Assert.Equal(crossbow, bolt.Weapon);
+        Assert.True(bolt.Velocity.X > 0);
+
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        for (var i = 0; i < 60 && world.Arsenal.Shots.Count > 0; i++) world.Step(default);
+        Assert.Equal(enemy.Health.Maximum - 4, enemy.Health.Current);
     }
 
     private static MeleeAttackProfile TestSwing()

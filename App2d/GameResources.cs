@@ -153,9 +153,11 @@ public sealed class GameResources : IDisposable
         Register("centaur", static () => Centaur.Skeleton, nameof(Centaur));
 
         // Character materials, parts, clips, weapons, and cast.
+        PersonHair.Register(this);
         PersonPlateArmor.Register(this);
         PersonWardrobe.Register(this);
         PersonWizardClothing.Register(this);
+        WeaponParts.Register(this);
         FalchionAssets.Register(this);
         Register("hero/idle", HeroClips.CreateIdle, nameof(HeroClips));
         WeaponCatalog.Register(this);

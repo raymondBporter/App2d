@@ -247,7 +247,11 @@ internal sealed class ResourceBrowserUi(GameResources resources)
                 break;
 
             case WeaponDefinition weapon:
-                ImGui.TextUnformatted($"{weapon.Name} ({weapon.Style}) — Damage: {weapon.Damage}   Speed: {weapon.Speed:0.##}x");
+                var weaponRole = weapon.IsShield ? $"Shield + {weapon.Melee?.Style.ToString() ?? "Guard"}"
+                    : weapon.Ranged is { } ranged ? $"Ranged ({ranged.Mode})"
+                    : weapon.Melee is { } melee ? $"Melee ({melee.Style})"
+                    : "Equipment";
+                ImGui.TextUnformatted($"{weapon.Name} [{weaponRole}] — Damage: {weapon.Damage}   Speed: {weapon.Speed:0.##}x");
                 ImGui.TextUnformatted($"Tip: ({weapon.Tip.X:0.###}, {weapon.Tip.Y:0.###})   Part: {weapon.PartKey ?? "(procedural)"}");
                 break;
 

@@ -147,9 +147,15 @@ internal sealed class LevelSession : IDisposable
             case DamageDealt { Damage: var damage }:
                 _contacts.Present(damage);
                 _enemies.PresentContact(damage);
-                if (damage.Contact is { Kind: ImpactKind.Sword } contact)
+                if (damage.Contact is { } contact)
                 {
-                    _worldSounds.PlayAt(SoundEffect.SwordHit, contact.Position);
+                    var hitSound = !contact.Weapon.IsNone && WeaponCatalog.IsKnown(contact.Weapon)
+                        ? WeaponCatalog.Get(contact.Weapon).Sounds.Hit
+                        : contact.Kind == ImpactKind.Sword ? SoundEffect.SwordHit : null;
+                    if (hitSound is { } hit)
+                    {
+                        _worldSounds.PlayAt(hit, contact.Position);
+                    }
                 }
 
                 if (damage.Faction != Faction.Player && (!damage.WasKilled || damage.Faction == Faction.Enemy))
@@ -185,7 +191,9 @@ internal sealed class LevelSession : IDisposable
                 _camera.Shake(4f);
                 break;
             case PlayerBlocked blocked:
-                _worldSounds.PlayAt(SoundEffect.HammerImpact, blocked.Position);
+                var blockSound = (!blocked.Weapon.IsNone && WeaponCatalog.IsKnown(blocked.Weapon)
+                    ? WeaponCatalog.Get(blocked.Weapon).Sounds.Block : null) ?? SoundEffect.HammerImpact;
+                _worldSounds.PlayAt(blockSound, blocked.Position);
                 break;
             case PlayerDied:
                 EndJumpSound();
@@ -204,11 +212,16 @@ internal sealed class LevelSession : IDisposable
             case GoalReached:
                 _sounds.Play(SoundEffect.GoalReached);
                 break;
-            case PlayerActionSound { Sound: "swing" }:
-                _sounds.Play(SoundEffect.SwordSwing);
-                break;
-            case PlayerActionSound { Sound: "shield-bash" }:
-                _sounds.Play(SoundEffect.ShieldSwing);
+            case PlayerActionSound actionSound:
+                var swingSound = (!actionSound.Weapon.IsNone && WeaponCatalog.IsKnown(actionSound.Weapon)
+                    ? WeaponCatalog.Get(actionSound.Weapon).Sounds.Swing : null)
+                    ?? (actionSound.Sound switch
+                    {
+                        "shield-bash" => SoundEffect.ShieldSwing,
+                        "swing" => SoundEffect.SwordSwing,
+                        _ => (SoundEffect?)null
+                    });
+                if (swingSound is { } swing) _sounds.Play(swing);
                 break;
         }
     }

@@ -4,11 +4,15 @@ using App2d.Views.Audio;
 
 namespace App2d.Views.Hero;
 
-/// <summary>Plays the sounds of the player's weapons once per event: the bow's draw and release, a throw, and what lands.</summary>
+/// <summary>Plays the sounds of the player's weapons once per event from each weapon's <see cref="WeaponSounds"/> profile.</summary>
 public sealed class BowView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposable
 {
     private SoundEffectVoice2D _drawVoice;
+    private SoundEffect _activeDrawEffect = SoundEffect.BowDraw;
     private bool _drawing;
+
+    private static WeaponSounds SoundsFor(WeaponId weapon) =>
+        !weapon.IsNone && WeaponCatalog.IsKnown(weapon) ? WeaponCatalog.Get(weapon).Sounds : default;
 
     public void ApplyState(BowState state, IReadOnlyList<WorldEvent> occurrences)
     {
@@ -16,16 +20,34 @@ public sealed class BowView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposabl
         {
             switch (occurrences[i])
             {
-                case ChargeCancelled cancelled: sounds.PlayAt(SoundEffect.BowRelax, cancelled.Position); break;
-                case ArrowShot shot: sounds.PlayAt(SoundEffect.BowRelease, shot.Position); break;
-                case WeaponThrown thrown: sounds.PlayAt(SoundEffect.SwordSwing, thrown.Position); break;
-                case ShotLanded landed: sounds.PlayAt(landed.Pointed ? SoundEffect.ArrowImpact : SoundEffect.HammerImpact, landed.Position); break;
-                case SwordImpact impact: sounds.PlayAt(SoundEffect.SwordHit, impact.Position); break;
+                case ChargeCancelled cancelled:
+                    sounds.PlayAt(SoundsFor(cancelled.Weapon).CancelDraw ?? SoundEffect.BowRelax, cancelled.Position);
+                    break;
+                case ArrowShot shot:
+                    sounds.PlayAt(SoundsFor(shot.Weapon).Release ?? SoundEffect.BowRelease, shot.Position);
+                    break;
+                case WeaponThrown thrown:
+                    sounds.PlayAt(SoundsFor(thrown.Weapon).Release ?? SoundEffect.SwordSwing, thrown.Position);
+                    break;
+                case ShotLanded landed:
+                    var projectileImpact = SoundsFor(landed.Weapon).ProjectileImpact
+                        ?? (landed.Pointed ? SoundEffect.ArrowImpact : SoundEffect.HammerImpact);
+                    sounds.PlayAt(projectileImpact, landed.Position);
+                    break;
+                case SwordImpact impact:
+                    sounds.PlayAt(SoundsFor(impact.Weapon).Hit ?? SoundEffect.SwordHit, impact.Position);
+                    break;
             }
         }
         if (state.IsCharging)
         {
-            if (!_drawing) _drawVoice = sounds.BeginAt(SoundEffect.BowDraw, state.LaunchPoint);
+            var drawEffect = SoundsFor(state.Weapon).Draw ?? SoundEffect.BowDraw;
+            if (!_drawing || _activeDrawEffect != drawEffect)
+            {
+                if (_drawing) Suspend();
+                _activeDrawEffect = drawEffect;
+                _drawVoice = sounds.BeginAt(drawEffect, state.LaunchPoint);
+            }
             _drawVoice.SetPosition(state.LaunchPoint);
         }
         else if (_drawing)

@@ -32,12 +32,11 @@ public static partial class Roster
             Body = PersonBody.Standard,
             Worn =
             [
+                PersonWardrobe.LinenShirt.Wear(PersonSkeleton.BodyArt),
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 resources.Get<CharacterPart>("weapons/sword").Wear(PersonSkeleton.SwordHand, "weapon"),
                 resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
-                new("hair-short", PersonSkeleton.HeadArt,
-                    resources.Get<CharacterPart>("gear/hair-short").Bind(PersonSkeleton.HeadArt),
-                    Behind: [resources.Get<CharacterPart>("gear/hair-short-back").Bind(PersonSkeleton.HeadArt)]),
+                PersonHair.Short(resources, PersonSkeleton.HeadArt),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {

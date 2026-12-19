@@ -27,6 +27,8 @@ public readonly record struct PlayerState(
 {
     public AttackState Action { get; init; }
     public WeaponLoadout Weapons { get; init; }
+    public WeaponId DrawingWeapon { get; init; }
+    public float DrawProgress { get; init; }
     public SpellState Spells { get; init; }
     public bool IsGuarding { get; init; }
 

@@ -103,10 +103,10 @@ public static partial class Roster
 
         if (!hasHelmet && allowHelmet)
         {
-            var hairColor = rng.Next(2) == 0 ? PersonWardrobe.HairBrown : PersonWardrobe.HairRusset;
+            var hairColor = rng.Next(2) == 0 ? PersonHair.Brown : PersonHair.Russet;
             pieces.Add(rng.Next(3) == 0
                 ? resources.Get<CharacterPart>("gear/hair-short").Bind(PersonSkeleton.HeadArt)
-                : PersonWardrobe.WildHair(PersonSkeleton.HeadArt, hairColor, large: rng.Next(2) == 0));
+                : PersonHair.Wild(PersonSkeleton.HeadArt, hairColor, large: rng.Next(2) == 0));
         }
 
         return pieces.ToImmutable();
@@ -130,6 +130,8 @@ public static partial class Roster
         var worn = ImmutableArray.CreateBuilder<Worn>();
         if (!hasHelmet)
             worn.Add(PersonFace.Wear(graft.Guest[PersonSkeleton.HeadArt], riderScale, "angry"));
+        var shirt = dinoBody ? PersonWardrobe.DarkShirt : PersonWardrobe.LinenShirt;
+        worn.Add(shirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(riderScale)));
         worn.Add(wornWeapon);
 
         var baseBody = dinoBody ? DinoCentaur.Body : [.. CentaurRig.Body.Select(PaintCoat)];
@@ -233,7 +235,7 @@ public static partial class Roster
             Name = key,
             Skeleton = DinoPerson.Skeleton,
             Body = [.. DinoPerson.Body, .. armor, .. carrierPieces],
-            Worn = [wornWeapon],
+            Worn = [PersonWardrobe.DarkShirt.Wear(PersonSkeleton.BodyArt), wornWeapon],
             Roles = roles,
             Actions = [.. weaponActions, hornCharge],
             Movement = Rectangle2D.FromSize(.55f, 1.78f, new(0, .89f)),
@@ -272,7 +274,7 @@ public static partial class Roster
             bool centaurCharge,
             float scrapeTime)
     {
-        var gripPerson = item.MeleeMount(WeaponHand.Right);
+        var gripPerson = item.HandMount(WeaponHand.Right);
         var grip = map[gripPerson];
         var transform = Similarity2D.FromScale(scale);
 
@@ -284,7 +286,7 @@ public static partial class Roster
                 carriers.Add(carrier.Part.Bind(carrierMount, localTransform: transform));
         }
 
-        if (item.Style == SwingStyle.Throw)
+        if (item.IsThrown)
         {
             var held = item.InHand(grip, scale);
             if (held.LaunchPoint is null && item.Part is { } thrownPart)
@@ -315,9 +317,9 @@ public static partial class Roster
                 new ActionCue("brake", BrakeStart, "charge-stop"))
             : [];
 
-        switch (item.Style)
+        switch (item.Melee?.Style)
         {
-            case SwingStyle.Slash:
+            case MeleeStyle.Slash:
                 {
                     var timeScale = 2.5f / item.Speed;
                     var strike = new Strike(item.Damage, "hit", Sword: true);
@@ -361,7 +363,7 @@ public static partial class Roster
                     return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.3f + .2f * scale, 3, false);
                 }
 
-            case SwingStyle.Overhead:
+            case MeleeStyle.Overhead:
                 {
                     var raw = kind == WeaponId.WoodenClub ? EnemyClips.ClubCavemanSlam : EnemyClips.HammerSlam;
                     var slam = ScaleClip(mapClip(raw), 1.45f / item.Speed);

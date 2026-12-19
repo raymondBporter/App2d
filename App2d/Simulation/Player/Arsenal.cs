@@ -14,7 +14,7 @@ namespace App2d.Simulation.Player;
 public sealed partial class Arsenal
 {
     private readonly PlayerMelee _melee;
-    private readonly Bow _bow;
+    private readonly Bow _ranged;
     private readonly CollisionSystem2D _collision;
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
@@ -28,7 +28,19 @@ public sealed partial class Arsenal
     private bool _shieldHeld;
     private readonly List<Collider2D> _hitboxes = [];
 
-    public Arsenal(EntityIdAllocator2D ids, RigidBody2D ownerBody, CollisionSystem2D collision, CollisionMask worldLayer, Faction ownerFaction, Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Func<float, Vector2f> bowLaunchPoint, Health health, SpellTuning spells, Func<PlayerState>? playerState = null, float hardLandingSpeed = 0)
+    public Arsenal(
+        EntityIdAllocator2D ids,
+        RigidBody2D ownerBody,
+        CollisionSystem2D collision,
+        CollisionMask worldLayer,
+        Faction ownerFaction,
+        Func<Rect2f, bool> overlapsSpikes,
+        HeroCombat hero,
+        Func<WeaponId, float, Vector2f> rangedLaunchPoint,
+        Health health,
+        SpellTuning spells,
+        Func<PlayerState>? playerState = null,
+        float hardLandingSpeed = 0)
     {
         Ensure.NotNull(ids);
         Ensure.NotNull(ownerBody);
@@ -48,12 +60,15 @@ public sealed partial class Arsenal
             _ => Director.ResetContact(), Publish,
             _ => Director.ResetContact(), overlapsSpikes,
             hero, Throw, Director.PoseForHit);
-        // Arrows and what is thrown fly together; each launch says what it is.
+        // Arrows, bolts, and thrown items fly together; each launch carries the weapon it came from.
         _shots = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
-            (position, pointed, _) => Publish(new ShotLanded(position, pointed)));
-        _bow = new((from, facing) => _shots.Launch(Launched(WeaponId.Bow), ownerBody.Position, from, facing), bowLaunchPoint, _spellPosition,
-            spells.ShotChargeSeconds, spells.ShotRecoverySeconds, () => SpendEnergy(spells.ShotCost),
-            Director.ResetContact, Publish);
+            (position, pointed, weapon, _) => Publish(new ShotLanded(position, pointed) { Weapon = weapon }));
+        _ranged = new(
+            (weapon, projectile, from, facing) => _shots.Launch(projectile, ownerBody.Position, from, facing, weapon),
+            rangedLaunchPoint,
+            _spellPosition,
+            Director.ResetContact,
+            Publish);
         _blasts = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, _, _) => Publish(new EnergyBlastImpact(position)));
         _stickyBlasts = new(ids, collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
@@ -65,13 +80,16 @@ public sealed partial class Arsenal
 
     public event Action<WeaponEvent>? WeaponOccurred;
     private void Publish(WeaponEvent occurrence) => WeaponOccurred?.Invoke(occurrence);
-    public BowState CaptureWeaponState() => _bow.CaptureState();
-    /// <summary>The arrows the player has shot and the things it has thrown that are still in flight.</summary>
+    public BowState CaptureWeaponState() => _ranged.CaptureState();
+    /// <summary>The projectiles and thrown items the player has launched that are still in flight.</summary>
     public IReadOnlyList<Shot> Shots => _shots.Flying;
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public Collider2D? ActiveGuard { get; private set; }
+    public WeaponId GuardWeapon => Shield?.Weapon ?? WeaponId.None;
+    public float? ShieldSpeedMultiplier => Shield is { } shield ? WeaponCatalog.Get(shield.Weapon).ShieldSpec?.MoveSpeedMultiplier : null;
     public bool IsGuarding { get; private set; }
     public bool IsHoldingShield => _shieldHeld;
+
     public void EquipWeapons(WeaponLoadout weapons)
     {
         if (Weapons == weapons) return;
@@ -82,7 +100,7 @@ public sealed partial class Arsenal
         }
 
         _melee.Reset();
-        _bow.CancelCharge();
+        _ranged.CancelCharge();
         _shieldHeld = false;
         IsGuarding = false;
         Weapons = weapons;
@@ -91,14 +109,18 @@ public sealed partial class Arsenal
         BindEquipment();
         SyncPose(0, _ownerBody.IsMirrored ? -1f : 1f);
     }
+
     public AttackState CaptureActionState() => _melee.IsAttackActive
-        ? _melee.CaptureActionState() : _bow.CaptureActionState();
+        ? _melee.CaptureActionState() : _ranged.CaptureActionState();
 
     public bool ConsumeDownAttackBounce() => _melee.ConsumeBounce();
-    public bool IsDrawingBow => _bow.IsCharging;
+    public bool IsDrawingBow => _ranged.IsCharging;
+    public WeaponId DrawingWeapon => _ranged.ChargingWeapon;
+    public float DrawProgress => _ranged.ChargeProgress;
+
     public void InterruptActions()
     {
-        _bow.CancelCharge();
+        _ranged.CancelCharge();
         _melee.Reset();
         _shieldHeld = false;
         IsGuarding = false;
@@ -133,7 +155,7 @@ public sealed partial class Arsenal
 
     public void BeginFrame(float deltaSeconds)
     {
-        _bow.BeginFrame(deltaSeconds);
+        _ranged.BeginFrame(deltaSeconds);
     }
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
@@ -147,7 +169,7 @@ public sealed partial class Arsenal
         RechargeEnergy(deltaSeconds);
         _shots.Update(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
-        _bow.UpdateAfterPhysics(deltaSeconds, facing);
+        _ranged.UpdateAfterPhysics(deltaSeconds, facing);
         _blasts.Update(deltaSeconds);
         _stickyBlasts.Shots.Update(deltaSeconds);
         if (_cast != Cast.None) _castElapsed += deltaSeconds;
@@ -157,7 +179,7 @@ public sealed partial class Arsenal
     public void Reset()
     {
         _melee.Reset();
-        _bow.Reset();
+        _ranged.Reset();
         _shots.Reset();
         _blasts.Reset();
         _stickyBlasts.Reset();
@@ -188,15 +210,14 @@ public sealed partial class Arsenal
 
     public void SetBowInput(PlayerCommand command, bool canShoot)
     {
-        var held = (Weapons.Left == WeaponId.Bow && command.LeftWeaponHeld) ||
-            (Weapons.Right == WeaponId.Bow && command.RightWeaponHeld);
-        _bow.SetInput(held, canShoot && _cast == Cast.None && !_melee.IsAttackActive && _energy >= _spellTuning.ShotCost);
+        _ranged.SetInput(Weapons, command, canShoot && _cast == Cast.None && !_melee.IsAttackActive);
     }
 
     public void UseWeapon(WeaponHand hand, float facing, bool downward = false)
     {
         var weapon = Weapons[hand];
-        if (weapon == WeaponId.Bow) _bow.Use(facing);
+        var item = WeaponCatalog.Get(weapon);
+        if (item.Ranged is { Mode: RangedMode.Draw } draw) _ranged.Use(weapon, hand, draw, facing);
         else if (!SpellBusy) _melee.Use(weapon, hand, facing, downward);
     }
 
@@ -208,8 +229,8 @@ public sealed partial class Arsenal
         var owner = _ownerBody.Position;
         var point = toss.LaunchPoint;
         var from = owner + new Vector2f(facing * point.X, point.Y);
-        Publish(new WeaponThrown(from));
-        _shots.Launch(Launched(toss.Weapon), owner, from, facing);
+        Publish(new WeaponThrown(from) { Weapon = toss.Weapon });
+        _shots.Launch(Launched(toss.Weapon), owner, from, facing, toss.Weapon);
     }
 
     private void BindEquipment()
@@ -233,12 +254,14 @@ public sealed partial class Arsenal
             HitPoints = _spellHealth.Current,
             MaximumHitPoints = _spellHealth.Maximum,
             IsDrawingBow = IsDrawingBow,
+            DrawingWeapon = DrawingWeapon,
+            DrawProgress = DrawProgress,
             IsGuarding = IsGuarding,
             Action = CaptureActionState(),
             Spells = CaptureSpellState(),
             Weapons = Weapons
         };
-        Director.Step(state with { Facing = facing, IsGuarding = IsGuarding }, _hero.Feet(state.Position), deltaSeconds);
+        Director.Step(state with { Facing = facing, IsGuarding = IsGuarding, DrawingWeapon = DrawingWeapon, DrawProgress = DrawProgress }, _hero.Feet(state.Position), deltaSeconds);
         _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
         var contactPose = _melee.SyncHitboxes();
         if (Shield is not { } shield || !_spellHealth.IsAlive)

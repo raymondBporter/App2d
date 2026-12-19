@@ -43,7 +43,7 @@ public static class DinoPerson
 
     public static ImmutableArray<Attachment> Body { get; } =
     [
-        .. PersonBody.Build(skin: "#e9d3bd", shirt: "#3f4756").Where(piece => piece.Name != "head"),
+        .. PersonBody.Build(skin: "#e9d3bd").Where(piece => piece.Name != "head"),
         .. Attachment.Renumbered(
             [.. QuadrupedBodies.BabyTriceratops.Where(piece => piece.Mount == QuadrupedSkeleton.HeadToHeadUp)],
             Graft.Guest,

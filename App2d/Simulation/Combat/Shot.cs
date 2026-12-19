@@ -34,6 +34,7 @@ public sealed class Shot
     /// <summary>The thing itself, drawn as it flies, and the world units it is drawn at per unit of its own.</summary>
     public CharacterPart? Part { get; internal set; }
     public float Scale { get; internal set; } = 1;
+    public Player.WeaponId Weapon { get; internal set; }
     public bool IsActive => Collider.IsEnabled;
 }
 
@@ -50,11 +51,13 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
     public IReadOnlyList<Shot> Flying => _flying;
 
     /// <summary>Launches a projectile whose lengths are <paramref name="scale"/> world units each. The velocity is in world units.</summary>
-    public Shot Launch(Projectile projectile, float scale, Vector2f position, Vector2f velocity, Vector2f? origin = null, EntityId2D id = default)
+    public Shot Launch(Projectile projectile, float scale, Vector2f position, Vector2f velocity, Vector2f? origin = null, EntityId2D id = default, Player.WeaponId weapon = default)
     {
         var shot = Launch(position, velocity, projectile.Size * scale, projectile.Lifetime, projectile.Strike.Damage, projectile.Gravity * scale, origin, id, projectile.Pointed);
         shot.Part = projectile.Part;
         shot.Scale = scale;
+        shot.Weapon = weapon;
+        shot.Attack.Weapon = weapon;
         return shot;
     }
 
@@ -71,8 +74,10 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
         shot.Pointed = pointed;
         shot.Part = null;
         shot.Scale = 1;
+        shot.Weapon = default;
         shot.Attack.Sequence++;
         shot.Attack.Damage = damage;
+        shot.Attack.Weapon = default;
         shot.Attack.From = shot.Origin;
         shot.Collider.IsEnabled = true;
         _flying.Add(shot);
