@@ -1,6 +1,5 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
@@ -232,8 +231,8 @@ public static class WeaponParts
 
         resources.Register("shields/scavenged-shell", () =>
         {
-            var guardCollider = PartCollider.Of("scavenged-shell/rim", CollisionMask.Guard, ScavengedShellGuardSilhouette);
-            var bashCollider = new PartCollider("shell-bash", CollisionMask.Attack, guardCollider.Shape, new(0.28f, 0f));
+            var guardCollider = PartCollider.Of("scavenged-shell/rim", Layers.GuardRole, ScavengedShellGuardSilhouette);
+            var bashCollider = new PartCollider("shell-bash", Layers.AttackRole, guardCollider.Shape, new(0.28f, 0f));
             return new CharacterPart("shields/scavenged-shell", RenderGraphic.Group(
                 RenderGraphic.Solid(ScavengedShellBackSolid, Mat("gear/boot-sole"), -0.06f, name: "scavenged-shell/back"),
                 RenderGraphic.Solid(ScavengedShellRimSolid, Mat("shields/shell-rim"), -0.06f, name: "scavenged-shell/rim"),
@@ -257,7 +256,7 @@ public static class WeaponParts
             RenderGraphic.Extrude(SwordBladeShape, Mat("weapons/sword-blade"), 0.03f, name: "sword/mesh-2"),
             RenderGraphic.Path([new(-0.055f, 0f), new(0.025f, 0f)], Mat("weapons/sword-grip"), name: "sword/shape-1")))
         {
-            Colliders = [PartCollider.Of("sword/mesh-2", CollisionMask.Attack, SwordBladeShape)],
+            Colliders = [PartCollider.Of("sword/mesh-2", Layers.AttackRole, SwordBladeShape)],
             Guard = SwordGuard,
             Tip = SwordTip
         }, source);
@@ -271,7 +270,7 @@ public static class WeaponParts
             RenderGraphic.Extrude(HammerShape6, Mat("weapons/hammer-face"), 0.25f, name: "hammer/mesh-6"),
             RenderGraphic.Extrude(HammerShape7, Mat("weapons/hammer-band"), 0.247f, name: "hammer/mesh-7")))
         {
-            Colliders = [PartCollider.Of("hammer/mesh-4", CollisionMask.Attack, HammerShape4)],
+            Colliders = [PartCollider.Of("hammer/mesh-4", Layers.AttackRole, HammerShape4)],
             Tip = HammerTip
         }, source);
 
@@ -279,7 +278,7 @@ public static class WeaponParts
             RenderGraphic.Path([new(-.43f, 0), new(.65f, 0)], Mat("weapons/short-spear-shaft"), name: "short-spear/shaft"),
             RenderGraphic.Extrude(ShortSpearHeadShape, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
         {
-            Colliders = [PartCollider.Of("short-spear/head", CollisionMask.Attack, ShortSpearHeadShape)],
+            Colliders = [PartCollider.Of("short-spear/head", Layers.AttackRole, ShortSpearHeadShape)],
             Tip = new(.85f, 0)
         }, source);
 
@@ -287,7 +286,7 @@ public static class WeaponParts
             RenderGraphic.Path([new(-.22f, -.02f), new(.88f, 0)], Mat("weapons/axe-haft"), name: "axe/haft"),
             RenderGraphic.Extrude(AxeHeadShape, Mat("weapons/axe-head"), .05f, name: "axe/head")))
         {
-            Colliders = [PartCollider.Of("axe/head", CollisionMask.Attack, AxeHeadShape)],
+            Colliders = [PartCollider.Of("axe/head", Layers.AttackRole, AxeHeadShape)],
             Tip = new(.96f, 0)
         }, source);
 
@@ -300,8 +299,8 @@ public static class WeaponParts
             Tip = SpearTip,
             Colliders =
             [
-                PartCollider.Of("spear/mesh-4", CollisionMask.Attack, Triangle2D.Create(new(0.45f, -0.076f), new(1.38f, 0f), new(0.45f, 0.076f))),
-                PartCollider.Of("reach", CollisionMask.Trigger, Circle2D.Create(.35f), SpearTip)
+                PartCollider.Of("spear/mesh-4", Layers.AttackRole, Triangle2D.Create(new(0.45f, -0.076f), new(1.38f, 0f), new(0.45f, 0.076f))),
+                PartCollider.Of("reach", Layers.Trigger, Circle2D.Create(.35f), SpearTip)
             ]
         }, source);
 
@@ -313,7 +312,7 @@ public static class WeaponParts
         }, source);
 
         resources.Register("weapons/wooden-club", () => CharacterPart.FromShape(
-            "weapons/wooden-club", WoodenClubShape, Mat("weapons/oak-club"), thickness: 0.09f, collision: CollisionMask.Attack) with
+            "weapons/wooden-club", WoodenClubShape, Mat("weapons/oak-club"), thickness: 0.09f, collision: Layers.AttackRole) with
         {
             Tip = WoodenClubTip
         }, source);

@@ -24,7 +24,6 @@ public sealed class PhysicsWorld2D
 
     /// <summary>Reused by the raycast queries.</summary>
     internal List<Collider2D> RayColliders { get; } = [];
-    internal List<RigidBody2D> RayBodies { get; } = [];
 
     public PhysicsWorld2D()
         : this(new CollisionSystem2D())

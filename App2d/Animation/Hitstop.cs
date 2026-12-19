@@ -1,5 +1,6 @@
 using App2d.Cast.Skeletons;
 using App2d.Core;
+using App2d.Core.Timing;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
 
@@ -46,8 +47,8 @@ public sealed class HeroHitstop(ReactionTimeCurve curve)
         }
 
         var locomotion = live.Key is HeroMoves.Walk or HeroMoves.Run or HeroMoves.Jump or HeroMoves.Fall;
-        var swing = live.PropClip.Marker(ClipMarkers.Draw) is not null;
-        var recovery = live.PropClip.Marker(ClipMarkers.Sheathe) is not null;
+        var swing = live.PropClip.Marker(WeaponMarkers.Draw) is not null;
+        var recovery = live.PropClip.Marker(WeaponMarkers.Sheathe) is not null;
         if (WeaponCatalog.Get(live.Gear).Melee?.Cuts != true || (!locomotion && !swing && !recovery) || (swing && _swing is not null && _swing != live.PropClip.Name))
         {
             Reset();

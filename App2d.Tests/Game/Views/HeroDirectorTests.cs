@@ -322,7 +322,7 @@ public sealed class PersonAnimationDirectorTests
             Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name, WeaponId.Sword)
         });
         var recovery = cut.Recovery!;
-        var home = recovery.Marker(ClipMarkers.Sheathe)!.Value;
+        var home = recovery.Marker(WeaponMarkers.Sheathe)!.Value;
         for (var i = 0; i < 60; i++)
         {
             var state = i < 15 ? Standing with

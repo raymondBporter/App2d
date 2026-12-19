@@ -1,6 +1,6 @@
 namespace App2d.Views.Hud;
 
-/// <summary>Game HUD, level picker, and level-editor overlays. Edit these byte RGBA colors and rebuild.</summary>
+/// <summary>Colors for the HUD, level picker, editor and gameplay diagnostics.</summary>
 internal static class GameUiTheme
 {
     public static readonly Color4b Text = Color4b.White;
@@ -22,4 +22,13 @@ internal static class GameUiTheme
     public static readonly Color4b EditorGrid = new(255, 255, 255, 28);
     public static readonly Color4b EditorDisabled = new(130, 130, 140, 180);
     public static readonly Color4b EditorPlacementPreview = new(105, 245, 180, 220);
+
+    public static readonly Color4b GuardFill = new(90, 150, 255, 60);
+    public static readonly Color4b GuardOutline = new(110, 170, 255, 240);
+    public static readonly Color4b AttackFill = new(255, 82, 92, 70);
+    public static readonly Color4b AttackOutline = new(255, 105, 70, 245);
+    public static readonly Color4b RunningJump = new(255, 92, 137, 220);
+    public static readonly Color4b StandingJump = new(110, 235, 255, 220);
+    public static readonly Color4b ActiveZone = Color4b.Gold;
+    public static readonly Color4b ZoneOutline = Color4b.Cyan;
 }

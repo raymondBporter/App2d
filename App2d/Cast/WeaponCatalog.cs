@@ -1,7 +1,6 @@
 using App2d.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Collision;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
@@ -298,7 +297,7 @@ internal sealed record WeaponDefinition(
             return;
         }
         var geometry = Part.Colliders;
-        var guard = geometry.FirstOrDefault(c => c.Collision.Overlaps(CollisionMask.Guard));
+        var guard = geometry.FirstOrDefault(c => c.Collision.Overlaps(Layers.GuardRole));
         if (guard.Shape is null)
         {
             if (IsShield) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs a Guard collider.");
@@ -306,7 +305,7 @@ internal sealed record WeaponDefinition(
         }
         if (IsShield && Melee is not null)
         {
-            var attack = geometry.FirstOrDefault(c => c.Collision.Overlaps(CollisionMask.Attack));
+            var attack = geometry.FirstOrDefault(c => c.Collision.Overlaps(Layers.AttackRole));
             if (attack.Shape is null) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs an Attack collider for its bash.");
         }
         Shield = guard;

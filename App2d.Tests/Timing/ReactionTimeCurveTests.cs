@@ -1,6 +1,6 @@
-using App2d.Animation;
+using App2d.Core.Timing;
 
-namespace App2d.Tests.Game.Views;
+namespace App2d.Tests.Timing;
 
 public sealed class ReactionTimeCurveTests
 {

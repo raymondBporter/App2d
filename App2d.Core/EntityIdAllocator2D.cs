@@ -1,4 +1,5 @@
 using App2d.Core.Validation;
+
 namespace App2d.Core;
 
 /// <summary>
@@ -22,14 +23,5 @@ public sealed class EntityIdAllocator2D
         var id = new EntityId2D(Next);
         Next = checked(Next + 1);
         return id;
-    }
-
-    /// <summary>Reserves <paramref name="count"/> consecutive values and returns the first.</summary>
-    public long ReserveRange(long count)
-    {
-        Ensure.Positive(count);
-        var start = Next;
-        Next = checked(Next + count);
-        return start;
     }
 }

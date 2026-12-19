@@ -1,5 +1,4 @@
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
@@ -54,13 +53,13 @@ public static class PersonBody
             Attachment.Limb("left-leg", [LeftHip, LeftKnee, LeftFoot], limbInk),
             Attachment.Limb("right-arm", [RightShoulder, RightElbow, RightHand], limbInk),
             Attachment.Limb("right-leg", [RightHip, RightKnee, RightFoot], limbInk),
-            Attachment.Shape("body", BodyArt, TorsoShape(torso, width), Filled(skin, 0.045f), collision: CollisionMask.Hurt),
+            Attachment.Shape("body", BodyArt, TorsoShape(torso, width), Filled(skin, 0.045f), collision: Layers.HurtRole),
             Attachment.Shape("head", HeadArt, Ellipse2D.Create(new Vector2f(0.28f, 0.29f) * head),
-                Filled(skin, 0.045f), layer: -0.12f, collision: CollisionMask.Hurt),
-            Attachment.Shape("left-hand", LeftHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: CollisionMask.Attack),
-            Attachment.Shape("right-hand", RightHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: CollisionMask.Attack),
-            Attachment.Shape("left-foot", LeftFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: CollisionMask.Hurt),
-            Attachment.Shape("right-foot", RightFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: CollisionMask.Hurt),
+                Filled(skin, 0.045f), layer: -0.12f, collision: Layers.HurtRole),
+            Attachment.Shape("left-hand", LeftHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.AttackRole),
+            Attachment.Shape("right-hand", RightHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.AttackRole),
+            Attachment.Shape("left-foot", LeftFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.HurtRole),
+            Attachment.Shape("right-foot", RightFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.HurtRole),
         ];
     }
 }

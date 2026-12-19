@@ -1,6 +1,6 @@
 using App2d.Core.Validation;
 
-namespace App2d.Animation;
+namespace App2d.Core.Timing;
 
 /// <summary>
 /// A presentation-only reaction clock. Smooth speed lobes lose and recover equal time; an optional initial hold

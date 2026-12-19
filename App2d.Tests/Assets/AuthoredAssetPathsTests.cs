@@ -48,13 +48,12 @@ public sealed class AuthoredAssetPathsTests : IDisposable
     }
 
     [Fact]
-    public void UserPathsKeepExistingSaveAndSettingsNamesWithoutCreatingDirectories()
+    public void PlayerSavePathKeepsItsNameWithoutCreatingDirectories()
     {
         Directory.CreateDirectory(_root);
         var userRoot = Path.Combine(_root, "user-data");
         var locations = new UserDataLocations(userRoot);
         Assert.Equal(Path.Combine(userRoot, "save.json"), locations.PlayerSave);
-        Assert.Equal(Path.Combine(userRoot, "CharacterStudio", "settings.json"), locations.CharacterStudioSettings);
         Assert.False(Directory.Exists(userRoot));
     }
 

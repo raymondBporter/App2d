@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Kinematics;
@@ -785,7 +786,7 @@ public static class HeroClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.25f, new(-0.08f, 0f)), new(RightLeg, 0f, 0.25f, new(0.08f, 0f))],
         Markers = [
-            new("sword-draw", 0f), new("swoosh", 0.1167f), new("strike", 0.1333f), new("swoosh-end", 0.15f),
+            new(WeaponMarkers.Draw, 0f), new(WeaponMarkers.Swoosh, 0.1167f), new("strike", 0.1333f), new(WeaponMarkers.SwooshEnd, 0.15f),
             new("recover", 0.2167f)],
     };
 
@@ -834,7 +835,7 @@ public static class HeroClips
                 new(0.25f, new(0.5236f, 0f, 0f)))),
         ],
         // Downward contact starts immediately and lasts for the first two authored poses.
-        Markers = [new("sword-draw", 0f), new("strike", 0f), new("recover", 2f / 24f)],
+        Markers = [new(WeaponMarkers.Draw, 0f), new("strike", 0f), new("recover", 2f / 24f)],
         AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
@@ -904,7 +905,7 @@ public static class HeroClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.25f, new(-0.08f, 0f)), new(RightLeg, 0f, 0.25f, new(0.08f, 0f))],
         Markers = [
-            new("sword-draw", 0f), new("swoosh", 0.1f), new("strike", 0.1333f), new("swoosh-end", 0.15f),
+            new(WeaponMarkers.Draw, 0f), new(WeaponMarkers.Swoosh, 0.1f), new("strike", 0.1333f), new(WeaponMarkers.SwooshEnd, 0.15f),
             new("recover", 0.2167f)],
     };
 
@@ -966,7 +967,7 @@ public static class HeroClips
                 new(0.4833f, new(0f, 0f, 0f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 0.4833f, new(-0.08f, 0f)), new(RightLeg, 0f, 0.4833f, new(0.08f, 0f))],
-        Markers = [new("sword-sheathe", 0.4033f)],
+        Markers = [new(WeaponMarkers.Sheathe, 0.4033f)],
     };
 
     public static SkeletonClip2D SwordPutAwayBackhand { get; } = new("player-sword-put-away-backhand", 0.4833f)
@@ -1027,7 +1028,7 @@ public static class HeroClips
                 new(0.4833f, new(0f, 0f, 0f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 0.4833f, new(-0.08f, 0f)), new(RightLeg, 0f, 0.4833f, new(0.08f, 0f))],
-        Markers = [new("sword-sheathe", 0.4033f)],
+        Markers = [new(WeaponMarkers.Sheathe, 0.4033f)],
     };
 
     public static SkeletonClip2D SwordSheathe { get; } = new("player-sword-sheathe", 0.42f)
@@ -1072,7 +1073,7 @@ public static class HeroClips
                 new(0.3f, new(0f, 0f, 0f)), new(0.42f, new(0f, 0f, 0f)))),
         ],
         Contacts = [new(LeftLeg, 0f, 0.42f, new(-0.052f, 0f)), new(RightLeg, 0f, 0.42f, new(0.052f, 0f))],
-        Markers = [new("sword-sheathe", 0.3f)],
+        Markers = [new(WeaponMarkers.Sheathe, 0.3f)],
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.3f, "relaxed")))],
     };
 
@@ -1142,7 +1143,7 @@ public static class HeroClips
         ],
         Contacts = [new(LeftLeg, 0f, 0.1667f, new(-0.08f, 0f)), new(RightLeg, 0f, 0.1667f, new(0.08f, 0f))],
         Markers = [
-            new("sword-draw", 0.0167f), new("swoosh", 0.0333f), new("strike", 0.05f), new("swoosh-end", 0.0667f),
+            new(WeaponMarkers.Draw, 0.0167f), new(WeaponMarkers.Swoosh, 0.0333f), new("strike", 0.05f), new(WeaponMarkers.SwooshEnd, 0.0667f),
             new("recover", 0.1333f)],
     };
 

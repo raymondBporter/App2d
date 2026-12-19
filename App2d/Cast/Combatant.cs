@@ -1,3 +1,4 @@
+using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
@@ -187,7 +188,7 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
     public string? FollowUp(float sinceEnd)
     {
         if (Next is null) return null;
-        var window = Recovery is null ? 0 : Recovery.Marker(ClipMarkers.Sheathe) ?? Recovery.Duration;
+        var window = Recovery is null ? 0 : Recovery.Marker(WeaponMarkers.Sheathe) ?? Recovery.Duration;
         return sinceEnd <= window ? Next : null;
     }
 
@@ -256,7 +257,7 @@ public sealed class Combatant : Character
             var matched = false;
             foreach (var candidate in pool)
             {
-                if (candidate.Collision.Overlaps(CollisionMask.Attack) && candidate.Matches(hit.Collider))
+                if (candidate.Collision.Overlaps(Layers.AttackRole) && candidate.Matches(hit.Collider))
                 {
                     matched = true;
                     break;

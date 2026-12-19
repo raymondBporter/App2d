@@ -2,7 +2,6 @@ using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Cast.Stalker;
 using App2d.Core.Animation;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Cast;
@@ -42,7 +41,7 @@ public static partial class Roster
             Movement = Rectangle2D.FromSize(1, 1.1f, new(0, .55f)),
             Colliders =
             [
-                CharacterCollider.OnMount("sting", CollisionMask.Attack, Circle2D.Create(.16f), StalkerSkeleton.Stinger),
+                CharacterCollider.OnMount("sting", Layers.AttackRole, Circle2D.Create(.16f), StalkerSkeleton.Stinger),
             ],
         };
         return new("Stalker pest", character, new() { WalkSpeed = .6f, Range = 1.05f, Cooldown = 1.4f }) { Health = 2, EditorColor = new(142, 205, 92) };

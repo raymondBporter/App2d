@@ -18,7 +18,7 @@ public sealed class PlacedCollider
     }
 
     public CharacterCollider Definition { get; }
-    /// <summary>The single lane-0 role bit (<see cref="CollisionMask.Hurt"/>, <see cref="CollisionMask.Guard"/>, or <see cref="CollisionMask.Attack"/>) this sensor serves.</summary>
+    /// <summary>The single lane-0 role bit (<see cref="Layers.HurtRole"/>, <see cref="Layers.GuardRole"/>, or <see cref="Layers.AttackRole"/>) this sensor serves.</summary>
     public CollisionMask Role { get; }
     public Collider2D Collider { get; }
     public bool Enabled => Collider.IsEnabled;
@@ -34,7 +34,7 @@ public sealed class PlacedCollider
 /// </summary>
 public sealed class CharacterColliders
 {
-    private static readonly CollisionMask[] Roles = [CollisionMask.Hurt, CollisionMask.Guard, CollisionMask.Attack, CollisionMask.Trigger];
+    private static readonly CollisionMask[] Roles = [Layers.HurtRole, Layers.GuardRole, Layers.AttackRole, Layers.Trigger];
 
     private readonly List<PlacedCollider> _all = [];
     private readonly AttackExecution _attacks;
@@ -64,10 +64,10 @@ public sealed class CharacterColliders
             foreach (var role in Roles)
             {
                 if (!activeBits.Overlaps(role)) continue;
-                var collider = role == CollisionMask.Attack
+                var collider = role == Layers.AttackRole
                     ? _attacks.Register(definition).Collider
                     : CharacterSensors.Register(system, definition, role, owner, side);
-                if (role == CollisionMask.Guard) HasGuard = true;
+                if (role == Layers.GuardRole) HasGuard = true;
                 _all.Add(new(definition, role, collider));
             }
         }
@@ -94,12 +94,12 @@ public sealed class CharacterColliders
         foreach (var placed in _all)
         {
             // Keep inactive bounds available to callers inspecting the character.
-            if (placed.Role == CollisionMask.Attack) continue;
+            if (placed.Role == Layers.AttackRole) continue;
             placed.Place(placed.Definition.Place(pose, Scale));
-            if (placed.Role != CollisionMask.Attack)
+            if (placed.Role != Layers.AttackRole)
             {
-                var enable = _active && alive && placed.Role != CollisionMask.Trigger &&
-                    (placed.Role != CollisionMask.Guard || guardUp);
+                var enable = _active && alive && placed.Role != Layers.Trigger &&
+                    (placed.Role != Layers.GuardRole || guardUp);
                 placed.SetEnabled(enable);
             }
         }
@@ -110,10 +110,10 @@ public sealed class CharacterColliders
     {
         foreach (var placed in _all)
         {
-            if (placed.Role == CollisionMask.Attack) continue;
+            if (placed.Role == Layers.AttackRole) continue;
             placed.Place(placed.Definition.Place(pose, Scale));
-            var enable = _active && alive && placed.Role != CollisionMask.Trigger &&
-                (placed.Role != CollisionMask.Guard || guardUp);
+            var enable = _active && alive && placed.Role != Layers.Trigger &&
+                (placed.Role != Layers.GuardRole || guardUp);
             placed.SetEnabled(enable);
         }
     }

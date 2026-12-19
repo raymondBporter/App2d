@@ -65,8 +65,8 @@ public sealed class HeroMoves
         var authoredLeft = weapon.Melee?.AuthoredHand == WeaponHand.Left;
         var swapArms = authoredLeft ? frame.Gear != leftWeapon : frame.Gear == leftWeapon;
         if (!swapArms) return frame;
-        if (weapon.Rig.Presence == WeaponPresence.Sheathed && frame.PropClip.Marker(ClipMarkers.Draw) is null
-            && frame.PropClip.Marker(ClipMarkers.Sheathe) is null)
+        if (weapon.Rig.Presence == WeaponPresence.Sheathed && frame.PropClip.Marker(WeaponMarkers.Draw) is null
+            && frame.PropClip.Marker(WeaponMarkers.Sheathe) is null)
         {
             return frame;
         }

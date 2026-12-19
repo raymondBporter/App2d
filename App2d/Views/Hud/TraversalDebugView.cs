@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using App2d.Rendering;
 using App2d.Simulation.Player;
@@ -24,8 +23,8 @@ public sealed class TraversalDebugView(Traversal traversal)
         VertexTransforms2D.Transform(_runningJumpArc, runningArc, matrix);
         VertexTransforms2D.Transform(_standingJumpArc, standingArc, matrix);
 
-        renderer.DrawWorldPolyline(runningArc, DebugTheme.RunningJump, 3f);
-        renderer.DrawWorldPolyline(standingArc, DebugTheme.StandingJump, 2f);
+        renderer.DrawWorldPolyline(runningArc, GameUiTheme.RunningJump, 3f);
+        renderer.DrawWorldPolyline(standingArc, GameUiTheme.StandingJump, 2f);
     }
 
     public void DrawUI(Renderer2D renderer)

@@ -16,7 +16,7 @@ internal sealed class AttackExecution(CollisionSystem2D system, EntityId2D owner
 
     public Sensor Register(CharacterCollider definition)
     {
-        var collider = CharacterSensors.Register(system, definition, CollisionMask.Attack, owner, side);
+        var collider = CharacterSensors.Register(system, definition, Layers.AttackRole, owner, side);
         var attack = new Attack(owner, side, Ledger);
         prepare?.Invoke(attack);
         collider.UserData = attack;
@@ -46,7 +46,7 @@ internal sealed class AttackExecution(CollisionSystem2D system, EntityId2D owner
     {
         foreach (var definition in step.Resolved.Colliders)
         {
-            if (!definition.Collision.Overlaps(CollisionMask.Attack) || !definition.Matches(hit.Collider)) continue;
+            if (!definition.Collision.Overlaps(Layers.AttackRole) || !definition.Matches(hit.Collider)) continue;
             var sensor = Acquire(definition);
             var attack = sensor.Attack;
             attack.Sequence = step.Sequence;

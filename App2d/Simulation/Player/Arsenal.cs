@@ -72,7 +72,7 @@ public sealed partial class Arsenal
             (position, _, _) => Publish(new EnergyBlastImpact(position)));
         _stickyBlasts = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
         _blastLaunchPoint = hero.BlastLaunchPoint();
-        _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: CollisionMask.Hurt);
+        _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: Layers.HurtRole);
         BindEquipment();
         SyncPose(0, ownerBody.IsMirrored ? -1f : 1f);
     }
@@ -275,7 +275,7 @@ public sealed partial class Arsenal
         if (guardActive)
         {
             var guard = shield.Guard;
-            _guard ??= CharacterSensors.Register(_collision, guard, CollisionMask.Guard, _ownerBody.EntityId, _ownerFaction);
+            _guard ??= CharacterSensors.Register(_collision, guard, Layers.GuardRole, _ownerBody.EntityId, _ownerFaction);
             _guard.Pose = guard.Place(bashLive && contactPose is not null ? contactPose : Director.Animator.Pose, _hero.WorldUnitsPerModelUnit);
             _guard.IsEnabled = true;
             ActiveGuard = _guard;

@@ -1,5 +1,4 @@
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
 using static App2d.Cast.Stalker.StalkerSkeleton;
@@ -19,6 +18,6 @@ public static class StalkerBody
         Attachment.Limb("stroke-4", [Knee1, Foot1], Paint("#222b32", stroke: 0.045f)),
         Attachment.Limb("stroke-5", [Hip2, Knee2], Paint("#222b32", stroke: 0.045f)),
         Attachment.Limb("stroke-6", [Knee2, Foot2], Paint("#222b32", stroke: 0.045f)),
-        Attachment.Shape("ellipse", BodyUpright, Ellipse2D.Create(new(0.475f, 0.19f)), Paint("#c9e0b8", 0.045f), -0.05f, collision: CollisionMask.Hurt),
+        Attachment.Shape("ellipse", BodyUpright, Ellipse2D.Create(new(0.475f, 0.19f)), Paint("#c9e0b8", 0.045f), -0.05f, collision: Layers.HurtRole),
     ];
 }

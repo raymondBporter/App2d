@@ -134,9 +134,9 @@ public sealed class HeroView : IDisposable
     private bool MeasureBackhand(SkeletonClip2D clip, MountId mount)
     {
         var yaw = 0f;
-        if (clip.Marker(ClipMarkers.Swoosh) is { } start)
+        if (clip.Marker(WeaponMarkers.Swoosh) is { } start)
         {
-            var end = clip.Markers.Where(m => m.Name == ClipMarkers.SwooshEnd && m.Time > start).Select(m => (float?)m.Time).FirstOrDefault() ?? clip.Duration;
+            var end = clip.Markers.Where(m => m.Name == WeaponMarkers.SwooshEnd && m.Time > start).Select(m => (float?)m.Time).FirstOrDefault() ?? clip.Duration;
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {

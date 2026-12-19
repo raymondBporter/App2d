@@ -140,8 +140,8 @@ public sealed class CombatTests
     {
         using var world = Duel(Roster.ShieldDefender, new(0, 28));
         var defender = Assert.Single(world.Level.Enemies.All);
-        var bash = defender.Colliders.Find("shell-bash", CollisionMask.Attack)!;
-        var rim = defender.Colliders.Find("scavenged-shell/rim", CollisionMask.Guard)!;
+        var bash = defender.Colliders.Find("shell-bash", Layers.AttackRole)!;
+        var rim = defender.Colliders.Find("scavenged-shell/rim", Layers.GuardRole)!;
         Assert.True(defender.Colliders.HasGuard);
 
         var startingHealth = world.Player.Health.Current;
@@ -229,8 +229,8 @@ public sealed class CombatTests
             Actions = [action],
             Colliders =
             [
-                CharacterCollider.OnBody("one", CollisionMask.Attack, shape),
-                CharacterCollider.OnBody("two", CollisionMask.Attack, shape)
+                CharacterCollider.OnBody("one", Layers.AttackRole, shape),
+                CharacterCollider.OnBody("two", Layers.AttackRole, shape)
             ]
         };
         var pose = CharacterPose.Sample(character.Skeleton, action.Clip, 0);
@@ -482,8 +482,8 @@ public sealed class CombatTests
     {
         using var world = Duel(Roster.BabyTriceratops, new(0, 28));
         var dino = Assert.Single(world.Level.Enemies.All);
-        var hurtHead = dino.Colliders.Find("head", CollisionMask.Hurt);
-        var attackHead = dino.Colliders.Find("head", CollisionMask.Attack);
+        var hurtHead = dino.Colliders.Find("head", Layers.HurtRole);
+        var attackHead = dino.Colliders.Find("head", Layers.AttackRole);
         Assert.NotNull(hurtHead);
         Assert.NotNull(attackHead);
         Assert.Same(hurtHead.Definition.Shape, attackHead.Definition.Shape);

@@ -1,5 +1,4 @@
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
@@ -29,7 +28,7 @@ internal static class FalchionAssets
                 RenderGraphic.Path([new(.08f, -.13f), new(.12f, .12f)], resources.Get<RenderMaterial2D>(Guard), name: Guard),
                 RenderGraphic.Extrude(BladeShape, resources.Get<RenderMaterial2D>(Blade), .035f, name: Blade)))
         {
-            Colliders = [PartCollider.Of(Blade, CollisionMask.Attack, BladeShape)],
+            Colliders = [PartCollider.Of(Blade, Layers.AttackRole, BladeShape)],
             Guard = new(.10f, 0f),
             Tip = new(.85f, .09f)
         }, source);

@@ -1,5 +1,4 @@
 using App2d.Cast.Skeletons;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
@@ -63,7 +62,7 @@ public sealed class HeroCombat
             var window = new ActionWindow(swing.Clip.Marker("strike")!.Value, swing.Clip.Marker("recover")!.Value).Validate(swing.Clip.Duration);
             var cuts = item.Melee?.Cuts ?? true;
             var down = swing with { Hits = [new("", window.Start, window.Finish, DownAttack, new(item.Damage, Sword: cuts))] };
-            var probe = CharacterCollider.OnBody(DownAttack, CollisionMask.Attack,
+            var probe = CharacterCollider.OnBody(DownAttack, Layers.AttackRole,
                 AxisAlignedRectangle2D.FromSize(64 / WorldUnitsPerModelUnit, 48 / WorldUnitsPerModelUnit),
                 new(0, (_halfHeight - 32) / WorldUnitsPerModelUnit));
             var bounce = new ResolvedAction(new(down, 1), [probe]);

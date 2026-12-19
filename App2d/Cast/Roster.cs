@@ -93,10 +93,10 @@ public static partial class Roster
         var shin = Capsule2.Create(Vector2f.Zero, new(0f, 0.3946f * legs), 0.095f * width);
         return
         [
-            CharacterCollider.OnMount("left-thigh", Core.Collision.CollisionMask.Hurt, thigh, Skeletons.PersonSkeleton.LeftThighArt),
-            CharacterCollider.OnMount("right-thigh", Core.Collision.CollisionMask.Hurt, thigh, Skeletons.PersonSkeleton.RightThighArt),
-            CharacterCollider.OnMount("left-shin", Core.Collision.CollisionMask.Hurt, shin, Skeletons.PersonSkeleton.LeftShinArt),
-            CharacterCollider.OnMount("right-shin", Core.Collision.CollisionMask.Hurt, shin, Skeletons.PersonSkeleton.RightShinArt),
+            CharacterCollider.OnMount("left-thigh", Layers.HurtRole, thigh, Skeletons.PersonSkeleton.LeftThighArt),
+            CharacterCollider.OnMount("right-thigh", Layers.HurtRole, thigh, Skeletons.PersonSkeleton.RightThighArt),
+            CharacterCollider.OnMount("left-shin", Layers.HurtRole, shin, Skeletons.PersonSkeleton.LeftShinArt),
+            CharacterCollider.OnMount("right-shin", Layers.HurtRole, shin, Skeletons.PersonSkeleton.RightShinArt),
         ];
     }
 

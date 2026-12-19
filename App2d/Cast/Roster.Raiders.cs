@@ -350,7 +350,7 @@ public static partial class Roster
                 {
                     var bash = ScaleClip(mapClip(EnemyClips.ShieldDefenderBash), 1f / item.Speed);
                     // The shield strikes with the edge its part marks for it; the rest of it is the guard.
-                    var edge = item.Part!.Colliders.First(collider => collider.Collision.Overlaps(Core.Collision.CollisionMask.Attack)).Name;
+                    var edge = item.Part!.Colliders.First(collider => collider.Collision.Overlaps(Layers.AttackRole)).Name;
                     ImmutableArray<CharacterAction> bashActions =
                     [
                         new(CharacterAnimator.Attack, bash)

@@ -22,13 +22,6 @@ internal readonly record struct CachedGraphicVertex(float X, float Y, float Laye
 /// </summary>
 public sealed class LayeredMesh(int initialCapacity = 32768)
 {
-    /// <summary>
-    /// How much one unit of physical Z shifts fixed-camera depth relative to one unit of <see cref="Layer"/>.
-    /// Keeps 3D self-occlusion and multi-part prop relief working inside a layer without letting a tilted prop
-    /// cross another body part's layer or its own swoosh.
-    /// </summary>
-    public const float PhysicalDepthScale = .006f;
-
     /// <summary>How much nearer the viewer an outline sits than what it goes round, so it never fights the fill for the same depth.</summary>
     internal const float InkLift = .0005f;
     /// <summary>Fine outline lift for 3D solids so coplanar edges sit on their faces while nearer solid parts still occlude recessed ink.</summary>

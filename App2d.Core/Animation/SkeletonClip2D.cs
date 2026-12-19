@@ -131,6 +131,18 @@ public sealed class SkeletonClip2D(string name, float duration, bool loop = fals
         }
     }
 
+    /// <summary>The latest matching marker name at or before the sample, allowing for rounding at a frame boundary.</summary>
+    public string? LastMarkerName(float seconds, Func<string, bool> named)
+    {
+        const float slack = 1e-4f;
+        ClipMarker2D? last = null;
+        foreach (var marker in Markers)
+        {
+            if (named(marker.Name) && marker.Time <= seconds + slack && (last is not { } found || marker.Time > found.Time)) last = marker;
+        }
+        return last?.Name;
+    }
+
     /// <summary>The time of the first marker with this name, or null.</summary>
     public float? Marker(string name)
     {

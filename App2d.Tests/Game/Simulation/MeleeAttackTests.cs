@@ -1,6 +1,6 @@
+using App2d.Animation;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
-using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Tiles;
@@ -95,7 +95,7 @@ public sealed class MeleeAttack2DTests
         Assert.False(world.Arsenal.Director.Animator.Pose.Transform.IsMirrored);
         Assert.True(sensor.WorldBounds.Center.X > world.Player.Position.X);
 
-        var bodyBox = CharacterCollider.OnBody("body-probe", CollisionMask.Attack, AxisAlignedRectangle2D.FromSize(1, 1), new(1, 0));
+        var bodyBox = CharacterCollider.OnBody("body-probe", Layers.AttackRole, AxisAlignedRectangle2D.FromSize(1, 1), new(1, 0));
         var placed = bodyBox.Place(world.Arsenal.Director.Animator.Pose, world.Arsenal.Director.Scale, bodyMirror: true);
         Assert.True(placed.Translation.X < world.Player.Position.X);
     }
@@ -538,7 +538,7 @@ public sealed class MeleeAttack2DTests
     public void AComboCanContinueExactlyUntilItsRecoveryPutsTheBladeAway()
     {
         var cut = Roster.Hero.Action("attack")!;
-        var end = cut.Recovery!.Marker(ClipMarkers.Sheathe)!.Value;
+        var end = cut.Recovery!.Marker(WeaponMarkers.Sheathe)!.Value;
         Assert.NotNull(cut.Next);
         Assert.Equal(cut.Next, cut.FollowUp(end));
         Assert.Null(cut.FollowUp(MathF.BitIncrement(end)));
@@ -604,7 +604,7 @@ public sealed class MeleeAttack2DTests
         {
             Hits = [new("blade", .1f, .27f, "test", new(Sword: true))]
         };
-        var box = CharacterCollider.OnBody("test", CollisionMask.Attack, AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0));
+        var box = CharacterCollider.OnBody("test", Layers.AttackRole, AxisAlignedRectangle2D.FromSize(56f, 72f), new(52, 0));
         return new(new(new(action, 1), [box]), WeaponId.Sword, AttackKind.Melee, .1f);
     }
 }

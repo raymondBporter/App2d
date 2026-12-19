@@ -1,4 +1,4 @@
-using App2d.Core.Characters;
+using App2d.Animation;
 using App2d.Core.Rendering;
 
 namespace App2d.Tests.Rendering;
@@ -125,9 +125,14 @@ public sealed class BladeSwooshTests
     [Fact]
     public void SwooshMarkersOpenAndCloseTheTrail()
     {
-        var clip = new Core.Animation.SkeletonClip2D("swing", .2f) { Markers = [new(ClipMarkers.Swoosh, .05f), new(ClipMarkers.SwooshEnd, .1f)] };
+        var clip = new Core.Animation.SkeletonClip2D("swing", .2f)
+        {
+            Markers = [new("swoosh-2", .15f), new("swoosh-2-end", .2f), new(WeaponMarkers.Swoosh, .05f), new(WeaponMarkers.SwooshEnd, .1f)]
+        };
         Assert.False(clip.Swooshing(.04f));
         Assert.True(clip.Swooshing(.05f));
         Assert.False(clip.Swooshing(.1f));
+        Assert.True(clip.Swooshing(.15f));
+        Assert.False(clip.Swooshing(.2f));
     }
 }

@@ -7,7 +7,6 @@ using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
-using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using App2d.Rendering;
 using App2d.Simulation.Level;
@@ -340,7 +339,7 @@ public sealed class SideScrollerGame : Game2D
                 if (zone.Bounds.Intersects(Camera.VisibleWorldBounds))
                 {
                     VertexGenerator2D.WriteRectangle(outline, zone.Bounds.Min, zone.Bounds.Max);
-                    renderer.DrawWorldPolyline(outline, zone.Id == _musicDirector.CurrentZone?.Id ? DebugTheme.ActiveZone : DebugTheme.ZoneOutline, 2f);
+                    renderer.DrawWorldPolyline(outline, zone.Id == _musicDirector.CurrentZone?.Id ? GameUiTheme.ActiveZone : GameUiTheme.ZoneOutline, 2f);
                 }
             }
         }
@@ -408,9 +407,9 @@ public sealed class SideScrollerGame : Game2D
     {
         var layer = collider.CollisionLayer;
         if (layer == Layers.PlayerAttack || layer == Layers.EnemyAttack)
-            return (DebugTheme.AttackFill, DebugTheme.AttackOutline);
+            return (GameUiTheme.AttackFill, GameUiTheme.AttackOutline);
         if (layer == Layers.EnemyGuard || layer == Layers.PlayerGuard)
-            return (DebugTheme.GuardFill, DebugTheme.GuardOutline);
+            return (GameUiTheme.GuardFill, GameUiTheme.GuardOutline);
         return base.DebugColors(collider);
     }
 
