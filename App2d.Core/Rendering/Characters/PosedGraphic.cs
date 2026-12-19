@@ -10,7 +10,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
 
-namespace App2d.Core.Rendering;
+namespace App2d.Core.Rendering.Characters;
 
 /// <summary>One corner of a stretched <see cref="PosedGraphic.Skin"/>: a point in a mount's axes, with a layer offset over that mount's.</summary>
 public readonly record struct SkinCorner(MountId Mount, Vector2f Point, float Layer = 0);

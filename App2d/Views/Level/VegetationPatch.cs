@@ -25,7 +25,7 @@ public sealed class VegetationPatch
     // Ink widths are world units relative to a 4.5-unit blade, so the doodle reads the same at any zoom.
     private const float OutlineWidth = 0.8f;
     private const float DetailOutlineWidth = 0.65f;
-    private const float ClippingWidthScale = 0.45f;
+    private const float ClippingWidthScale = 1f;
     private static readonly Color4b[] FlowerColors =
         [new(232, 69, 44), new(122, 79, 214), new(242, 194, 48), new(255, 143, 194)];
     private static readonly Color4b FlowerCenterColor = new(255, 210, 58);
@@ -268,7 +268,7 @@ public sealed class VegetationPatch
     }
 
     /// <summary>
-    /// Captures the exact wind-bent blade tops at the cut line as thin green slivers, and
+    /// Captures the exact wind-bent blade tops at the cut line, and
     /// breaks every flower whose head is below the cut into its petals.
     /// </summary>
     public IEnumerable<VegetationBladeTip> CreateClippings(float cutHeight, VegetationWind wind,

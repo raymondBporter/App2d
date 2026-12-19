@@ -189,7 +189,7 @@ public sealed class EnsureTests
     public void UndefinedEnumReportsTheCallerAndTheValue()
     {
         Ensure.EnumIsDefined(RangeBounds.Open);
-        var bounds = (RangeBounds)42;
+        const RangeBounds bounds = (RangeBounds)42;
         var error = Assert.Throws<ArgumentOutOfRangeException>(() => Ensure.EnumIsDefined(bounds));
         Assert.Equal(nameof(bounds), error.ParamName);
         Assert.Equal(bounds, Assert.IsType<RangeBounds>(error.ActualValue));

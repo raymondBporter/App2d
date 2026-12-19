@@ -81,7 +81,8 @@ public sealed class CharacterEffectCullingTests
     public void LimbAndSkinSpanningTheScreenSurviveEvenWithAllAnchorsOutside()
     {
         var skeleton = new Skeleton2D(new Joint2D("root", Skeleton2D.NoParent, default),
-            new Joint2D("tip", 0, new(new(-8, 0)))) { Mounts = [Mount2D.On("base", 0), Mount2D.On("tip", (JointId)1)] };
+            new Joint2D("tip", 0, new(new(-8, 0))))
+        { Mounts = [Mount2D.On("base", 0), Mount2D.On("tip", (JointId)1)] };
         var character = new CharacterVisual2D { Pose = CharacterPose.Rest(skeleton).At(new(4, 0), false) };
         var view = Rect2f.FromSize(new Vector2f(2));
         var material = new RenderMaterial2D { Fill = "#ff0000", StrokeWidth = .1f };

@@ -318,122 +318,122 @@ public static partial class Roster
         switch (item.Style)
         {
             case SwingStyle.Slash:
-            {
-                var timeScale = 2.5f / item.Speed;
-                var strike = new Strike(item.Damage, "hit", Sword: true);
-                CharacterAction Swing(string name, SkeletonClip2D raw, string next)
                 {
-                    var clip = ScaleClip(mapClip(raw), timeScale);
-                    return new(name, clip)
+                    var timeScale = 2.5f / item.Speed;
+                    var strike = new Strike(item.Damage, "hit", Sword: true);
+                    CharacterAction Swing(string name, SkeletonClip2D raw, string next)
                     {
-                        Mask = mask,
-                        BlendIn = mask is null ? 0f : .06f,
-                        BlendOut = mask is null ? 0f : .1f,
-                        Hits = [Hit("blade", clip, "strike", "recover", "weapon", strike)],
-                        Cues = [Cue("swing", clip, "strike", "swing")],
-                        Next = next,
-                    };
-                }
+                        var clip = ScaleClip(mapClip(raw), timeScale);
+                        return new(name, clip)
+                        {
+                            Mask = mask,
+                            BlendIn = mask is null ? 0f : .06f,
+                            BlendOut = mask is null ? 0f : .1f,
+                            Hits = [Hit("blade", clip, "strike", "recover", "weapon", strike)],
+                            Cues = [Cue("swing", clip, "strike", "swing")],
+                            Next = next,
+                        };
+                    }
 
-                var actions = ImmutableArray.CreateBuilder<CharacterAction>();
-                actions.Add(Swing("attack", HeroClips.SwordSideCut, "follow-up"));
-                actions.Add(Swing("follow-up", HeroClips.SwordBackhand, "forehand"));
-                actions.Add(Swing("forehand", HeroClips.SwordForehand, "follow-up"));
+                    var actions = ImmutableArray.CreateBuilder<CharacterAction>();
+                    actions.Add(Swing("attack", HeroClips.SwordSideCut, "follow-up"));
+                    actions.Add(Swing("follow-up", HeroClips.SwordBackhand, "forehand"));
+                    actions.Add(Swing("forehand", HeroClips.SwordForehand, "follow-up"));
 
-                if (centaurCharge)
-                {
-                    var chargeSlash = ScaleClip(mapClip(HeroClips.SwordForehand), 6f);
-                    actions.Add(new(CharacterAnimator.Charge, chargeSlash)
+                    if (centaurCharge)
                     {
-                        Mask = mask,
-                        BlendIn = .14f,
-                        BlendOut = .28f,
-                        UninterruptibleUntil = BrakeStart,
-                        Hits =
-                        [
-                            new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 2, "heavy")),
+                        var chargeSlash = ScaleClip(mapClip(HeroClips.SwordForehand), 6f);
+                        actions.Add(new(CharacterAnimator.Charge, chargeSlash)
+                        {
+                            Mask = mask,
+                            BlendIn = .14f,
+                            BlendOut = .28f,
+                            UninterruptibleUntil = BrakeStart,
+                            Hits =
+                            [
+                                new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 2, "heavy")),
                             new("charge", chargeSlash.Marker("strike")!.Value, BrakeStart, "weapon", new(item.Damage + 2, "hit", Sword: true)),
                         ],
-                        Cues = chargeCues,
-                    });
-                }
+                            Cues = chargeCues,
+                        });
+                    }
 
-                return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.3f + .2f * scale, 3, false);
-            }
+                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.3f + .2f * scale, 3, false);
+                }
 
             case SwingStyle.Overhead:
-            {
-                var raw = kind == WeaponId.WoodenClub ? EnemyClips.ClubCavemanSlam : EnemyClips.HammerSlam;
-                var slam = ScaleClip(mapClip(raw), 1.45f / item.Speed);
-                var actions = ImmutableArray.CreateBuilder<CharacterAction>();
-                actions.Add(new(CharacterAnimator.Attack, slam)
                 {
-                    Mask = mask,
-                    BlendIn = mask is null ? 0f : .12f,
-                    BlendOut = mask is null ? 0f : .18f,
-                    Hits = [Hit("weapon-head", slam, "strike", "recover", "weapon", new(item.Damage, "heavy"))],
-                    Cues = [Cue("heavy", slam, "strike", "heavy")],
-                });
-
-                if (centaurCharge)
-                {
-                    var chargeSlam = mapClip(EnemyClips.HammerSlam);
-                    actions.Add(new(CharacterAnimator.Charge, chargeSlam)
+                    var raw = kind == WeaponId.WoodenClub ? EnemyClips.ClubCavemanSlam : EnemyClips.HammerSlam;
+                    var slam = ScaleClip(mapClip(raw), 1.45f / item.Speed);
+                    var actions = ImmutableArray.CreateBuilder<CharacterAction>();
+                    actions.Add(new(CharacterAnimator.Attack, slam)
                     {
                         Mask = mask,
-                        BlendIn = .14f,
-                        BlendOut = .28f,
-                        UninterruptibleUntil = BrakeStart,
-                        Hits =
-                        [
-                            new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 1, "heavy")),
+                        BlendIn = mask is null ? 0f : .12f,
+                        BlendOut = mask is null ? 0f : .18f,
+                        Hits = [Hit("weapon-head", slam, "strike", "recover", "weapon", new(item.Damage, "heavy"))],
+                        Cues = [Cue("heavy", slam, "strike", "heavy")],
+                    });
+
+                    if (centaurCharge)
+                    {
+                        var chargeSlam = mapClip(EnemyClips.HammerSlam);
+                        actions.Add(new(CharacterAnimator.Charge, chargeSlam)
+                        {
+                            Mask = mask,
+                            BlendIn = .14f,
+                            BlendOut = .28f,
+                            UninterruptibleUntil = BrakeStart,
+                            Hits =
+                            [
+                                new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 1, "heavy")),
                             new("charge", chargeSlam.Marker("strike")!.Value, 1.05f, "weapon", new(item.Damage + 1, "heavy")),
                         ],
-                        Cues = chargeCues,
-                    });
-                }
+                            Cues = chargeCues,
+                        });
+                    }
 
-                return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.15f + .25f * scale, 1, false);
-            }
+                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), 1.15f + .25f * scale, 1, false);
+                }
 
             default:
-            {
-                var baseThrust = mapClip(EnemyClips.Thrust);
-                var jab = mask is not null
-                    ? AimThrust(baseThrust, grip, 1f / item.Speed)
-                    : ScaleClip(baseThrust, 1f / item.Speed);
-                var actions = ImmutableArray.CreateBuilder<CharacterAction>();
-                actions.Add(new(CharacterAnimator.Attack, jab)
                 {
-                    Mask = mask,
-                    BlendIn = mask is null ? 0f : .12f,
-                    BlendOut = mask is null ? 0f : .18f,
-                    UninterruptibleUntil = mask is null ? 0f : jab.Marker("recover")!.Value,
-                    Hits = [Hit("spear-tip", jab, "strike", "recover", "weapon", new(item.Damage, "hit"))],
-                    Cues = [Cue("jab", jab, "strike", "swing")],
-                });
-
-                if (centaurCharge)
-                {
-                    var chargeThrust = AimThrust(baseThrust, grip, 2f);
-                    actions.Add(new(CharacterAnimator.Charge, chargeThrust)
+                    var baseThrust = mapClip(EnemyClips.Thrust);
+                    var jab = mask is not null
+                        ? AimThrust(baseThrust, grip, 1f / item.Speed)
+                        : ScaleClip(baseThrust, 1f / item.Speed);
+                    var actions = ImmutableArray.CreateBuilder<CharacterAction>();
+                    actions.Add(new(CharacterAnimator.Attack, jab)
                     {
                         Mask = mask,
-                        BlendIn = .16f,
-                        BlendOut = .38f,
-                        UninterruptibleUntil = BrakeStart,
-                        Hits =
-                        [
-                            new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 3, "heavy")),
+                        BlendIn = mask is null ? 0f : .12f,
+                        BlendOut = mask is null ? 0f : .18f,
+                        UninterruptibleUntil = mask is null ? 0f : jab.Marker("recover")!.Value,
+                        Hits = [Hit("spear-tip", jab, "strike", "recover", "weapon", new(item.Damage, "hit"))],
+                        Cues = [Cue("jab", jab, "strike", "swing")],
+                    });
+
+                    if (centaurCharge)
+                    {
+                        var chargeThrust = AimThrust(baseThrust, grip, 2f);
+                        actions.Add(new(CharacterAnimator.Charge, chargeThrust)
+                        {
+                            Mask = mask,
+                            BlendIn = .16f,
+                            BlendOut = .38f,
+                            UninterruptibleUntil = BrakeStart,
+                            Hits =
+                            [
+                                new("charge", RushStart, BrakeStart, "hooves", new(item.Damage + 3, "heavy")),
                             new("charge", chargeThrust.Marker("strike")!.Value, BrakeStart, "weapon", new(item.Damage + 3, "heavy")),
                         ],
-                        Cues = chargeCues,
-                    });
-                }
+                            Cues = chargeCues,
+                        });
+                    }
 
-                var reach = kind == WeaponId.ShortSpear ? 1.35f + .3f * scale : 1.75f + .35f * scale;
-                return (worn, carriers.ToImmutable(), actions.ToImmutable(), reach, 1, false);
-            }
+                    var reach = kind == WeaponId.ShortSpear ? 1.35f + .3f * scale : 1.75f + .35f * scale;
+                    return (worn, carriers.ToImmutable(), actions.ToImmutable(), reach, 1, false);
+                }
         }
     }
 

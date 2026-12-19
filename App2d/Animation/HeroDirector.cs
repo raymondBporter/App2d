@@ -159,9 +159,15 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         }
 
         var mask = UseUpperBody(state, action.Kind) ? PersonSkeleton.UpperBody : null;
-        if (action.Clock.Action is not null) Animator.FollowAction(action.Clock, mask);
-        else Animator.FollowAction(selected, (double)action.ElapsedSeconds / action.DurationSeconds, mask,
-            restart: action.Weapon != previous.Weapon || action.Kind != previous.Kind);
+        if (action.Clock.Action is not null)
+        {
+            Animator.FollowAction(action.Clock, mask);
+        }
+        else
+        {
+            Animator.FollowAction(selected, (double)action.ElapsedSeconds / action.DurationSeconds, mask, restart: action.Weapon != previous.Weapon || action.Kind != previous.Kind);
+        }
+
         _recovery = null;
     }
 
@@ -258,8 +264,11 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         };
 
         if (s.IsClimbingLadder)
+        {
             return Clock - _climbStart < moves[HeroMoves.ClimbOn].Duration
                 ? Play(HeroMoves.ClimbOn, Clock - _climbStart, gear) : Gait(HeroMoves.Climb);
+        }
+
         if (s.IsGrounded && Clock - _climbEnd < moves[HeroMoves.ClimbOff].Duration)
             return Play(HeroMoves.ClimbOff, Clock - _climbEnd, gear);
         if (s.IsWallGripping)
@@ -267,8 +276,11 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
 
         PoseOverlay? arms = recovery is { } putAway ? new(moves[putAway.Key], Clock - putAway.Start, PersonSkeleton.UpperBody) : null;
         if (!s.IsGrounded)
+        {
             return s.LinearVelocity.Y > 0 ? Play(HeroMoves.Jump, Clock - _airStart, gear, arms)
                 : Play(HeroMoves.Fall, TimeInClip(HeroMoves.Fall), gear, arms);
+        }
+
         var speed = Speed(s);
         if (speed > WalkSpeedThreshold)
             return Gait(!s.IsGuarding && speed > RunThreshold ? HeroMoves.Run : HeroMoves.Walk, arms);

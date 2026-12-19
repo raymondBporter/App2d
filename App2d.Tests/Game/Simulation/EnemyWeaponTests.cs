@@ -43,10 +43,10 @@ public sealed class EnemyWeaponTests
 
         Assert.Equal(["attack", "follow-up", "forehand", "attack"], swings.Take(4).Select(swing => swing.Name));
         // Each swing runs straight into the next, at the weapon's speed rather than the clip's.
-        var first = swings[0];
+        var (Name, Start, End) = swings[0];
         var expected = type.Character.Action("attack")!.Clip.Duration / type.Weapon!.Speed / Tick;
-        Assert.InRange(first.End - first.Start, expected - 2, expected + 2);
-        Assert.InRange(swings[1].Start - first.End, 0, 2);
+        Assert.InRange(End - Start, expected - 2, expected + 2);
+        Assert.InRange(swings[1].Start - End, 0, 2);
         Assert.InRange(swings[2].Start - swings[1].End, 0, 2);
         // Only the last is followed by the wait.
         Assert.InRange(swings[3].Start - swings[2].End, type.Control.Cooldown / Tick - 2, type.Control.Cooldown / Tick + 3);
@@ -106,7 +106,7 @@ public sealed class EnemyWeaponTests
         {
             Assert.True(wings.Skeleton.Count > host.Count);
             Assert.Equal(host.Joints.ToArray(), wings.Skeleton.Joints.ToArray()[..host.Count]);
-            Assert.Equal(host.Limbs.ToArray(), wings.Skeleton.Limbs.ToArray()[..host.Limbs.Length]);
+            Assert.Equal([.. host.Limbs], wings.Skeleton.Limbs.ToArray()[..host.Limbs.Length]);
             Assert.Equal(host.Mounts.ToArray(), wings.Skeleton.Mounts.ToArray()[..host.Mounts.Length]);
         }
     }

@@ -96,8 +96,8 @@ public static class ShapeTessellation2D
         var xy = x.Dot(y);
         var longestSquared = .5 * (xx + yy + Math.Sqrt((xx - yy) * (xx - yy) + 4 * xy * xy));
         var radiusSquared = longestSquared * scale * scale;
-        foreach (var level in CurveLevels)
-            if (radiusSquared <= level.MaxRadiusSquared) return level.Segments;
+        foreach (var (Segments, MaxRadiusSquared) in CurveLevels)
+            if (radiusSquared <= MaxRadiusSquared) return Segments;
         return VertexGenerator2D.UnitCircleSegments;
     }
 

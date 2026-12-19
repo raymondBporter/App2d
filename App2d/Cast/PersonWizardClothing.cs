@@ -3,6 +3,7 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
@@ -248,8 +249,10 @@ internal static class PersonWizardClothing
         var vertices = new List<Vector3f>();
         var indices = new List<int>();
         foreach (var ring in rings)
+        {
             for (var side = 0; side < sides; side++)
                 vertices.Add(ring.Point(MathF.Tau * side / sides));
+        }
 
         for (var row = 0; row < (loop ? rings.Length : rings.Length - 1); row++)
         {

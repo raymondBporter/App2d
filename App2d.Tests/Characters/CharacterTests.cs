@@ -9,6 +9,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
 
@@ -282,8 +283,8 @@ public sealed class CharacterTests
         bool Weapon(IEnumerable<Attachment> pieces) => pieces.Any(piece => own.Contains(piece.Name) || piece.Name == weaponKey);
 
         Assert.True(Carried(art.Carrier));
-        Assert.All(new[] { art.RightHand, art.LeftHand }, held => Assert.True(Weapon(held.Pieces)));
-        Assert.All(new[] { item.Worn, art.StowedFromBehind }, put => Assert.Equal((true, !hides), (Carried(put), Weapon(put))));
+        Assert.All([art.RightHand, art.LeftHand], held => Assert.True(Weapon(held.Pieces)));
+        Assert.All([item.Worn, art.StowedFromBehind], put => Assert.Equal((true, !hides), (Carried(put), Weapon(put))));
         var expectedIcon = hides ? weapon.Carrier!.Value.Part.Visual : weapon.Icon;
         Assert.Same(expectedIcon, item.Icon);
         var worn = weapon.Carrier!.Value;
@@ -532,12 +533,14 @@ public sealed class CharacterTests
         var closed = RenderGraphic.Path([new(-1, 0), new(1, 0)], new() { Fill = "#ffffff", StrokeWidth = .1f }, name: "closed");
         var graphic = RenderGraphic.Dynamic(
             open.Bounds,
-            (LayeredMesh into, Frame3D placement, float layer, in RenderContext context) =>
+            (into, placement, layer, in context) =>
                 (context.State == "closed" ? closed : open).Paint(into, placement, layer, in context),
             hasState: static state => state is "open" or "closed");
         var character = new Character
         {
-            Name = "test", Skeleton = PersonSkeleton.Skeleton, Roles = Roster.Hero.Roles,
+            Name = "test",
+            Skeleton = PersonSkeleton.Skeleton,
+            Roles = Roster.Hero.Roles,
             Worn = [new Worn("face", PersonSkeleton.HeadArt, Attachment.Graphic("face", PersonSkeleton.HeadArt, graphic, stateSlot: "face"))]
         };
         var pose = CharacterPose.Rest(character.Skeleton);

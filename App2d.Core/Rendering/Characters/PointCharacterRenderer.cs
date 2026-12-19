@@ -82,10 +82,10 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
         var ceiling = BackCeiling;
         for (var i = 0; i < _dirtyRegions.Count; i++)
         {
-            var region = _dirtyRegions[i];
-            if (region.Scissor.Intersects(clipped) && region.Ceiling < ceiling)
+            var (Scissor, Ceiling) = _dirtyRegions[i];
+            if (Scissor.Intersects(clipped) && Ceiling < ceiling)
             {
-                ceiling = region.Ceiling;
+                ceiling = Ceiling;
             }
         }
 
@@ -120,9 +120,9 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
     {
         if (hasMesh && hasSwoosh)
         {
-            var a = mesh.DepthRange;
-            var b = swoosh!.DepthRange;
-            return (MathF.Min(a.Min, b.Min), MathF.Max(a.Max, b.Max));
+            var (meshMin, meshMax) = mesh.DepthRange;
+            var (swooshMin, swooshMax) = swoosh!.DepthRange;
+            return (MathF.Min(meshMin, swooshMin), MathF.Max(meshMax, swooshMax));
         }
 
         return hasMesh ? mesh.DepthRange : swoosh!.DepthRange;

@@ -13,7 +13,7 @@ public sealed class PoseTransitionTests
     [Fact]
     public void OrderedLayersShareTheSameRulesForMountsFacesAndViewMarkers()
     {
-        var grip = PersonSkeleton.LeftGrip;
+        const MountId grip = PersonSkeleton.LeftGrip;
         var mask = new SkeletonMask2D([], [], [grip]);
         PoseOverlay Layer(float angle, string face, string marker, float weight = 1) =>
             new(new SkeletonClip2D(face, 1)

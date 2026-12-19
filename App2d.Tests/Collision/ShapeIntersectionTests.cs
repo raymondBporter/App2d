@@ -13,8 +13,11 @@ public sealed class ShapeIntersectionTests
     {
         var grid = new List<ConvexShape2D>();
         for (var x = 0; x < 8; x++)
+        {
             for (var y = 0; y < 5; y++)
                 grid.Add(Circle2D.Create(.2f, new(x * .7f - 2.5f, y * .7f - 1.4f)));
+        }
+
         Shape2D[] shapes =
         [
             .. ShapeQueryFixtures.CreateFiniteShapes(),

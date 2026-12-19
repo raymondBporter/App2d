@@ -1,12 +1,8 @@
 namespace App2d.Core.Physics.Constraints;
 
 /// <summary>A firm bearing: two local anchors coincide, while relative rotation is unrestricted.</summary>
-public sealed class RevoluteJoint2D : AnchoredJoint2D, IPhysicsConstraint2D
+public sealed class RevoluteJoint2D(RigidBody2D first, RigidBody2D second, Vector2f firstLocalAnchor, Vector2f secondLocalAnchor) : AnchoredJoint2D(first, second, firstLocalAnchor, secondLocalAnchor), IPhysicsConstraint2D
 {
-    public RevoluteJoint2D(RigidBody2D first, RigidBody2D second, Vector2f firstLocalAnchor, Vector2f secondLocalAnchor) : base(first, second, firstLocalAnchor, secondLocalAnchor)
-    {
-    }
-
     public void SolveVelocity(float deltaSeconds)
     {
         if (!IsEnabled) return;

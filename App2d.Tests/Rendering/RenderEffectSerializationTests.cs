@@ -23,7 +23,7 @@ public sealed class RenderEffectSerializationTests
         var json = JsonSerializer.Serialize(original, options);
         using var document = JsonDocument.Parse(json);
         Assert.Equal(["clippedMarkings", "ellipticalSpots", "wave"],
-            document.RootElement.EnumerateArray().Select(effect => effect.GetProperty("kind").GetString()!).ToArray());
+            [.. document.RootElement.EnumerateArray().Select(effect => effect.GetProperty("kind").GetString()!)]);
         Assert.False(document.RootElement[1].TryGetProperty("corners", out _));
         if (useAssetOptions)
         {

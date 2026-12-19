@@ -41,6 +41,21 @@ public sealed class GrassCuttingTests
     }
 
     [Fact]
+    public void SeveredTopsKeepTheCutBladesFullWidth()
+    {
+        var patch = Patch();
+        var tips = patch.CreateClippings(12f, Wind(0f)).ToArray();
+        Assert.Equal(patch.BladeCount, tips.Length);
+        foreach (var tip in tips)
+        {
+            var bounds = tip.WorldBounds(tip.ReleasePosition, 0f);
+            var fullWidthAtCut = 3f * (1f - 0.92f * (12f / (bounds.Top - 7f)));
+            Assert.True(bounds.Width >= fullWidthAtCut - 1e-4f,
+                $"Expected clipping width >= {fullWidthAtCut} but got {bounds.Width}.");
+        }
+    }
+
+    [Fact]
     public void CutFlowersBurstIntoFivePetalsAndACenter()
     {
         var patch = new VegetationPatch(0f, 64f, 7f,

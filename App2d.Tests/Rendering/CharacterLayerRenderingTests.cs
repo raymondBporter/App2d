@@ -113,8 +113,10 @@ public sealed class CharacterLayerRenderingTests
         {
             Rotation3D = Quaternion.CreateFromAxisAngle(Vector3.UnitY, .35f)
         };
-        var scene = new Scene2D();
-        scene.Add(visual);
+        var scene = new Scene2D
+        {
+            visual
+        };
 
         using var graphics = new GraphicsTestContext(DepthFormat.Depth24);
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
@@ -173,11 +175,13 @@ public sealed class CharacterLayerRenderingTests
             Transform = Similarity2D.FromTranslation(new(400f, 0f))
         };
 
-        var scene = new Scene2D();
-        scene.Add(backActor, 0);
-        scene.Add(overlappingFrontActor, 0);
-        scene.Add(disjointActor, 0);
-        scene.Add(offscreenActor, 0);
+        var scene = new Scene2D
+        {
+            { backActor, 0 },
+            { overlappingFrontActor, 0 },
+            { disjointActor, 0 },
+            { offscreenActor, 0 }
+        };
 
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);

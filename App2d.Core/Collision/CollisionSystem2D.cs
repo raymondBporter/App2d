@@ -214,7 +214,7 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
                 primaryInitiators++;
             }
 
-            if (additionalFilter is null || additionalFilter.CanInitiate(candidate))
+            if (additionalFilter?.CanInitiate(candidate) != false)
             {
                 additionalInitiators++;
             }

@@ -19,8 +19,12 @@ public sealed class CharacterPlaybackTests
         var events = new List<CharacterEvent>();
         var state = new PlayerState
         {
-            Facing = facing, Position = new(360, 180), IsGrounded = true,
-            HitPoints = 5, MaximumHitPoints = 5, Weapons = new(WeaponId.None, WeaponId.None)
+            Facing = facing,
+            Position = new(360, 180),
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.None)
         };
         for (var i = 0; i < 20; i++)
         {
@@ -48,7 +52,11 @@ public sealed class CharacterPlaybackTests
         var events = new List<CharacterEvent>();
         var state = new PlayerState
         {
-            Position = new(0, 36), Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Position = new(0, 36),
+            Facing = 1,
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
             Weapons = new(WeaponId.ScavengedShell, WeaponId.Sword),
             LinearVelocity = moving ? new(combat.WorldUnitsPerModelUnit * .5f, 0) : default
         };
@@ -89,7 +97,10 @@ public sealed class CharacterPlaybackTests
         var animator = director.Animator;
         var state = new PlayerState
         {
-            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Facing = 1,
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
             Weapons = new(WeaponId.None, WeaponId.Sword)
         };
         void Tick(float elapsed, float speed = 0) => director.Step(state with
@@ -126,7 +137,10 @@ public sealed class CharacterPlaybackTests
         var director = new HeroDirector(new(Roster.Hero));
         var state = new PlayerState
         {
-            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Facing = 1,
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
             Weapons = new(WeaponId.None, WeaponId.Sword),
             Action = new(AttackKind.Melee, .1f, .5f, CharacterAnimator.Attack, WeaponId.Sword)
         };
@@ -172,7 +186,10 @@ public sealed class CharacterPlaybackTests
         var swing = new HeroCombat(hero, new(22, 56)).Profile(null, WeaponId.Sword);
         var state = new PlayerState
         {
-            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
+            Facing = 1,
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
             Weapons = new(WeaponId.None, WeaponId.Sword)
         };
         void Present() => director.Step(state with { Action = player.CaptureActionState() }, default, 0);
@@ -229,8 +246,12 @@ public sealed class CharacterPlaybackTests
         Assert.NotNull(player.Hit);
         var state = new PlayerState
         {
-            Facing = 1, IsGrounded = true, HitPoints = 5, MaximumHitPoints = 5,
-            Weapons = new(WeaponId.None, WeaponId.Falchion), Action = player.CaptureActionState()
+            Facing = 1,
+            IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
+            Weapons = new(WeaponId.None, WeaponId.Falchion),
+            Action = player.CaptureActionState()
         };
         player.Update(swing.Timing.Duration);
         director.Step(state, default, 0);

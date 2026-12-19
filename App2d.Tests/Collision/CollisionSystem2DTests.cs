@@ -463,6 +463,6 @@ public sealed class CollisionSystem2DTests
 
         expectedPairs.Sort();
         Assert.NotEmpty(contacts);
-        Assert.Equal(expectedPairs, contacts.Select(c => (c.First.Id, c.Second.Id)).ToList());
+        Assert.Equal(expectedPairs, contacts.ConvertAll(c => (c.First.Id, c.Second.Id)));
     }
 }

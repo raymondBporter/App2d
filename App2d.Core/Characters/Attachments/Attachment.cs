@@ -4,6 +4,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
 

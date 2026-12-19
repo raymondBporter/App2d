@@ -2,7 +2,7 @@ using App2d.Core.Characters.Attachments;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 
-namespace App2d.Core.Rendering;
+namespace App2d.Core.Rendering.Characters;
 
 /// <summary>Paints the visible attachments of a posed character into its depth-layered mesh.</summary>
 public static class AttachmentPainter

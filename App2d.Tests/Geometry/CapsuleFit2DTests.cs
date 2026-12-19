@@ -167,11 +167,11 @@ public sealed class CapsuleFit2DTests
     {
         const double angle = .107;
         var (sin, cos) = Math.SinCos(angle);
-        return Enumerable.Range(0, sides).Select(i =>
+        return [.. Enumerable.Range(0, sides).Select(i =>
         {
             var (y, x) = Math.SinCos(i * Math.Tau / sides);
             return new Vector2f((float)(stretch * x * cos - y * sin), (float)(stretch * x * sin + y * cos));
-        }).ToArray();
+        })];
     }
 
     [Fact]
@@ -255,8 +255,8 @@ public sealed class CapsuleFit2DTests
         for (var i = 0; i < 4; i++)
         {
             var angle = random.NextSingle() * MathF.PI;
-            cases.Add(Enumerable.Range(0, 7).Select(_ => new Vector2f(
-                (i + 1) * (random.NextSingle() - .5f), random.NextSingle() - .5f).Rotate(angle)).ToArray());
+            cases.Add([.. Enumerable.Range(0, 7).Select(_ => new Vector2f(
+                (i + 1) * (random.NextSingle() - .5f), random.NextSingle() - .5f).Rotate(angle))]);
         }
 
         foreach (var points in cases)
@@ -506,7 +506,7 @@ public sealed class CapsuleFit2DTests
     [Fact]
     public void FiniteFloatExtremesHaveARepresentableEnclosure()
     {
-        var m = float.MaxValue;
+        const float m = float.MaxValue;
         Vector2f[] points = [new(-m, -m), new(m, -m), new(m, m), new(-m, m)];
         var fit = CapsuleFit2D.MinimumArea(points);
         AssertEncloses(fit, points);

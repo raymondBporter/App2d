@@ -3,6 +3,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 
 namespace App2d.Tests.Rendering;
 

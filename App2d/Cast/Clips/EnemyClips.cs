@@ -12,8 +12,6 @@ public static class EnemyClips
     private static readonly Interpolator<float, float> StraightTurn = Interpolation.ShortestAngle<float>();
     private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
 
-    private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
-
     public static SkeletonClip2D ClubCavemanSlam { get; } = new("club-caveman-slam", 1.8f)
     {
         Joints =

@@ -14,9 +14,7 @@ public readonly record struct CollisionMask
     private const int MaxTeams = 6;
     private const uint RoleLaneMask = 0xFu << TeamBaseBit;
 
-    private readonly uint _bits;
-
-    private CollisionMask(uint bits) => _bits = bits;
+    private CollisionMask(uint bits) => Bits = bits;
 
     public static CollisionMask None => default;
     public static CollisionMask All => new(uint.MaxValue);
@@ -34,8 +32,8 @@ public readonly record struct CollisionMask
     /// <summary>All combat role bits in lane 0 (<see cref="Hurt"/>, <see cref="Guard"/>, <see cref="Attack"/>).</summary>
     public static CollisionMask CombatRoles => Hurt | Guard | Attack;
 
-    public bool IsEmpty => _bits == 0;
-    public uint Bits => _bits;
+    public bool IsEmpty => Bits == 0;
+    public uint Bits { get; }
 
     /// <summary>A set containing a single layer, numbered from 0 to 31.</summary>
     public static CollisionMask Layer(int index) => new(1u << Ensure.Index(index, 32));
@@ -44,20 +42,20 @@ public readonly record struct CollisionMask
     public CollisionMask ForTeam(int team)
     {
         var shift = Ensure.Index(team, MaxTeams) * TeamStride;
-        var roles = (_bits & RoleLaneMask) << shift;
-        return new((_bits & ~RoleLaneMask) | roles);
+        var roles = (Bits & RoleLaneMask) << shift;
+        return new((Bits & ~RoleLaneMask) | roles);
     }
 
     /// <summary>Whether this set includes every requested layer.</summary>
-    public bool Contains(CollisionMask layers) => (_bits & layers._bits) == layers._bits;
+    public bool Contains(CollisionMask layers) => (Bits & layers.Bits) == layers.Bits;
 
     /// <summary>Whether the two sets share any layer.</summary>
-    public bool Overlaps(CollisionMask other) => (_bits & other._bits) != 0;
+    public bool Overlaps(CollisionMask other) => (Bits & other.Bits) != 0;
 
-    public CollisionMask With(CollisionMask layers) => new(_bits | layers._bits);
-    public CollisionMask Without(CollisionMask layers) => new(_bits & ~layers._bits);
-    public CollisionMask Intersect(CollisionMask other) => new(_bits & other._bits);
-    public CollisionMask SymmetricDifference(CollisionMask other) => new(_bits ^ other._bits);
+    public CollisionMask With(CollisionMask layers) => new(Bits | layers.Bits);
+    public CollisionMask Without(CollisionMask layers) => new(Bits & ~layers.Bits);
+    public CollisionMask Intersect(CollisionMask other) => new(Bits & other.Bits);
+    public CollisionMask SymmetricDifference(CollisionMask other) => new(Bits ^ other.Bits);
 
     public static CollisionMask BitwiseOr(CollisionMask left, CollisionMask right) => left.With(right);
     public static CollisionMask BitwiseAnd(CollisionMask left, CollisionMask right) => left.Intersect(right);

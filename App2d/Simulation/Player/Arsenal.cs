@@ -227,10 +227,16 @@ public sealed partial class Arsenal
         IsGuarding = _shieldHeld && !swingingGuardWeapon;
         var state = _playerState?.Invoke() ?? new PlayerState
         {
-            Position = _ownerBody.Position, LinearVelocity = _ownerBody.LinearVelocity, IsGrounded = true,
-            HitPoints = _spellHealth.Current, MaximumHitPoints = _spellHealth.Maximum,
-            IsDrawingBow = IsDrawingBow, IsGuarding = IsGuarding,
-            Action = CaptureActionState(), Spells = CaptureSpellState(), Weapons = Weapons
+            Position = _ownerBody.Position,
+            LinearVelocity = _ownerBody.LinearVelocity,
+            IsGrounded = true,
+            HitPoints = _spellHealth.Current,
+            MaximumHitPoints = _spellHealth.Maximum,
+            IsDrawingBow = IsDrawingBow,
+            IsGuarding = IsGuarding,
+            Action = CaptureActionState(),
+            Spells = CaptureSpellState(),
+            Weapons = Weapons
         };
         Director.Step(state with { Facing = facing, IsGuarding = IsGuarding }, _hero.Feet(state.Position), deltaSeconds);
         _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
@@ -259,7 +265,7 @@ public sealed partial class Arsenal
 
     private void DisableGuard()
     {
-        if (_guard is not null) _guard.IsEnabled = false;
+        _guard?.IsEnabled = false;
         ActiveGuard = null;
     }
 }

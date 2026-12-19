@@ -590,14 +590,12 @@ public abstract record RenderGraphic : IValidatable
     internal sealed record GroupGraphic(ImmutableArray<RenderGraphic> Items) : RenderGraphic
     {
         private Derived<Rect2f> _bounds;
-        private readonly bool _hasVertexEffects = Items.Any(static item => item.HasVertexEffects);
-        private readonly bool _isCacheable = Items.All(static item => item.IsCacheable);
 
         // Get-only: everything kept here is worked out from the items.
         public ImmutableArray<RenderGraphic> Items { get; } = Items;
 
-        public override bool HasVertexEffects => _hasVertexEffects;
-        internal override bool IsCacheable => _isCacheable;
+        public override bool HasVertexEffects { get; } = Items.Any(static item => item.HasVertexEffects);
+        internal override bool IsCacheable { get; } = Items.All(static item => item.IsCacheable);
         public override Rect2f Bounds => _bounds.TryGet(out var bounds) ? bounds : _bounds.Set(CalculateBounds());
 
         private Rect2f CalculateBounds()
@@ -621,7 +619,7 @@ public abstract record RenderGraphic : IValidatable
 
         public override void Paint(LayeredMesh mesh, Frame3D placement, float layer = 0, in RenderContext context = default)
         {
-            if (_isCacheable)
+            if (IsCacheable)
             {
                 PaintCachedOrLive(mesh, placement, layer, in context);
                 return;

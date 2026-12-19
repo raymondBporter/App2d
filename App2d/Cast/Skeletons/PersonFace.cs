@@ -93,7 +93,7 @@ public static class PersonFace
         var fallback = Expressions.TryGetValue(defaultExpression, out var found) ? found : Expressions[Default];
         var graphic = RenderGraphic.Dynamic(
             FaceBounds,
-            (LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context) =>
+            (mesh, placement, layer, in context) =>
             {
                 var expr = context.State is { Length: > 0 } key && Expressions.TryGetValue(key, out var chosen)
                     ? chosen

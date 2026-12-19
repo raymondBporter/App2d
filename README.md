@@ -32,7 +32,7 @@ The sword and falchion share a three-cut combo, the spear and short spear share 
 Tap `C` or gamepad `X` for Energy Blast. Stand still for 0.6 seconds to launch a lightning orb in the direction you face. Tap `V` or gamepad `Y` for Sticky Blast. After a 0.35-second cast, it launches an ember that sticks on an unblocked enemy hit and explodes 1.5 seconds later. Hold `R` or gamepad `B` for one second to heal 20% of maximum health. Each completed cast costs 30 energy. Moving, using a weapon, or taking damage interrupts the cast and preserves the energy.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
 The wizard robe and crimson cape are in the starting inventory and fit over plate armor. The wizard hat swaps with your helmet in the Head slot. Double-click any inventory item to equip it.
-On a controller, move between slots with the D-pad or left stick. Press `A` to pick up an item, then `A` on its destination to place or swap it. `X` quick-equips an inventory item or unequips a worn item. `B` cancels a pickup or closes equipment.
+On a controller, move the cursor freely with the left stick or step between slots with the D-pad. Hold `A` to drag, then release over a highlighted slot to move or swap the item. Green checks mark compatible gear slots. Double-tap `A` or press `X` to equip or unequip. Press `A` on Close to return to the game. `B` cancels a drag or closes equipment.
 Tools: `F1` level editor, `F2` map list (levels with several maps), `F3` jump arcs, `F5` debug panel, `F6` resource browser, `F7` equipment.
 
 ## The game

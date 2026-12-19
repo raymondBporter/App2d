@@ -118,7 +118,11 @@ public sealed class CharacterAnimator
         {
             Start(Character.Resolve(action), movingMask);
         }
-        else _actionMask ??= movingMask;
+        else
+        {
+            _actionMask ??= movingMask;
+        }
+
         _action.Seek(seconds);
     }
 

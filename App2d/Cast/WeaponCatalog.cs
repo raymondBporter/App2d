@@ -148,7 +148,7 @@ internal static class WeaponCatalog
         new(WeaponId.ThrowingSpears, "throwing-spears", "Throwing spears", SwingStyle.Throw, 3, 1.8f, "weapons/short-spear")
         {
             With = new("props/spear-quiver", PersonSkeleton.BodyArt, HidesWeapon: true),
-            Launches = hit => new(new(.9f, .16f), hit, Speed: 17, Gravity: 9, Loft: 2.5f, Pointed: true)
+            Launches = hit => new(new(.9f, .16f), hit, Speed: 17, Gravity: 9, Pointed: true, Loft: 2.5f)
         },
     ];
 

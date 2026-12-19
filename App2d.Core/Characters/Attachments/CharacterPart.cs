@@ -125,7 +125,7 @@ public sealed record CharacterPart(string Name, RenderGraphic Visual) : IValidat
     /// <summary>2D functional colliders in this part's local axes.</summary>
     public ImmutableArray<PartCollider> Colliders { get; init; } = [];
     /// <summary>Named local anchor points (for trails, sockets, or gameplay queries).</summary>
-    public ImmutableDictionary<string, Vector2f> Points { get; init; } = ImmutableDictionary<string, Vector2f>.Empty;
+    public ImmutableDictionary<string, Vector2f> Points { get; init; } = [];
 
     /// <summary>Optional weapon reach tip in local coordinates.</summary>
     public Vector2f? Tip { get; init; }

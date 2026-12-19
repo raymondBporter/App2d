@@ -53,7 +53,10 @@ public sealed class HeroShieldTests
         using var view = new HeroView(new Scene2D(), director);
         var state = new PlayerState
         {
-            HitPoints = 5, MaximumHitPoints = 5, Facing = 1, IsGrounded = true,
+            HitPoints = 5,
+            MaximumHitPoints = 5,
+            Facing = 1,
+            IsGrounded = true,
             Weapons = WeaponLoadout.Starting,
             Action = new(AttackKind.Melee, .15f, .38f, HeroCombat.ShieldBash, WeaponId.ScavengedShell)
         };
@@ -288,13 +291,11 @@ public sealed class HeroShieldTests
                 projected.Add(visual.LocalToWorld.TransformPoint(vertex.Position.XY + offsetShift));
             }
             var renderedBounds = Rect2f.FromPoints(projected);
-            var hitPoints = new List<Vector2f>();
-            foreach (var child in Assert.IsType<CompositeShape2D>(collider.Shape).Parts)
+            var polygon = Assert.IsType<ConvexPolygon2D>(collider.Shape);
+            var hitPoints = new List<Vector2f>(polygon.Vertices.Length);
+            foreach (var vertex in polygon.Vertices)
             {
-                var triangle = Assert.IsType<Triangle2D>(child);
-                hitPoints.Add(collider.Pose.TransformPoint(triangle.A));
-                hitPoints.Add(collider.Pose.TransformPoint(triangle.B));
-                hitPoints.Add(collider.Pose.TransformPoint(triangle.C));
+                hitPoints.Add(collider.Pose.TransformPoint(vertex));
             }
             var hitBounds = Rect2f.FromPoints(hitPoints);
             Assert.InRange(MathF.Abs(renderedBounds.Min.X - hitBounds.Min.X), 0f, 2.5f);

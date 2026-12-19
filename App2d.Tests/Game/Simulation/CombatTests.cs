@@ -222,7 +222,10 @@ public sealed class CombatTests
         };
         var character = new Combatant
         {
-            Name = "test", Skeleton = Roster.Hero.Skeleton, Roles = Roster.Hero.Roles, Movement = shape,
+            Name = "test",
+            Skeleton = Roster.Hero.Skeleton,
+            Roles = Roster.Hero.Roles,
+            Movement = shape,
             Actions = [action],
             Colliders =
             [

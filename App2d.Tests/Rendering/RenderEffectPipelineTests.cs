@@ -12,8 +12,10 @@ public sealed class RenderEffectPipelineTests
     [Fact]
     public void PosedMeshEffectsComposePositionAndColorBeforeSubmission()
     {
-        var mesh = new LayeredMesh(3);
-        mesh.Layer = 4;
+        var mesh = new LayeredMesh(3)
+        {
+            Layer = 4
+        };
         mesh.Triangle(new Vector3f(0, 0, 1), new(2, 0, 2), new(0, 2, 3), Color4b.Blue);
         var originalVersion = mesh.Version;
 

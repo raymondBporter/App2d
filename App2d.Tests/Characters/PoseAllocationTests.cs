@@ -5,6 +5,7 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Rendering;
 using App2d.Simulation.Enemies;
 using System.Runtime.InteropServices;
+using App2d.Core.Rendering.Characters;
 
 namespace App2d.Tests.Characters;
 

@@ -66,9 +66,9 @@ public sealed class ResourceCatalogValidationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("physics","materials/physics/missing")]
-    [InlineData("footstepCue","audio/cues/missing")]
-    [InlineData("impactCue","audio/cues/missing")]
+    [InlineData("physics", "materials/physics/missing")]
+    [InlineData("footstepCue", "audio/cues/missing")]
+    [InlineData("impactCue", "audio/cues/missing")]
     public void SurfaceMaterialsIdentifyBrokenReferences(string field, string missingKey)
     {
         using var game = new GameResources(_root);

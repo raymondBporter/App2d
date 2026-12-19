@@ -199,7 +199,10 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         }
         foreach (var burst in _fireBursts)
         {
-            if (burst.Target.IsValid) DrawExplosion(renderer, burst.Position, 1 - burst.Remaining / ExplosionSeconds);
+            if (burst.Target.IsValid)
+            {
+                DrawExplosion(renderer, burst.Position, 1 - burst.Remaining / ExplosionSeconds);
+            }
             else
             {
                 var fade = burst.Remaining / FizzleSeconds;

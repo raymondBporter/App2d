@@ -63,7 +63,10 @@ internal sealed class PlayerMelee
         var last = _playback.Profile;
         // A downward press must recheck airborne eligibility. Throws only buffer another throw.
         if (IsAttackActive && (down || last?.Kind == AttackKind.Downward ||
-            (style == SwingStyle.Throw) != (last?.Kind == AttackKind.Throw))) return;
+            (style == SwingStyle.Throw) != (last?.Kind == AttackKind.Throw)))
+        {
+            return;
+        }
 
         var action = style switch
         {
@@ -87,7 +90,10 @@ internal sealed class PlayerMelee
             _hasBounced = _bouncePending = false;
             _downAttackStarted(profile.Timing.Duration);
         }
-        else _attackStarted(profile.Timing.Duration);
+        else
+        {
+            _attackStarted(profile.Timing.Duration);
+        }
     }
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)

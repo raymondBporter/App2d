@@ -86,7 +86,7 @@ public readonly record struct CapsuleFit2D(
     /// <summary>Fits an enclosing capsule to a point sequence, enumerated once.</summary>
     public static CapsuleFit2D MinimumArea(IEnumerable<Vector2f> points,
         double relativeTolerance = DefaultTolerance, int maxDirections = DefaultDirectionLimit, double? refinementTolerance = null) =>
-        Fit(Ensure.RequireNotNull(points).ToArray(), relativeTolerance, maxDirections, refinementTolerance);
+        Fit([.. Ensure.RequireNotNull(points)], relativeTolerance, maxDirections, refinementTolerance);
 
     /// <summary>
     /// Fits an enclosing capsule to a counter-clockwise convex polygon, skipping convex-hull construction.

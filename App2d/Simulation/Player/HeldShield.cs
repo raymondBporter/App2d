@@ -8,23 +8,13 @@ using App2d.Core.Kinematics;
 namespace App2d.Simulation.Player;
 
 /// <summary>The equipped shield binds its colliders and arm stances to one grip.</summary>
-internal sealed class HeldShield
+internal sealed class HeldShield(WeaponId weapon, MountId grip, WeaponGuard geometry, Skeleton2D skeleton)
 {
     private static readonly PoseOverlay LeftRestMount = CreateRestOverlay(PersonSkeleton.LeftGrip);
     private static readonly PoseOverlay RightRestMount = CreateRestOverlay(PersonSkeleton.RightGrip);
 
-    private readonly PoseOverlay _readyArm;
-    private readonly PoseOverlay _restMount;
-
-    public HeldShield(WeaponId weapon, MountId grip, WeaponGuard geometry, Skeleton2D skeleton)
-    {
-        Weapon = weapon;
-        Guard = CharacterCollider.OnMount(geometry.Guard, grip);
-
-        // Carry the shell angled in 3D at the hero's side at rest, and swing it edge-on across the chest while guarding.
-        _readyArm = GuardStance(skeleton, grip);
-        _restMount = RestOverlay(grip);
-    }
+    private readonly PoseOverlay _readyArm = GuardStance(skeleton, grip);
+    private readonly PoseOverlay _restMount = RestOverlay(grip);
 
     internal static Vector3f GuardTurn(MountId grip) => grip == PersonSkeleton.LeftGrip
         ? new(0f, -1.16f, 0f)
@@ -57,8 +47,7 @@ internal sealed class HeldShield
         var shoulderShift = skeleton.Joints[(int)PersonSkeleton.LeftShoulder].Rest.Translation.X - skeleton.Joints[(int)shoulder].Rest.Translation.X;
         var idle = EnemyClips.ShieldDefenderIdle;
         var authored = idle.Limbs.First(track => track.Limb == PersonSkeleton.LeftArm);
-        var shiftedTarget = new Track<Vector2f>(authored.Target!.Rule,
-            [.. authored.Target.Keys.Select(k => k with { Value = k.Value + new Vector2f(shoulderShift, 0) })]);
+        var shiftedTarget = new Track<Vector2f>(authored.Target!.Rule, [.. authored.Target.Keys.Select(k => k with { Value = k.Value + new Vector2f(shoulderShift, 0) })]);
         var stance = new SkeletonClip2D(idle.Name, idle.Duration, idle.Loop)
         {
             Joints = [new(shoulder, Move: Track.Constant(Vector2f.Zero))],
@@ -68,8 +57,8 @@ internal sealed class HeldShield
         return new(stance, 0, new([shoulder], [arm], [grip]));
     }
 
-    public WeaponId Weapon { get; }
-    public CharacterCollider Guard { get; }
+    public WeaponId Weapon { get; } = weapon;
+    public CharacterCollider Guard { get; } = CharacterCollider.OnMount(geometry.Guard, grip);
 
     public PoseOverlay? Stance(PlayerState state, CharacterFrame frame) =>
         IsGuardRaised(state, frame) ? _readyArm with { Seconds = frame.Seconds }

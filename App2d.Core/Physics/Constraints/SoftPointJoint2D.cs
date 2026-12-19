@@ -6,17 +6,13 @@ namespace App2d.Core.Physics.Constraints;
 /// A damped spring that brings two local anchors together in both axes, leaving relative rotation free.
 /// Uses implicit spring impulses, including angular inertia at offset anchors. It never snaps positions.
 /// </summary>
-public sealed class SoftPointJoint2D : AnchoredJoint2D, IPhysicsConstraint2D
+public sealed class SoftPointJoint2D(RigidBody2D first, RigidBody2D second, Vector2f firstLocalAnchor, Vector2f secondLocalAnchor) : AnchoredJoint2D(first, second, firstLocalAnchor, secondLocalAnchor), IPhysicsConstraint2D
 {
     private float _frequencyHertz = 6f;
     private float _dampingRatio = 0.65f;
     private Vector2f _firstArm, _secondArm, _bias, _impulse;
     private float _massXX, _massXY, _massYY;
     private SpringCoefficients2D _spring;
-
-    public SoftPointJoint2D(RigidBody2D first, RigidBody2D second, Vector2f firstLocalAnchor, Vector2f secondLocalAnchor) : base(first, second, firstLocalAnchor, secondLocalAnchor)
-    {
-    }
 
     /// <summary>Natural frequency in cycles per second. Higher is stiffer; keep below half the substep rate.</summary>
     public float FrequencyHertz

@@ -67,7 +67,8 @@ public sealed class GameResourcesTests : IDisposable
         using var resources = new GameResources(_root);
         var part = role.IsEmpty ? null : CharacterPart.FromShape("rim", AxisAlignedRectangle2D.FromSize(1, 1), new(), collision: role);
         WeaponDefinition item = new("test-shield", "test-shield", "Test shield", SwingStyle.Shield,
-            default, 1, 1f, _ => []) { Part = part };
+            default, 1, 1f, _ => [])
+        { Part = part };
         resources.Register(item.Id, () => item, "test");
 
         var error = Assert.Throws<InvalidDataException>(() => resources.Get<WeaponDefinition>(item.Id));
@@ -155,7 +156,10 @@ public sealed class GameResourcesTests : IDisposable
         var local = Similarity2D.FromAxis(new(4, 2), Vector2f.UnitY, mirror: true, scale: 2);
         var character = new Combatant
         {
-            Name = "shooter", Skeleton = skeleton, Movement = muzzle, Roles = new Dictionary<string, SkeletonClip2D>(),
+            Name = "shooter",
+            Skeleton = skeleton,
+            Movement = muzzle,
+            Roles = new Dictionary<string, SkeletonClip2D>(),
             Worn = [part.Wear(skeleton, "grip", localTransform: local)]
         };
         var pose = CharacterPose.Rest(skeleton).At(new(100, 50), mirror: true);
@@ -206,7 +210,7 @@ public sealed class GameResourcesTests : IDisposable
         Assert.Equal(2, shellColliders.Length);
         var guardCollider = Assert.Single(shellColliders, c => c.Collision.Overlaps(CollisionMask.Guard));
         var bashCollider = Assert.Single(shellColliders, c => c.Collision.Overlaps(CollisionMask.Attack));
-        Assert.IsType<CompositeShape2D>(guardCollider.Shape);
+        Assert.IsType<ConvexPolygon2D>(guardCollider.Shape);
         Assert.Same(guardCollider.Shape, bashCollider.Shape);
 
         var spear = GameResources.Shared.Get<CharacterPart>("weapons/spear");
@@ -218,7 +222,7 @@ public sealed class GameResourcesTests : IDisposable
         var swordBladeCollider = Assert.Single(sword.Colliders);
         Assert.Equal("sword/mesh-2", swordBladeCollider.Name);
         Assert.Equal(CollisionMask.Attack, swordBladeCollider.Collision);
-        Assert.IsType<CompositeShape2D>(swordBladeCollider.Shape);
+        Assert.IsType<ConvexPolygon2D>(swordBladeCollider.Shape);
     }
 
     [Fact]

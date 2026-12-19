@@ -45,7 +45,7 @@ public sealed class CharacterActorRenderingTests
             var helmetTop = Array.FindIndex(helmet, pixel => pixel.A > 0) / width;
             var hatTop = Array.FindIndex(hat, pixel => pixel.A > 0) / width;
             Assert.InRange(hatTop, 1, helmetTop - 1);
-            var lowerBody = width * (height / 2);
+            const int lowerBody = width * (height / 2);
             Assert.Equal(helmet[lowerBody..], hat[lowerBody..]);
         }
         finally
@@ -229,7 +229,7 @@ public sealed class CharacterActorRenderingTests
             var col = index % cols;
             var row = rowOffset + index / cols;
             CharacterPose pose;
-            float clock = .8f;
+            const float clock = .8f;
             if (actionPose)
             {
                 var action = character.Action(CharacterAnimator.Charge) ?? character.Action(CharacterAnimator.Attack)!;

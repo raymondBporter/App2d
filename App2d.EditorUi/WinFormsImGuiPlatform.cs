@@ -39,11 +39,20 @@ public sealed class WinFormsImGuiPlatform : IImGuiPlatform
 
     public void SetCursor(ImGuiMouseCursor cursor)
     {
+        // A software pointer can replace the arrow while the mouse rests over this surface.
+        // WM_SETCURSOR restores the normal cursor as soon as the mouse moves elsewhere.
+        if (cursor == ImGuiMouseCursor.None)
+        {
+            if (PointerOverSurface) Cursor.Current = null;
+            _cursor = cursor;
+            return;
+        }
         if (cursor == _cursor)
         {
             return;
         }
 
+        var wasHidden = _cursor == ImGuiMouseCursor.None;
         _cursor = cursor;
         _surface.Cursor = cursor switch
         {
@@ -57,7 +66,10 @@ public sealed class WinFormsImGuiPlatform : IImGuiPlatform
             ImGuiMouseCursor.NotAllowed => Cursors.No,
             _ => Cursors.Default
         };
+        if (wasHidden && PointerOverSurface) Cursor.Current = _surface.Cursor;
     }
+
+    private bool PointerOverSurface => _surface.ContainsFocus && _surface.ClientRectangle.Contains(_surface.PointToClient(Cursor.Position));
 
     public void UpdateInput(ImGuiIOPtr io)
     {
@@ -210,6 +222,7 @@ public sealed class WinFormsImGuiPlatform : IImGuiPlatform
         }
 
         _disposed = true;
+        if (_cursor == ImGuiMouseCursor.None && PointerOverSurface) Cursor.Current = _surface.Cursor;
         _surface.PreviewKeyDown -= OnPreviewKeyDown;
         _surface.KeyDown -= OnKeyDown;
         _surface.KeyUp -= OnKeyUp;

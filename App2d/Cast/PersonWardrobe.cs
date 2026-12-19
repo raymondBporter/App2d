@@ -536,7 +536,7 @@ public static class PersonWardrobe
     {
         var graphic = RenderGraphic.Dynamic(
             BowBounds,
-            static (LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context) =>
+            static (mesh, placement, layer, in context) =>
             {
                 var (draw, nocked) = ParseBowState(context.State);
                 Vector2f upper = new(-.17f, .62f), lower = new(-.17f, -.62f);
