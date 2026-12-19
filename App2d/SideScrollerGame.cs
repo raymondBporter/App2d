@@ -19,9 +19,9 @@ namespace App2d;
 /// <summary>How the game is started.</summary>
 public sealed record GameOptions
 {
-    /// <summary>A single level to play instead of the campaign: its folder name, or the path of a <c>world.json</c>. Nothing is saved.</summary>
+    /// <summary>A single level to play without saving campaign progress: a folder name or the path of a <c>world.json</c>.</summary>
     public string? Level { get; init; }
-    /// <summary>Where campaign progress is kept. The user's save file when not given.</summary>
+    /// <summary>Where campaign progress is kept. Settings live alongside it in the same user directory.</summary>
     public SaveStore? SaveStore { get; init; }
     /// <summary>Starts with sound effects and music turned all the way down.</summary>
     public bool Silent { get; init; }
@@ -39,6 +39,11 @@ public sealed class SideScrollerGame : Game2D
     private readonly MusicPlayer2D _music;
     private readonly MusicDirector _musicDirector;
     private readonly ToolUi _toolUi;
+    private readonly SettingsStore _settingsStore;
+    private readonly GameSettings _settings;
+    private readonly PauseMenu _pauseMenu;
+    private readonly bool _silent;
+    private double _nextPreview;
     private readonly string[] _levels;
     /// <summary>Null when a single level is played outside the campaign.</summary>
     private readonly SaveStore? _saveStore;
@@ -56,13 +61,15 @@ public sealed class SideScrollerGame : Game2D
         _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
         _music = new(_soundtrack.Cues);
         _musicDirector = new(_soundtrack, _music.Select);
-        if (options.Silent)
-        {
-            _sounds.Volume = _music.Volume = 0f;
-        }
+        var campaign = options.SaveStore ?? SaveStore.CreateDefault();
+        _settingsStore = SettingsStore.Alongside(campaign);
+        _settings = _settingsStore.Load();
+        _pauseMenu = new(_settings);
+        _silent = options.Silent;
+        ApplyAudio();
 
         Camera.ReferenceViewportHeight = 1080f;
-        _toolUi = new(Textures, DebugPanel);
+        _toolUi = new(Textures, DebugPanel, _settings.Controls);
         RegisterDebugControls();
 
         PlayerSave? save = null;
@@ -73,7 +80,7 @@ public sealed class SideScrollerGame : Game2D
         else
         {
             _levels = LevelFiles.Campaign();
-            _saveStore = options.SaveStore ?? SaveStore.CreateDefault();
+            _saveStore = campaign;
             save = _saveStore.TryLoad();
             _levelIndex = Math.Max(0, Array.IndexOf(_levels, save?.Level));
         }
@@ -98,6 +105,10 @@ public sealed class SideScrollerGame : Game2D
     private LevelInfo Info => _session.Asset.Info;
     private bool HasNextLevel => _levelIndex + 1 < _levels.Length;
     public override IGameToolUi2D? ToolUi => _toolUi;
+    public override bool ExitOnEscape => false;
+    // Leave the objective and its binding hints visible above the three-line diagnostics.
+    protected override float FpsOverlayTop => _screen == LevelScreen.Playing && Camera.ViewportSize.X >= 720f
+        ? MathF.Max(24f, Camera.ViewportSize.Y - 142f) : base.FpsOverlayTop;
     protected override Color4b BackgroundColor => new(103, 196, 235);
 
     public override string WindowTitle
@@ -117,11 +128,12 @@ public sealed class SideScrollerGame : Game2D
         _session?.Dispose();
         _levelIndex = index;
         var level = LevelFiles.Load(_levels[index]);
-        _session = new(level, progress, Scene, Camera, Textures, _sounds);
+        _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls);
         PhysicsWorld = _session.World.Physics;
         _hasCheckpoint = _session.World.Respawn.CheckpointId is not null;
         _progressSaved = false;
         _screen = LevelScreen.Briefing;
+        _toolUi.PauseMenuOpen = false;
         _session.Paused = true;
 
         foreach (var layer in Background.ToArray())
@@ -154,6 +166,12 @@ public sealed class SideScrollerGame : Game2D
     public override void Update(FrameTime time, InputState input)
     {
         _isControllerConnected = input.Gamepad.IsConnected;
+        if (_screen == LevelScreen.Paused)
+        {
+            UpdatePauseMenu(input, time.TotalSeconds);
+            return;
+        }
+
         if (_paperDollWasOpen == _toolUi.IsPaperDollOpen && !input.IsSuppressed)
             _toolUi.UpdateEquipment(input.Gamepad, time.TotalSeconds);
 
@@ -200,10 +218,47 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
-    /// <summary>The briefing, pause and cleared screens. True while one of them is up, when the level does not advance.</summary>
+    private void ApplyAudio()
+    {
+        _sounds.Volume = _silent ? 0 : _settings.Audio.EffectsGain;
+        _music.Volume = _silent ? 0 : _settings.Audio.MusicGain;
+    }
+
+    private void UpdatePauseMenu(InputState input, double now)
+    {
+        var previous = _settings.Audio;
+        var result = _pauseMenu.Update(input, Camera.ViewportSize, now);
+        if (previous != _settings.Audio)
+        {
+            ApplyAudio();
+            if (!_silent && previous.SoundEffects != _settings.Audio.SoundEffects && now >= _nextPreview)
+            {
+                _sounds.Play(SoundEffect.PlayerLandSoft);
+                _nextPreview = now + .25;
+            }
+        }
+
+        switch (result)
+        {
+            case PauseResult.SaveSettings:
+                _pauseMenu.SaveCompleted(_settingsStore.TrySave(_settings));
+                break;
+            case PauseResult.Resume:
+                _screen = LevelScreen.Playing;
+                _toolUi.PauseMenuOpen = false;
+                _session.Paused = false;
+                input.CancelButtons();
+                break;
+            case PauseResult.Quit:
+                ExitRequested = true;
+                break;
+        }
+    }
+
+    /// <summary>Handles briefing and cleared screens, and opens the pause menu during play.</summary>
     private bool UpdateScreen(InputState input)
     {
-        var pause = !input.IsSuppressed && (input.Keyboard.WasPressed(Keys.P) || input.Gamepad.WasPressed(GamepadButton2D.Menu));
+        var pause = !input.IsSuppressed && (input.Keyboard.WasPressed(Keys.P) || input.Keyboard.WasPressed(Keys.Escape) || input.Gamepad.WasPressed(GamepadButton2D.Menu));
         if (_screen == LevelScreen.Playing)
         {
             if (!pause)
@@ -213,6 +268,8 @@ public sealed class SideScrollerGame : Game2D
 
             _screen = LevelScreen.Paused;
             _session.Paused = true;
+            _toolUi.PauseMenuOpen = true;
+            _pauseMenu.Open(input);
             input.CancelButtons();
             return true;
         }
@@ -231,7 +288,7 @@ public sealed class SideScrollerGame : Game2D
             return true;
         }
 
-        if (accept || (_screen == LevelScreen.Paused && pause))
+        if (accept)
         {
             _screen = LevelScreen.Playing;
             _session.Paused = false;
@@ -347,6 +404,12 @@ public sealed class SideScrollerGame : Game2D
 
     public override void RenderUI(Renderer2D renderer, FrameTime time)
     {
+        if (_screen == LevelScreen.Paused)
+        {
+            _pauseMenu.Draw(renderer, Info.Name, _session.Wardrobe, _saveStore is not null);
+            return;
+        }
+
         if (_screen == LevelScreen.Playing)
         {
             _session.DrawHud(renderer);
@@ -356,7 +419,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.NearestLivingGuardian(_session.PlayerState.Position), _isControllerConnected, _session.PlayerState.Position);
+                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.NearestLivingGuardian(_session.PlayerState.Position), _isControllerConnected, _session.PlayerState.Position, _settings.Controls);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);
@@ -432,6 +495,7 @@ public sealed class SideScrollerGame : Game2D
 
     public override void Dispose()
     {
+        if (_pauseMenu.Dirty) _settingsStore.TrySave(_settings);
         _editor.Dispose();
         _session.Dispose();
         _toolUi.Dispose();

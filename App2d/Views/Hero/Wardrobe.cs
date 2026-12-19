@@ -28,7 +28,7 @@ internal sealed record WardrobeItem(string Id, string Name, WardrobeSlot Slot, I
 /// </summary>
 internal sealed class Wardrobe
 {
-    public const int Columns = 6, Rows = 9;
+    public const int Columns = 6, Rows = 10;
 
     private readonly WardrobeItem?[] _inventory = new WardrobeItem?[Columns * Rows];
     private readonly WardrobeItem?[] _equipped = new WardrobeItem?[Enum.GetValues<WardrobeSlot>().Length];

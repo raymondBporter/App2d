@@ -15,6 +15,7 @@ public sealed class HeroMoves
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
     public const string Hit = CharacterAnimator.Hit, Death = CharacterAnimator.Death, Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = HeroCombat.DownAttack;
     public const string BowShot = "bow-shot", BowWallShot = "bow-wall-shot", BowDraw = "bow-draw", HealGather = "heal-gather";
+    public const string CrossbowShot = "crossbow-shot", CrossbowWallShot = "crossbow-wall-shot", CrossbowDraw = "crossbow-draw";
     /// <summary>Seated on a mount: the base every other motion plays over from the waist up.</summary>
     public const string Ride = "ride";
 
@@ -22,7 +23,7 @@ public sealed class HeroMoves
     public static IReadOnlyList<string> All { get; } =
     [
         Idle, Walk, Run, Jump, Fall, Land, Dash, ClimbOn, Climb, ClimbOff, WallGrip, BalanceForward, BalanceBackward, Hit, Death, Celebrate, Sheathe,
-        DownAttack, BowShot, BowWallShot, BowDraw, HealGather, Ride,
+        DownAttack, BowShot, BowWallShot, BowDraw, CrossbowShot, CrossbowWallShot, CrossbowDraw, HealGather, Ride,
     ];
 
     private readonly Dictionary<string, SkeletonClip2D> _clips = [with(StringComparer.Ordinal)];

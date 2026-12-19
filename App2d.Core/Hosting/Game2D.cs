@@ -55,8 +55,11 @@ public abstract class Game2D : IDisposable
     public bool DrawGraphics { get; set; } = true;
     public bool DrawGrid { get; set; }
     public bool DrawFps { get; set; } = true;
+    protected virtual float FpsOverlayTop => 24f;
     public bool DrawCollisionShapes { get; set; }
     public virtual string WindowTitle => "App2d";
+    public virtual bool ExitOnEscape => true;
+    public bool ExitRequested { get; protected set; }
     protected virtual Color4b BackgroundColor => DebugTheme.Background;
     public virtual IGameToolUi2D? ToolUi => null;
 
@@ -228,7 +231,7 @@ public abstract class Game2D : IDisposable
             text += $"\n{FormatSpike(s, age)}";
         }
 
-        renderer.DrawScreenLabel(text, new Vector2f(Math.Max(24f, Camera.ViewportSize.X - renderer.MeasureScreenText(text) - 52f), 24f));
+        renderer.DrawScreenLabel(text, new Vector2f(Math.Max(24f, Camera.ViewportSize.X - renderer.MeasureScreenText(text) - 52f), FpsOverlayTop));
     }
 
     private static void DrawDebugGrid(Renderer2D renderer, float spacing = 50f, int majorLineEvery = 5)

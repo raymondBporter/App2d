@@ -179,7 +179,7 @@ public sealed partial class GameHost : IDisposable
     private void AdvanceGame()
     {
         _advancedFrameNumber = _renderFrameTime.FrameNumber;
-        if (_input.Keyboard.WasPressed(Keys.Escape))
+        if (_game.ExitOnEscape && _input.Keyboard.WasPressed(Keys.Escape))
         {
             _input.EndFrame();
             _closeRequested = true;
@@ -197,6 +197,11 @@ public sealed partial class GameHost : IDisposable
                 _frameTime.FrameNumber + 1);
             _game.Update(_frameTime, _input);
             _input.EndFrame();
+            if (_game.ExitRequested)
+            {
+                _closeRequested = true;
+                return;
+            }
             _accumulator -= FixedDeltaSeconds;
             _frameTicks++;
         }

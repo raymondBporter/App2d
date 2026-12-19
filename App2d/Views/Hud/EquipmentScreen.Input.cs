@@ -268,7 +268,7 @@ internal sealed partial class EquipmentScreen
             if (cell.SpellSlot is { } slot)
             {
                 var name = SpellCatalog.Get(wardrobe.Spells[slot]).Name;
-                _message = wardrobe.UnequipSpell(slot) ? $"Cleared {name} from {SpellButtonBadges[slot]}." : "Slot is already empty.";
+                _message = wardrobe.UnequipSpell(slot) ? $"Cleared {name} from {controls.SpellBadge(slot)}." : "Slot is already empty.";
             }
             else if (cell.BookSpell is { } spell)
             {
@@ -276,14 +276,14 @@ internal sealed partial class EquipmentScreen
                 if (existing >= 0)
                 {
                     _selectedSpellSlot = existing;
-                    _message = $"{SpellCatalog.Get(spell).Name} is on {SpellButtonBadges[existing]}.";
+                    _message = $"{SpellCatalog.Get(spell).Name} is on {controls.SpellBadge(existing)}.";
                     return;
                 }
                 var targetSlot = FirstEmptySpellSlot() ?? _selectedSpellSlot;
                 if (wardrobe.EquipSpell(spell, targetSlot))
                 {
                     _selectedSpellSlot = targetSlot;
-                    _message = $"Equipped {SpellCatalog.Get(spell).Name} on {SpellButtonBadges[targetSlot]}.";
+                    _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
                 }
             }
             return;
@@ -312,20 +312,20 @@ internal sealed partial class EquipmentScreen
                 if (fromSlot != targetSlot && wardrobe.SwapSpells(fromSlot, targetSlot))
                 {
                     _selectedSpellSlot = targetSlot;
-                    _message = $"Swapped {SpellButtonBadges[fromSlot]} and {SpellButtonBadges[targetSlot]}.";
+                    _message = $"Swapped {controls.SpellBadge(fromSlot)} and {controls.SpellBadge(targetSlot)}.";
                 }
             }
             else if (source.BookSpell is { } spell && wardrobe.EquipSpell(spell, targetSlot))
             {
                 _selectedSpellSlot = targetSlot;
-                _message = $"Equipped {SpellCatalog.Get(spell).Name} on {SpellButtonBadges[targetSlot]}.";
+                _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
             }
         }
         else if (source.SpellSlot is { } from && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
         {
             var name = SpellCatalog.Get(wardrobe.Spells[from]).Name;
             if (wardrobe.UnequipSpell(from))
-                _message = $"Cleared {name} from {SpellButtonBadges[from]}.";
+                _message = $"Cleared {name} from {controls.SpellBadge(from)}.";
         }
     }
 

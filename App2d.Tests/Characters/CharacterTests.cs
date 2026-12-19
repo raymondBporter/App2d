@@ -3,13 +3,16 @@ using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
+using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
+using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
 
@@ -914,5 +917,128 @@ public sealed class CharacterTests
         var concaveL = SimplePolygon2D.Create([new(0, 0), new(4, 0), new(4, 1), new(1, 1), new(1, 4), new(0, 4)]);
         var composite = Assert.IsType<CompositeShape2D>(PartCollider.ToCollisionShape(concaveL));
         Assert.True(composite.Parts.Length >= 2);
+    }
+
+    [Theory]
+    [InlineData("crossbow", "props/crossbow-bolt", true)]
+    [InlineData("crossbow", "props/crossbow-bolt", false)]
+    [InlineData("heavy-crossbow", "props/heavy-crossbow-bolt", true)]
+    [InlineData("heavy-crossbow", "props/heavy-crossbow-bolt", false)]
+    public void CrossbowsAreInInventoryHaveQuiverAndAnimateCockLoadFireAndWallShot(string weaponId, string boltKey, bool rightHand)
+    {
+        var moves = new HeroMoves(Roster.Hero);
+        var wardrobe = new Wardrobe(moves);
+        var slot = rightHand ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
+        var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == weaponId);
+        var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
+        var weapon = new WeaponId(weaponId);
+        var def = WeaponCatalog.Get(weapon);
+        Assert.Equal(boltKey, def.Projectile?.Part?.Name);
+
+        var iconMesh = new LayeredMesh();
+        item.Icon.Paint(iconMesh, Frame3D.Identity);
+        Assert.True(iconMesh.Count > 0, $"{weaponId} has no icon geometry.");
+
+        Assert.True(wardrobe.Equip(cell, slot));
+        var idle = moves[HeroMoves.Idle];
+        var drawn = new List<Attachment>();
+        wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, idle, 0.2), idle, 0.2f, WeaponId.None);
+        Assert.Contains(drawn, piece => piece.Name == "props/bolt-quiver");
+        var stowed = Assert.Single(drawn, piece => piece.Name == $"weapons/{weaponId}");
+        var stowedMesh = new LayeredMesh();
+        stowed.Paint(stowedMesh, CharacterPose.Sample(moves.Skeleton, idle, 0.2).Posed);
+        Assert.True(stowedMesh.Count > 0, $"{weaponId} has no stowed geometry.");
+
+        var drawClip = moves[HeroMoves.CrossbowDraw];
+        var expectedMount = rightHand ? PersonSkeleton.BowHand : PersonSkeleton.LeftWeaponHand;
+        var mesh = new LayeredMesh();
+        string[] expectedStages = ["rest", "1/4", "1/2", "3/4", "cocked", "loaded"];
+        var seenStages = new HashSet<string>(StringComparer.Ordinal);
+        int cockedVerts = 0, loadedVerts = 0;
+
+        for (var i = 0; i <= 40; i++)
+        {
+            var t = drawClip.Duration * i / 40f;
+            var pose = CharacterPose.Sample(moves.Skeleton, drawClip, t);
+            var state = pose.AttachmentState("crossbow");
+            Assert.NotNull(state);
+            seenStages.Add(state);
+            wardrobe.Dress(drawn, pose, drawClip, t, weapon);
+            var held = Assert.Single(drawn, piece => piece.Name == weaponId);
+            Assert.Equal(expectedMount, held.Mount);
+            Assert.Single(drawn, piece => piece.Name == "props/bolt-quiver");
+            mesh.Clear();
+            held.Paint(mesh, pose.Posed);
+            Assert.True(mesh.Count > 0);
+            if (state == "cocked") cockedVerts = mesh.Count;
+            if (state == "loaded") loadedVerts = mesh.Count;
+        }
+        Assert.All(expectedStages, s => Assert.Contains(s, seenStages));
+        Assert.True(loadedVerts > cockedVerts, $"{weaponId} loaded state should draw a bolt on top of the rail.");
+
+        var shotClip = moves[HeroMoves.CrossbowShot];
+        var shotPose = CharacterPose.Sample(moves.Skeleton, shotClip, 0f);
+        Assert.Equal("rest", shotPose.AttachmentState("crossbow"));
+        Assert.False(WeaponParts.ParseCrossbowState(shotPose.AttachmentState("crossbow")).Loaded);
+
+        var wallClip = moves[HeroMoves.CrossbowWallShot];
+        var wallStart = CharacterPose.Sample(moves.Skeleton, wallClip, 0f);
+        var wallAfter = CharacterPose.Sample(moves.Skeleton, wallClip, 0.05f);
+        Assert.True(WeaponParts.ParseCrossbowState(wallStart.AttachmentState("crossbow")).Loaded);
+        Assert.False(WeaponParts.ParseCrossbowState(wallAfter.AttachmentState("crossbow")).Loaded);
+    }
+
+    [Theory]
+    [InlineData("crossbow", 0.48f, 3, "props/crossbow-bolt")]
+    [InlineData("heavy-crossbow", 0.85f, 5, "props/heavy-crossbow-bolt")]
+    public void CrossbowsChargeAndFireTheirOwnBoltsThroughArsenal(string weaponId, float drawSeconds, int expectedDamage, string expectedBolt)
+    {
+        var weapon = new WeaponId(weaponId);
+        var physics = new PhysicsWorld2D();
+        var collision = new CollisionSystem2D();
+        var body = physics.AddBody(AxisAlignedRectangle2D.FromSize(22f, 56f), Similarity2D.Identity, BodyMotionType2D.Dynamic);
+        body.EntityId = new(1);
+        var hero = new HeroCombat(Roster.Hero, new(22f, 56f));
+        var spells = GameResources.Shared.Get<SpellTuning>("player-spells");
+        var arsenal = new Arsenal(
+            body, collision, CollisionMask.DefaultLayer, Faction.Player,
+            _ => false, hero,
+            (w, facing) => hero.RangedLaunchPoint(w, facing, wallGrip: false),
+            new Health(10), spells);
+        arsenal.EquipWeapons(new(WeaponId.Sword, weapon));
+
+        var hold = new PlayerCommand(0f, 0f, false, false, false, false, RightWeaponHeld: true);
+        arsenal.BeginFrame(0f);
+        arsenal.SetBowInput(hold, canShoot: true);
+        arsenal.UseWeapon(WeaponHand.Right, facing: 1f);
+        Assert.True(arsenal.IsDrawingBow);
+        Assert.Equal(weapon, arsenal.DrawingWeapon);
+
+        const float dt = 1f / 60f;
+        var elapsed = 0f;
+        while (elapsed < drawSeconds - 0.05f)
+        {
+            arsenal.BeginFrame(dt);
+            arsenal.SetBowInput(hold, canShoot: true);
+            arsenal.UpdateAfterPhysics(dt, 1f);
+            elapsed += dt;
+            if (arsenal.IsDrawingBow) Assert.Equal(HeroMoves.CrossbowDraw, arsenal.Director.Moves.KeyFor(arsenal.Director.Frame().PropClip));
+        }
+        Assert.True(arsenal.IsDrawingBow, $"{weaponId} fired too early at {elapsed:0.000}s (expected {drawSeconds:0.000}s).");
+
+        for (var i = 0; i < 10 && arsenal.IsDrawingBow; i++)
+        {
+            arsenal.BeginFrame(dt);
+            arsenal.SetBowInput(hold, canShoot: true);
+            arsenal.UpdateAfterPhysics(dt, 1f);
+        }
+
+        Assert.False(arsenal.IsDrawingBow);
+        Assert.Equal(HeroMoves.CrossbowShot, arsenal.Director.Moves.KeyFor(arsenal.Director.Frame().PropClip));
+        var shot = Assert.Single(arsenal.Shots);
+        Assert.Equal(weapon, shot.Weapon);
+        Assert.Equal(expectedDamage, shot.Attack.Damage);
+        Assert.Equal(expectedBolt, shot.Part?.Name);
+        Assert.True(shot.Pointed);
     }
 }

@@ -13,7 +13,10 @@ public static class PlayerHud
     private static readonly Dictionary<(string Keys, WeaponId Weapon), string> WeaponLabels = [];
     private static readonly Dictionary<(string Keys, SpellId Spell), string> SpellLabels = [];
 
-    public static void Draw(Renderer2D renderer, PlayerState player)
+    private static readonly GameControls Defaults = new();
+    public static void Draw(Renderer2D renderer, PlayerState player) => Draw(renderer, player, Defaults);
+
+    internal static void Draw(Renderer2D renderer, PlayerState player, GameControls controls)
     {
         var currentHealth = player.HitPoints;
         var maximumHealth = player.MaximumHitPoints;
@@ -77,12 +80,10 @@ public static class PlayerHud
             renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, energyLeft + fill, energyTop + 43), 4, accentColor);
         }
 
-        DrawWeapon(left + 12, "LT/F", player.Weapons.Left);
-        DrawWeapon(left + 182, "RT/Q", player.Weapons.Right);
-        DrawSpell(0, left + 12, energyTop + 89, "X/C");
-        DrawSpell(1, left + 182, energyTop + 89, "Y/V");
-        DrawSpell(2, left + 12, energyTop + 111, "B/R");
-        DrawSpell(3, left + 182, energyTop + 111, "RB/G");
+        DrawWeapon(left + 12, controls.Badge(GameAction.LeftWeapon), player.Weapons.Left);
+        DrawWeapon(left + 182, controls.Badge(GameAction.RightWeapon), player.Weapons.Right);
+        for (var slot = 0; slot < SpellLoadout.SlotCount; slot++)
+            DrawSpell(slot, left + 12 + 170 * (slot % 2), energyTop + 89 + 22 * (slot / 2), controls.SpellBadge(slot));
 
         void DrawSpell(int slot, float x, float y, string keys)
         {
@@ -94,7 +95,7 @@ public static class PlayerHud
             }
             var cost = spells.CostOfSlot(slot);
             var ready = spell != SpellId.None && spells.Energy >= cost && (!SpellCatalog.IsSelfCast(spell) || currentHealth < maximumHealth);
-            renderer.DrawScreenText(label, new(x, y), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .72f);
+            renderer.DrawScreenText(label, new(x, y), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, MathF.Min(.72f, 156f / renderer.MeasureScreenText(label)));
             if (spells.ActiveSlot == slot && spells.CastProgress > 0)
                 renderer.DrawScreenRoundedRectangle(new(x, y + 3, x + 145 * spells.CastProgress, y + 6), 1, accentColor);
         }
@@ -103,7 +104,7 @@ public static class PlayerHud
         {
             var item = WeaponCatalog.Get(weapon);
             if (!WeaponLabels.TryGetValue((keys, weapon), out var label)) WeaponLabels.Add((keys, weapon), label = $"{keys}  {item.Name.ToUpperInvariant()}");
-            renderer.DrawScreenText(label, new(x, energyTop + 66), GameUiTheme.Text, .78f);
+            renderer.DrawScreenText(label, new(x, energyTop + 66), GameUiTheme.Text, MathF.Min(.78f, 156f / renderer.MeasureScreenText(label)));
             if (player.IsDrawingBow && (player.DrawingWeapon == weapon || (player.DrawingWeapon.IsNone && item.IsDrawRanged)))
                 renderer.DrawScreenRoundedRectangle(new(x, energyTop + 69, x + 145 * player.DrawProgress, energyTop + 72), 1, accentColor);
         }

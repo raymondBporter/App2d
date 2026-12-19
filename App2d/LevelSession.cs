@@ -21,7 +21,8 @@ namespace App2d;
 internal sealed class LevelSession : IDisposable
 {
     private const float SaveFeedbackSeconds = 1.1f;
-    private readonly PlayerInput _input = new();
+    private readonly GameControls _controls;
+    private readonly PlayerInput _input;
     private readonly TerrainSource _terrain;
     private readonly SoundEffectBank2D<SoundEffect> _sounds;
     private readonly SpatialSoundEffectSink2D<SoundEffect> _worldSounds;
@@ -45,9 +46,11 @@ internal sealed class LevelSession : IDisposable
     private bool _lastSaveSucceeded;
     private bool _paused;
 
-    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds)
+    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, GameControls controls)
     {
         Asset = asset;
+        _controls = controls;
+        _input = new(controls);
         _sounds = sounds;
         _scene = scene;
         _terrain = new(asset.TileMap);
@@ -305,7 +308,7 @@ internal sealed class LevelSession : IDisposable
 
     public void DrawHud(Renderer2D renderer)
     {
-        PlayerHud.Draw(renderer, _player);
+        PlayerHud.Draw(renderer, _player, _controls);
         if (_saveFeedbackSeconds > 0f)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));

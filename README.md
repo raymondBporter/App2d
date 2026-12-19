@@ -19,20 +19,45 @@ Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the availa
 dotnet run --project App2d
 ```
 
-plays the campaign from the saved game. To play one level on its own, without saving:
+plays the campaign from the saved game. To play one level on its own without saving campaign progress, run
 
 ```powershell
 dotnet run --project App2d -- --level cavern
 ```
 
-`A`/`D` move, `Space` jumps, `Shift` dashes, `R` heals, and `P` pauses.
-Use the left weapon with `F`, left click, or `LT`. Use the right weapon with `Q`, right click, or `RT`. Either bumper dashes in the usual movement or facing direction.
+### Pause and settings
+
+Press Xbox `Menu`, `P` or `Esc` during play to resume, open Settings or quit to desktop. Quitting asks for confirmation.
+Use the D-pad, left stick or arrow keys to move through the menu. Press `A` or `Enter` to select, or click a control.
+
+In **Settings → Controls**, select a cell and press the new button or key. An occupied control swaps with the selected one.
+Press `X`, `Delete` or right-click a cell to clear it. While assigning a button, `Menu` or `Esc` cancels so you can bind `B` too.
+Each action has one Xbox binding and two keyboard bindings. Reset either device independently.
+The left stick still moves and climbs, and left and right clicks always use the corresponding hands.
+
+Switch to **Audio** with `LB`/`RB`, `Tab` or the mouse. Adjust master volume, sound effects and music with left/right or drag a slider.
+Use `B`, `Esc` or **Save & back** to save both tabs to `%LOCALAPPDATA%\App2d\settings.json`. The same preferences apply in standalone levels.
+Campaign progress stays in `save.json`.
+
+### Default controls
+
+| Action | Xbox | Keyboard |
+| --- | --- | --- |
+| Move | Left stick or D-pad left/right | A/D or left/right arrows |
+| Climb | Left stick up/down | W/S or up/down arrows |
+| Jump | A | Space |
+| Dash | LB | Shift |
+| Left / right hand | LT / RT | F / Q |
+| Spell slots 1–4 | X / Y / B / RB | C / V / R / G |
+| Mount or dismount | D-pad up | E |
+| Equipment | View | F7 |
+
 The hero starts with a sword and shell shield. With a bow equipped, hold its button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
 The sword and falchion share a three-cut combo, the spear and short spear share a thrust, and the bearded axe and war hammer share an overhead swing. The weapon catalog sets each item's art, reach, damage and swing speed.
 Stand still to start a spell. Once casting, you stay in place and can't turn, jump, dash, use weapons, or mount until the cast finishes. Taking damage interrupts the cast without spending energy. You can only cast or hold one spell at a time.
-Use `C` or gamepad `X` for Energy Blast (0.6 seconds) and `V` or gamepad `Y` for Sticky Blast (0.35 seconds). Sticky Blast sticks on an unblocked enemy hit and explodes 1.5 seconds later.
+The starting spells are Energy Bolt, Explode, Greater Heal and Lightning. Change the spells in **Equipment → Spells**. Each binding stays with its slot when you change equipment.
 Tap to fire when the cast finishes, or keep holding to save the blast. Once the bar fills, you can move, attack, or take a hit without losing it. Release to fire in the direction you face.
-Press `R` or gamepad `B` to heal 20% of maximum health after one second. Keep holding to repeat. Firing a blast or completing a heal costs 30 energy.
+Keep holding a healing spell to repeat it.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.
 The hero starts without armor. The first six inventory rows hold Leather, Studded Leather, Ringmail, Chainmail, Platemail and Bone.
 Each row runs from Head through Neck, Body, Arms, Gloves and Legs. Ringmail leaves its Head cell empty.

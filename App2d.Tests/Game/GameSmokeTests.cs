@@ -24,6 +24,106 @@ public sealed class GameSmokeTests : IDisposable
     private readonly string? _output = Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory ? directory : null;
 
     [Fact]
+    public void PauseMenuRemapsSavesAndResumesWithoutAdvancingTheWorld()
+    {
+        if (_output is not null) Directory.CreateDirectory(_output);
+        using var graphics = new GraphicsTestContext();
+        var paths = new UserDataLocations(_saves);
+        var options = new GameOptions { SaveStore = new(paths.PlayerSave), Silent = true };
+        using var game = new SideScrollerGame(options);
+        using var renderer = new Renderer2D(game.Camera, graphics.Device);
+        var input = new InputState();
+        game.Camera.SetViewport(Width, Height);
+        game.Initialize();
+        var tick = 0L;
+
+        void Step()
+        {
+            tick++;
+            var time = new FrameTime(1f / 60, tick / 60d, tick);
+            game.Update(time, input);
+            game.AdvancePresentation(time);
+            input.EndFrame();
+        }
+
+        void Pad(GamepadButton2D button)
+        {
+            input.SetGamepad(new(default, button, button, default) { IsConnected = true });
+            Step();
+            input.SetGamepad(new(default, default, default, button) { IsConnected = true });
+            Step();
+        }
+
+        void Capture(string name)
+        {
+            using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
+            using (graphics.Device.UseRenderTarget(target, Color4b.Black))
+            {
+                renderer.BeginFrame(Width, Height);
+                game.RenderFrame(renderer, new FrameTime(1f / 60, tick / 60d, tick));
+                renderer.EndFrame();
+            }
+            if (_output is not null) target.SavePng(Path.Combine(_output, name + ".png"));
+        }
+
+        Pad(GamepadButton2D.A);
+        for (var frame = 0; frame < 24; frame++) Step();
+        var world = game.Session.World;
+        var before = world.Tick;
+        Pad(GamepadButton2D.Menu);
+        Assert.Equal(LevelScreen.Paused, game.Screen);
+        Assert.True(game.Session.Paused);
+        Capture("pause");
+        Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.A);
+        Capture("controls");
+        Pad(GamepadButton2D.DPadDown); // Dash
+        Pad(GamepadButton2D.A);
+        Capture("binding");
+        Pad(GamepadButton2D.X); // Swap dash with spell 1.
+        Pad(GamepadButton2D.View);
+        Assert.False(((ToolUi)game.ToolUi!).IsPaperDollOpen);
+        Capture("controls-swapped");
+        Pad(GamepadButton2D.RightShoulder);
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.DPadLeft);
+        Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.DPadRight);
+        Capture("audio");
+        Pad(GamepadButton2D.B);
+        Assert.Equal(before, world.Tick);
+        Assert.False(File.Exists(paths.PlayerSave));
+        Assert.True(File.Exists(paths.Settings));
+        var saved = new SettingsStore(paths.Settings).Load();
+        Assert.Equal(new AudioLevels(95, 95, 50), saved.Audio);
+        Assert.Equal(GamepadButton2D.X, saved.Controls[GameAction.Dash].Xbox);
+        Assert.Equal(GamepadButton2D.LeftShoulder, saved.Controls[GameAction.Spell1].Xbox);
+
+        Pad(GamepadButton2D.Menu);
+        Assert.Equal(LevelScreen.Playing, game.Screen);
+        Assert.True(world.Tick > before);
+        Assert.False(world.Player.CaptureState().Spells.IsCastingOffensive);
+        Capture("hud-swapped");
+        Pad(GamepadButton2D.LeftShoulder);
+        Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
+        input.SetKey(Keys.Escape, true);
+        Step();
+        input.SetKey(Keys.Escape, false);
+        Assert.Equal(LevelScreen.Paused, game.Screen);
+        Pad(GamepadButton2D.DPadUp);
+        Pad(GamepadButton2D.A);
+        Capture("confirm-quit");
+        Assert.False(game.ExitRequested);
+        Pad(GamepadButton2D.B);
+        Assert.False(game.ExitRequested);
+        Pad(GamepadButton2D.A);
+        Pad(GamepadButton2D.DPadDown);
+        Pad(GamepadButton2D.A);
+        Assert.True(game.ExitRequested);
+    }
+
+    [Fact]
     public void TheCampaignBootsPlaysAndDraws()
     {
         if (_output is not null)
@@ -292,7 +392,12 @@ public sealed class GameSmokeTests : IDisposable
     public void TheEditorToolWindowsAndRestartRunOverTheLevel()
     {
         using var graphics = new GraphicsTestContext(width: Width, height: Height);
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
+        var user = new UserDataLocations(_saves);
+        var settings = new GameSettings();
+        settings.Controls.Bind(GameAction.LeftWeapon, Keys.K);
+        settings.Controls.Bind(GameAction.Spell1, GamepadButton2D.DPadDown);
+        Assert.True(new SettingsStore(user.Settings).TrySave(settings));
+        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(user.PlayerSave), Silent = true });
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         using var surface = new FocusedSurface { Size = new(Width, Height) };
         using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
@@ -362,7 +467,7 @@ public sealed class GameSmokeTests : IDisposable
             Frames(3);
             Assert.False(tools.IsPaperDollOpen);
             Assert.False(input.IsKeyboardCapturedByUi);
-            Tap(Keys.F);
+            Tap(Keys.K); // Saved binding stays attached to the hand across gear changes.
         }
 
         // Dear ImGui holds the keyboard for its first couple of frames, until its empty fallback window goes away.
@@ -371,6 +476,20 @@ public sealed class GameSmokeTests : IDisposable
         var firstSession = game.Session;
         Assert.False(tools.CaptureKeyboard, "With no tool window in use the keyboard belongs to the game.");
         Tap(Keys.Enter);
+        Assert.Equal(LevelScreen.Playing, game.Screen);
+        Tap(Keys.Escape);
+        Assert.Equal(LevelScreen.Paused, game.Screen);
+        Tap(Keys.F7);
+        Assert.False(tools.IsPaperDollOpen);
+        Tap(Keys.Down);
+        Tap(Keys.Enter);
+        Tap(Keys.Enter);
+        Tap(Keys.F7); // Reserved while assigning a key.
+        Assert.False(tools.IsPaperDollOpen);
+        Tap(Keys.Escape);
+        Tap(Keys.Escape);
+        Assert.Equal(LevelScreen.Paused, game.Screen);
+        Tap(Keys.Escape);
         Assert.Equal(LevelScreen.Playing, game.Screen);
         Tap(Keys.F7);
         Assert.True(tools.IsPaperDollOpen);
@@ -388,6 +507,9 @@ public sealed class GameSmokeTests : IDisposable
             Directory.CreateDirectory(_output);
             target.SavePng(Path.Combine(_output, "07-equipment.png"));
         }
+        Pad(GamepadButton2D.RightShoulder);
+        if (_output is not null) target.SavePng(Path.Combine(_output, "07-spell-bindings.png"));
+        Pad(GamepadButton2D.LeftShoulder);
         var wardrobe = game.Session.Wardrobe;
         var spearCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Weapon?.Kind == WeaponId.Spear);
         var tickWhileEquipping = game.Session.World.Tick;

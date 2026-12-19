@@ -8,6 +8,7 @@ public sealed class KeyboardState2D
     public bool IsDown(Keys key) => _buttons.IsDown(key);
     public bool WasPressed(Keys key) => _buttons.WasPressed(key);
     public bool WasReleased(Keys key) => _buttons.WasReleased(key);
+    public Keys PressedKey => _buttons.FirstPressed;
     public bool IsControlDown => IsDown(Keys.ControlKey) || IsDown(Keys.LControlKey) || IsDown(Keys.RControlKey);
     public bool IsShiftDown => IsDown(Keys.ShiftKey) || IsDown(Keys.LShiftKey) || IsDown(Keys.RShiftKey);
 

@@ -12,7 +12,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace App2d.Editor;
 
 /// <summary>Shared ImGui host for the map palette, thing inspector and debug panel. The editor owns all editing commands.</summary>
-internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameToolUi2D
+internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameControls controls) : IGameToolUi2D
 {
     private TileEditor editor = null!;
     private EquipmentScreen? _paperDoll;
@@ -24,6 +24,7 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
     private readonly List<Microsoft.Xna.Framework.Graphics.Texture2D> _previews = [];
     private GraphicsDevice? _device;
     public bool IsPaperDollOpen => _paperDoll?.IsOpen == true;
+    public bool PauseMenuOpen { get; set; }
     public void UpdateEquipment(GamepadState2D pad, double now)
     {
         if (editor.IsActive || _paperDoll is null) return;
@@ -33,15 +34,15 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
 
     public DebugPanelUi DebugPanel { get; } = new(debug);
     public ResourceBrowserUi ResourceBrowser { get; } = new();
-    public bool CaptureMouse => IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi);
-    public bool CaptureKeyboard => IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true;
+    public bool CaptureMouse => !PauseMenuOpen && (IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi));
+    public bool CaptureKeyboard => !PauseMenuOpen && (IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true);
     public ImGuiHost Gui => _gui ?? throw new InvalidOperationException("The map UI has not begun a frame.");
     /// <summary>Points the map editor and the equipment screen at the level now being played.</summary>
     public void Show(TileEditor levelEditor, Wardrobe wardrobe)
     {
         _paperDoll?.ReleaseDevice(_gui);
         editor = levelEditor;
-        _paperDoll = new(wardrobe);
+        _paperDoll = new(wardrobe, controls);
     }
 
     public void Attach(Control surface)
@@ -57,6 +58,7 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug) : IGameT
         _gui.Begin(time.DeltaSeconds);
         _shortcutCaptured = false;
         editor.IsPointerOverUi = false;
+        if (PauseMenuOpen) return;
         if (ImGui.IsKeyPressed(DebugPanelUi.ToggleKey, false))
         {
             DebugPanel.IsOpen = !DebugPanel.IsOpen;

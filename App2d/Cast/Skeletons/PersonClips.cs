@@ -38,6 +38,39 @@ public static class PersonClips
         AttachmentStates = [PersonFace.State(Track.Constant("focused")), WeaponParts.BowDraw(BowReleaseTime, release: true)]
     };
 
+    private const float CrossbowDrawTime = .68f;
+    // Unsheathe -> grab string & cock back -> dip to bolt quiver & load rail -> shoulder & aim level.
+    public static SkeletonClip2D CrossbowDraw { get; } = new("crossbow-draw", CrossbowDrawTime)
+    {
+        Joints =
+        [
+            new(Chest, Turn: new(SmoothTurn,
+                new(0f, -0.04f), new(0.14f, -0.02f), new(0.28f, 0.04f), new(0.36f, 0.06f),
+                new(0.48f, -0.02f), new(0.54f, -0.03f), new(CrossbowDrawTime, -0.03f))),
+            new(Head, Move: new(Smooth,
+                new(0f, Vector2f.Zero), new(0.36f, new(-0.01f, -0.004f)),
+                new(0.54f, new(0.02f, -0.005f)), new(CrossbowDrawTime, new(0.02f, -0.005f)))),
+            new(RightShoulder, Turn: new(SmoothTurn,
+                new(0f, -0.45f), new(0.14f, -0.18f), new(0.36f, -0.12f),
+                new(0.48f, -0.05f), new(0.54f, -0.02f), new(CrossbowDrawTime, 0f))),
+        ],
+        Limbs =
+        [
+            new(RightArm, Target: new(Smooth,
+                new(0f, new(-0.12f, 0.42f)), new(0.14f, new(0.20f, 0.44f)), new(0.26f, new(0.18f, 0.44f)),
+                new(0.36f, new(0.20f, 0.47f)), new(0.54f, new(0.22f, 0.56f)), new(CrossbowDrawTime, new(0.22f, 0.57f)))),
+            new(LeftArm, Target: new(Smooth,
+                new(0f, new(0.14f, 0.24f)), new(0.14f, new(0.58f, 0.45f)), new(0.26f, new(0.44f, 0.50f)),
+                new(0.36f, new(0.28f, 0.54f)), new(0.45f, new(0.08f, 0.30f)), new(0.54f, new(0.46f, 0.62f)),
+                new(CrossbowDrawTime, new(0.55f, 0.55f)))),
+        ],
+        AttachmentStates =
+        [
+            PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.14f, "strained"), new(0.38f, "focused"), new(0.54f, "determined"))),
+            WeaponParts.CrossbowDrawTrack(CrossbowDrawTime),
+        ]
+    };
+
     public static SkeletonClip2D PersonDeath { get; } = new("person-death", 1.1f)
     {
         Joints =

@@ -13,8 +13,17 @@ namespace App2d.Cast;
 /// <summary>Art, colliders and grip-local points for weapons, shields and their carriers. <see cref="WeaponCatalog"/> defines how they are used.</summary>
 public static class WeaponParts
 {
+    private const float CrossbowScale = 1.25f;
+    private const float HeavyCrossbowScale = 1.45f;
+    private const float CrossbowBoltScale = 1.25f;
+    private const float HeavyCrossbowBoltScale = 1.55f;
+
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
     public static readonly Vector2f ArrowRest = new(.02f, .045f);
+    public static readonly Vector2f CrossbowTip = new Vector2f(0.64f, 0.068f) * CrossbowScale;
+    public static readonly Vector2f CrossbowLaunch = new Vector2f(0.58f, 0.068f) * CrossbowScale;
+    public static readonly Vector2f HeavyCrossbowTip = new Vector2f(0.77f, 0.078f) * HeavyCrossbowScale;
+    public static readonly Vector2f HeavyCrossbowLaunch = new Vector2f(0.70f, 0.078f) * HeavyCrossbowScale;
     public static readonly Vector2f SheathTip = new(1.07f, 0.03f);
     public static readonly Vector2f SpearTip = new(1.38f, 0f);
     public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
@@ -117,6 +126,7 @@ public static class WeaponParts
     private static readonly SimplePolygon2D SheathShape3 = SimplePolygon2D.Create([new(0.93f, -0.073f), new(1.07f, 0.03f), new(0.97f, 0.095f)]);
 
     private static readonly Vector2f QuiverFoot = new(-.2f, .12f), QuiverAlong = Vector2f.Normalize(new(-.24f, .6f));
+    private static readonly Vector2f BoltQuiverFoot = new(-.22f, .06f), BoltQuiverAlong = Vector2f.Normalize(new(-.28f, .52f));
     private static readonly Vector2f SpearQuiverFoot = new(-.16f, -.04f), SpearQuiverAlong = Vector2f.Normalize(new(-.34f, .6f));
 
     private static Vector2f Slung(Vector2f foot, Vector2f along, float x, float y = 0) => foot + along * x + new Vector2f(along.Y, -along.X) * y;
@@ -149,6 +159,51 @@ public static class WeaponParts
     private static readonly SimplePolygon2D WoodenClubShape = SimplePolygon2D.Create([
         new(-0.14f, -0.04f), new(0.35f, -0.055f), new(0.68f, -0.16f), new(0.94f, -0.14f), new(1.06f, -0.07f),
         new(1.08f, 0.05f), new(0.99f, 0.13f), new(0.72f, 0.17f), new(0.35f, 0.055f), new(-0.14f, 0.04f)]);
+
+    private static readonly SimplePolygon2D CrossbowStockShape = SimplePolygon2D.Create([
+        new(-0.24f, -0.055f), new(-0.22f, -0.080f), new(-0.08f, -0.055f), new(-0.04f, -0.090f),
+        new(-0.01f, -0.095f), new(0.02f, -0.040f), new(0.12f, -0.030f), new(0.36f, -0.025f),
+        new(0.53f, -0.010f), new(0.54f, 0.045f), new(0.08f, 0.048f), new(-0.06f, 0.025f), new(-0.24f, 0.005f)]);
+    private static readonly SimplePolygon2D CrossbowGripShape = SimplePolygon2D.Create([
+        new(-0.045f, -0.042f), new(-0.035f, -0.092f), new(0.005f, -0.096f), new(0.022f, -0.042f)]);
+    private static readonly SimplePolygon2D CrossbowRailShape = SimplePolygon2D.Create([
+        new(0.04f, 0.042f), new(0.545f, 0.040f), new(0.545f, 0.064f), new(0.04f, 0.066f)]);
+    private static readonly SimplePolygon2D CrossbowNutShape = SimplePolygon2D.Create([
+        new(0.05f, 0.038f), new(0.105f, 0.038f), new(0.105f, 0.072f), new(0.05f, 0.072f)]);
+    private static readonly SimplePolygon2D CrossbowNoseShape = SimplePolygon2D.Create([
+        new(0.48f, -0.018f), new(0.545f, -0.012f), new(0.545f, 0.056f), new(0.48f, 0.056f)]);
+    private static readonly SimplePolygon2D CrossbowBoltHeadShape = SimplePolygon2D.Create([
+        new(0.16f, -0.034f), new(0.29f, 0f), new(0.16f, 0.034f), new(0.18f, 0f)]);
+    private static readonly SimplePolygon2D CrossbowBoltFletchUpper = SimplePolygon2D.Create([
+        new(-0.29f, 0.048f), new(-0.26f, 0.012f), new(-0.15f, 0.012f), new(-0.19f, 0.048f)]);
+    private static readonly SimplePolygon2D CrossbowBoltFletchLower = SimplePolygon2D.Create([
+        new(-0.29f, -0.048f), new(-0.19f, -0.048f), new(-0.15f, -0.012f), new(-0.26f, -0.012f)]);
+
+    private static readonly SimplePolygon2D HeavyCrossbowStockShape = SimplePolygon2D.Create([
+        new(-0.29f, -0.068f), new(-0.26f, -0.105f), new(-0.10f, -0.072f), new(-0.05f, -0.118f),
+        new(-0.005f, -0.122f), new(0.03f, -0.052f), new(0.14f, -0.045f), new(0.44f, -0.038f),
+        new(0.64f, -0.018f), new(0.65f, 0.058f), new(0.11f, 0.062f), new(-0.06f, 0.038f),
+        new(-0.22f, 0.022f), new(-0.29f, 0.010f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowGripShape = SimplePolygon2D.Create([
+        new(-0.052f, -0.050f), new(-0.042f, -0.116f), new(0.002f, -0.120f), new(0.028f, -0.050f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowRailShape = SimplePolygon2D.Create([
+        new(0.05f, 0.054f), new(0.655f, 0.052f), new(0.655f, 0.080f), new(0.05f, 0.082f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowNutShape = SimplePolygon2D.Create([
+        new(0.055f, 0.046f), new(0.125f, 0.046f), new(0.125f, 0.088f), new(0.055f, 0.088f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowMidBandShape = SimplePolygon2D.Create([
+        new(0.34f, -0.046f), new(0.39f, -0.046f), new(0.39f, 0.068f), new(0.34f, 0.068f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowNoseShape = SimplePolygon2D.Create([
+        new(0.57f, -0.028f), new(0.655f, -0.020f), new(0.655f, 0.070f), new(0.57f, 0.070f)]);
+    private static readonly Circle2D HeavyCrossbowWinchWheel = Circle2D.Create(0.068f, new(0.085f, 0.015f));
+    private static readonly Circle2D HeavyCrossbowWinchHub = Circle2D.Create(0.028f, new(0.085f, 0.015f));
+    private static readonly SimplePolygon2D HeavyCrossbowBoltHeadShape = SimplePolygon2D.Create([
+        new(0.17f, -0.052f), new(0.34f, 0f), new(0.17f, 0.052f), new(0.205f, 0f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowBoltCollarShape = SimplePolygon2D.Create([
+        new(0.145f, -0.022f), new(0.185f, -0.022f), new(0.185f, 0.022f), new(0.145f, 0.022f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowBoltFletchUpper = SimplePolygon2D.Create([
+        new(-0.34f, 0.058f), new(-0.30f, 0.015f), new(-0.18f, 0.015f), new(-0.22f, 0.058f)]);
+    private static readonly SimplePolygon2D HeavyCrossbowBoltFletchLower = SimplePolygon2D.Create([
+        new(-0.34f, -0.058f), new(-0.22f, -0.058f), new(-0.18f, -0.015f), new(-0.30f, -0.015f)]);
 
     internal static void Register(GameResources resources)
     {
@@ -185,6 +240,21 @@ public static class WeaponParts
             ("weapons/spear-point", static () => Paint("#dce5e7", 0.013f)),
             ("weapons/flint-rock", static () => Paint("#858b86", 0.025f, "#30373a")),
             ("weapons/oak-club", static () => Paint("#895a32", 0.025f, "#392b23")),
+            ("weapons/crossbow-stock", static () => Paint("#8a5a36", 0.014f)),
+            ("weapons/crossbow-heavy-stock", static () => Paint("#5a3b2c", 0.014f)),
+            ("weapons/crossbow-grip", static () => Paint("#5e3b28", 0.014f)),
+            ("weapons/crossbow-steel", static () => Paint("#465963", 0.012f)),
+            ("weapons/crossbow-brass", static () => Paint("#c5a26b", 0.012f)),
+            ("weapons/crossbow-rail", static () => Paint("#798c96", 0.012f)),
+            ("weapons/bolt-head", static () => Paint("#dce5e7", 0.012f)),
+            ("weapons/bolt-shaft", static () => Paint("#dbc69d", 0.012f, stroke: 0.035f)),
+            ("weapons/heavy-bolt-shaft", static () => Paint("#b08d63", 0.012f, stroke: 0.058f)),
+            ("weapons/bolt-fletch", static () => Paint("#b9503f", 0.012f)),
+            ("weapons/heavy-bolt-fletch", static () => Paint("#8e2f27", 0.012f)),
+            ("weapons/crossbow-trigger", static () => Paint("#c5a26b", 0.010f, stroke: 0.028f)),
+            ("weapons/heavy-crossbow-trigger", static () => Paint("#c5a26b", 0.012f, stroke: 0.036f)),
+            ("weapons/crossbow-stirrup", static () => Paint("#465963", 0.010f, stroke: 0.030f)),
+            ("weapons/heavy-crossbow-stirrup", static () => Paint("#3a4a53", 0.010f, stroke: 0.052f)),
         ];
         foreach (var (key, create) in materials) resources.Register(key, create, source);
         RenderMaterial2D Mat(string key) => resources.Get<RenderMaterial2D>(key);
@@ -316,6 +386,80 @@ public static class WeaponParts
         {
             Tip = WoodenClubTip
         }, source);
+
+        resources.Register("props/bolt-quiver", () =>
+        {
+            Vector2f At(float x, float y = 0) => Slung(BoltQuiverFoot, BoltQuiverAlong, x, y);
+            var graphics = new List<RenderGraphic>
+            {
+                RenderGraphic.Shape(SimplePolygon2D.Create([At(0, -.07f), At(0, .07f), At(.42f, .085f), At(.42f, -.085f)]), Mat("props/quiver-leather"), 0.12f, name: "bolt-quiver/body"),
+                RenderGraphic.Shape(SimplePolygon2D.Create([At(.36f, -.092f), At(.36f, .092f), At(.43f, .092f), At(.43f, -.092f)]), Mat("props/quiver-rim"), 0.119f, name: "bolt-quiver/rim"),
+                RenderGraphic.Shape(RockThrowerStrap, Mat("props/quiver-leather"), 0.116f, name: "bolt-quiver/strap"),
+            };
+            for (var i = 0; i < 3; i++)
+            {
+                float across = (i - 1) * .045f, end = .60f + i * .025f;
+                graphics.Add(RenderGraphic.Path([At(.32f, across), At(end, across)], Mat("props/arrow-shaft"), 0.122f, name: $"bolt-quiver/bolt-{i}"));
+                graphics.Add(RenderGraphic.Path([At(end - .11f, across), At(end - .015f, across)], Mat("props/arrow-fletch"), 0.1215f, name: $"bolt-quiver/fletching-{i}"));
+            }
+            return new CharacterPart("props/bolt-quiver", RenderGraphic.Group([.. graphics]));
+        }, source);
+
+        resources.Register("props/crossbow-bolt", () => new CharacterPart("props/crossbow-bolt", RenderGraphic.Group(
+            RenderGraphic.Path([new(-0.29f, 0f), new(0.18f, 0f)], Mat("weapons/bolt-shaft"), name: "crossbow-bolt/shaft"),
+            RenderGraphic.Shape(CrossbowBoltFletchUpper, Mat("weapons/bolt-fletch"), -0.005f, name: "crossbow-bolt/fletch-upper"),
+            RenderGraphic.Shape(CrossbowBoltFletchLower, Mat("weapons/bolt-fletch"), -0.005f, name: "crossbow-bolt/fletch-lower"),
+            RenderGraphic.Extrude(CrossbowBoltHeadShape, Mat("weapons/bolt-head"), 0.025f, name: "crossbow-bolt/head"))
+            .Transformed(Similarity2D.FromScale(CrossbowBoltScale)))
+        {
+            Tip = new Vector2f(0.29f, 0f) * CrossbowBoltScale,
+            LaunchPoint = new Vector2f(0.29f, 0f) * CrossbowBoltScale
+        }, source);
+
+        resources.Register("props/heavy-crossbow-bolt", () => new CharacterPart("props/heavy-crossbow-bolt", RenderGraphic.Group(
+            RenderGraphic.Path([new(-0.34f, 0f), new(0.20f, 0f)], Mat("weapons/heavy-bolt-shaft"), name: "heavy-crossbow-bolt/shaft"),
+            RenderGraphic.Shape(HeavyCrossbowBoltFletchUpper, Mat("weapons/heavy-bolt-fletch"), -0.005f, name: "heavy-crossbow-bolt/fletch-upper"),
+            RenderGraphic.Shape(HeavyCrossbowBoltFletchLower, Mat("weapons/heavy-bolt-fletch"), -0.005f, name: "heavy-crossbow-bolt/fletch-lower"),
+            RenderGraphic.Extrude(HeavyCrossbowBoltCollarShape, Mat("weapons/crossbow-brass"), 0.04f, name: "heavy-crossbow-bolt/collar"),
+            RenderGraphic.Extrude(HeavyCrossbowBoltHeadShape, Mat("weapons/bolt-head"), 0.032f, name: "heavy-crossbow-bolt/head"))
+            .Transformed(Similarity2D.FromScale(HeavyCrossbowBoltScale)))
+        {
+            Tip = new Vector2f(0.34f, 0f) * HeavyCrossbowBoltScale,
+            LaunchPoint = new Vector2f(0.34f, 0f) * HeavyCrossbowBoltScale
+        }, source);
+
+        resources.Register("weapons/crossbow", () => new CharacterPart("weapons/crossbow", RenderGraphic.Group(
+            RenderGraphic.Extrude(CrossbowStockShape, Mat("weapons/crossbow-stock"), 0.068f, name: "crossbow/stock"),
+            RenderGraphic.Extrude(CrossbowGripShape, Mat("weapons/crossbow-grip"), 0.074f, name: "crossbow/grip"),
+            RenderGraphic.Extrude(CrossbowRailShape, Mat("weapons/crossbow-rail"), 0.056f, name: "crossbow/rail"),
+            RenderGraphic.Extrude(CrossbowNutShape, Mat("weapons/crossbow-brass"), 0.066f, -0.006f, name: "crossbow/nut"),
+            RenderGraphic.Extrude(CrossbowNoseShape, Mat("weapons/crossbow-brass"), 0.078f, -0.004f, name: "crossbow/nose"),
+            RenderGraphic.Path([new(0.05f, -0.030f), new(0.075f, -0.078f), new(0.115f, -0.092f)], Mat("weapons/crossbow-trigger"), 0.01f, name: "crossbow/trigger"),
+            RenderGraphic.Path([new(0.535f, 0.042f), new(0.64f, 0.052f), new(0.64f, 0.004f), new(0.535f, 0.006f)], Mat("weapons/crossbow-stirrup"), 0.008f, closed: true, name: "crossbow/stirrup"),
+            CrossbowProdGraphic(heavy: false))
+            .Transformed(Similarity2D.FromScale(CrossbowScale)))
+        {
+            Tip = CrossbowTip,
+            LaunchPoint = CrossbowLaunch
+        }, source);
+
+        resources.Register("weapons/heavy-crossbow", () => new CharacterPart("weapons/heavy-crossbow", RenderGraphic.Group(
+            RenderGraphic.Extrude(HeavyCrossbowStockShape, Mat("weapons/crossbow-heavy-stock"), 0.088f, name: "heavy-crossbow/stock"),
+            RenderGraphic.Extrude(HeavyCrossbowGripShape, Mat("weapons/crossbow-grip"), 0.094f, name: "heavy-crossbow/grip"),
+            RenderGraphic.Extrude(HeavyCrossbowRailShape, Mat("weapons/crossbow-rail"), 0.072f, name: "heavy-crossbow/rail"),
+            RenderGraphic.Extrude(HeavyCrossbowMidBandShape, Mat("weapons/crossbow-brass"), 0.096f, -0.004f, name: "heavy-crossbow/mid-band"),
+            RenderGraphic.Extrude(HeavyCrossbowNutShape, Mat("weapons/crossbow-brass"), 0.082f, -0.006f, name: "heavy-crossbow/nut"),
+            RenderGraphic.Extrude(HeavyCrossbowNoseShape, Mat("weapons/crossbow-brass"), 0.098f, -0.005f, name: "heavy-crossbow/nose"),
+            RenderGraphic.Shape(HeavyCrossbowWinchWheel, Mat("weapons/crossbow-brass"), -0.052f, name: "heavy-crossbow/winch-wheel"),
+            RenderGraphic.Shape(HeavyCrossbowWinchHub, Mat("weapons/crossbow-steel"), -0.058f, name: "heavy-crossbow/winch-hub"),
+            RenderGraphic.Path([new(0.06f, -0.042f), new(0.095f, -0.105f), new(0.145f, -0.120f)], Mat("weapons/heavy-crossbow-trigger"), 0.01f, name: "heavy-crossbow/trigger"),
+            RenderGraphic.Path([new(0.645f, 0.058f), new(0.77f, 0.068f), new(0.77f, 0.006f), new(0.645f, 0.010f)], Mat("weapons/heavy-crossbow-stirrup"), 0.008f, closed: true, name: "heavy-crossbow/stirrup"),
+            CrossbowProdGraphic(heavy: true))
+            .Transformed(Similarity2D.FromScale(HeavyCrossbowScale)))
+        {
+            Tip = HeavyCrossbowTip,
+            LaunchPoint = HeavyCrossbowLaunch
+        }, source);
     }
 
     public static Attachment Bow(MountId mount, float scale = 1) =>
@@ -377,6 +521,114 @@ public static class WeaponParts
 
     public static Worn WearBow(MountId mount, float scale = 1) =>
         new("bow", mount, Bow(mount, scale), ArrowRest * scale);
+
+    private static readonly string[] CrossbowStages = ["1/4", "1/2", "3/4", "cocked", "loaded"];
+
+    private static readonly RenderMaterial2D CrossbowProdFarPaint = Paint("#35454e", .012f, stroke: .052f);
+    private static readonly RenderMaterial2D CrossbowProdNearPaint = Paint("#617682", .012f, stroke: .058f);
+    private static readonly RenderMaterial2D HeavyProdFarPaint = Paint("#29343c", .012f, stroke: .092f);
+    private static readonly RenderMaterial2D HeavyProdNearPaint = Paint("#52636d", .012f, stroke: .102f);
+    private static readonly RenderMaterial2D CrossbowStringPaint = Paint("#ece3cd", .006f, stroke: .016f);
+    private static readonly RenderMaterial2D HeavyStringPaint = Paint("#ece3cd", .006f, stroke: .026f);
+    private static readonly RenderMaterial2D CrossbowBoltShaftPaint = Paint("#dbc69d", .010f, stroke: .028f);
+    private static readonly RenderMaterial2D CrossbowBoltFletchPaint = Paint("#b9503f", .008f, stroke: .042f);
+    private static readonly RenderMaterial2D CrossbowBoltTipPaint = Paint("#dce5e7", .010f, stroke: .025f);
+    private static readonly RenderMaterial2D HeavyBoltShaftPaint = Paint("#b08d63", .010f, stroke: .046f);
+    private static readonly RenderMaterial2D HeavyBoltFletchPaint = Paint("#8e2f27", .008f, stroke: .068f);
+    private static readonly RenderMaterial2D HeavyBoltTipPaint = Paint("#dce5e7", .012f, stroke: .034f);
+    private static readonly Rect2f CrossbowProdBounds = Rect2f.Create(new(0.02f, -0.26f), new(0.68f, 0.28f));
+    private static readonly Rect2f HeavyCrossbowProdBounds = Rect2f.Create(new(0.02f, -0.34f), new(0.82f, 0.36f));
+
+    internal static AttachmentStateTrack CrossbowDrawTrack(float duration)
+    {
+        var scale = duration / 0.68f;
+        return new("crossbow", Track.Held<string>(
+            new(0f, "rest"),
+            new(0.14f * scale, "1/4"),
+            new(0.22f * scale, "1/2"),
+            new(0.30f * scale, "3/4"),
+            new(0.36f * scale, "cocked"),
+            new(0.54f * scale, "loaded")));
+    }
+
+    internal static AttachmentStateTrack CrossbowWallShotTrack() =>
+        new("crossbow", Track.Held<string>(new(0f, "loaded"), new(0.02f, "rest")));
+
+    public static (float Draw, bool Loaded) ParseCrossbowState(string? state) => state switch
+    {
+        "1/4" => (0.25f, false),
+        "1/2" => (0.50f, false),
+        "3/4" => (0.75f, false),
+        "cocked" => (1.0f, false),
+        "loaded" => (1.0f, true),
+        _ => (0f, false)
+    };
+
+    private static bool IsCrossbowState(string state) =>
+        string.IsNullOrEmpty(state) || state == "rest" || Array.IndexOf(CrossbowStages, state) >= 0;
+
+    private static RenderGraphic CrossbowProdGraphic(bool heavy) =>
+        heavy
+            ? RenderGraphic.Dynamic(HeavyCrossbowProdBounds, PaintHeavyCrossbowProd, IsCrossbowState, name: "heavy-crossbow/prod")
+            : RenderGraphic.Dynamic(CrossbowProdBounds, PaintLightCrossbowProd, IsCrossbowState, name: "crossbow/prod");
+
+    private static void PaintLightCrossbowProd(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
+    {
+        var (draw, loaded) = ParseCrossbowState(context.State);
+        Vector2f pivot = new(0.48f, 0.048f);
+        Vector2f upperMid = new(0.46f - 0.03f * draw, 0.16f - 0.01f * draw);
+        Vector2f upperTip = new(0.41f - 0.10f * draw, 0.25f - 0.03f * draw);
+        Vector2f lowerMid = new(0.47f - 0.035f * draw, -0.10f + 0.01f * draw);
+        Vector2f lowerTip = new(0.44f - 0.11f * draw, -0.22f + 0.03f * draw);
+        Vector2f nock = new(0.43f - 0.35f * draw, 0.055f);
+
+        ReadOnlySpan<Vector2f> upperLimb = [pivot, upperMid, upperTip];
+        ReadOnlySpan<Vector2f> lowerLimb = [pivot, lowerMid, lowerTip];
+        ReadOnlySpan<Vector2f> bowstring = [upperTip, nock, lowerTip];
+
+        RenderGraphic.PaintStroke(mesh, upperLimb, placement, CrossbowProdFarPaint, layer + 0.015f);
+        RenderGraphic.PaintStroke(mesh, bowstring, placement, CrossbowStringPaint, layer - 0.018f);
+        RenderGraphic.PaintStroke(mesh, lowerLimb, placement, CrossbowProdNearPaint, layer - 0.015f);
+
+        if (loaded)
+        {
+            ReadOnlySpan<Vector2f> shaft = [new(0.09f, 0.068f), new(0.58f, 0.068f)];
+            ReadOnlySpan<Vector2f> fletch = [new(0.11f, 0.068f), new(0.21f, 0.068f)];
+            ReadOnlySpan<Vector2f> tipUpper = [new(0.535f, 0.092f), new(0.64f, 0.068f), new(0.535f, 0.044f)];
+            RenderGraphic.PaintStroke(mesh, shaft, placement, CrossbowBoltShaftPaint, layer - 0.022f);
+            RenderGraphic.PaintStroke(mesh, fletch, placement, CrossbowBoltFletchPaint, layer - 0.020f);
+            RenderGraphic.PaintStroke(mesh, tipUpper, placement, CrossbowBoltTipPaint, layer - 0.024f);
+        }
+    }
+
+    private static void PaintHeavyCrossbowProd(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
+    {
+        var (draw, loaded) = ParseCrossbowState(context.State);
+        Vector2f pivot = new(0.58f, 0.060f);
+        Vector2f upperMid = new(0.55f - 0.035f * draw, 0.21f - 0.012f * draw);
+        Vector2f upperTip = new(0.49f - 0.12f * draw, 0.33f - 0.04f * draw);
+        Vector2f lowerMid = new(0.56f - 0.04f * draw, -0.12f + 0.012f * draw);
+        Vector2f lowerTip = new(0.52f - 0.13f * draw, -0.29f + 0.04f * draw);
+        Vector2f nock = new(0.52f - 0.43f * draw, 0.066f);
+
+        ReadOnlySpan<Vector2f> upperLimb = [pivot, upperMid, upperTip];
+        ReadOnlySpan<Vector2f> lowerLimb = [pivot, lowerMid, lowerTip];
+        ReadOnlySpan<Vector2f> bowstring = [upperTip, nock, lowerTip];
+
+        RenderGraphic.PaintStroke(mesh, upperLimb, placement, HeavyProdFarPaint, layer + 0.018f);
+        RenderGraphic.PaintStroke(mesh, bowstring, placement, HeavyStringPaint, layer - 0.020f);
+        RenderGraphic.PaintStroke(mesh, lowerLimb, placement, HeavyProdNearPaint, layer - 0.018f);
+
+        if (loaded)
+        {
+            ReadOnlySpan<Vector2f> shaft = [new(0.10f, 0.078f), new(0.70f, 0.078f)];
+            ReadOnlySpan<Vector2f> fletch = [new(0.12f, 0.078f), new(0.24f, 0.078f)];
+            ReadOnlySpan<Vector2f> tipHead = [new(0.64f, 0.112f), new(0.77f, 0.078f), new(0.64f, 0.044f)];
+            RenderGraphic.PaintStroke(mesh, shaft, placement, HeavyBoltShaftPaint, layer - 0.025f);
+            RenderGraphic.PaintStroke(mesh, fletch, placement, HeavyBoltFletchPaint, layer - 0.023f);
+            RenderGraphic.PaintStroke(mesh, tipHead, placement, HeavyBoltTipPaint, layer - 0.028f);
+        }
+    }
 }
 
 /// <summary>The clip decides when a thrown item is in hand. With no throw playing it stays hidden inside its carrier.</summary>

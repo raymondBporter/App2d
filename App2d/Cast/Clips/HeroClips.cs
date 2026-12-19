@@ -545,6 +545,79 @@ public static class HeroClips
         AttachmentStates = [PersonFace.State(Track.Constant("determined"))],
     };
 
+    public static SkeletonClip2D CrossbowShot { get; } = new("player-crossbow-shot", 0.24f)
+    {
+        Joints =
+        [
+            new(Chest,
+                Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(0.04f, new(-0.045f, -0.002f), Smooth), new(0.24f, Vector2f.Zero)),
+                Turn: Track.Angle(new(0f, -0.03f), new(0.04f, 0.05f, SmoothTurn), new(0.14f, 0f), new(0.24f, 0f))),
+            new(Head,
+                Move: Track.Of<Vector2f>(new(0f, new(0.02f, -0.005f)), new(0.04f, new(-0.015f, -0.002f), Smooth), new(0.24f, Vector2f.Zero))),
+            new(RightShoulder, Turn: Track.Angle(new(0f, 0f), new(0.04f, 0.20f, SmoothTurn), new(0.14f, 0.03f), new(0.24f, -0.05f))),
+        ],
+        Limbs =
+        [
+            new(RightArm,
+                Target: Track.Of<Vector2f>(
+                    new(0f, new(0.22f, 0.57f)), new(0.04f, new(0.14f, 0.60f), Smooth),
+                    new(0.14f, new(0.24f, 0.52f), Smooth), new(0.24f, new(0.22f, 0.44f)))),
+            new(LeftArm,
+                Target: Track.Of<Vector2f>(
+                    new(0f, new(0.55f, 0.55f)), new(0.04f, new(0.46f, 0.62f), Smooth),
+                    new(0.14f, new(0.50f, 0.48f), Smooth), new(0.24f, new(0.44f, 0.38f)))),
+        ],
+        Mounts =
+        [
+            new(BowHand, Track.Of<Vector3f>(
+                new(0f, Vector3f.Zero), new(0.04f, new(-0.18f, 0.08f, 0f)), new(0.24f, Vector3f.Zero))),
+        ],
+        Markers = [new("release", 0f)],
+        AttachmentStates =
+        [
+            PersonFace.State(Track.Held<string>(new(0f, "determined"), new(0.14f, "focused"))),
+            new("crossbow", Track.Constant("rest")),
+        ],
+    };
+
+    public static SkeletonClip2D CrossbowWallShot { get; } = new("player-crossbow-wall-shot", 0.28f)
+    {
+        Joints =
+        [
+            new(Hips, Move: Track.Of<Vector2f>(new(0f, new(-0.08f, -0.16f)), new(0.28f, new(-0.08f, -0.16f)))),
+            new(Chest,
+                Move: Track.Of<Vector2f>(
+                    new(0f, new(-0.0519f, -0.0021f)), new(0.04f, new(-0.0843f, -0.0055f), Smooth),
+                    new(0.28f, new(-0.0519f, -0.0021f))),
+                Turn: Track.Angle(new(0f, 0.08f), new(0.04f, 0.13f, SmoothTurn), new(0.28f, 0.08f))),
+            new(Head,
+                Move: Track.Of<Vector2f>(
+                    new(0f, new(0.0076f, -0.0001f)), new(0.04f, new(-0.0076f, -0.0001f), Smooth),
+                    new(0.28f, new(0.0076f, -0.0001f)))),
+            new(RightShoulder, Turn: Track.Angle(new(0f, -0.08f), new(0.04f, 0.18f, SmoothTurn), new(0.28f, -0.08f))),
+        ],
+        Limbs =
+        [
+            new(LeftArm, Target: Track.Of<Vector2f>(new(0f, new(-0.0877f, 0.5952f)), new(0.28f, new(-0.0877f, 0.5952f)))),
+            new(LeftLeg, Target: Track.Of<Vector2f>(new(0f, new(-0.192f, 0.284f)), new(0.28f, new(-0.192f, 0.284f)))),
+            new(RightArm,
+                Target: Track.Of<Vector2f>(
+                    new(0f, new(0.36f, 0.58f)), new(0.04f, new(0.25f, 0.62f), Smooth), new(0.28f, new(0.36f, 0.58f)))),
+            new(RightLeg, Target: Track.Of<Vector2f>(new(0f, new(-0.192f, 0.028f)), new(0.28f, new(-0.192f, 0.028f)))),
+        ],
+        Mounts =
+        [
+            new(BowHand, Track.Of<Vector3f>(
+                new(0f, Vector3f.Zero), new(0.04f, new(-0.18f, 0.08f, 0f)), new(0.28f, Vector3f.Zero))),
+        ],
+        Markers = [new("release", 0f)],
+        AttachmentStates =
+        [
+            PersonFace.State(Track.Constant("determined")),
+            WeaponParts.CrossbowWallShotTrack(),
+        ],
+    };
+
     public static SkeletonClip2D EnergyBlast { get; } = new(HeroCombat.EnergyBlast, .6f)
     {
         Joints =

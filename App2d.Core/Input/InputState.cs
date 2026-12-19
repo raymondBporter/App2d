@@ -24,7 +24,7 @@ public sealed class InputState
 
         surface.PreviewKeyDown += (_, e) =>
         {
-            if (e.KeyCode is Keys.Left or Keys.Right or Keys.Up or Keys.Down)
+            if (e.KeyCode is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Tab or Keys.Enter or Keys.Escape)
             {
                 e.IsInputKey = true;
             }

@@ -31,6 +31,8 @@ public readonly record struct WeaponId : IEquatable<WeaponId>
     public static readonly WeaponId Sword = new("sword");
     public static readonly WeaponId Spear = new("spear");
     public static readonly WeaponId Bow = new("bow");
+    public static readonly WeaponId Crossbow = new("crossbow");
+    public static readonly WeaponId HeavyCrossbow = new("heavy-crossbow");
     public static readonly WeaponId Falchion = new("falchion");
     public static readonly WeaponId ShortSpear = new("short-spear");
     public static readonly WeaponId Axe = new("axe");

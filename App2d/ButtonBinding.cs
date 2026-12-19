@@ -2,23 +2,32 @@ using App2d.Core.Input;
 
 namespace App2d;
 
-internal readonly record struct InputButtonState(bool Held, bool Pressed, bool Released);
-
-/// <summary>Combines physical bindings into one logical button, including brief taps.</summary>
-internal sealed class ButtonBinding(Keys[] keys, GamepadButton2D controller = GamepadButton2D.None, MouseButtons mouse = MouseButtons.None)
+/// <summary>One gameplay action can be held by any of its physical controls.</summary>
+internal readonly record struct ButtonBinding(GamepadButton2D Xbox, Keys Key, Keys Alternate = Keys.None)
 {
-    public InputButtonState Read(InputState input, InputButtonState previous = default)
+    public (bool Held, bool Pressed) Read(InputState input, MouseButtons mouse)
     {
-        var held = input.Gamepad.IsDown(controller) || input.Mouse.IsDown(mouse);
-        var pressed = input.Gamepad.WasPressed(controller) || input.Mouse.WasPressed(mouse);
-        var released = input.Gamepad.WasReleased(controller) || input.Mouse.WasReleased(mouse);
+        var held = input.Gamepad.IsDown(Xbox) || input.Mouse.IsDown(mouse);
+        var pressed = input.Gamepad.WasPressed(Xbox) || input.Mouse.WasPressed(mouse);
+        ReadKey(Key, input.Keyboard, ref held, ref pressed);
+        ReadKey(Alternate, input.Keyboard, ref held, ref pressed);
+        return (held, pressed);
+    }
 
-        foreach (var key in keys)
+    private static void ReadKey(Keys key, KeyboardState2D keyboard, ref bool held, ref bool pressed)
+    {
+        if (key == Keys.None) return;
+        held |= keyboard.IsDown(key);
+        pressed |= keyboard.WasPressed(key);
+        if (key == Keys.ShiftKey)
         {
-            held |= input.Keyboard.IsDown(key);
-            pressed |= input.Keyboard.WasPressed(key);
-            released |= input.Keyboard.WasReleased(key);
+            held |= keyboard.IsShiftDown;
+            pressed |= keyboard.WasPressed(Keys.LShiftKey) || keyboard.WasPressed(Keys.RShiftKey);
         }
-        return new(held, pressed && !previous.Held, !held && (previous.Held || released));
+        if (key == Keys.ControlKey)
+        {
+            held |= keyboard.IsControlDown;
+            pressed |= keyboard.WasPressed(Keys.LControlKey) || keyboard.WasPressed(Keys.RControlKey);
+        }
     }
 }

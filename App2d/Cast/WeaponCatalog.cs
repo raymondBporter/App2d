@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
@@ -43,7 +44,7 @@ internal sealed record WeaponRig(
     public static readonly WeaponRig Polearm = new(PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip, PersonSkeleton.SpearSling, PersonSkeleton.SpearSlingBackView);
     public static readonly WeaponRig Shield = new(PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip, PersonSkeleton.Back, PersonSkeleton.BackView, PreferredHand: WeaponHand.Right, Presence: WeaponPresence.AlwaysInHand);
     public static readonly WeaponRig Bow = new(PersonSkeleton.BowHand, PersonSkeleton.LeftWeaponHand, PersonSkeleton.SpearSling, PersonSkeleton.SpearSlingBackView, PreferredHand: WeaponHand.Right, StateSlot: "bow");
-    public static readonly WeaponRig Crossbow = new(PersonSkeleton.BowHand, PersonSkeleton.LeftWeaponHand, PersonSkeleton.SpearSling, PersonSkeleton.SpearSlingBackView, PreferredHand: WeaponHand.Right);
+    public static readonly WeaponRig Crossbow = new(PersonSkeleton.BowHand, PersonSkeleton.LeftWeaponHand, PersonSkeleton.SpearSling, PersonSkeleton.SpearSlingBackView, PreferredHand: WeaponHand.Right, StateSlot: "crossbow");
     public static readonly WeaponRig Thrown = new(PersonSkeleton.RightGrip, PersonSkeleton.LeftGrip, PersonSkeleton.Back, PersonSkeleton.BackView, Presence: WeaponPresence.DrawnFromCarrier);
 
     public MountId HandMount(WeaponHand hand) => hand == WeaponHand.Left ? LeftHand : RightHand;
@@ -327,6 +328,7 @@ internal static class WeaponCatalog
         string? PartKey = null)
     {
         public Comes? With { get; init; }
+        public string? ProjectilePartKey { get; init; }
         public WeaponMelee? Melee { get; init; }
         public WeaponRanged? Ranged { get; init; }
         public WeaponShieldSpec? Shield { get; init; }
@@ -408,6 +410,42 @@ internal static class WeaponCatalog
                 pointed: true),
             Sounds = WeaponSounds.Bow,
         },
+        new(WeaponId.Crossbow, "crossbow", "Crossbow", WeaponRig.Crossbow, "weapons/crossbow")
+        {
+            With = new("props/bolt-quiver", PersonSkeleton.BodyArt),
+            ProjectilePartKey = "props/crossbow-bolt",
+            Ranged = WeaponRanged.Draw(
+                damage: 3,
+                size: new(.72f, .17f),
+                projectileSpeed: 30f,
+                lifetime: 1.5f,
+                gravity: 2.5f,
+                pointed: true,
+                drawSeconds: 0.48f,
+                recoverySeconds: HeroClips.CrossbowShot.Duration,
+                drawRole: HeroMoves.CrossbowDraw,
+                shootAction: HeroCombat.CrossbowShot,
+                wallShootAction: HeroCombat.CrossbowWallShot),
+            Sounds = WeaponSounds.Bow,
+        },
+        new(WeaponId.HeavyCrossbow, "heavy-crossbow", "Heavy crossbow", WeaponRig.Crossbow, "weapons/heavy-crossbow")
+        {
+            With = new("props/bolt-quiver", PersonSkeleton.BodyArt),
+            ProjectilePartKey = "props/heavy-crossbow-bolt",
+            Ranged = WeaponRanged.Draw(
+                damage: 5,
+                size: new(1.05f, .28f),
+                projectileSpeed: 36f,
+                lifetime: 1.6f,
+                gravity: 1.5f,
+                pointed: true,
+                drawSeconds: 0.85f,
+                recoverySeconds: 0.34f,
+                drawRole: HeroMoves.CrossbowDraw,
+                shootAction: HeroCombat.CrossbowShot,
+                wallShootAction: HeroCombat.CrossbowWallShot),
+            Sounds = WeaponSounds.Bow,
+        },
 
         // --- Thrown Ranged (windup clip + flies as the weapon's own CharacterPart) ---
         new(WeaponId.RockBag, "rock-bag", "Rock bag", WeaponRig.Thrown, "weapons/throwing-rock")
@@ -455,9 +493,15 @@ internal static class WeaponCatalog
                 var icon = part is not null ? part.Visual : proceduralBow ? WeaponParts.BowGraphic() : RenderGraphic.Empty;
                 var tip = part?.EffectiveTip ?? (proceduralBow ? WeaponParts.ArrowRest : default);
                 var ranged = captured.Ranged;
-                if (ranged is { Mode: RangedMode.Throw } && ranged.Projectile.Part is null && part is not null)
+                if (ranged is not null && ranged.Projectile.Part is null)
                 {
-                    ranged = ranged with { Projectile = ranged.Projectile with { Part = part } };
+                    var projectilePart = captured.ProjectilePartKey is not null
+                        ? resources.Get<CharacterPart>(captured.ProjectilePartKey)
+                        : ranged.Mode == RangedMode.Throw ? part : null;
+                    if (projectilePart is not null)
+                    {
+                        ranged = ranged with { Projectile = ranged.Projectile with { Part = projectilePart } };
+                    }
                 }
                 return new WeaponDefinition(captured.Kind, captured.Id, captured.Name, captured.Rig, tip, art)
                 {

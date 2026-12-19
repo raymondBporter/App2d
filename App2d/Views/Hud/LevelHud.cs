@@ -17,7 +17,7 @@ internal enum LevelScreen
     Cleared,
 }
 
-/// <summary>The objective panel shown during play, and the briefing, pause and cleared screens.</summary>
+/// <summary>The objective panel shown during play, the briefing and the cleared screen.</summary>
 internal static class LevelHud
 {
     private const string DefaultObjective = "Reach the signal flag";
@@ -47,12 +47,13 @@ internal static class LevelHud
     /// The zone the player is in and what to do there. While the goal's guardian lives, its zone asks for it to be defeated,
     /// and close to it shows its health and the level's tip for fighting it.
     /// </summary>
-    public static void DrawObjective(Renderer2D renderer, LevelInfo level, Zone? zone, ICombatant? guardian, bool gamepad, Vector2f playerPosition)
+    public static void DrawObjective(Renderer2D renderer, LevelInfo level, Zone? zone, ICombatant? guardian, bool gamepad, Vector2f playerPosition, GameControls controls)
     {
         var guarded = guardian is { IsAlive: true } && zone?.Contains(guardian.Position) == true;
         var isNearBoss = guarded && MathF.Abs(playerPosition.X - guardian!.Position.X) < GuardianRange;
         var objective = guarded && level.GuardianObjective.Length > 0 ? level.GuardianObjective : zone is { Objective.Length: > 0 } ? zone.Objective : DefaultObjective;
         var hint = isNearBoss && level.GuardianHint.Length > 0 ? level.GuardianHint : zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint;
+        hint = controls.FormatHint(hint, gamepad);
         var size = renderer.View.TargetBounds.Size;
         var width = MathF.Min(306f, size.X - 24f);
         var height = isNearBoss ? 131f : 105f;
@@ -96,7 +97,6 @@ internal static class LevelHud
         var (label, heading, body, action) = screen switch
         {
             LevelScreen.Briefing => ("EXPEDITION", level.Name, level.Briefing, hasCheckpoint ? "Continue from checkpoint" : "Begin expedition"),
-            LevelScreen.Paused => (level.Name, "Expedition paused", "Checkpoint lanterns restore life and save your place.", "Resume expedition"),
             LevelScreen.Cleared => (level.Name, "Signal lit", progressSaved ? level.Cleared : "The way is open. Your progress could not be saved.", hasNextLevel ? "Continue" : "Play again"),
             _ => throw new ArgumentOutOfRangeException(nameof(screen)),
         };

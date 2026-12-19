@@ -10,8 +10,7 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Cross the ravine",
-      "hint": "Space jump  /  F left weapon  /  Q right weapon",
-      "gamepadHint": "A jump  /  LT left weapon  /  RT right weapon"
+      "hint": "{Jump} jump  /  {LeftWeapon} left hand  /  {RightWeapon} right hand"
     },
     {
       "id": "medieval",
@@ -22,8 +21,8 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Ride the bridge ferry",
-      "hint": "W climbs  /  Shift dashes",
-      "gamepadHint": "Up climbs  /  LB or RB dashes"
+      "hint": "{Up} climb  /  {Dash} dash",
+      "gamepadHint": "Left stick up to climb  /  {Dash} dash"
     },
     {
       "id": "wasteland",
@@ -34,8 +33,7 @@
       "maxY": 1152,
       "priority": 0,
       "objective": "Reach the signal flag",
-      "hint": "Hold the bow button to draw  /  Tap C to blast  /  Tap R to heal",
-      "gamepadHint": "Hold the bow button to draw  /  Tap X to blast  /  Tap B to heal"
+      "hint": "Hold the bow to draw  /  {Spell1} first spell  /  {Spell3} third spell"
     }
   ]
 }

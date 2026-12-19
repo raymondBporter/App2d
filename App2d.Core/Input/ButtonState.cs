@@ -11,6 +11,7 @@ internal sealed class ButtonState<TButton> where TButton : struct, Enum
     internal bool IsDown(TButton button) => _down.Contains(button);
     internal bool WasPressed(TButton button) => _pressed.Contains(button);
     internal bool WasReleased(TButton button) => _released.Contains(button);
+    internal TButton FirstPressed { get; private set; }
     internal void SetButton(TButton button, bool isDown, bool suppressed)
     {
         if (!isDown)
@@ -36,6 +37,7 @@ internal sealed class ButtonState<TButton> where TButton : struct, Enum
         {
             if (_down.Add(button))
             {
+                if (_pressed.Count == 0) FirstPressed = button;
                 _pressed.Add(button);
             }
         }
@@ -54,6 +56,7 @@ internal sealed class ButtonState<TButton> where TButton : struct, Enum
 
     internal void EndFrame()
     {
+        FirstPressed = default;
         _pressed.Clear();
         _released.Clear();
     }

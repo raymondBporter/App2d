@@ -22,6 +22,8 @@ public sealed class HeroCombat
     public const string RightPunch = "right-punch";
     public const string Shoot = "shoot";
     public const string WallShot = "wall-shot";
+    public const string CrossbowShot = "crossbow-shot";
+    public const string CrossbowWallShot = "crossbow-wall-shot";
     private const string Attack = "attack";
     public const string Launch = "launch";
     private readonly float _halfHeight;
