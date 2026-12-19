@@ -19,7 +19,6 @@ public static class WeaponParts
     public static readonly Vector2f ArrowRest = new(.02f, .045f);
     public static readonly Vector2f SheathTip = new(1.07f, 0.03f);
     public static readonly Vector2f SpearTip = new(1.38f, 0f);
-    public static readonly Vector2f SpearSecondGrip = new(-0.3f, 0f);
     public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
     public static readonly Vector2f SwordGuard = new(0.07f, 0f);
     public static readonly Vector2f ThrowingRockTip = new(0f, 0.17f);
@@ -320,21 +319,6 @@ public static class WeaponParts
             Tip = WoodenClubTip
         }, source);
     }
-
-    private static Attachment BindPart(string key, MountId mount, float layer = 0) =>
-        GameResources.Shared.Get<CharacterPart>(key).Bind(mount, layer);
-
-    public static Attachment Hammer(MountId mount, float layer = 0) => BindPart("weapons/hammer", mount, layer);
-    public static Attachment Falchion(MountId mount) => FalchionAssets.Bind(mount);
-    public static Attachment ShortSpear(MountId mount) => BindPart("weapons/short-spear", mount);
-    public static Attachment Axe(MountId mount) => BindPart("weapons/axe", mount);
-    public static Attachment RockThrowerBag(MountId mount, float layer = 0) => BindPart("props/rock-thrower-bag", mount, layer);
-    public static Attachment ScavengedShell(MountId mount, float layer = 0) => BindPart("shields/scavenged-shell", mount, layer);
-    public static Attachment Sheath(MountId mount, float layer = 0) => BindPart("props/sheath", mount, layer);
-    public static Attachment Spear(MountId mount, float layer = 0) => BindPart("weapons/spear", mount, layer);
-    public static Attachment Sword(MountId mount, float layer = 0) => BindPart("weapons/sword", mount, layer);
-    public static Attachment ThrowingRock(MountId mount, float layer = 0) => BindPart("weapons/throwing-rock", mount, layer);
-    public static Attachment WoodenClub(MountId mount, float layer = 0) => BindPart("weapons/wooden-club", mount, layer);
 
     public static Attachment Bow(MountId mount, float scale = 1) =>
         Attachment.Graphic("bow", mount, BowGraphic(scale), stateSlot: "bow");

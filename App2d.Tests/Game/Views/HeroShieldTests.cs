@@ -29,7 +29,7 @@ public sealed class HeroShieldTests
         arsenal.UpdateAfterPhysics(.06f, 1);
         director.PresentContact(new(new(999), App2d.Simulation.Combat.Faction.Enemy, default, false)
         {
-            Contact = new(world.Player.Id, 1, default, new(1, 0), App2d.Simulation.Combat.ImpactKind.Sword)
+            Contact = new(world.Player.Id, default, new(1, 0), App2d.Simulation.Combat.ImpactKind.Sword)
         }, world.Player.Id);
         arsenal.UpdateAfterPhysics(.03f, 1);
         view.ApplyState(world.Player.CaptureState());
@@ -37,7 +37,7 @@ public sealed class HeroShieldTests
         Assert.NotSame(director.Animator.Pose, view.Pose);
         Assert.True(director.VisualFrame.PropSeconds < director.Animator.Frame.PropSeconds);
         Assert.Equal(.09, director.Animator.Frame.PropSeconds, 5);
-        var guard = WeaponCatalog.Get(WeaponId.ScavengedShell).Shield!.Value.Guard;
+        var guard = WeaponCatalog.Get(WeaponId.ScavengedShell).Shield!.Value;
         var expected = CharacterCollider.OnMount(guard, PersonSkeleton.RightGrip).Place(director.Animator.Pose, director.Scale);
         Assert.Equal(expected, arsenal.ActiveGuard!.Pose);
         arsenal.UpdateAfterPhysics(Hitstop.Curve.Duration, 1);
@@ -205,7 +205,7 @@ public sealed class HeroShieldTests
         world.Arsenal.Director.PresentContact(
             new(new(999), App2d.Simulation.Combat.Faction.Enemy, world.Player.Position, false)
             {
-                Contact = new(world.Player.Id, 1, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
+                Contact = new(world.Player.Id, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
             },
             world.Player.Id);
         Step(holdShieldAndSwingSword);

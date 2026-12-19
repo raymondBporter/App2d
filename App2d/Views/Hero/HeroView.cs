@@ -28,16 +28,6 @@ public sealed class HeroView : IDisposable
     private PlayerState _state;
     private Vector2f _capeAirflow;
     private double _clock;
-    private bool _enabled = true;
-    public bool Enabled
-    {
-        get => _enabled; set
-        {
-            _enabled = value;
-            _visual.IsVisible = value && Visible();
-            _farSide.IsVisible = _visual.IsVisible && _state.IsMounted;
-        }
-    }
 
     internal HeroView(Scene2D scene, HeroDirector director)
     {
@@ -99,7 +89,7 @@ public sealed class HeroView : IDisposable
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear, _capeAirflow);
         RecordSwoosh(frame, seconds, pose);
-        _visual.IsVisible = _enabled && Visible();
+        _visual.IsVisible = Visible();
         StraddleMount(pose);
     }
 

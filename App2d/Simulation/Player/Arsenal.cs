@@ -31,7 +31,6 @@ public sealed partial class Arsenal
     private readonly List<Collider2D> _hitboxes = [];
 
     public Arsenal(
-        EntityIdAllocator2D ids,
         RigidBody2D ownerBody,
         CollisionSystem2D collision,
         CollisionMask worldLayer,
@@ -44,7 +43,6 @@ public sealed partial class Arsenal
         Func<PlayerState>? playerState = null,
         float hardLandingSpeed = 0)
     {
-        Ensure.NotNull(ids);
         Ensure.NotNull(ownerBody);
         Ensure.NotNull(collision);
         _collision = collision;
@@ -63,7 +61,7 @@ public sealed partial class Arsenal
             _ => Director.ResetContact(), overlapsSpikes,
             hero, Throw, Director.PoseForHit);
         // Arrows, bolts, and thrown items fly together; each launch carries the weapon it came from.
-        _shots = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+        _shots = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, pointed, weapon, _) => Publish(new ShotLanded(position, pointed) { Weapon = weapon }));
         _ranged = new(
             (weapon, projectile, from, facing) => _shots.Launch(projectile, ownerBody.Position, from, facing, weapon),
@@ -71,9 +69,9 @@ public sealed partial class Arsenal
             _spellPosition,
             Director.ResetContact,
             Publish);
-        _blasts = new(ids, collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+        _blasts = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, _, _) => Publish(new EnergyBlastImpact(position)));
-        _stickyBlasts = new(ids, collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
+        _stickyBlasts = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
         _blastLaunchPoint = hero.BlastLaunchPoint();
         _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: CollisionMask.Hurt);
         BindEquipment();

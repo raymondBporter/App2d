@@ -1,6 +1,7 @@
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Animation;
+using App2d.Core.Characters.Attachments;
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Kinematics;
@@ -8,7 +9,7 @@ using App2d.Core.Kinematics;
 namespace App2d.Simulation.Player;
 
 /// <summary>The equipped shield binds its colliders and arm stances to one grip.</summary>
-internal sealed class HeldShield(WeaponId weapon, MountId grip, WeaponGuard geometry, Skeleton2D skeleton)
+internal sealed class HeldShield(WeaponId weapon, MountId grip, PartCollider guard, Skeleton2D skeleton)
 {
     private static readonly PoseOverlay LeftRestMount = CreateRestOverlay(PersonSkeleton.LeftGrip);
     private static readonly PoseOverlay RightRestMount = CreateRestOverlay(PersonSkeleton.RightGrip);
@@ -58,7 +59,7 @@ internal sealed class HeldShield(WeaponId weapon, MountId grip, WeaponGuard geom
     }
 
     public WeaponId Weapon { get; } = weapon;
-    public CharacterCollider Guard { get; } = CharacterCollider.OnMount(geometry.Guard, grip);
+    public CharacterCollider Guard { get; } = CharacterCollider.OnMount(guard, grip);
 
     public PoseOverlay? Stance(PlayerState state, CharacterFrame frame) =>
         IsGuardRaised(state, frame) ? _readyArm with { Seconds = frame.Seconds }

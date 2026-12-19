@@ -19,7 +19,7 @@ internal sealed class StickyBlasts
     private readonly Action<WeaponEvent> _publish;
     private readonly List<Charge> _charges = [];
 
-    public StickyBlasts(EntityIdAllocator2D ids, CollisionSystem2D collision, EntityId2D owner, Faction faction,
+    public StickyBlasts(CollisionSystem2D collision, EntityId2D owner, Faction faction,
         CollisionMask worldLayer, HeroCombat hero, SpellTuning tuning, Action<WeaponEvent> publish)
     {
         _ember = hero.BlastProjectile with { Strike = new(0) };
@@ -27,7 +27,7 @@ internal sealed class StickyBlasts
         _publish = publish;
         _detonation = new(owner, faction) { Damage = tuning.StickyBlastDamage };
         _detonation.Knockback = target => Attack.Away(target, _detonation.From.X, 230f, 230f);
-        Shots = new(ids, collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact));
+        Shots = new(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact));
     }
 
     public PlayerShots Shots { get; }

@@ -38,7 +38,6 @@ internal static class LevelFiles
             PlayerMaximumHealth = Roster.HeroHealth,
             Spells = GameResources.Shared.Get<SpellTuning>("player-spells"),
             Objects = level.Objects,
-            Zones = level.Zones,
             GiantTrees = level.GiantTrees,
             SavedProgress = progress,
             GoalGuardianThingIds = level.GoalGuardianThingIds,

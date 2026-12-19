@@ -26,7 +26,6 @@ namespace App2d.Simulation.Level;
 public sealed partial class Level : IDisposable
 {
     private readonly float _tileSize;
-    private readonly Traversal _traversal;
     private readonly PhysicsWorld2D _physics;
     private readonly EntityIdAllocator2D _ids;
     private readonly ChunkStreamer _streamer;
@@ -48,11 +47,10 @@ public sealed partial class Level : IDisposable
         IChunkedTileMap2D tileMap,
         PhysicsWorld2D physics, EntityIdAllocator2D ids,
         IReadOnlyList<LevelThing>? things = null,
-        IEnumerable<Zone>? zones = null,
         IEnumerable<GiantTree>? giantTrees = null,
         IReadOnlyList<ObjectPlacement2D>? objects = null)
     {
-        _traversal = Ensure.RequireNotNull(traversal);
+        Ensure.NotNull(traversal);
         TileMap = Ensure.RequireNotNull(tileMap);
         _physics = Ensure.RequireNotNull(physics);
         _ids = Ensure.RequireNotNull(ids);
@@ -61,7 +59,6 @@ public sealed partial class Level : IDisposable
         Ensure.Equal(tileMap.TileSize, _tileSize);
         _things = things ?? [];
         _objectPlacements = ValidatePlacements(objects ?? []);
-        Zones = zones is null ? [] : [.. zones];
         GiantTrees = giantTrees is null ? [] : ValidateTrees(giantTrees);
 
         // Only an editable map can change under us. A read-only map never raises the event.
@@ -113,7 +110,6 @@ public sealed partial class Level : IDisposable
     }
 
     public IChunkedTileMap2D TileMap { get; }
-    public ImmutableArray<Zone> Zones { get; }
     public Vector2f SpawnPoint { get; }
     public LevelThing? GoalThing { get; }
     /// <summary>The goal's X, or positive infinity when the level has none.</summary>
@@ -163,12 +159,6 @@ public sealed partial class Level : IDisposable
     public int ActiveChunkCount => _streamer.ActiveChunkCount;
     public int LoadedColliderCount => _streamer.LoadedColliderCount;
     public static int MaximumActiveChunkCount => ChunkStreamer.MaximumActiveChunkCount;
-
-    public bool CanReachGoal(Collider2D playerCollider)
-    {
-        QueryTriggers(0f, playerCollider, out _, out var touchingGoal);
-        return touchingGoal;
-    }
 
     public LevelThing? FindSavePoint(long thingId) =>
         _things.FirstOrDefault(thing => thing.Enabled && thing.Kind == ThingKind.SavePoint && thing.ThingId == thingId);

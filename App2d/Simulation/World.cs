@@ -46,7 +46,6 @@ public static class Layers
 
     public static int Team(Faction side) => side == Faction.Player ? 0 : 1;
     public static CollisionMask Hurt(Faction side) => CollisionMask.Hurt.ForTeam(Team(side));
-    public static CollisionMask Guard(Faction side) => CollisionMask.Guard.ForTeam(Team(side));
     /// <summary>The layer a side's attacks are on.</summary>
     public static CollisionMask Attack(Faction side) => CollisionMask.Attack.ForTeam(Team(side));
     /// <summary>The layers a side's attacks land on.</summary>
@@ -76,7 +75,6 @@ public readonly record struct RespawnPoint(Vector2f Position, int HitPoints, lon
 public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, IReadOnlyList<LevelThing> Things)
 {
     public IReadOnlyList<ObjectPlacement2D> Objects { get; init; } = [];
-    public ImmutableArray<Zone> Zones { get; init; } = [];
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
@@ -92,7 +90,6 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
         Ensure.NotNull(Things);
         Ensure.NotNull(Objects);
         Ensure.ThrowIf(GiantTrees.IsDefault || GiantTrees.Any(tree => tree is null), "Trees must be initialized and non-null.", nameof(GiantTrees));
-        Ensure.ThrowIf(Zones.IsDefault || Zones.Any(z => z is null) || Zones.Select(z => z.Id).Distinct(StringComparer.Ordinal).Count() != Zones.Length, "Zones must be initialized and have unique IDs.", nameof(Zones));
         Ensure.Positive(PlayerMaximumHealth);
         Ensure.NotNull(Spells);
         Spells.Validate();
@@ -134,7 +131,7 @@ public sealed class World : IDisposable
             VelocityIterations = 2,
         };
 
-        Level = new(traversal, setup.TileMap, Physics, ids, setup.Things, setup.Zones, setup.GiantTrees, setup.Objects);
+        Level = new(traversal, setup.TileMap, Physics, ids, setup.Things, setup.GiantTrees, setup.Objects);
         Respawn = setup.SavedProgress is { HitPoints: > 0 } saved && saved.HitPoints <= setup.PlayerMaximumHealth && Level.FindSavePoint(saved.SavePointId) is { } savePoint
             ? new(savePoint.Position, saved.HitPoints, savePoint.ThingId)
             : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
@@ -146,7 +143,7 @@ public sealed class World : IDisposable
         Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
-        Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
+        Arsenal = new Arsenal(Player.Body, collision, Layers.World, Faction.Player,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping) + SeatLift(hero), Player.Health, setup.Spells,
             Player.CaptureState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);

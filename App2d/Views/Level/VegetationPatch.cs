@@ -425,9 +425,6 @@ public sealed class VegetationPatch
         return new(bottom - bottomRadius, top - topRadius, top + topRadius, bottom + bottomRadius, color);
     }
 
-    private static Vector2f Edge(Blade blade, float weight, VegetationWind wind, float side) =>
-        Center(blade, weight, wind) + new Vector2f(side * HalfWidth(blade, weight), 0f);
-
     private static float HalfWidth(Blade blade, float weight) => blade.Width * 0.5f * (1f - 0.92f * weight);
 
     private static Vector2f Center(Blade blade, float weight, VegetationWind wind) =>

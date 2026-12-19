@@ -20,7 +20,7 @@ public sealed class WeaponPresentationTests
     {
         var sounds = new RecordingSink();
         using var view = new BowView(sounds);
-        var charging = new BowState(true, 0.5f, new Vector2f(40f, 5f));
+        var charging = new BowState(true, new Vector2f(40f, 5f));
         view.ApplyState(charging, []);
         var voice = Assert.Single(sounds.Voices);
         Assert.True(voice.IsPlaying);

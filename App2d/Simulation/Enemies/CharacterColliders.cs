@@ -23,11 +23,7 @@ public sealed class PlacedCollider
     /// <summary>The single lane-0 role bit (<see cref="CollisionMask.Hurt"/>, <see cref="CollisionMask.Guard"/>, or <see cref="CollisionMask.Attack"/>) this sensor serves.</summary>
     public CollisionMask Role { get; }
     public Collider2D Collider { get; }
-    /// <summary>What it does to what it touches, when it is an attack collider.</summary>
-    public Attack? Attack => Collider.UserData as Attack;
-    public string Name => Definition.Name;
     public bool Enabled => Collider.IsEnabled;
-    public Rect2f Bounds => Collider.WorldBounds;
 
     internal void Place(Similarity2D pose) => Collider.Pose = pose;
 
@@ -60,8 +56,6 @@ public sealed class CharacterColliders
         CollisionMask includedRoles = default)
     {
         Ensure.Positive(scale);
-        Character = character;
-        Owner = owner;
         Scale = scale;
         var filter = includedRoles.IsEmpty ? CollisionMask.All : includedRoles;
         _attacks = new(system, owner, side, prepare);
@@ -81,12 +75,8 @@ public sealed class CharacterColliders
         }
     }
 
-    public Combatant Character { get; }
-    public EntityId2D Owner { get; }
     public float Scale { get; }
     public bool HasGuard { get; }
-    public HitLedger Ledger => _attacks.Ledger;
-    public IReadOnlyList<PlacedCollider> All => _all;
 
     public PlacedCollider? Find(string name, CollisionMask role = default) =>
         _all.FirstOrDefault(c => c.Definition.Matches(name) && (role.IsEmpty || c.Role == role));

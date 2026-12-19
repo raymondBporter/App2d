@@ -72,8 +72,6 @@ public sealed class HitLedger
 
         return _hits.Add((group, target));
     }
-
-    public void Clear() => _hits.Clear();
 }
 
 /// <summary>
@@ -224,7 +222,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
 
         DamageResolved?.Invoke(new CombatDamage(target.Id, target.Faction, target.Position, killed)
         {
-            Contact = new CombatContact(attack.Attacker, attack.Sequence, position, direction, attack.Impact) { Weapon = attack.Weapon }
+            Contact = new CombatContact(attack.Attacker, position, direction, attack.Impact) { Weapon = attack.Weapon }
         });
         return true;
     }

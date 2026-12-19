@@ -1,4 +1,3 @@
-using App2d.Core;
 using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Simulation.Player;
@@ -8,7 +7,6 @@ namespace App2d.Simulation.Player;
 /// This is a client view, not a complete checkpoint for rollback.
 /// </summary>
 public readonly record struct PlayerState(
-    EntityId2D Id,
     Vector2f Position,
     Vector2f LinearVelocity,
     float Facing,

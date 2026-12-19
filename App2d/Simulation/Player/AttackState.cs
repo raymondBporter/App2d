@@ -10,11 +10,6 @@ namespace App2d.Simulation.Player;
 /// </summary>
 public readonly record struct AttackState(AttackKind Kind, float ElapsedSeconds, float DurationSeconds, string? Swing, WeaponId Weapon)
 {
-    public AttackState(AttackKind kind, float elapsedSeconds, float durationSeconds, string? swing = null)
-        : this(kind, elapsedSeconds, durationSeconds, swing, WeaponId.Sword)
-    {
-    }
-
     // Present for actions advanced by gameplay. Shots and manually supplied states use their own duration.
     internal ActionClock Clock { get; init; }
 

@@ -78,7 +78,7 @@ public sealed class PersonAnimationDirectorTests
             IsDrawingBow = true,
             DrawingWeapon = WeaponId.Bow,
             DrawProgress = .6f,
-            Spells = new(90, 90, 30, false, 0, 1)
+            Spells = new(90, 90, 30, false, 0)
         };
         var charging = d.Step(state);
         Assert.Equal(WeaponId.Bow, charging.Gear);
@@ -230,7 +230,7 @@ public sealed class PersonAnimationDirectorTests
     {
         var director = new HeroDirector(Moves);
         var cut = Moves.Action(null);
-        director.ApplyState(Standing with { Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name) }, default, 1);
+        director.ApplyState(Standing with { Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name, WeaponId.Sword) }, default, 1);
         director.ApplyState(Standing, default, 1.1);
         director.ApplyState(Standing, default, 1.2);
         var frame = director.Frame();
@@ -259,7 +259,7 @@ public sealed class PersonAnimationDirectorTests
     public void DownwardSwingReturnsToTheSheatheRole()
     {
         var driver = new Driver();
-        var frame = driver.Step(Standing with { Action = new(AttackKind.Downward, .1f, .25f) });
+        var frame = driver.Step(Standing with { Action = new(AttackKind.Downward, .1f, .25f, null, WeaponId.Sword) });
         Assert.Equal(HeroMoves.DownAttack, frame.Key);
         Assert.Equal(HeroMoves.Sheathe, driver.Step(Standing).Key);
     }
@@ -274,7 +274,7 @@ public sealed class PersonAnimationDirectorTests
         var forehand = Moves.Action(backhand.Next);
         static PlayerState Swinging(CharacterAction action, float elapsed = 0) => Standing with
         {
-            Action = new(AttackKind.Melee, elapsed, action.Clip.Duration, action.Name)
+            Action = new(AttackKind.Melee, elapsed, action.Clip.Duration, action.Name, WeaponId.Sword)
         };
         Assert.Equal(cut.Clip.Name, d.Step(Swinging(cut)).Key);
         var mid = d.Step(Swinging(cut, cut.Clip.Duration / 2));
@@ -301,7 +301,7 @@ public sealed class PersonAnimationDirectorTests
         var cut = Moves.Action(null);
         d.Step(Standing with
         {
-            Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name)
+            Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name, WeaponId.Sword)
         });
         for (var i = 0; i < 45; i++)
         {
@@ -319,7 +319,7 @@ public sealed class PersonAnimationDirectorTests
         var cut = Moves.Action(null);
         d.Step(Standing with
         {
-            Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name)
+            Action = new(AttackKind.Melee, .1f, cut.Clip.Duration, cut.Name, WeaponId.Sword)
         });
         var recovery = cut.Recovery!;
         var home = recovery.Marker(ClipMarkers.Sheathe)!.Value;
@@ -361,7 +361,7 @@ public sealed class PersonAnimationDirectorTests
         var cut = Moves.Action(null);
         PlayerState Swinging(PlayerState state, float elapsed) => state with
         {
-            Action = new(AttackKind.Melee, elapsed, cut.Clip.Duration, cut.Name)
+            Action = new(AttackKind.Melee, elapsed, cut.Clip.Duration, cut.Name, WeaponId.Sword)
         };
         var standing = d.Step(Swinging(Standing, 0));
         Assert.Equal(cut.Clip.Name, standing.Key);

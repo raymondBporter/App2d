@@ -21,8 +21,7 @@ public sealed partial class Arsenal
 
     public SpellState CaptureSpellState() => new(_energy, _spellTuning.MaximumEnergy,
         _spellTuning.HealCost, _cast == Cast.Heal,
-        _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0,
-        _spellTuning.HealSeconds)
+        _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0)
     {
         BlastCost = _spellTuning.BlastCost,
         IsCastingBlast = _cast == Cast.Blast,
@@ -34,8 +33,6 @@ public sealed partial class Arsenal
         StickyBlasts = _stickyBlasts.Shots.Capture(),
         StickyCharges = _stickyBlasts.Capture()
     };
-
-    public void SetHealInput(bool healHeld, bool canHeal) => SetSpellInput(healHeld, false, false, canHeal);
 
     internal void SetSpellInput(bool healHeld, bool blastPressed, bool stickyBlastPressed, bool canCast)
     {
@@ -56,11 +53,6 @@ public sealed partial class Arsenal
             _cast = Cast.Heal;
             Publish(new HealStarted(_spellPosition()));
         }
-    }
-
-    public void CancelHealing()
-    {
-        if (_cast == Cast.Heal) CancelCast();
     }
 
     internal void CancelCast()

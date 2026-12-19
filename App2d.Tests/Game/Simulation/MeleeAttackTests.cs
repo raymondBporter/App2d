@@ -117,7 +117,7 @@ public sealed class MeleeAttack2DTests
                 var pose = CharacterPose.Sample(hero.Skeleton, action.Clip, action.Cue("launch")!.Seconds);
                 var point = hero.LaunchPoint(pose.At(Vector2f.Zero, facing < 0)).Point;
                 var expected = point * combat.WorldUnitsPerModelUnit - new Vector2f(0, colliderSize.Y / 2);
-                Assert.Equal(expected, combat.BowLaunchPoint(facing, wallGrip));
+                Assert.Equal(expected, combat.RangedLaunchPoint(WeaponId.Bow, facing, wallGrip));
             }
         }
     }

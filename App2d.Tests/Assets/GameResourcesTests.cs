@@ -89,8 +89,7 @@ public sealed class GameResourcesTests : IDisposable
             };
             resources.Register(passive.Id, () => passive, "test");
             var guard = resources.Get<WeaponDefinition>(passive.Id).Shield;
-            Assert.Equal("rim", guard?.Guard.Name);
-            Assert.Null(guard?.Bash);
+            Assert.Equal("rim", guard?.Name);
         }
     }
 
@@ -131,8 +130,8 @@ public sealed class GameResourcesTests : IDisposable
     public void TwoFalchionMountsShareCharacterPartExtrudedShapesAndRenderMaterials()
     {
         var part = GameResources.Shared.Get<CharacterPart>(FalchionAssets.Key);
-        var right = WeaponParts.Falchion(PersonSkeleton.RightGrip);
-        var left = WeaponParts.Falchion(PersonSkeleton.LeftGrip);
+        var right = FalchionAssets.Bind(PersonSkeleton.RightGrip);
+        var left = FalchionAssets.Bind(PersonSkeleton.LeftGrip);
         Assert.Equal(new Vector2f(.85f, .09f), part.Tip);
         Assert.Equal(PersonSkeleton.RightGrip, right.Mount);
         Assert.Equal(PersonSkeleton.LeftGrip, left.Mount);

@@ -109,7 +109,6 @@ public sealed record CharacterCollider(string Name, CollisionMask Collision, Sha
 public sealed record HitWindow(string Group, float Start, float Finish, string Collider, Strike Strike)
 {
     public ActionWindow Window => new(Start, Finish);
-    public bool Active(double previous, double now) => Window.Active(previous, now);
 }
 
 /// <summary>Open from Start up to but excluding Finish. A step can cross the whole window.</summary>

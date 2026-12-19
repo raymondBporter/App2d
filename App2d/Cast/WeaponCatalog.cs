@@ -207,9 +207,6 @@ internal readonly record struct WeaponSounds(
     public static readonly WeaponSounds ThrownPointed = new(Release: SoundEffect.SwordSwing, ProjectileImpact: SoundEffect.ArrowImpact);
 }
 
-/// <summary>The authored guard collider, and the attack geometry of a weapon that can bash with it.</summary>
-internal readonly record struct WeaponGuard(PartCollider Guard, PartCollider? Bash);
-
 /// <summary>
 /// What a weapon comes with, worn the whole time the weapon is equipped: a sword's sheath, a bow's quiver, the bag a
 /// thrower's rocks are in. With no <see cref="Mount"/> it rides wherever the weapon is put away, as a sheath does. One that
@@ -238,7 +235,7 @@ internal sealed record WeaponDefinition(
     public WeaponShieldSpec? ShieldSpec { get; init; }
     public WeaponSounds Sounds { get; init; }
     public Func<MountId, float, Worn>? CustomWear { get; init; }
-    public WeaponGuard? Shield { get; private set; }
+    public PartCollider? Shield { get; private set; }
 
     public Vector2f Guard => Part?.EffectiveGuard ?? WeaponParts.SwordGuard;
     public Vector2f LaunchOffset => Part?.LaunchPoint ?? Tip;
@@ -248,16 +245,6 @@ internal sealed record WeaponDefinition(
     public bool IsShield => ShieldSpec is not null;
     public bool IsDrawRanged => Ranged is { Mode: RangedMode.Draw };
     public bool IsThrown => Ranged is { Mode: RangedMode.Throw };
-
-    /// <summary>Returns a copy with its primary melee or throw speed adjusted (e.g. for slower enemy variants).</summary>
-    public WeaponDefinition WithSpeed(float speed) =>
-        Melee is not null ? this with { Melee = Melee with { Speed = speed } }
-        : Ranged is { Mode: RangedMode.Throw } ? this with { Ranged = Ranged with { ThrowSpeed = speed } }
-        : this;
-
-    /// <summary>Returns a copy with its ranged projectile replaced (e.g. for slower enemy projectile variants).</summary>
-    public WeaponDefinition WithProjectile(Projectile projectile) =>
-        Ranged is not null ? this with { Ranged = Ranged with { Projectile = projectile } } : this;
 
     /// <summary>Bind the held item once. Its animation follows the same pose on any character.</summary>
     public Worn InHand(MountId mount, float scale = 1)
@@ -318,14 +305,12 @@ internal sealed record WeaponDefinition(
             if (IsShield) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs a Guard collider.");
             return;
         }
-        PartCollider? bash = null;
         if (IsShield && Melee is not null)
         {
             var attack = geometry.FirstOrDefault(c => c.Collision.Overlaps(CollisionMask.Attack));
             if (attack.Shape is null) throw new InvalidDataException($"Shield weapon '{Id}' part '{Part.Name}' needs an Attack collider for its bash.");
-            bash = attack;
         }
-        Shield = new(guard, bash);
+        Shield = guard;
     }
 }
 

@@ -116,9 +116,6 @@ public sealed class HeroCombat
         return ToWorld(pose.MountPoint(mount, point));
     }
 
-    /// <summary>Where an arrow leaves the bow: the arrow rest at release, standing or gripping a wall.</summary>
-    public Vector2f BowLaunchPoint(float facing, bool wallGrip) => RangedLaunchPoint(WeaponId.Bow, facing, wallGrip);
-
     /// <summary>Where a projectile leaves a drawn ranged weapon (bow, crossbow, etc.) at release, standing or gripping a wall.</summary>
     public Vector2f RangedLaunchPoint(WeaponId weapon, float facing, bool wallGrip)
     {

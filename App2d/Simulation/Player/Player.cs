@@ -24,7 +24,6 @@ public sealed class Player : ICombatant
     private Arsenal? _actions;
     private PlayerCommand _previousCommand;
     private float _footstepSeconds;
-    private bool _simulationEnabled = true;
     private readonly float _halfHeight;
 
     public Player(
@@ -87,18 +86,16 @@ public sealed class Player : ICombatant
     public float LandingSpeedThisFrame { get; private set; }
     public bool DownAttackBouncedThisFrame { get; private set; }
     public bool IsGrounded => _motor.IsGrounded;
-    public int BalanceDirection => IsAlive && _simulationEnabled ? _motor.BalanceDirection : 0;
+    public int BalanceDirection => IsAlive ? _motor.BalanceDirection : 0;
     public bool IsWallGripping => _motor.IsWallGripping;
     public bool IsDashing => _motor.IsDashing;
     public bool IsClimbingLadder => _motor.IsClimbingLadder;
     public bool IsSustainingJump => _motor.IsSustainingJump;
     public float JumpPower => _motor.JumpPower;
     public bool IsAlive => Health.IsAlive;
-    public bool IsSimulationEnabled => _simulationEnabled;
-    public Arsenal? Actions => _actions;
 
     public PlayerState CaptureState() => new(
-        Id, Position, Body.LinearVelocity, Facing, Health.Current, Health.Maximum,
+        Position, Body.LinearVelocity, Facing, Health.Current, Health.Maximum,
         InvulnerabilitySeconds, LandingSpeedThisFrame, BalanceDirection,
         IsGrounded, IsWallGripping, IsDashing, IsClimbingLadder,
         IsSustainingJump, JumpPower, _actions?.IsDrawingBow == true)
@@ -152,7 +149,7 @@ public sealed class Player : ICombatant
     {
         var previous = _previousCommand;
         _previousCommand = command;
-        if (!_simulationEnabled || !IsAlive)
+        if (!IsAlive)
         {
             return;
         }
@@ -210,19 +207,8 @@ public sealed class Player : ICombatant
         }
     }
 
-    public void UpdateAfterPhysics(float deltaSeconds)
-    {
-        UpdateMotionAndWeapons(deltaSeconds);
-        _actions?.ResolveCast(Facing);
-    }
-
     internal void UpdateMotionAndWeapons(float deltaSeconds)
     {
-        if (!_simulationEnabled)
-        {
-            return;
-        }
-
         if (!IsAlive)
         {
             _motor.UpdatePassiveAfterPhysics();
@@ -327,22 +313,6 @@ public sealed class Player : ICombatant
             new Vector2f(direction * horizontalKnockback, verticalKnockback));
     }
 
-    public void SetSimulationEnabled(bool enabled)
-    {
-        DownAttackBouncedThisFrame = false;
-        _simulationEnabled = enabled;
-        Body.IsCollider = enabled;
-        Body.MotionType = enabled
-            ? BodyMotionType2D.Dynamic
-            : BodyMotionType2D.Static;
-        if (!enabled)
-        {
-            _motor.DetachFromLadder();
-            Body.LinearVelocity = Vector2f.Zero;
-            _actions?.Reset();
-        }
-    }
-
     public void Reset(Vector2f spawnPoint, int? hitPoints = null)
     {
         DownAttackBouncedThisFrame = false;
@@ -357,10 +327,8 @@ public sealed class Player : ICombatant
         }
 
         Body.Position = spawnPoint;
-        Body.IsCollider = _simulationEnabled;
-        Body.MotionType = _simulationEnabled
-            ? BodyMotionType2D.Dynamic
-            : BodyMotionType2D.Static;
+        Body.IsCollider = true;
+        Body.MotionType = BodyMotionType2D.Dynamic;
         Body.LinearVelocity = Vector2f.Zero;
         Body.AngularVelocity = 0f;
         _motor.Reset();

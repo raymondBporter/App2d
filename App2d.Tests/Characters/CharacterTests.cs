@@ -574,8 +574,8 @@ public sealed class CharacterTests
         const MountId mount = PersonSkeleton.LeftShinArt;
         Attachment[] things =
         [
-            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), WeaponParts.Sword(mount),
-            WeaponParts.Bow(mount), WeaponParts.Sheath(mount), WeaponParts.ScavengedShell(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
+            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonWardrobe.GloveSteel(mount), PersonWardrobe.CopperGreaves(mount), GameResources.Shared.Get<CharacterPart>("weapons/sword").Bind(mount),
+            WeaponParts.Bow(mount), GameResources.Shared.Get<CharacterPart>("props/sheath").Bind(mount), GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell").Bind(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
             PersonHair.Wild(mount, PersonHair.Brown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];
         foreach (var piece in things)
@@ -812,8 +812,8 @@ public sealed class CharacterTests
             PersonHair.Wild(mount, PersonHair.Brown, large: true),
             PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
             .. shortHair.Pieces, .. shortHair.Behind,
-            WeaponParts.RockThrowerBag(mount),
-            WeaponParts.ThrowingRock(mount),
+            GameResources.Shared.Get<CharacterPart>("props/rock-thrower-bag").Bind(mount),
+            GameResources.Shared.Get<CharacterPart>("weapons/throwing-rock").Bind(mount),
         ];
         var mesh = new LayeredMesh();
         foreach (var item in flatItems)
@@ -824,7 +824,7 @@ public sealed class CharacterTests
             Assert.Equal(0, mesh.Max.Z);
         }
 
-        var shell = WeaponParts.ScavengedShell(PersonSkeleton.LeftGrip);
+        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell").Bind(PersonSkeleton.LeftGrip);
         mesh.Clear();
         shell.Paint(mesh, pose.Posed);
         Assert.True(mesh.Min.Z < -0.2f);

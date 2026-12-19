@@ -63,16 +63,6 @@ public static partial class Roster
     /// <summary>Every kind of enemy.</summary>
     public static IReadOnlyList<EnemyType> Enemies => AllEnemies.Value;
 
-    /// <summary>The kind of enemy a level calls by this key, or null when there is none.</summary>
-    public static EnemyType? Enemy(string key)
-    {
-        foreach (var definition in EnemyDefinitions)
-        {
-            if (definition.Key == key) return ResolveEnemy(key);
-        }
-        return null;
-    }
-
     private static EnemyType ResolveEnemy(string key) => GameResources.Shared.Get<EnemyType>(key);
 
     /// <summary>

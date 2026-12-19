@@ -179,7 +179,8 @@ public sealed class EmberCrossingTests
         var first = Assert.Single(checkpoints);
         var checkpoint = world.Level.FindSavePoint(first.CheckpointId)!;
         Assert.Equal("Trailhead lantern", checkpoint.Name);
-        Assert.Equal("Fernbank", Zone.FindAt(world.Level.Zones.AsSpan(), checkpoint.Position)?.Name);
+        using var levelData = LevelFiles.Load("ember-crossing");
+        Assert.Equal("Fernbank", Zone.FindAt(levelData.Zones.AsSpan(), checkpoint.Position)?.Name);
 
         world.Player.Reset(new(34.5f * world.Setup.Traversal.TileSize, -40f));
         var respawns = new List<PlayerRespawned>();

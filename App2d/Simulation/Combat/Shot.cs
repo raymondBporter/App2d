@@ -21,7 +21,6 @@ public sealed class Shot
     public Collider2D Collider { get; }
     public Attack Attack => (Attack)Collider.UserData!;
     public Vector2f Size { get; }
-    public EntityId2D Id { get; internal set; }
     public Vector2f Position => Collider.Position;
     /// <summary>Where it was shot from.</summary>
     public Vector2f Origin { get; internal set; }
@@ -51,9 +50,9 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
     public IReadOnlyList<Shot> Flying => _flying;
 
     /// <summary>Launches a projectile whose lengths are <paramref name="scale"/> world units each. The velocity is in world units.</summary>
-    public Shot Launch(Projectile projectile, float scale, Vector2f position, Vector2f velocity, Vector2f? origin = null, EntityId2D id = default, Player.WeaponId weapon = default)
+    public Shot Launch(Projectile projectile, float scale, Vector2f position, Vector2f velocity, Vector2f? origin = null, Player.WeaponId weapon = default)
     {
-        var shot = Launch(position, velocity, projectile.Size * scale, projectile.Lifetime, projectile.Strike.Damage, projectile.Gravity * scale, origin, id, projectile.Pointed);
+        var shot = Launch(position, velocity, projectile.Size * scale, projectile.Lifetime, projectile.Strike.Damage, projectile.Gravity * scale, origin, projectile.Pointed);
         shot.Part = projectile.Part;
         shot.Scale = scale;
         shot.Weapon = weapon;
@@ -61,12 +60,11 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
         return shot;
     }
 
-    public Shot Launch(Vector2f position, Vector2f velocity, Vector2f size, float lifetime, int damage, float gravity = 0, Vector2f? origin = null, EntityId2D id = default, bool pointed = false)
+    public Shot Launch(Vector2f position, Vector2f velocity, Vector2f size, float lifetime, int damage, float gravity = 0, Vector2f? origin = null, bool pointed = false)
     {
         Ensure.Positive(lifetime);
         var shot = _all.FirstOrDefault(spare => !spare.IsActive && spare.Size == size) ?? Create(size);
         shot.Collider.Position = position;
-        shot.Id = id;
         shot.Origin = origin ?? position;
         shot.Velocity = velocity;
         shot.Gravity = gravity;

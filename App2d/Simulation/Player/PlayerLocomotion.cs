@@ -70,8 +70,6 @@ public sealed partial class PlayerLocomotion
     /// <summary>The unsupported edge in world space: -1 left, +1 right, or 0.</summary>
     public int BalanceDirection => GetBalanceDirection();
     public float WallDirection => _wallDirection;
-    public float CoyoteTimeRemaining => _coyoteTime;
-    public float JumpBufferTimeRemaining => _jumpBufferTime;
     public bool IsSustainingJump =>
         _jumpInitialSpeed > 0f &&
         _intent.JumpHeld &&

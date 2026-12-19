@@ -23,7 +23,6 @@ public sealed class LevelObject : IDisposable
         Ensure.ThrowIf(!id.IsValid, "An object needs a valid entity id.", nameof(id));
         Ensure.NotNull(placement);
         _physics = Ensure.RequireNotNull(physics);
-        Id = id;
         Placement = GameResources.Shared.ResolvePlacement(placement);
         var asset = Placement.Asset;
         _motion = asset.Motion?.CreateMotion(placement.Position, placement.Rotation);
@@ -48,7 +47,6 @@ public sealed class LevelObject : IDisposable
         }
     }
 
-    public EntityId2D Id { get; }
     public ObjectPlacement2D Placement { get; }
     public RigidBody2D? Body { get; }
     public Vector2f Position => Body?.Position ?? _position;

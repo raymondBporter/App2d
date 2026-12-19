@@ -4,9 +4,8 @@ using System.Collections.Immutable;
 namespace App2d.Simulation.Player;
 
 /// <summary>Observed spell progress and energy values, including presentation timing.</summary>
-public readonly record struct SpellState(int Energy, int MaximumEnergy, int HealCost, bool IsHealing, float HealProgress, float HealSeconds)
+public readonly record struct SpellState(int Energy, int MaximumEnergy, int HealCost, bool IsHealing, float HealProgress)
 {
-    public bool Enabled => MaximumEnergy > 0;
     public int BlastCost { get; init; }
     public bool IsCastingBlast { get; init; }
     public float BlastProgress { get; init; }

@@ -50,10 +50,6 @@ public sealed class SideScrollerGame : Game2D
     private LevelScreen _screen;
     private bool _hasCheckpoint, _progressSaved, _showZones, _isControllerConnected, _paperDollWasOpen;
 
-    public SideScrollerGame() : this(new GameOptions())
-    {
-    }
-
     public SideScrollerGame(GameOptions options)
     {
         GameResources.Shared.ValidateAll(AssetPaths.Current.SoundEffects);

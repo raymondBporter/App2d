@@ -23,8 +23,6 @@ public sealed class Combatants
         }
     }
 
-    internal IEnumerable<EntityId2D> Ids => _combatants.Keys;
-
     public ICombatant? Find(EntityId2D id) => _combatants.GetValueOrDefault(id);
 
     public bool Unregister(EntityId2D id) => _combatants.Remove(id);

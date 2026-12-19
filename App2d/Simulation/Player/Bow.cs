@@ -23,7 +23,7 @@ internal sealed class Bow(
     private bool _leftNeedsRelease, _rightNeedsRelease;
 
     public BowState CaptureState() => IsCharging
-        ? new(true, ChargeProgress, LaunchPoint(_chargingWeapon)) { Weapon = _chargingWeapon }
+        ? new(true, LaunchPoint(_chargingWeapon)) { Weapon = _chargingWeapon }
         : BowState.Empty;
 
     public AttackState CaptureActionState() => _secondsSinceShot is { } elapsed

@@ -11,7 +11,7 @@ public sealed class CombatContactPresentationTests
 {
     private static CombatDamage Hit(Vector2f direction, bool kill = false) => new(new(2), Faction.Enemy, new(100, 50), kill)
     {
-        Contact = new(new(1), 4, new(90, 60), direction, ImpactKind.Sword)
+        Contact = new(new(1), new(90, 60), direction, ImpactKind.Sword)
     };
 
     [Theory]
