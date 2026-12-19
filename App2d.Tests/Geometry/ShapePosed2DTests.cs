@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Geometry.Transforms;
 using App2d.Core.Mathematics.Transforms;
 using static App2d.Tests.Geometry.VectorComparers;
 

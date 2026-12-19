@@ -1,10 +1,10 @@
 using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Intersection;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
 using System.Numerics;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Core.Geometry.Meshes.Tessellation;
 

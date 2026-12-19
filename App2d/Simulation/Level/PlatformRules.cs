@@ -1,7 +1,6 @@
-using App2d.Core.Geometry.Contacts;
 using App2d.Core.Collision.Filtering;
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;

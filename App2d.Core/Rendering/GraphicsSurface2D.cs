@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using Microsoft.Xna.Framework.Graphics;
+using System.Diagnostics;
 
 namespace App2d.Core.Rendering;
 

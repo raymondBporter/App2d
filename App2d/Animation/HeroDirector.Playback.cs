@@ -1,8 +1,7 @@
 using App2d.Cast.Skeletons;
-using App2d.Simulation.Player;
 using App2d.Core;
-using App2d.Core.Characters;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
 
 namespace App2d.Animation;
 

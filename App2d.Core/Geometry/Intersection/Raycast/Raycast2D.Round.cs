@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Intersection.Raycast;
-using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Core.Geometry.Intersection;

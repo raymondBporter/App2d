@@ -1,4 +1,3 @@
-using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;

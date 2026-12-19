@@ -1,5 +1,5 @@
-using App2d.Simulation.Player;
 using App2d.Animation;
+using App2d.Simulation.Player;
 
 namespace App2d.Tests.Game.Views;
 

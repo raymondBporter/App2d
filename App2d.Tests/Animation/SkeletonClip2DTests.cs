@@ -4,8 +4,8 @@ using App2d.Core.Animation;
 using App2d.Core.Json;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using System.Text.Json;
 using System.Numerics;
+using System.Text.Json;
 
 namespace App2d.Tests.Animation;
 

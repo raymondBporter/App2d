@@ -7,7 +7,6 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
-using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
 using CentaurRig = App2d.Cast.Skeletons.Centaur;
 

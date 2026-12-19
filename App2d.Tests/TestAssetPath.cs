@@ -21,6 +21,6 @@ internal static class TestAssetPath
         }
 
         throw new InvalidOperationException(
-            $"Assets/{assetsSubdirectory} was not found. Run: python tools/ArtPipeline/build_runtime_assets.py");
+            $"Assets/{assetsSubdirectory} was not found.");
     }
 }

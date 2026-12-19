@@ -7,7 +7,6 @@ using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using XVector2 = Microsoft.Xna.Framework.Vector2;
-using XVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace App2d.Core.Rendering;
 

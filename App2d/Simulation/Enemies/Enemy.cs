@@ -1,7 +1,5 @@
 using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core;
-using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Convex;
@@ -14,7 +12,6 @@ using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
-using System.Collections.Immutable;
 
 namespace App2d.Simulation.Enemies;
 

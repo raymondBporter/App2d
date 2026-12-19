@@ -1,13 +1,13 @@
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Characters;
-using App2d.Simulation.Enemies;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Tiles;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Enemies;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
 

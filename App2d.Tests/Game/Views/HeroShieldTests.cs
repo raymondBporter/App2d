@@ -1,6 +1,5 @@
 using App2d.Animation;
 using App2d.Cast.Skeletons;
-using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;

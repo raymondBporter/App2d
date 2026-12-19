@@ -347,12 +347,6 @@ For $N$ input points and $h$ hull vertices, [the convex hull](../Primitives/Oper
 | `RadiusEvaluations` | A trial radius at a direction that survived the sector checks |
 | `HeightEvaluations` | A full hull scan at one trial spine height, excluding final containment checks |
 
-Run the [benchmark](../../../tools/CapsuleFitProbe/Program.cs) from the repository root. It compares ten shapes at five tolerance settings with the default budget of 25,001 directions. Each CSV row gives counts for one fit, gaps before and after float conversion and the median time of three runs after warmup.
-
-~~~sh
-dotnet run -c Release --project tools/CapsuleFitProbe/CapsuleFitProbe.csproj
-~~~
-
 [CapsuleFit2DTests](../../../App2d.Tests/Geometry/CapsuleFit2DTests.cs) check small budgets, subnormal radii, thin and translated geometry, disks, near-disks and competing sectors. An independent nested search over radius and height samples directions inside each observed sector, including discarded sectors. Any feasible area below the reported bound would disprove it. Passing a finite scan provides regression coverage and leaves the mathematical justification to the derivation above.
 
 For related work on finding the shortest spine at a prescribed radius, see [van Beusekom et al., Capturing the Shape of a Point Set With a Line Segment](https://cgt-journal.org/index.php/cgt/article/view/74).

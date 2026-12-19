@@ -1,6 +1,4 @@
 using App2d.Animation;
-using App2d.Core;
-using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Physics;

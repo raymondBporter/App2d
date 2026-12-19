@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using System.Numerics;
 using System.Reflection;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Tests.Mathematics;
 

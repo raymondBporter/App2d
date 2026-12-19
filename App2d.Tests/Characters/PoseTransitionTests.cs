@@ -3,7 +3,6 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Kinematics;
-using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 
 namespace App2d.Tests.Characters;

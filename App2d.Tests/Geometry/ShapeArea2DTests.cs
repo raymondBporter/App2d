@@ -1,5 +1,4 @@
 using App2d.Core.Geometry;
-using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Measurements;

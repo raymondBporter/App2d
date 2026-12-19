@@ -1,10 +1,7 @@
-using App2d.Core;
 using App2d.Core.Audio;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
-using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
-using App2d.Simulation;
 using App2d.Simulation.Player;
 using App2d.Tests.Game.Simulation;
 using App2d.Views.Audio;

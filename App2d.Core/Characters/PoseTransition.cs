@@ -1,5 +1,4 @@
 using App2d.Core.Kinematics;
-using App2d.Core.Mathematics.Progress;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
 using System.Numerics;

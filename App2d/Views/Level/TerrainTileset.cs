@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Json;
 using App2d.Core.Rendering;
@@ -6,7 +7,6 @@ using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using System.Text.Json;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Views.Level;
 

@@ -1,8 +1,8 @@
 using App2d.Animation;
 using App2d.Cast.Skeletons;
-using App2d.Simulation.Enemies;
 using App2d.Core.Rendering;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Enemies;
 using App2d.Views.Combat;
 
 namespace App2d.Tests.Game.Views;

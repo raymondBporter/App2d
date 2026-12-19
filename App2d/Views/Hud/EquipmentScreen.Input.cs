@@ -1,5 +1,4 @@
 using App2d.Core.Input;
-using App2d.Views.Hero;
 using ImGuiNET;
 using System.Numerics;
 

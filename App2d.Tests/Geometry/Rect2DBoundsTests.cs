@@ -1,14 +1,11 @@
-using App2d.Core.Geometry;
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Containment;
-using App2d.Core.Geometry.Convex;
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Numerics;
-using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Geometry.Meshes.Tessellation;
 
 namespace App2d.Tests.Geometry;
 

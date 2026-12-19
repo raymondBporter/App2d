@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
-using App2d.Core.Geometry.Primitives.Operations;
 
 namespace App2d.Simulation.Level;
 

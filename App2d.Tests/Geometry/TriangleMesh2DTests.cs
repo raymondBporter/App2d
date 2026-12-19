@@ -1,6 +1,6 @@
-using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Clipping;
 using App2d.Core.Geometry.Construction;
+using App2d.Core.Geometry.Contacts;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives.Operations;

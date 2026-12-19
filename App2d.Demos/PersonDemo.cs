@@ -1,13 +1,12 @@
-using App2d.Core.Animation;
-using App2d.Core.Characters.Attachments;
 using App2d.Cast.Skeletons;
+using App2d.Core.Animation;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Core.Timing;
 using App2d.EditorUi;
 using ImGuiNET;
 using System.Numerics;
-using App2d.Core.Rendering.Characters;
 
 namespace App2d.Demos;
 
