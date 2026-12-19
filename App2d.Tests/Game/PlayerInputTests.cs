@@ -153,12 +153,20 @@ public sealed class PlayerInputTests
     {
         var input = new InputState();
         var mapper = new PlayerInput();
-        foreach (var key in new[] { Keys.E, Keys.B, Keys.F3 })
+        foreach (var key in new[] { Keys.B, Keys.F3 })
         {
             input.SetKey(key, true);
         }
 
         Assert.Equal(default, mapper.Capture(input));
+    }
+
+    [Fact]
+    public void EGetsOnAndOffAMount()
+    {
+        var input = new InputState();
+        input.SetKey(Keys.E, true);
+        Assert.Equal(default(App2d.Simulation.Player.PlayerCommand) with { MountHeld = true }, new PlayerInput().Capture(input));
     }
 
     [Fact]

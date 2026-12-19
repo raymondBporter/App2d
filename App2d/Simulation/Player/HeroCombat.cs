@@ -43,6 +43,10 @@ public sealed class HeroCombat
     public Combatant Character { get; }
     public float WorldUnitsPerModelUnit { get; }
     internal Vector2f Feet(Vector2f centre) => (centre - new Vector2f(0, _halfHeight)) / WorldUnitsPerModelUnit;
+    /// <summary>How far above its feet the character's hips rest, in world units.</summary>
+    internal float HipHeight => Character.Skeleton.Joints[(int)PersonSkeleton.Hips].Rest.Translation.Y * WorldUnitsPerModelUnit;
+    /// <summary>Where a rider's feet would be, in model units, for hips resting at <paramref name="seat"/>: the pose is sampled from there.</summary>
+    internal Vector2f FeetUnder(Vector2f seat) => (seat - new Vector2f(0, HipHeight)) / WorldUnitsPerModelUnit;
 
     /// <summary>The swing with a name, or the first swing of the chain.</summary>
     public CharacterAction Swing(string? name) => Character.Action(name ?? Attack) ?? throw new InvalidDataException($"'{Character.Name}' has no '{name ?? Attack}' action.");

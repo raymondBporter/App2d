@@ -19,6 +19,23 @@ public static partial class Roster
     /// <summary>The player's sword combo, spear thrust, bow and traversal animations.</summary>
     public static Combatant Hero => GameResources.Shared.Get<Combatant>(HeroKey);
 
+    /// <summary>
+    /// Seated on a mount: the idle from the waist up, the hips still, and a leg hanging down each side with the knee a little forward.
+    /// The mount carries the rider, so nothing here touches the ground.
+    /// </summary>
+    private static SkeletonClip2D Ride(SkeletonClip2D idle) => new("hero-ride", idle.Duration, loop: true)
+    {
+        Joints = [.. idle.Joints.Where(track => PersonSkeleton.UpperBody.Joints.Contains(track.Joint))],
+        Limbs =
+        [
+            .. idle.Limbs.Where(track => PersonSkeleton.UpperBody.Limbs.Contains(track.Limb)),
+            new(PersonSkeleton.LeftLeg, Target: Track.Of<Vector2f>(new(0f, new(.14f, .1f)), new(idle.Duration, new(.14f, .1f)))),
+            new(PersonSkeleton.RightLeg, Target: Track.Of<Vector2f>(new(0f, new(.1f, .09f)), new(idle.Duration, new(.1f, .09f)))),
+        ],
+        Mounts = idle.Mounts,
+        AttachmentStates = idle.AttachmentStates,
+    };
+
     private static Combatant CreateHero(GameResources resources)
     {
         var skeleton = resources.Get<Skeleton2D>("person");
@@ -62,6 +79,7 @@ public static partial class Roster
                 ["bow-wall-shot"] = HeroClips.BowWallShot,
                 ["bow-draw"] = PersonClips.BowDraw,
                 ["heal-gather"] = HeroClips.HealGather,
+                ["ride"] = Ride(idle),
             },
             Actions =
             [

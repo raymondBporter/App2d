@@ -31,6 +31,9 @@ public readonly record struct PlayerState(
     public float DrawProgress { get; init; }
     public SpellState Spells { get; init; }
     public bool IsGuarding { get; init; }
+    public bool IsMounted { get; init; }
+    /// <summary>Where the hips rest on the mount, in world units. Only while <see cref="IsMounted"/>.</summary>
+    public Vector2f Seat { get; init; }
 
     /// <summary>The person's world placement and horizontal mirror as a similarity transform.</summary>
     public Similarity2D Pose => Similarity2D.FromTranslation(Position, Facing < 0f);

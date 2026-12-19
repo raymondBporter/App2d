@@ -22,6 +22,8 @@ public sealed partial class Arsenal
     private readonly PlayerShots _shots;
     private readonly Func<PlayerState>? _playerState;
     internal HeroDirector Director { get; }
+    /// <summary>How far above their place on foot a rider's hands are. What is thrown or cast leaves from there.</summary>
+    internal Func<Vector2f> SeatLift { get; set; } = () => default;
     private readonly CharacterColliders _hurtboxes;
     private HeldShield? Shield { get; set; }
     private Collider2D? _guard;
@@ -228,7 +230,7 @@ public sealed partial class Arsenal
     {
         var owner = _ownerBody.Position;
         var point = toss.LaunchPoint;
-        var from = owner + new Vector2f(facing * point.X, point.Y);
+        var from = owner + new Vector2f(facing * point.X, point.Y) + SeatLift();
         Publish(new WeaponThrown(from) { Weapon = toss.Weapon });
         _shots.Launch(Launched(toss.Weapon), owner, from, facing, toss.Weapon);
     }
@@ -261,7 +263,8 @@ public sealed partial class Arsenal
             Spells = CaptureSpellState(),
             Weapons = Weapons
         };
-        Director.Step(state with { Facing = facing, IsGuarding = IsGuarding, DrawingWeapon = DrawingWeapon, DrawProgress = DrawProgress }, _hero.Feet(state.Position), deltaSeconds);
+        Director.Step(state with { Facing = facing, IsGuarding = IsGuarding, DrawingWeapon = DrawingWeapon, DrawProgress = DrawProgress },
+            state.IsMounted ? _hero.FeetUnder(state.Seat) : _hero.Feet(state.Position), deltaSeconds);
         _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
         var contactPose = _melee.SyncHitboxes();
         if (Shield is not { } shield || !_spellHealth.IsAlive)

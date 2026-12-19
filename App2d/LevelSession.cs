@@ -32,6 +32,7 @@ internal sealed class LevelSession : IDisposable
     private readonly ShotViews _shots;
     private readonly SpellView _spells;
     private readonly EnemiesView _enemies;
+    private readonly MountsView _mounts;
     private readonly ContactView _contacts;
     private readonly AirJumpCloud _jumpCloud;
     private readonly TraversalDebugView _traversalDebug;
@@ -71,6 +72,7 @@ internal sealed class LevelSession : IDisposable
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
         scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
         _enemies = new(scene, textures, _worldSounds, World.Level.Enemies);
+        _mounts = new(scene, World.Level.Mounts);
         _contacts = new(scene);
         _jumpCloud = new(scene);
         _enemies.Sync();
@@ -164,6 +166,9 @@ internal sealed class LevelSession : IDisposable
                 }
 
                 break;
+            case PlayerMounted mounted:
+                _worldSounds.PlayAt(SoundEffect.PlayerLandSoft, mounted.Position);
+                break;
             case EnemyCue cue:
                 _enemies.Play(cue);
                 break;
@@ -232,6 +237,7 @@ internal sealed class LevelSession : IDisposable
         _level.Advance(deltaSeconds);
         _spells.Advance(deltaSeconds);
         _enemies.Sync(_spells);
+        _mounts.Sync();
         _contacts.Advance(deltaSeconds);
         _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         if (Paused) World.Arsenal.Director.AdvancePresentation(deltaSeconds);
@@ -255,6 +261,7 @@ internal sealed class LevelSession : IDisposable
         World.Arsenal.Director.ResetContact();
         _level.Sync();
         _enemies.Sync();
+        _mounts.Sync();
     }
 
     public void ShowSaveResult(bool succeeded, Vector2f position)
@@ -335,6 +342,7 @@ internal sealed class LevelSession : IDisposable
         EndJumpSound();
         _level.Dispose();
         _enemies.Dispose();
+        _mounts.Dispose();
         _contacts.Dispose();
         _jumpCloud.Dispose();
         _weapons.Dispose();

@@ -14,14 +14,18 @@ public static class DrawLayers
     public const int BackGrass = 3;
     /// <summary>Placed objects and save points.</summary>
     public const int Props = 4;
-    public const int Hero = 5;
-    public const int Enemies = 6;
+    /// <summary>A rider's far leg, which hangs behind the mount.</summary>
+    public const int RiderFarSide = 5;
+    /// <summary>Animals the player rides: in front of the rider's far leg and behind the rest of the rider.</summary>
+    public const int Mounts = 6;
+    public const int Hero = 7;
+    public const int Enemies = 8;
     /// <summary>Arrows, rocks and spears in flight.</summary>
-    public const int Shots = 7;
+    public const int Shots = 9;
     /// <summary>Hit sparks and the puff of an air jump.</summary>
-    public const int Effects = 8;
-    public const int FrontGrass = 9;
-    public const int Spells = 10;
+    public const int Effects = 10;
+    public const int FrontGrass = 11;
+    public const int Spells = 12;
     /// <summary>The ring that confirms a save.</summary>
-    public const int Feedback = 11;
+    public const int Feedback = 13;
 }

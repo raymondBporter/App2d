@@ -116,6 +116,7 @@ public sealed class World : IDisposable
     private readonly List<WorldEvent> _events = [];
     private Vector2f? _pendingTravel;
     private bool _goalEligible = true;
+    private bool _mountHeld;
     private bool _disposed;
 
     public World(WorldSetup setup)
@@ -146,9 +147,10 @@ public sealed class World : IDisposable
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(ids, Player.Body, collision, Layers.World, Faction.Player,
-            bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping), Player.Health, setup.Spells,
+            bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping) + SeatLift(hero), Player.Health, setup.Spells,
             Player.CaptureState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
+        Arsenal.SeatLift = () => SeatLift(hero);
 
         Player.Health.Reset(Respawn.HitPoints);
         Arsenal.SyncPose(0, Player.Facing);
@@ -172,6 +174,7 @@ public sealed class World : IDisposable
         };
         Player.Died += () =>
         {
+            Dismount(hop: false);
             Arsenal.Director.PlayDeath();
             Arsenal.SyncPose(0, Player.Facing);
             _events.Add(new PlayerDied());
@@ -232,9 +235,17 @@ public sealed class World : IDisposable
             RestartSeconds = Math.Max(0f, RestartSeconds - dt);
         }
 
+        var mountPressed = command.MountHeld && !_mountHeld;
+        _mountHeld = command.MountHeld;
+        if (mountPressed && Player.IsAlive && !restarting)
+        {
+            ToggleMount();
+        }
+
         // A dead player only records the command, so a held button is not a fresh press when it comes back.
         Player.ApplyCommand(command, dt);
         Physics.Step(dt);
+        Level.SyncMounts(dt);
         Player.UpdateMotionAndWeapons(dt);
         Level.Enemies.SyncAfterPhysics();
 
@@ -261,6 +272,71 @@ public sealed class World : IDisposable
 
         Level.Enemies.DrainEvents(_events);
     }
+
+    /// <summary>How far a rider is carried: within this of the mount's middle, feet near its feet.</summary>
+    private const float MountReach = 70f, MountStep = 40f, DismountHopSpeed = 380f;
+
+    /// <summary>Gets off the mount being ridden; otherwise onto the nearest riderless one within reach, from the ground.</summary>
+    private void ToggleMount()
+    {
+        if (Player.Mount is not null)
+        {
+            Dismount(hop: true);
+            return;
+        }
+
+        if (!Player.IsGrounded || Player.IsDashing || Player.IsClimbingLadder)
+        {
+            return;
+        }
+
+        Mounts.Mount? nearest = null;
+        var nearestDistance = MountReach;
+        foreach (var mount in Level.Mounts)
+        {
+            var offset = mount.Feet - Player.Feet;
+            if (mount.IsEnabled && mount.Rider is null && MathF.Abs(offset.Y) <= MountStep && MathF.Abs(offset.X) <= nearestDistance)
+            {
+                nearest = mount;
+                nearestDistance = MathF.Abs(offset.X);
+            }
+        }
+
+        if (nearest is null)
+        {
+            return;
+        }
+
+        Arsenal.InterruptActions();
+        Player.Body.Position = new(nearest.Body.Position.X, Player.Position.Y);
+        Player.Body.LinearVelocity = Vector2f.Zero;
+        nearest.TakeRider(Player);
+        Player.Ride(nearest);
+        nearest.SyncAfterPhysics(0f);
+        Arsenal.SyncPose(0, Player.Facing);
+        _events.Add(new PlayerMounted(Player.Position));
+    }
+
+    private void Dismount(bool hop)
+    {
+        if (Player.Mount is not { } mount)
+        {
+            return;
+        }
+
+        mount.Release();
+        Player.Ride(null);
+        if (hop)
+        {
+            Player.Body.LinearVelocity = new(Player.Body.LinearVelocity.X, DismountHopSpeed);
+            _events.Add(new PlayerDismounted(Player.Position));
+        }
+    }
+
+    /// <summary>How far above the ground a rider's hands are than on foot, so what is shot leaves from the saddle.</summary>
+    private Vector2f SeatLift(HeroCombat hero) => Player.Mount is { } mount
+        ? new(0f, mount.Seat.Y - Player.Feet.Y - hero.HipHeight)
+        : default;
 
     private void ResolveDamage()
     {
@@ -311,6 +387,7 @@ public sealed class World : IDisposable
     private void RespawnPlayer()
     {
         RestartSeconds = 0f;
+        Dismount(hop: false);
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Arsenal.SyncPose(0, Player.Facing);
         Level.UpdateStreaming(Respawn.Position);

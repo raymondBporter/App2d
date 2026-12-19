@@ -155,6 +155,136 @@ public sealed class GameSmokeTests : IDisposable
     }
 
     /// <summary>
+    /// Walks to the horse by the trailhead, gets on, rides, jumps, swings from the saddle and gets off. With APP2D_SMOKE_DIR
+    /// set, the frames are kept as PNGs named ride-*.
+    /// </summary>
+    [Fact]
+    public void TheHeroRidesTheHorseByTheTrailhead()
+    {
+        if (_output is not null)
+        {
+            Directory.CreateDirectory(_output);
+        }
+
+        using var graphics = new GraphicsTestContext();
+        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
+        using var renderer = new Renderer2D(game.Camera, graphics.Device);
+        var input = new InputState();
+        game.Camera.SetViewport(Width, Height);
+        game.Initialize();
+        var tick = 0L;
+        var frames = 0L;
+        var world = game.Session.World;
+
+        void Step(int ticks)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                tick++;
+                game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
+                input.EndFrame();
+                if (tick % 2 == 0)
+                {
+                    frames++;
+                    game.AdvancePresentation(new FrameTime(1f / 60f, frames / 60.0, frames));
+                }
+            }
+        }
+
+        void Capture(string name)
+        {
+            if (_output is null) return;
+            using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
+            using (graphics.Device.UseRenderTarget(target, Color4b.Black))
+            {
+                renderer.BeginFrame(Width, Height);
+                game.RenderFrame(renderer, new FrameTime(1f / 60f, frames / 60.0, frames));
+                renderer.EndFrame();
+            }
+
+            target.SavePng(Path.Combine(_output, name + ".png"));
+        }
+
+        void Tap(Keys key, int holdTicks = 2)
+        {
+            input.SetKey(key, true);
+            Step(holdTicks);
+            input.SetKey(key, false);
+        }
+
+        Step(4);
+        Tap(Keys.Enter);
+        Step(40);
+        var horse = Assert.Single(world.Level.Mounts);
+        Assert.Null(horse.Rider);
+        Capture("ride-0-horse-waiting");
+        Tap(Keys.E);
+        Assert.Null(world.Player.Mount); // Too far away.
+        input.SetKey(Keys.D, true);
+        while (world.Player.Position.X < horse.Body.Position.X - 30 && tick < 400)
+        {
+            Step(1);
+        }
+
+        input.SetKey(Keys.D, false);
+        Step(20);
+        Tap(Keys.E);
+        Assert.Same(horse, world.Player.Mount);
+        Assert.Same(world.Player, horse.Rider);
+        Step(30);
+        Capture("ride-1-mounted");
+        var start = world.Player.Position.X;
+        input.SetKey(Keys.D, true);
+        Step(12);
+        Capture("ride-2-setting-off");
+        Step(33);
+        Capture("ride-3-gallop");
+        Assert.True(world.Player.Position.X - start > world.Setup.Traversal.RunSpeed * .75f * 1.1f, "A rider covers more ground than a runner.");
+        Assert.Equal(world.Player.Feet.X, horse.Feet.X, 1f);
+        input.SetKey(Keys.D, false);
+        Step(20);
+        Tap(Keys.Space, 14);
+        Capture("ride-4-jump");
+        Step(50);
+        Assert.True(world.Player.IsGrounded);
+        Tap(Keys.F);
+        Step(10);
+        Capture("ride-5-swing");
+        Step(30);
+        // A thrown spear leaves the rider's hand, not where the hand would be on foot.
+        world.Arsenal.EquipWeapons(new(WeaponId.ThrowingSpears, WeaponId.Sword));
+        var lift = horse.Seat.Y - world.Player.Feet.Y - world.Arsenal.Director.Moves.Skeleton.Joints[(int)App2d.Cast.Skeletons.PersonSkeleton.Hips].Rest.Translation.Y * world.Arsenal.Director.Scale;
+        Assert.True(lift > 10, "The saddle is well above where the hips are on foot.");
+        WeaponThrown? thrown = null;
+        input.SetKey(Keys.F, true);
+        for (var i = 0; i < 120 && thrown is null; i++)
+        {
+            Step(1);
+            thrown = world.Events.OfType<WeaponThrown>().FirstOrDefault();
+        }
+
+        input.SetKey(Keys.F, false);
+        Assert.NotNull(thrown);
+        // On foot the hand lets go a little above the middle of the body.
+        var onFoot = world.Setup.Traversal.PlayerColliderSize.Y / 2;
+        Assert.True(thrown.Position.Y - world.Player.Feet.Y > onFoot + lift, $"Thrown from {thrown.Position.Y - world.Player.Feet.Y} above the ground with a lift of {lift}.");
+        Step(40);
+        input.SetKey(Keys.A, true);
+        Step(25);
+        Capture("ride-6-turned-back");
+        input.SetKey(Keys.A, false);
+        Step(40);
+        Tap(Keys.E);
+        Assert.Null(world.Player.Mount);
+        Assert.Null(horse.Rider);
+        var left = horse.Body.Position;
+        Step(60);
+        Capture("ride-7-dismounted");
+        Assert.Equal(left.X, horse.Body.Position.X, 1f);
+        Assert.True(MathF.Abs(horse.Body.Position.Y - left.Y) < 8, "A horse left on the ground stays on it.");
+    }
+
+    /// <summary>
     /// Runs frames the way the window does, with the tool windows drawn over the game: the debug panel, the level editor
     /// toggled on and off, and a level restarted from the debug panel. Restarting must leave nothing of the old level behind.
     /// </summary>

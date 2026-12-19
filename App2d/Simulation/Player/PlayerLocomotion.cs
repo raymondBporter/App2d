@@ -56,6 +56,9 @@ public sealed partial class PlayerLocomotion
     }
 
     public Traversal Metrics { get; }
+    /// <summary>Multiplies the run speed: a mount's pace.</summary>
+    internal float SpeedScale { get; set; } = 1f;
+    internal bool CanGripWalls { get; set; } = true;
     public event Action? JumpStarted;
     public event Action? AirJumpStarted;
     public event Action<float>? Landed;
@@ -291,11 +294,11 @@ public sealed partial class PlayerLocomotion
             ? Metrics.GroundAcceleration
             : Metrics.AirAcceleration;
         var velocityX = _body.LinearVelocity.X;
-        var keepAirMomentum = !IsGrounded && MathF.Abs(velocityX) > Metrics.RunSpeed && (_intent.MoveX == 0f || MathF.Sign(_intent.MoveX) == MathF.Sign(velocityX));
+        var keepAirMomentum = !IsGrounded && MathF.Abs(velocityX) > Metrics.RunSpeed * SpeedScale && (_intent.MoveX == 0f || MathF.Sign(_intent.MoveX) == MathF.Sign(velocityX));
 
         if (!keepAirMomentum)
         {
-            velocityX = Realf.MoveTowards(velocityX, _intent.MoveX * Metrics.RunSpeed, acceleration * deltaSeconds);
+            velocityX = Realf.MoveTowards(velocityX, _intent.MoveX * Metrics.RunSpeed * SpeedScale, acceleration * deltaSeconds);
         }
 
         _body.LinearVelocity = new Vector2f(velocityX, _body.LinearVelocity.Y);
@@ -450,7 +453,8 @@ public sealed partial class PlayerLocomotion
     {
         IsWallGripping = false;
         _wallDirection = 0f;
-        if (IsDashing ||
+        if (!CanGripWalls ||
+            IsDashing ||
             IsGrounded ||
             _wallRelatchTime > 0f ||
             _body.LinearVelocity.Y > 0f ||

@@ -25,6 +25,7 @@ public sealed class Player : ICombatant
     private PlayerCommand _previousCommand;
     private float _footstepSeconds;
     private bool _simulationEnabled = true;
+    private readonly float _halfHeight;
 
     public Player(
         EntityId2D id,
@@ -47,6 +48,7 @@ public sealed class Player : ICombatant
         Ensure.Positive(mass);
         Ensure.ThrowIf(!id.IsValid, "A person requires a valid entity ID.", nameof(id));
         Id = id;
+        _halfHeight = traversal.PlayerColliderSize.Y / 2f;
 
         Body = physics.AddBody(
             AxisAlignedRectangle2D.FromSize(traversal.PlayerColliderSize, new Vector2f(traversal.PlayerColliderCenterOffsetX, 0f)),
@@ -76,6 +78,10 @@ public sealed class Player : ICombatant
     public Health Health { get; }
     public Faction Faction { get; }
     public Vector2f Position => Body.Position;
+    /// <summary>Where its feet are: the bottom of its body.</summary>
+    public Vector2f Feet => Body.Position - new Vector2f(0f, _halfHeight);
+    /// <summary>The animal it is riding, or null on foot.</summary>
+    public Mounts.Mount? Mount { get; private set; }
     public float Facing { get; private set; } = 1f;
     public float InvulnerabilitySeconds { get; private set; }
     public float LandingSpeedThisFrame { get; private set; }
@@ -103,7 +109,9 @@ public sealed class Player : ICombatant
         DrawProgress = _actions?.DrawProgress ?? 0f,
         GroundVelocity = _motor.GroundVelocity,
         Spells = _actions?.CaptureSpellState() ?? default,
-        IsGuarding = _actions?.IsGuarding == true
+        IsGuarding = _actions?.IsGuarding == true,
+        IsMounted = Mount is not null,
+        Seat = Mount?.Seat ?? default
     };
 
     public event Action? JumpStarted;
@@ -150,6 +158,12 @@ public sealed class Player : ICombatant
         }
 
         var intent = MovementIntent.Derive(command, previous);
+        if (Mount is not null)
+        {
+            // A rider neither dashes nor climbs.
+            intent = intent with { DashPressed = false, ClimbY = 0f };
+        }
+
         var leftPressed = command.LeftWeaponHeld && !previous.LeftWeaponHeld;
         var rightPressed = command.RightWeaponHeld && !previous.RightWeaponHeld;
 
@@ -180,7 +194,7 @@ public sealed class Player : ICombatant
             var attackFacing = isWallAttack
                 ? -_motor.WallDirection
                 : Facing;
-            var isDownAttack = command.DownHeld && !_motor.IsGrounded &&
+            var isDownAttack = Mount is null && command.DownHeld && !_motor.IsGrounded &&
                 !isWallAttack && !_motor.IsClimbingLadder && !_motor.IsDashing;
             _actions.UseWeapon(leftPressed ? WeaponHand.Left : WeaponHand.Right, attackFacing, isDownAttack);
             Face(attackFacing);
@@ -240,6 +254,18 @@ public sealed class Player : ICombatant
         {
             _motor.BounceFromDownAttack();
             DownAttackBouncedThisFrame = true;
+        }
+    }
+
+    /// <summary>Gets on a mount, or off with null. A rider moves at the mount's speed and cannot dash, climb or grip walls.</summary>
+    internal void Ride(Mounts.Mount? mount)
+    {
+        Mount = mount;
+        _motor.SpeedScale = mount?.Type.SpeedScale ?? 1f;
+        _motor.CanGripWalls = mount is null;
+        if (mount is not null)
+        {
+            _motor.DetachFromLadder();
         }
     }
 

@@ -121,7 +121,7 @@ public sealed partial class Arsenal
         }
         else
         {
-            var from = owner + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y);
+            var from = owner + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y) + SeatLift();
             if (cast == Cast.Blast)
             {
                 Publish(new EnergyBlastFired(from));

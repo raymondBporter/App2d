@@ -12,6 +12,7 @@ using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
+using App2d.Simulation.Mounts;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
 
@@ -34,6 +35,7 @@ public sealed partial class Level : IDisposable
     private readonly List<LevelObject> _objects = [];
     private readonly List<SavePoint> _savePoints = [];
     private readonly List<Enemy> _guardians = [];
+    private readonly List<Mount> _mounts = [];
     private readonly List<Collider2D> _triggerCandidates = [];
     private readonly Collider2D? _goalCollider;
     private readonly DirtyChunkTracker2D _dirtyChunks = new();
@@ -103,6 +105,10 @@ public sealed partial class Level : IDisposable
             {
                 _savePoints.Add(new SavePoint(thing, traversal.PlayerColliderSize.Y / 2f + traversal.GroundProbeDistance, _physics.CollisionSystem));
             }
+            else if (thing.Enabled && thing.Mount is { } mount)
+            {
+                _mounts.Add(new(mount, _physics, thing.Position, Layers.World));
+            }
         }
     }
 
@@ -135,6 +141,23 @@ public sealed partial class Level : IDisposable
     public IReadOnlyList<LevelObject> Objects => _objects;
     public IReadOnlyList<SavePoint> SavePoints => _savePoints;
     public Enemies.Enemies Enemies { get; } = new();
+    /// <summary>The animals the player can ride, wherever they have been left.</summary>
+    public IReadOnlyList<Mount> Mounts => _mounts;
+
+    /// <summary>Poses every mount where the tick's physics left it. A riderless one plays only while the terrain under it is loaded.</summary>
+    public void SyncMounts(float deltaSeconds)
+    {
+        foreach (var mount in _mounts)
+        {
+            if (mount.Body.Position.Y < TileMap.WorldBounds.Min.Y - 260f)
+            {
+                mount.ReturnHome();
+            }
+
+            mount.SetSimulationEnabled(_streamer.IsChunkActive(TileMap.WorldToChunk(mount.Body.Position)));
+            mount.SyncAfterPhysics(deltaSeconds);
+        }
+    }
     /// <summary>Goes up whenever what is placed in the level changes: its terrain, objects or trees.</summary>
     public long Revision => _revision;
     public int ActiveChunkCount => _streamer.ActiveChunkCount;

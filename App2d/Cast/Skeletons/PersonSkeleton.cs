@@ -30,18 +30,24 @@ public static class PersonSkeleton
     public const MountId Holster = (MountId)24, SpearSling = (MountId)25, SpearSlingBackView = (MountId)26, LeftWeaponHand = (MountId)27;
 
     /// <summary>What an upper-body action, such as a sword swing, takes over from whatever the legs are doing.</summary>
-    public static SkeletonMask2D UpperBody { get; } = new([Chest, Head, LeftShoulder, RightShoulder], [LeftArm, RightArm],
-        [RightGrip, LeftGrip, Back, BackView, SwordHand, BowHand, LeftWeaponHand, HeadArt, LeftHandArt, RightHandArt, NeckArt,
-            LeftShoulderArt, RightShoulderArt, LeftUpperArmArt, RightUpperArmArt, LeftForearmArt, RightForearmArt]);
+    public static SkeletonMask2D UpperBody { get; } = new(
+        [Chest, Head, LeftShoulder, RightShoulder],
+        [LeftArm, RightArm],
+        [RightGrip, LeftGrip, Back, BackView, SwordHand, BowHand, LeftWeaponHand, HeadArt, LeftHandArt, RightHandArt, NeckArt, LeftShoulderArt, RightShoulderArt, LeftUpperArmArt, RightUpperArmArt, LeftForearmArt, RightForearmArt]);
     /// <summary>The hips and legs: what a gait owns underneath an upper-body action.</summary>
-    public static SkeletonMask2D LowerBody { get; } = new([Hips, LeftHip, RightHip], [LeftLeg, RightLeg],
+    public static SkeletonMask2D LowerBody { get; } = new(
+        [Hips, LeftHip, RightHip],
+        [LeftLeg, RightLeg],
         [BodyArt, LeftFootArt, RightFootArt, LeftShinArt, RightShinArt, HipsArt, LeftThighArt, RightThighArt]);
 
     /// <summary>The side each middle joint folds to.</summary>
     public const int ElbowBend = -1, KneeBend = 1;
 
     // Rest turns: the limbs hang slightly bent. Hands and feet turn back by the same amount, so they rest level.
-    private const float ArmTurn = -1.4158f, ElbowTurn = -0.2155f, LegTurn = -1.3891f, KneeTurn = -0.3651f;
+    private const float ArmTurn = -1.4158f;
+    private const float ElbowTurn = -0.2155f;
+    private const float LegTurn = -1.3891f;
+    private const float KneeTurn = -0.3651f;
 
     /// <summary>The standard build.</summary>
     public static Skeleton2D Skeleton { get; } = Build();
@@ -54,7 +60,10 @@ public static class PersonSkeleton
     /// </summary>
     public static Skeleton2D Build(float legs = 1, float torso = 1, float arms = 1, float width = 1)
     {
-        float upperArm = 0.3239f * arms, forearm = 0.3306f * arms, thigh = 0.3986f * legs, shin = 0.3946f * legs;
+        float upperArm = 0.3239f * arms;
+        float forearm = 0.3306f * arms;
+        float thigh = 0.3986f * legs;
+        float shin = 0.3946f * legs;
         return new(
             new("hips", Skeleton2D.NoParent, new(new(0, 0.025f + 0.78f * legs))) { MoveScale = legs },
             new("chest", Hips, new(new(0, 0.65f * torso))) { MoveScale = torso },
@@ -86,19 +95,30 @@ public static class PersonSkeleton
             TravelScale = legs,
             Mounts =
             [
-                Mount2D.Turning("right-grip", RightHand, Chest, new(default, 0.12f)), Mount2D.Turning("left-grip", LeftHand, Chest, new(default, 0.12f)),
-                Mount2D.On("back", Chest, new(new(-0.1f, -0.08f), -1.6908f), 0.2f), Mount2D.On("back-view", Chest, new(new(-0.13f, 0.12f), -1.0208f), -0.2f),
-                Mount2D.Turning("sword-hand", RightHand, RightShoulder), Mount2D.Turning("bow-hand", RightHand, RightShoulder),
-                Mount2D.Upright("head-art", Head), Mount2D.Aimed("body-art", Hips, Chest),
-                Mount2D.Aimed("left-hand-art", LeftHand, LeftElbow), Mount2D.Aimed("right-hand-art", RightHand, RightElbow),
-                Mount2D.Aimed("left-foot-art", LeftFoot, LeftKnee), Mount2D.Aimed("right-foot-art", RightFoot, RightKnee),
-                Mount2D.Aimed("left-shin-art", LeftFoot, LeftKnee, layer: -0.01f), Mount2D.Aimed("right-shin-art", RightFoot, RightKnee, layer: -0.01f),
-                Mount2D.On("hips-art", Hips), Mount2D.Aimed("neck-art", Chest, Head),
-                Mount2D.Aimed("left-thigh-art", LeftKnee, LeftHip), Mount2D.Aimed("right-thigh-art", RightKnee, RightHip),
+                Mount2D.Turning("right-grip", RightHand, Chest, new(default, 0.12f)),
+                Mount2D.Turning("left-grip", LeftHand, Chest, new(default, 0.12f)),
+                Mount2D.On("back", Chest, new(new(-0.1f, -0.08f), -1.6908f), 0.2f),
+                Mount2D.On("back-view", Chest, new(new(-0.13f, 0.12f), -1.0208f), -0.2f),
+                Mount2D.Turning("sword-hand", RightHand, RightShoulder),
+                Mount2D.Turning("bow-hand", RightHand, RightShoulder),
+                Mount2D.Upright("head-art", Head),
+                Mount2D.Aimed("body-art", Hips, Chest),
+                Mount2D.Aimed("left-hand-art", LeftHand, LeftElbow),
+                Mount2D.Aimed("right-hand-art", RightHand, RightElbow),
+                Mount2D.Aimed("left-foot-art", LeftFoot, LeftKnee),
+                Mount2D.Aimed("right-foot-art", RightFoot, RightKnee),
+                Mount2D.Aimed("left-shin-art", LeftFoot, LeftKnee, layer: -0.01f),
+                Mount2D.Aimed("right-shin-art", RightFoot, RightKnee, layer: -0.01f),
+                Mount2D.On("hips-art", Hips),
+                Mount2D.Aimed("neck-art", Chest, Head),
+                Mount2D.Aimed("left-thigh-art", LeftKnee, LeftHip),
+                Mount2D.Aimed("right-thigh-art", RightKnee, RightHip),
                 Mount2D.Turning("left-shoulder-art", LeftShoulder, LeftUpperArm, new(default, MathF.PI / 2)),
                 Mount2D.Turning("right-shoulder-art", RightShoulder, RightUpperArm, new(default, MathF.PI / 2)),
-                Mount2D.Aimed("left-upper-arm-art", LeftElbow, LeftUpperArm), Mount2D.Aimed("right-upper-arm-art", RightElbow, RightUpperArm),
-                Mount2D.Aimed("left-forearm-art", LeftHand, LeftElbow), Mount2D.Aimed("right-forearm-art", RightHand, RightElbow),
+                Mount2D.Aimed("left-upper-arm-art", LeftElbow, LeftUpperArm),
+                Mount2D.Aimed("right-upper-arm-art", RightElbow, RightUpperArm),
+                Mount2D.Aimed("left-forearm-art", LeftHand, LeftElbow),
+                Mount2D.Aimed("right-forearm-art", RightHand, RightElbow),
                 Mount2D.On("holster", Hips, new(new(-.13f, .02f), -1.35f), -.18f),
                 Mount2D.On("spear-sling", Chest, new(new(-.21f, -.04f), 1.88f), .24f),
                 Mount2D.On("spear-sling-back-view", Chest, new(new(.10f, .02f), 1.22f), -.24f),

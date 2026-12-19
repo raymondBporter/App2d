@@ -15,4 +15,5 @@ public readonly record struct PlayerCommand(
     bool RightWeaponHeld = false,
     bool HealHeld = false,
     bool BlastHeld = false,
-    bool StickyBlastHeld = false);
+    bool StickyBlastHeld = false,
+    bool MountHeld = false);

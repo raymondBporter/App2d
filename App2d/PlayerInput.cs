@@ -12,7 +12,7 @@ public sealed class PlayerInput
 {
     private static readonly ButtonBinding Left = new([Keys.A, Keys.Left], GamepadButton2D.DPadLeft);
     private static readonly ButtonBinding Right = new([Keys.D, Keys.Right], GamepadButton2D.DPadRight);
-    private static readonly ButtonBinding Up = new([Keys.W, Keys.Up], GamepadButton2D.DPadUp);
+    private static readonly ButtonBinding Up = new([Keys.W, Keys.Up]);
     private static readonly ButtonBinding Down = new([Keys.S, Keys.Down], GamepadButton2D.DPadDown);
     private static readonly ButtonBinding Jump = new([Keys.Space], GamepadButton2D.A);
     private static readonly ButtonBinding Dash = new([Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey], GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder);
@@ -21,7 +21,8 @@ public sealed class PlayerInput
     private static readonly ButtonBinding Blast = new([Keys.C], GamepadButton2D.X);
     private static readonly ButtonBinding StickyBlast = new([Keys.V], GamepadButton2D.Y);
     private static readonly ButtonBinding Heal = new([Keys.R], GamepadButton2D.B);
-    // E is reserved for Interact once gameplay has an interaction command.
+    // D-pad up no longer climbs; the stick does. It gets on and off a mount.
+    private static readonly ButtonBinding Mount = new([Keys.E], GamepadButton2D.DPadUp);
 
     private InputButtonState _jump;
     private InputButtonState _dash;
@@ -30,6 +31,7 @@ public sealed class PlayerInput
     private InputButtonState _heal;
     private InputButtonState _blast;
     private InputButtonState _stickyBlast;
+    private InputButtonState _mount;
 
     public PlayerCommand Capture(InputState input)
     {
@@ -47,6 +49,7 @@ public sealed class PlayerInput
         _heal = Heal.Read(input, _heal);
         _blast = Blast.Read(input, _blast);
         _stickyBlast = StickyBlast.Read(input, _stickyBlast);
+        _mount = Mount.Read(input, _mount);
         var moveX = Axis(Left, Right, input, input.Gamepad.LeftStick.X);
         var climbY = Axis(Down, Up, input, input.Gamepad.LeftStick.Y);
         var downHeld = Down.Read(input).Held || input.Gamepad.LeftStick.Y < -0.5f;
@@ -61,12 +64,13 @@ public sealed class PlayerInput
             RightWeaponHeld: Pulse(_rightWeapon),
             HealHeld: Pulse(_heal),
             BlastHeld: Pulse(_blast),
-            StickyBlastHeld: Pulse(_stickyBlast));
+            StickyBlastHeld: Pulse(_stickyBlast),
+            MountHeld: Pulse(_mount));
     }
 
     public void Reset()
     {
-        _jump = _dash = _leftWeapon = _rightWeapon = _heal = _blast = _stickyBlast = default;
+        _jump = _dash = _leftWeapon = _rightWeapon = _heal = _blast = _stickyBlast = _mount = default;
     }
 
     /// <summary>A tap that begins and ends inside one tick still reaches the simulation as a one-tick hold.</summary>

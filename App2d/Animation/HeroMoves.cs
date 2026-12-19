@@ -17,12 +17,14 @@ public sealed class HeroMoves
     public const string BalanceForward = "balance-forward", BalanceBackward = "balance-backward";
     public const string Hit = CharacterAnimator.Hit, Death = CharacterAnimator.Death, Celebrate = "celebrate", Sheathe = "sheathe", DownAttack = HeroCombat.DownAttack;
     public const string BowShot = "bow-shot", BowWallShot = "bow-wall-shot", BowDraw = "bow-draw", HealGather = "heal-gather";
+    /// <summary>Seated on a mount: the base every other motion plays over from the waist up.</summary>
+    public const string Ride = "ride";
 
     /// <summary>Every role the player's character must have a clip for.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         Idle, Walk, Run, Jump, Fall, Land, Dash, ClimbOn, Climb, ClimbOff, WallGrip, BalanceForward, BalanceBackward, Hit, Death, Celebrate, Sheathe,
-        DownAttack, BowShot, BowWallShot, BowDraw, HealGather,
+        DownAttack, BowShot, BowWallShot, BowDraw, HealGather, Ride,
     ];
 
     private readonly Dictionary<string, SkeletonClip2D> _clips = [with(StringComparer.Ordinal)];

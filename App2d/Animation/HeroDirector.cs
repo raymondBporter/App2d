@@ -138,7 +138,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         if (state.Spells.IsCastingBlast || state.Spells.IsCastingStickyBlast)
         {
             var progress = state.Spells.IsCastingBlast ? state.Spells.BlastProgress : state.Spells.StickyBlastProgress;
-            Animator.FollowAction(moves.Action(HeroCombat.EnergyBlast), progress);
+            Animator.FollowAction(moves.Action(HeroCombat.EnergyBlast), progress, state.IsMounted ? PersonSkeleton.UpperBody : null);
             _recovery = null;
             return;
         }
@@ -171,7 +171,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         _recovery = null;
     }
 
-    private bool UseUpperBody(PlayerState state, AttackKind kind) => kind switch
+    private bool UseUpperBody(PlayerState state, AttackKind kind) => state.IsMounted || kind switch
     {
         AttackKind.Downward => false,
         AttackKind.Shot => !state.IsWallGripping,
@@ -207,6 +207,11 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         if (_recovery is { } playing && frame.PropClip != moves[playing.Key]) _recovery = null;
         _frame = moves.EquipHand(frame, State.Weapons.Left);
     }
+
+    /// <summary>A clip for the whole body on foot. A rider stays seated and plays it from the waist up.</summary>
+    private CharacterFrame Whole(string id, double seconds, WeaponId gear) => State.IsMounted
+        ? Play(HeroMoves.Ride, Key == HeroMoves.Ride ? Clock - _keyStart : 0, gear, new(moves[id], seconds, PersonSkeleton.UpperBody))
+        : Play(id, seconds, gear);
 
     private CharacterFrame Play(string id, double seconds, WeaponId gear, PoseOverlay? overlay = null)
     {
@@ -245,7 +250,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         if (!s.IsAlive)
             return Play(HeroMoves.Death, _reaction == HeroMoves.Death ? Clock - _reactionStart : moves[HeroMoves.Death].Duration, gear);
         if (HitActive(Clock))
-            return Play(HeroMoves.Hit, Clock - _reactionStart, gear);
+            return Whole(HeroMoves.Hit, Clock - _reactionStart, gear);
 
         if (Animator.Action is { } action)
         {
@@ -258,7 +263,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
             return Locomotion(gear);
         }
         if (s.Spells.IsHealing)
-            return Play(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration, gear);
+            return Whole(HeroMoves.HealGather, s.Spells.HealProgress * moves[HeroMoves.HealGather].Duration, gear);
         if (s.IsDrawingBow)
         {
             var drawWeapon = ResolveDrawWeapon(s);
@@ -280,7 +285,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         }
         if (s.IsDashing) return Play(HeroMoves.Dash, Clock - _dashStart, gear);
         if (s.IsGrounded && Clock - _celebrateStart < moves[HeroMoves.Celebrate].Duration)
-            return Play(HeroMoves.Celebrate, Clock - _celebrateStart, gear);
+            return Whole(HeroMoves.Celebrate, Clock - _celebrateStart, gear);
         return Locomotion(gear, _recovery);
     }
 
@@ -307,6 +312,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
             return Play(HeroMoves.WallGrip, TimeInClip(HeroMoves.WallGrip), gear);
 
         PoseOverlay? arms = recovery is { } putAway ? new(moves[putAway.Key], Clock - putAway.Start, PersonSkeleton.UpperBody) : null;
+        if (s.IsMounted) return Play(HeroMoves.Ride, TimeInClip(HeroMoves.Ride), gear, arms);
         if (!s.IsGrounded)
         {
             return s.LinearVelocity.Y > 0 ? Play(HeroMoves.Jump, Clock - _airStart, gear, arms)

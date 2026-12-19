@@ -58,6 +58,7 @@ public sealed class GameResources : IDisposable
         // Tier 2: shared templates, definitions, and gameplay tuning.
         _catalog.DefineKind<Combatant>("characters/combatants", readsJson: false);
         _catalog.DefineKind<EnemyType>("characters/enemies", readsJson: false);
+        _catalog.DefineKind<MountType>("characters/mounts", readsJson: false);
         _catalog.DefineKind<WeaponDefinition>("weapons", readsJson: false);
         _catalog.DefineKind<SpellTuning>("gameplay");
         _catalog.DefineKind<Traversal>("gameplay");

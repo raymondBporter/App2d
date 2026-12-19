@@ -54,6 +54,10 @@ public static partial class Roster
         {
             resources.Register(key, () => create(resources), source: nameof(Roster));
         }
+        foreach (var (key, create) in MountDefinitions)
+        {
+            resources.Register(key, () => create(resources), source: nameof(Roster));
+        }
     }
 
     /// <summary>Every kind of enemy.</summary>

@@ -10,11 +10,13 @@ internal sealed record ThingType(string TypeKey, string DisplayName, ThingKind? 
 {
     /// <summary>The kind of enemy this places, when it places one.</summary>
     public EnemyType? Enemy { get; init; }
+    /// <summary>The kind of mount this places, when it places one.</summary>
+    public MountType? Mount { get; init; }
     /// <summary>A placed authored object: the definition names an asset file and the thing is a position.</summary>
     public bool IsObject => string.Equals(TypeKey, LevelDatabase.ObjectTypeKey, StringComparison.Ordinal);
 }
 
-/// <summary>Everything a level can place: objects, the player's spawn, save points, the goal, and every enemy in the <see cref="Roster"/>.</summary>
+/// <summary>Everything a level can place: objects, the player's spawn, save points, the goal, and every enemy and mount in the <see cref="Roster"/>.</summary>
 internal static class ThingTypes
 {
     public static ThingType Object { get; } = new(LevelDatabase.ObjectTypeKey, "Object", null, new Color4b(37, 210, 190));
@@ -26,6 +28,7 @@ internal static class ThingTypes
     [
         Object, PlayerSpawn, SavePoint, Goal,
         .. Roster.Enemies.Select(enemy => new ThingType(enemy.Key, enemy.Name, ThingKind.Enemy, enemy.EditorColor) { Enemy = enemy }),
+        .. Roster.Mounts.Select(mount => new ThingType(mount.Key, mount.Name, ThingKind.Mount, mount.EditorColor) { Mount = mount }),
     ];
 
     public static ThingType Require(string typeKey) =>
@@ -52,6 +55,6 @@ internal static class ThingTypes
             throw new InvalidOperationException($"Thing type '{record.TypeKey}' is not position-only.");
         }
 
-        return new LevelThing(record.ThingId, kind, record.Name, record.Enabled, new Vector2f(record.X, record.Y)) { Enemy = descriptor.Enemy };
+        return new LevelThing(record.ThingId, kind, record.Name, record.Enabled, new Vector2f(record.X, record.Y)) { Enemy = descriptor.Enemy, Mount = descriptor.Mount };
     }
 }

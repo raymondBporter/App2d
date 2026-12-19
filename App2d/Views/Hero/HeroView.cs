@@ -18,6 +18,8 @@ public sealed class HeroView : IDisposable
 {
     private readonly Scene2D _scene;
     private readonly CharacterVisual2D _visual;
+    /// <summary>What of a rider is drawn behind the mount: the far leg and whatever is worn on it.</summary>
+    private readonly CharacterVisual2D _farSide;
     private readonly HeroDirector _director;
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
@@ -33,6 +35,7 @@ public sealed class HeroView : IDisposable
         {
             _enabled = value;
             _visual.IsVisible = value && Visible();
+            _farSide.IsVisible = _visual.IsVisible && _state.IsMounted;
         }
     }
 
@@ -47,6 +50,8 @@ public sealed class HeroView : IDisposable
             Extent = Rect2f.Create(new(-5, -3), new(5, 7))
         };
         scene.Add(_visual, DrawLayers.Hero);
+        _farSide = new() { Scale = director.Scale, Extent = _visual.Extent };
+        scene.Add(_farSide, DrawLayers.RiderFarSide);
         Wardrobe = new(director.Moves);
     }
 
@@ -59,6 +64,7 @@ public sealed class HeroView : IDisposable
         _swoosh.Reset();
         _capeAirflow = default;
         _visual.Pose = null;
+        _farSide.Pose = null;
     }
 
     public void ApplyState(PlayerState state)
@@ -85,6 +91,7 @@ public sealed class HeroView : IDisposable
         if (frame.Clip is null)
         {
             _visual.Pose = null;
+            _farSide.Pose = null;
             return;
         }
         var pose = _director.VisualPose;
@@ -93,6 +100,28 @@ public sealed class HeroView : IDisposable
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear, _capeAirflow);
         RecordSwoosh(frame, seconds, pose);
         _visual.IsVisible = _enabled && Visible();
+        StraddleMount(pose);
+    }
+
+    /// <summary>
+    /// A character is drawn in one pass of its own, so a rider would sit wholly in front of the mount. While riding, the far
+    /// leg and what is worn on it move to a second drawing behind the mount, which puts the mount between the legs.
+    /// </summary>
+    private void StraddleMount(CharacterPose pose)
+    {
+        _farSide.Drawn.Clear();
+        _farSide.Pose = pose;
+        _farSide.IsVisible = _visual.IsVisible && _state.IsMounted;
+        if (!_state.IsMounted) return;
+        var drawn = _visual.Drawn;
+        for (var i = 0; i < drawn.Count; i++)
+        {
+            if (drawn[i].Mount is PersonSkeleton.RightThighArt or PersonSkeleton.RightShinArt or PersonSkeleton.RightFootArt)
+            {
+                _farSide.Drawn.Add(drawn[i]);
+                drawn.RemoveAt(i--);
+            }
+        }
     }
 
     /// <summary>The held weapon's blade segment, guard to tip, in the character's 3D model space.</summary>
@@ -154,5 +183,9 @@ public sealed class HeroView : IDisposable
         _swoosh.Record((float)_clock, guard, tip, clip.Swooshing(seconds), pose.Posed.MountLayer(mount) + SwooshLayerOffset);
     }
 
-    public void Dispose() => _scene.Remove(_visual);
+    public void Dispose()
+    {
+        _scene.Remove(_visual);
+        _scene.Remove(_farSide);
+    }
 }
