@@ -24,13 +24,31 @@ public sealed class PlayerInputTests
         var command = mapper.Capture(input);
         Assert.Equal(button == GamepadButton2D.LeftTrigger, command.LeftWeaponHeld);
         Assert.Equal(button == GamepadButton2D.RightTrigger, command.RightWeaponHeld);
-        Assert.Equal(button is GamepadButton2D.LeftShoulder or GamepadButton2D.RightShoulder, command.DashHeld);
-        Assert.Equal(button == GamepadButton2D.X, command.BlastHeld);
-        Assert.Equal(button == GamepadButton2D.Y, command.StickyBlastHeld);
-        Assert.Equal(button == GamepadButton2D.B, command.HealHeld);
+        Assert.Equal(button == GamepadButton2D.LeftShoulder, command.DashHeld);
+        Assert.Equal(button == GamepadButton2D.X, command.Spell1Held);
+        Assert.Equal(button == GamepadButton2D.Y, command.Spell2Held);
+        Assert.Equal(button == GamepadButton2D.B, command.Spell3Held);
+        Assert.Equal(button == GamepadButton2D.RightShoulder, command.Spell4Held);
         Assert.Equal(button == GamepadButton2D.A, command.JumpHeld);
         input.SetGamepad(default);
         Assert.Equal(default, mapper.Capture(input));
+    }
+
+    [Theory]
+    [InlineData(Keys.C, 0)]
+    [InlineData(Keys.V, 1)]
+    [InlineData(Keys.R, 2)]
+    [InlineData(Keys.G, 3)]
+    public void KeyboardSpellSlotsMapIndependently(Keys key, int expectedSlot)
+    {
+        var input = new InputState();
+        var mapper = new PlayerInput();
+        input.SetKey(key, true);
+        var command = mapper.Capture(input);
+        for (var slot = 0; slot < 4; slot++)
+        {
+            Assert.Equal(slot == expectedSlot, command.IsSpellHeld(slot));
+        }
     }
 
     [Fact]

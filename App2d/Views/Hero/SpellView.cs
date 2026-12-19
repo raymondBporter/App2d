@@ -9,20 +9,39 @@ using App2d.Views.Audio;
 
 namespace App2d.Views.Hero;
 
-/// <summary>Deliberately simple cast art. All completion cues come from confirmed simulation events.</summary>
+/// <summary>Deliberately simple untextured cast art. All completion cues come from confirmed simulation events.</summary>
 public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposable
 {
     private const float ExplosionSeconds = .42f;
     private const float FizzleSeconds = .16f;
+    private const float BoltImpactSeconds = .16f;
+    private const float FireballImpactSeconds = .20f;
+    private const float LightningHitSeconds = .28f;
+    private const float LightningMissSeconds = .18f;
+    private const float FlamestrikePillarSeconds = .55f;
+    private const float FlamestrikeBurnSeconds = .75f;
+    private const float FlamestrikeMissSeconds = .18f;
+    private const float SkyDropHeight = 460f;
+    private const float PillarHeight = 135f;
+
     private static readonly Circle2D Disk = Circle2D.Create(1);
     private readonly record struct FireBurst(Vector2f Position, EntityId2D Target, float Remaining);
+    private readonly record struct LightningBolt(Vector2f Position, EntityId2D Target, float Remaining, float Duration, int Seed);
+    private readonly record struct FlamePillar(Vector2f GroundPosition, Vector2f Position, EntityId2D Target, float Remaining, float Duration, float BurnRemaining);
+
     private readonly List<FireBurst> _fireBursts = [];
+    private readonly List<LightningBolt> _lightningBolts = [];
+    private readonly List<FlamePillar> _flamePillars = [];
     private PlayerState _state;
     private SoundEffectVoice2D _healVoice;
     private bool _healing;
-    private float _pulse, _cancel, _clock, _blastImpact;
+    private SpellId _healSpell = SpellId.GreaterHeal;
+    private SpellId _pulseSpell = SpellId.GreaterHeal;
+    private int _boltSeed;
+    private float _pulse, _cancel, _clock, _boltImpact, _fireballImpact;
     private Vector2f _pulsePosition;
-    private Vector2f _impactPosition;
+    private Vector2f _boltImpactPosition;
+    private Vector2f _fireballImpactPosition;
 
     public void Apply(PlayerState state, IReadOnlyList<WorldEvent> events)
     {
@@ -31,32 +50,59 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         {
             switch (events[i])
             {
-                case EnergyBlastFired fired:
+                case EnergyBoltFired fired:
                     sounds.PlayAt(SoundEffect.FireballLaunch, fired.Position);
                     break;
-                case EnergyBlastImpact impact:
-                    _blastImpact = .16f;
-                    _impactPosition = impact.Position;
+                case EnergyBoltImpact impact:
+                    _boltImpact = BoltImpactSeconds;
+                    _boltImpactPosition = impact.Position;
                     sounds.PlayAt(SoundEffect.FireballImpact, impact.Position);
                     break;
-                case StickyBlastFired fired:
+                case FireballFired fired:
                     sounds.PlayAt(SoundEffect.FireballLaunch, fired.Position);
                     break;
-                case StickyBlastFizzled fizzle:
+                case FireballImpact impact:
+                    _fireballImpact = FireballImpactSeconds;
+                    _fireballImpactPosition = impact.Position;
+                    sounds.PlayAt(SoundEffect.FireballImpact, impact.Position);
+                    break;
+                case ExplodeFired fired:
+                    sounds.PlayAt(SoundEffect.FireballLaunch, fired.Position);
+                    break;
+                case ExplodeFizzled fizzle:
                     _fireBursts.Add(new(fizzle.Position, default, FizzleSeconds));
                     break;
-                case StickyBlastDetonated detonation:
+                case ExplodeDetonated detonation:
                     _fireBursts.Add(new(detonation.Position, detonation.TargetId, ExplosionSeconds));
                     sounds.PlayAt(SoundEffect.FireballImpact, detonation.Position);
                     break;
-                case HealStarted:
+                case LightningStruck struck:
+                    var isHit = struck.TargetId.IsValid;
+                    var duration = isHit ? LightningHitSeconds : LightningMissSeconds;
+                    _lightningBolts.Add(new(struck.Position, struck.TargetId, duration, duration, ++_boltSeed));
+                    sounds.PlayAt(isHit ? SoundEffect.HammerImpact : SoundEffect.FireballImpact, struck.Position);
+                    break;
+                case FlamestrikeHit hit:
+                    if (hit.TargetId.IsValid)
+                    {
+                        _flamePillars.Add(new(hit.GroundPosition, hit.Position, hit.TargetId, FlamestrikePillarSeconds, FlamestrikePillarSeconds, FlamestrikeBurnSeconds));
+                    }
+                    else
+                    {
+                        _flamePillars.Add(new(hit.Position, hit.Position, default, FlamestrikeMissSeconds, FlamestrikeMissSeconds, 0f));
+                    }
+                    sounds.PlayAt(SoundEffect.FireballImpact, hit.Position);
+                    break;
+                case HealStarted started:
                     StopHeal();
                     _healing = true;
+                    _healSpell = started.Spell;
                     _healVoice = sounds.BeginAt(SoundEffect.HealCharge, Center);
                     break;
                 case HealCompleted completed:
                     StopHeal();
-                    _pulse = .4f;
+                    _pulseSpell = completed.Spell;
+                    _pulse = completed.Spell == SpellId.Heal ? .28f : .4f;
                     _pulsePosition = completed.Position + new Vector2f(0, 8);
                     sounds.PlayAt(SoundEffect.HealComplete, completed.Position);
                     break;
@@ -74,6 +120,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         else if (!_healing)
         {
             _healing = true;
+            _healSpell = state.Spells.ActiveSpell;
             _healVoice = sounds.BeginAt(SoundEffect.HealCharge, Center);
         }
         _healVoice.SetPosition(Center);
@@ -86,13 +133,30 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _clock += dt;
         _pulse = Math.Max(0, _pulse - dt);
         _cancel = Math.Max(0, _cancel - dt);
-        _blastImpact = Math.Max(0, _blastImpact - dt);
+        _boltImpact = Math.Max(0, _boltImpact - dt);
+        _fireballImpact = Math.Max(0, _fireballImpact - dt);
+
         for (var i = _fireBursts.Count - 1; i >= 0; i--)
         {
             var burst = _fireBursts[i];
             if (burst.Remaining <= dt) _fireBursts.RemoveAt(i);
             else _fireBursts[i] = burst with { Remaining = burst.Remaining - dt };
         }
+        for (var i = _lightningBolts.Count - 1; i >= 0; i--)
+        {
+            var bolt = _lightningBolts[i];
+            if (bolt.Remaining <= dt) _lightningBolts.RemoveAt(i);
+            else _lightningBolts[i] = bolt with { Remaining = bolt.Remaining - dt };
+        }
+        for (var i = _flamePillars.Count - 1; i >= 0; i--)
+        {
+            var pillar = _flamePillars[i];
+            var remaining = Math.Max(0f, pillar.Remaining - dt);
+            var burn = Math.Max(0f, pillar.BurnRemaining - dt);
+            if (remaining <= 0f && burn <= 0f) _flamePillars.RemoveAt(i);
+            else _flamePillars[i] = pillar with { Remaining = remaining, BurnRemaining = burn };
+        }
+
         if (_healing)
         {
             if (!_healVoice.IsPlaying)
@@ -107,46 +171,76 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     public void Draw(Renderer2D renderer)
     {
         var spells = _state.Spells;
-        if (spells.BlastProgress > 0)
+
+        if (spells.CastProgress > 0 && spells.ActiveSpell != SpellId.None && !SpellCatalog.IsSelfCast(spells.ActiveSpell))
         {
-            var progress = spells.BlastProgress;
-            var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
-            DrawLightningOrb(renderer, Similarity2D.FromTranslation(center, _state.Facing < 0).WithScale(3 + 5 * progress));
-            renderer.DrawWorldCircle(center, 16 - 7 * progress, new Color4b(132, 125, 255, 170), 1);
+            DrawActiveCast(renderer, spells.ActiveSpell, spells.CastProgress);
         }
-        if (!spells.Blasts.IsDefaultOrEmpty)
+
+        if (!spells.EnergyBolts.IsDefaultOrEmpty)
         {
-            foreach (var blast in spells.Blasts)
+            foreach (var bolt in spells.EnergyBolts)
             {
-                var direction = MathF.Sign(blast.Velocity.X);
-                var tail = blast.Position - new Vector2f(direction * 17, 0);
-                renderer.DrawWorldSegment(tail, blast.Position, new Color4b(114, 110, 255, 140), 4);
-                DrawLightningOrb(renderer, Similarity2D.FromTranslation(blast.Position, direction < 0).WithScale(7));
+                var direction = MathF.Sign(bolt.Velocity.X);
+                var tail = bolt.Position - new Vector2f(direction * 17, 0);
+                renderer.DrawWorldSegment(tail, bolt.Position, new Color4b(114, 110, 255, 140), 4);
+                DrawLightningOrb(renderer, Similarity2D.FromTranslation(bolt.Position, direction < 0).WithScale(7));
             }
         }
-        if (_blastImpact > 0)
+        if (_boltImpact > 0)
         {
-            var fade = _blastImpact / .16f;
-            renderer.DrawWorldCircle(_impactPosition, float.Lerp(18, 6, fade), new Color4b(173, 198, 255, (int)(245 * fade)), 2);
+            var fade = _boltImpact / BoltImpactSeconds;
+            renderer.DrawWorldCircle(_boltImpactPosition, float.Lerp(18, 6, fade), new Color4b(173, 198, 255, (int)(245 * fade)), 2);
         }
-        DrawStickyBlast(renderer, spells);
-        if (_state.Spells.IsHealing)
+
+        if (!spells.Fireballs.IsDefaultOrEmpty)
         {
-            var p = Realf.Clamp01(_state.Spells.HealProgress);
-            var radius = float.Lerp(26, 10, p);
-            renderer.DrawWorldCircle(Center, radius, new Color4b(93, 219, 255, 150), 1.5f);
-            renderer.DrawWorldCircle(Center, 3 + p * 5, new Color4b(211, 250, 255, 230), 3f);
-            for (var i = 0; i < 6; i++)
+            foreach (var fireball in spells.Fireballs)
             {
-                var angle = _clock * 4 + i * MathF.Tau / 6;
+                var direction = MathF.Sign(fireball.Velocity.X);
+                var tail = fireball.Position - new Vector2f(direction * 14, 0);
+                renderer.DrawWorldSegment(tail, fireball.Position, new Color4b(255, 148, 56, 185), 3.5f);
+                DrawEmber(renderer, fireball.Position, 5.5f);
+            }
+        }
+        if (_fireballImpact > 0)
+        {
+            var fade = _fireballImpact / FireballImpactSeconds;
+            DrawDisk(renderer, _fireballImpactPosition, float.Lerp(14, 4, fade), new Color4b(255, 110, 32, (int)(210 * fade)));
+            renderer.DrawWorldCircle(_fireballImpactPosition, float.Lerp(22, 6, fade), new Color4b(255, 206, 92, (int)(240 * fade)), 2);
+        }
+
+        DrawExplodeEffects(renderer, spells);
+        DrawLightningBolts(renderer);
+        DrawFlamePillars(renderer);
+
+        if (spells.IsHealing)
+        {
+            var isSmall = _healSpell == SpellId.Heal;
+            var p = Realf.Clamp01(spells.HealProgress);
+            var radius = isSmall ? float.Lerp(20, 8, p) : float.Lerp(26, 10, p);
+            var ringColor = isSmall ? new Color4b(110, 240, 175, 160) : new Color4b(93, 219, 255, 150);
+            var coreColor = isSmall ? new Color4b(215, 255, 232, 235) : new Color4b(211, 250, 255, 230);
+            var sparkColor = isSmall ? new Color4b(165, 250, 205) : new Color4b(179, 245, 255);
+            var count = isSmall ? 4 : 6;
+            renderer.DrawWorldCircle(Center, radius, ringColor, 1.5f);
+            renderer.DrawWorldCircle(Center, 3 + p * 5, coreColor, 3f);
+            for (var i = 0; i < count; i++)
+            {
+                var angle = _clock * (isSmall ? 5.5f : 4f) + i * MathF.Tau / count;
                 var offset = Vector2f.FromPolar(radius, angle);
-                renderer.DrawWorldCircle(Center + offset, 1.5f, new Color4b(179, 245, 255), 2f);
+                renderer.DrawWorldCircle(Center + offset, 1.5f, sparkColor, 2f);
             }
         }
         if (_pulse > 0)
         {
-            var p = 1 - _pulse / .4f;
-            renderer.DrawWorldCircle(_pulsePosition, float.Lerp(10, 44, p), new Color4b(175, 250, 233, (int)(230 * (1 - p))), 3f);
+            var isSmall = _pulseSpell == SpellId.Heal;
+            var duration = isSmall ? .28f : .4f;
+            var p = 1 - _pulse / duration;
+            var color = isSmall
+                ? new Color4b(145, 248, 198, (int)(230 * (1 - p)))
+                : new Color4b(175, 250, 233, (int)(230 * (1 - p)));
+            renderer.DrawWorldCircle(_pulsePosition, isSmall ? float.Lerp(8, 32, p) : float.Lerp(10, 44, p), color, 3f);
         }
         if (_cancel > 0)
         {
@@ -155,10 +249,10 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         }
     }
 
-    public float StickyHeatOn(EntityId2D target)
+    public float BurnHeatOn(EntityId2D target)
     {
         var heat = 0f;
-        var charges = _state.Spells.StickyCharges;
+        var charges = _state.Spells.ExplodeCharges;
         if (!charges.IsDefaultOrEmpty)
         {
             foreach (var charge in charges)
@@ -166,29 +260,72 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         }
         foreach (var burst in _fireBursts)
             if (burst.Target == target) heat = MathF.Max(heat, burst.Remaining / ExplosionSeconds);
+        foreach (var pillar in _flamePillars)
+            if (pillar.Target == target && pillar.BurnRemaining > 0f)
+                heat = MathF.Max(heat, .85f * (pillar.BurnRemaining / FlamestrikeBurnSeconds));
         return heat;
     }
 
-    private void DrawStickyBlast(Renderer2D renderer, SpellState spells)
+    private void DrawActiveCast(Renderer2D renderer, SpellId spell, float progress)
     {
-        if (spells.StickyBlastProgress > 0)
+        var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
+        switch (spell)
         {
-            var progress = spells.StickyBlastProgress;
-            var center = _state.Pose.TransformPoint(new(7 + 9 * progress, 8));
-            DrawEmber(renderer, center, 3 + 5 * progress);
+            case SpellId.EnergyBolt:
+                DrawLightningOrb(renderer, Similarity2D.FromTranslation(center, _state.Facing < 0).WithScale(3 + 5 * progress));
+                renderer.DrawWorldCircle(center, 16 - 7 * progress, new Color4b(132, 125, 255, 170), 1);
+                break;
+            case SpellId.Fireball:
+                DrawEmber(renderer, center, 2.5f + 4f * progress);
+                renderer.DrawWorldCircle(center, 14 - 6 * progress, new Color4b(255, 164, 58, 170), 1.2f);
+                break;
+            case SpellId.Explode:
+                DrawEmber(renderer, center, 3 + 5 * progress);
+                break;
+            case SpellId.Lightning:
+                DrawLightningOrb(renderer, Similarity2D.FromTranslation(center, _state.Facing < 0).WithScale(3 + 4.5f * progress));
+                for (var i = 0; i < 3; i++)
+                {
+                    var angle = _clock * 14f + i * MathF.Tau / 3f;
+                    var a = center + Vector2f.FromPolar(7 + 4 * progress, angle);
+                    var b = center + Vector2f.FromPolar(12 + 5 * progress, angle + .35f);
+                    var c = center + Vector2f.FromPolar(16 + 4 * progress, angle - .1f);
+                    renderer.DrawWorldSegment(a, b, new Color4b(135, 228, 255, 210), 1.5f);
+                    renderer.DrawWorldSegment(b, c, new Color4b(240, 252, 255, 230), 1.0f);
+                }
+                break;
+            case SpellId.Flamestrike:
+                renderer.DrawWorldCircle(center, 18 - 6 * progress, new Color4b(255, 86, 38, 190), 1.8f);
+                renderer.DrawWorldCircle(center, 11 - 3 * progress, new Color4b(255, 198, 72, 220), 1.3f);
+                Span<Vector2f> tongue = stackalloc Vector2f[3];
+                for (var i = 0; i < 3; i++)
+                {
+                    var xOff = (i - 1) * 5.5f;
+                    var sway = MathF.Sin(_clock * 18f + i * 2.1f) * 2.5f;
+                    var h = (8f + 9f * progress) * (i == 1 ? 1.25f : 0.85f);
+                    tongue[0] = center + new Vector2f(xOff - 3.5f, -3f);
+                    tongue[1] = center + new Vector2f(xOff + 3.5f, -3f);
+                    tongue[2] = center + new Vector2f(xOff + sway, h);
+                    renderer.DrawWorldConvexPolygon(tongue, i == 1 ? new Color4b(255, 222, 92, 230) : new Color4b(255, 92, 32, 210));
+                }
+                break;
         }
-        if (!spells.StickyBlasts.IsDefaultOrEmpty)
+    }
+
+    private void DrawExplodeEffects(Renderer2D renderer, SpellState spells)
+    {
+        if (!spells.ExplodeShots.IsDefaultOrEmpty)
         {
-            foreach (var shot in spells.StickyBlasts)
+            foreach (var shot in spells.ExplodeShots)
             {
                 var tail = shot.Position - new Vector2f(MathF.Sign(shot.Velocity.X) * 16, 0);
                 renderer.DrawWorldSegment(tail, shot.Position, new Color4b(247, 96, 40, 190), 4);
                 DrawEmber(renderer, shot.Position, 7);
             }
         }
-        if (!spells.StickyCharges.IsDefaultOrEmpty)
+        if (!spells.ExplodeCharges.IsDefaultOrEmpty)
         {
-            foreach (var charge in spells.StickyCharges)
+            foreach (var charge in spells.ExplodeCharges)
             {
                 var progress = charge.FuseProgress;
                 var pulse = .5f + .5f * MathF.Cos(MathF.Tau * (progress + 5 * progress * progress));
@@ -209,6 +346,125 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
                 DrawDisk(renderer, burst.Position, float.Lerp(12, 4, fade), new Color4b(255, 125, 43, (int)(185 * fade)));
             }
         }
+    }
+
+    private void DrawLightningBolts(Renderer2D renderer)
+    {
+        Span<Vector2f> path = stackalloc Vector2f[10];
+        Span<Vector2f> branch = stackalloc Vector2f[3];
+
+        foreach (var bolt in _lightningBolts)
+        {
+            var fade = Realf.Clamp01(bolt.Remaining / bolt.Duration);
+            if (bolt.Target.IsValid)
+            {
+                var top = bolt.Position + new Vector2f(MathF.Sin(bolt.Seed * 3.1f) * 26f, SkyDropHeight);
+                for (var i = 0; i < path.Length; i++)
+                {
+                    var t = i / (float)(path.Length - 1);
+                    var p = Vector2f.Lerp(top, bolt.Position, t);
+                    if (i > 0 && i < path.Length - 1)
+                    {
+                        var jitter = MathF.Sin(bolt.Seed * 7.3f + i * 2.9f + _clock * 28f) * 20f;
+                        p = new(p.X + jitter, p.Y);
+                    }
+                    path[i] = p;
+                }
+
+                renderer.DrawWorldPolyline(path, new Color4b(90, 175, 255, (int)(110 * fade)), 11f * fade + 3f);
+                renderer.DrawWorldPolyline(path, new Color4b(135, 228, 255, (int)(225 * fade)), 5f * fade + 1.5f);
+                renderer.DrawWorldPolyline(path, new Color4b(245, 253, 255, (int)(255 * fade)), 2f * fade + 0.8f);
+
+                // Two small forked side branches off the main bolt.
+                for (var b = 0; b < 2; b++)
+                {
+                    var startIndex = b == 0 ? 3 : 6;
+                    var dir = b == 0 ? -1f : 1f;
+                    var origin = path[startIndex];
+                    branch[0] = origin;
+                    branch[1] = origin + new Vector2f(dir * 26f, -34f);
+                    branch[2] = origin + new Vector2f(dir * 48f, -72f);
+                    renderer.DrawWorldPolyline(branch, new Color4b(135, 228, 255, (int)(180 * fade)), 3f * fade + 0.5f);
+                    renderer.DrawWorldPolyline(branch, new Color4b(245, 253, 255, (int)(230 * fade)), 1.2f * fade + 0.4f);
+                }
+
+                var expansion = 1 - fade;
+                DrawDisk(renderer, bolt.Position, 10 + 18 * fade, new Color4b(230, 250, 255, (int)(220 * fade)));
+                renderer.DrawWorldCircle(bolt.Position, 14 + 42 * expansion, new Color4b(135, 228, 255, (int)(220 * fade)), 2.5f * fade + 0.5f);
+            }
+            else
+            {
+                // Wall-blocked or miss sparks.
+                for (var s = 0; s < 3; s++)
+                {
+                    var angle = bolt.Seed * 1.7f + s * MathF.Tau / 3f;
+                    var mid = bolt.Position + Vector2f.FromPolar(11, angle + .35f);
+                    var tip = bolt.Position + Vector2f.FromPolar(21, angle - .1f);
+                    renderer.DrawWorldSegment(bolt.Position, mid, new Color4b(135, 228, 255, (int)(220 * fade)), 2.2f);
+                    renderer.DrawWorldSegment(mid, tip, new Color4b(245, 253, 255, (int)(240 * fade)), 1.2f);
+                }
+                renderer.DrawWorldCircle(bolt.Position, float.Lerp(20, 6, fade), new Color4b(175, 238, 255, (int)(210 * fade)), 1.8f);
+            }
+        }
+    }
+
+    private void DrawFlamePillars(Renderer2D renderer)
+    {
+        Span<Vector2f> poly = stackalloc Vector2f[5];
+
+        foreach (var pillar in _flamePillars)
+        {
+            if (pillar.Remaining <= 0f) continue;
+            var fade = Realf.Clamp01(pillar.Remaining / pillar.Duration);
+            var progress = 1f - fade;
+
+            if (!pillar.Target.IsValid)
+            {
+                DrawDisk(renderer, pillar.Position, float.Lerp(16, 5, fade), new Color4b(255, 112, 34, (int)(195 * fade)));
+                renderer.DrawWorldCircle(pillar.Position, float.Lerp(22, 6, fade), new Color4b(255, 200, 74, (int)(190 * fade)), 1.5f);
+                continue;
+            }
+
+            var ground = pillar.GroundPosition;
+            var rise = MathF.Min(1f, progress * 4.5f);
+            var height = PillarHeight * rise * (0.65f + 0.35f * fade);
+            var widthScale = 0.6f + 0.4f * fade;
+
+            // Ground coal base & expanding heat ring.
+            DrawDisk(renderer, ground, 22f * widthScale + 8f, new Color4b(180, 42, 22, (int)(210 * fade)));
+            DrawDisk(renderer, ground, 14f * widthScale + 4f, new Color4b(255, 175, 52, (int)(230 * fade)));
+            renderer.DrawWorldCircle(ground, 18f + 50f * progress, new Color4b(255, 120, 36, (int)(200 * fade)), 2f * fade + 0.5f);
+
+            // Outer crimson-red tongue.
+            WriteFlameTongue(poly, ground, 34f * widthScale, height, MathF.Sin(_clock * 22f) * 9f);
+            renderer.DrawWorldConvexPolygon(poly, new Color4b(205, 36, 22, (int)(220 * fade)));
+
+            // Mid bright-orange tongue.
+            WriteFlameTongue(poly, ground, 23f * widthScale, height * 0.86f, MathF.Sin(_clock * 27f + 1.4f) * 7f);
+            renderer.DrawWorldConvexPolygon(poly, new Color4b(255, 108, 28, (int)(235 * fade)));
+
+            // Inner yellow-white spire.
+            WriteFlameTongue(poly, ground, 12f * widthScale, height * 0.64f, MathF.Sin(_clock * 31f + 2.8f) * 4f);
+            renderer.DrawWorldConvexPolygon(poly, new Color4b(255, 236, 130, (int)(245 * fade)));
+
+            // Rising spark disks.
+            for (var i = 0; i < 6; i++)
+            {
+                var sparkX = MathF.Sin(i * 2.3f + _clock * 8f) * 24f;
+                var sparkY = ((progress * 1.4f + i * 0.19f) % 1f) * (PillarHeight * 1.15f);
+                var sparkPos = ground + new Vector2f(sparkX, sparkY);
+                DrawDisk(renderer, sparkPos, 1.8f + 2.4f * fade, new Color4b(255, 215, 90, (int)(230 * fade)));
+            }
+        }
+    }
+
+    private static void WriteFlameTongue(Span<Vector2f> poly, Vector2f ground, float halfWidth, float height, float sway)
+    {
+        poly[0] = ground + new Vector2f(-halfWidth, -2f);
+        poly[1] = ground + new Vector2f(halfWidth, -2f);
+        poly[2] = ground + new Vector2f(halfWidth * 0.72f + sway * 0.4f, height * 0.45f);
+        poly[3] = ground + new Vector2f(sway, height);
+        poly[4] = ground + new Vector2f(-halfWidth * 0.72f + sway * 0.4f, height * 0.45f);
     }
 
     private static void DrawEmber(Renderer2D renderer, Vector2f center, float radius)
@@ -264,12 +520,16 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _healVoice = default;
         _healing = false;
     }
+
     public void Reset()
     {
         StopHeal();
         _state = default;
         _fireBursts.Clear();
-        _pulse = _cancel = _blastImpact = 0;
+        _lightningBolts.Clear();
+        _flamePillars.Clear();
+        _pulse = _cancel = _boltImpact = _fireballImpact = 0;
     }
+
     public void Dispose() => Reset();
 }

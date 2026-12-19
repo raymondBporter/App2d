@@ -15,6 +15,7 @@ public sealed partial class Arsenal
     private readonly PlayerMelee _melee;
     private readonly Bow _ranged;
     private readonly CollisionSystem2D _collision;
+    private readonly CollisionMask _worldLayer;
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
     private readonly HeroCombat _hero;
@@ -45,6 +46,7 @@ public sealed partial class Arsenal
         Ensure.NotNull(ownerBody);
         Ensure.NotNull(collision);
         _collision = collision;
+        _worldLayer = worldLayer;
         _ownerBody = ownerBody;
         _ownerFaction = ownerFaction;
         _hero = hero;
@@ -68,9 +70,15 @@ public sealed partial class Arsenal
             _spellPosition,
             Director.ResetContact,
             Publish);
-        _blasts = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
-            (position, _, _) => Publish(new EnergyBlastImpact(position)));
-        _stickyBlasts = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
+        _energyBolts = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+            (position, _, _) => Publish(new EnergyBoltImpact(position)));
+        _fireballs = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
+            (position, _, _) => Publish(new FireballImpact(position)));
+        _explodes = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
+        _energyBoltProjectile = hero.BlastProjectile with { Strike = new(_spellTuning.EnergyBoltDamage) };
+        _fireballProjectile = hero.BlastProjectile with { Size = new(.36f, .36f), Strike = new(_spellTuning.FireballDamage), Speed = 23f, Lifetime = 1.0f };
+        _lightningAttack = new(ownerBody.EntityId, ownerFaction) { Damage = _spellTuning.LightningDamage };
+        _flamestrikeAttack = new(ownerBody.EntityId, ownerFaction) { Damage = _spellTuning.FlamestrikeDamage };
         _blastLaunchPoint = hero.BlastLaunchPoint();
         _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: Layers.HurtRole);
         BindEquipment();
@@ -125,13 +133,13 @@ public sealed partial class Arsenal
         IsGuarding = false;
         DisableGuard();
         if (IsCasting || includeReadySpell) CancelCast();
-        _healNeedsRelease = true;
+        _healNeedsReleaseMask = AllSpellSlotsMask;
     }
 
     public bool IsMeleeAttackActive => _melee.IsAttackActive;
 
     /// <summary>
-    /// Every hit box showing now: the swing's, the shots' and the blasts'. This and <see cref="GetActiveSwordHitboxes"/> fill
+    /// Every hit box showing now: the swing's, the shots' and the spells'. This and <see cref="GetActiveSwordHitboxes"/> fill
     /// the one list the arsenal keeps, so what either returns holds until the next call to either.
     /// </summary>
     public IReadOnlyList<Collider2D> GetActiveAttackHitboxes()
@@ -139,8 +147,9 @@ public sealed partial class Arsenal
         _hitboxes.Clear();
         _melee.AppendActiveHitboxes(_hitboxes);
         _shots.AppendActiveHitboxes(_hitboxes);
-        _blasts.AppendActiveHitboxes(_hitboxes);
-        _stickyBlasts.Shots.AppendActiveHitboxes(_hitboxes);
+        _energyBolts.AppendActiveHitboxes(_hitboxes);
+        _fireballs.AppendActiveHitboxes(_hitboxes);
+        _explodes.Shots.AppendActiveHitboxes(_hitboxes);
         return _hitboxes;
     }
 
@@ -169,8 +178,9 @@ public sealed partial class Arsenal
         _shots.Update(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _ranged.UpdateAfterPhysics(deltaSeconds, facing);
-        _blasts.Update(deltaSeconds);
-        _stickyBlasts.Shots.Update(deltaSeconds);
+        _energyBolts.Update(deltaSeconds);
+        _fireballs.Update(deltaSeconds);
+        _explodes.Shots.Update(deltaSeconds);
         if (IsCasting) _castElapsed += deltaSeconds;
         SyncPose(deltaSeconds, facing);
     }
@@ -180,15 +190,16 @@ public sealed partial class Arsenal
         _melee.Reset();
         _ranged.Reset();
         _shots.Reset();
-        _blasts.Reset();
-        _stickyBlasts.Reset();
+        _energyBolts.Reset();
+        _fireballs.Reset();
+        _explodes.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
         Director.Reset();
         _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
         CancelCast();
-        _healNeedsRelease = true;
+        _healNeedsReleaseMask = AllSpellSlotsMask;
         _energy = _spellTuning.StartingEnergy;
         _energyRecharge = 0;
     }

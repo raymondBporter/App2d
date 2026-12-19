@@ -110,10 +110,10 @@ public sealed class GameSmokeTests : IDisposable
         world.Player.Face(-1);
         Tap(Keys.C);
         Step(12);
-        Assert.True(world.Player.CaptureState().Spells.IsCastingBlast);
+        Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
         Capture("01-blast-cast");
-        Step((int)MathF.Round(world.Setup.Spells.BlastSeconds / World.TickSeconds) - 14);
-        Assert.Single(world.Player.CaptureState().Spells.Blasts);
+        Step((int)MathF.Round(world.Setup.Spells.EnergyBoltSeconds / World.TickSeconds) - 14);
+        Assert.Single(world.Player.CaptureState().Spells.EnergyBolts);
         Capture("01-blast-release");
         var start = world.Player.Position;
         input.SetKey(Keys.D, true);

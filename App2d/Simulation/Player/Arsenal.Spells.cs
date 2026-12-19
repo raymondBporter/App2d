@@ -1,85 +1,139 @@
+using App2d.Core;
+using App2d.Core.Collision;
+using App2d.Core.Geometry.Primitives;
 using App2d.Simulation.Combat;
 
 namespace App2d.Simulation.Player;
 
 public sealed partial class Arsenal
 {
-    private enum Cast { None, Heal, Blast, StickyBlast }
+    private const int AllSpellSlotsMask = (1 << SpellLoadout.SlotCount) - 1;
+    private const float GroundProbeMaxDistance = 240f;
 
     private readonly Health _spellHealth;
     private readonly SpellTuning _spellTuning;
     private readonly Func<Vector2f> _spellPosition;
-    private readonly PlayerShots _blasts;
-    private readonly StickyBlasts _stickyBlasts;
+    private readonly PlayerShots _energyBolts;
+    private readonly PlayerShots _fireballs;
+    private readonly StickyBlasts _explodes;
+    private readonly Projectile _energyBoltProjectile;
+    private readonly Projectile _fireballProjectile;
+    private readonly Attack _lightningAttack;
+    private readonly Attack _flamestrikeAttack;
+    private readonly List<Collider2D> _rayCandidates = [];
+    private readonly List<Collider2D> _wallCandidates = [];
+    private readonly HashSet<EntityId2D> _seenTargets = [];
     private readonly Vector2f _blastLaunchPoint;
     private int _energy;
     private double _energyRecharge;
-    private Cast _cast;
+    private SpellId _castSpell;
+    private int _castSlot = -1;
     private float _castElapsed;
-    private bool _blastReady;
+    private bool _spellReady;
     private bool _castButtonReleased;
-    private bool _healNeedsRelease;
-    internal bool IsCasting => _cast != Cast.None && !_blastReady;
+    private int _healNeedsReleaseMask;
+
+    public SpellLoadout Spells { get; private set; } = SpellLoadout.Starting;
+    internal bool IsCasting => _castSpell != SpellId.None && !_spellReady;
     private bool RangedBusy => _ranged.IsCharging || _ranged.CaptureActionState().IsActive;
 
-    public SpellState CaptureSpellState() => new(_energy, _spellTuning.MaximumEnergy,
-        _spellTuning.HealCost, _cast == Cast.Heal,
-        _cast == Cast.Heal ? _castElapsed / _spellTuning.HealSeconds : 0)
+    public void EquipSpells(SpellLoadout spells)
     {
-        BlastCost = _spellTuning.BlastCost,
-        IsCastingBlast = _cast == Cast.Blast && !_blastReady,
-        BlastProgress = BlastProgress(Cast.Blast, _spellTuning.BlastSeconds),
-        Blasts = _blasts.Capture(),
-        StickyBlastCost = _spellTuning.StickyBlastCost,
-        IsCastingStickyBlast = _cast == Cast.StickyBlast && !_blastReady,
-        StickyBlastProgress = BlastProgress(Cast.StickyBlast, _spellTuning.StickyBlastCastSeconds),
-        StickyBlasts = _stickyBlasts.Shots.Capture(),
-        StickyCharges = _stickyBlasts.Capture()
-    };
+        if (Spells == spells) return;
+        CancelCast();
+        Spells = spells;
+    }
 
-    private float BlastProgress(Cast blast, float duration)
+    public SpellState CaptureSpellState()
     {
-        if (_cast != blast) return 0;
-        return _blastReady ? 1f : Realf.Clamp01(_castElapsed / duration);
+        var duration = _castSpell != SpellId.None ? _spellTuning.CastSecondsOf(_castSpell) : 0f;
+        var progress = _castSpell == SpellId.None ? 0f
+            : _spellReady ? 1f
+            : duration > 0f ? Realf.Clamp01(_castElapsed / duration) : 0f;
+
+        return new(_energy, _spellTuning.MaximumEnergy)
+        {
+            Equipped = Spells,
+            ActiveSpell = _castSpell,
+            ActiveSlot = _castSlot,
+            IsCasting = IsCasting,
+            IsSpellReady = _spellReady,
+            CastProgress = progress,
+            Slot1Cost = _spellTuning.CostOf(Spells.Slot1),
+            Slot2Cost = _spellTuning.CostOf(Spells.Slot2),
+            Slot3Cost = _spellTuning.CostOf(Spells.Slot3),
+            Slot4Cost = _spellTuning.CostOf(Spells.Slot4),
+            EnergyBolts = _energyBolts.Capture(),
+            Fireballs = _fireballs.Capture(),
+            ExplodeShots = _explodes.Shots.Capture(),
+            ExplodeCharges = _explodes.Capture()
+        };
     }
 
     internal void SetSpellInput(PlayerCommand command, PlayerCommand previous, bool canStartCast)
     {
-        if (!command.HealHeld) _healNeedsRelease = false;
-        if (_cast is Cast.Blast or Cast.StickyBlast)
+        for (var slot = 0; slot < SpellLoadout.SlotCount; slot++)
         {
-            // Only the original press can hold this spell. A tap commits to firing at completion.
-            _castButtonReleased |= _cast == Cast.Blast ? !command.BlastHeld : !command.StickyBlastHeld;
+            if (!command.IsSpellHeld(slot))
+            {
+                _healNeedsReleaseMask &= ~(1 << slot);
+            }
+        }
+
+        if (_castSpell != SpellId.None)
+        {
+            // Only the original press can hold an offensive spell. A tap commits to firing at completion.
+            if (!SpellCatalog.IsSelfCast(_castSpell))
+            {
+                _castButtonReleased |= !command.IsSpellHeld(_castSlot);
+            }
             return;
         }
-        if (!canStartCast || _cast != Cast.None || RangedBusy || IsMeleeAttackActive || !_spellHealth.IsAlive) return;
 
-        if (command.BlastHeld && !previous.BlastHeld && _energy >= _spellTuning.BlastCost)
+        if (!canStartCast || RangedBusy || IsMeleeAttackActive || !_spellHealth.IsAlive) return;
+
+        for (var slot = 0; slot < SpellLoadout.SlotCount; slot++)
         {
-            _cast = Cast.Blast;
-        }
-        else if (command.StickyBlastHeld && !previous.StickyBlastHeld && _energy >= _spellTuning.StickyBlastCost)
-        {
-            _cast = Cast.StickyBlast;
-        }
-        else if (command.HealHeld && !_healNeedsRelease && _energy >= _spellTuning.HealCost && _spellHealth.Current < _spellHealth.Maximum)
-        {
-            _cast = Cast.Heal;
-            Publish(new HealStarted(_spellPosition()));
+            var spell = Spells[slot];
+            if (spell == SpellId.None) continue;
+            var cost = _spellTuning.CostOf(spell);
+            var held = command.IsSpellHeld(slot);
+            if (!held || _energy < cost) continue;
+
+            if (SpellCatalog.IsSelfCast(spell))
+            {
+                if ((_healNeedsReleaseMask & (1 << slot)) == 0 && _spellHealth.Current < _spellHealth.Maximum)
+                {
+                    _castSpell = spell;
+                    _castSlot = slot;
+                    Publish(new HealStarted(_spellPosition()) { Spell = spell });
+                    return;
+                }
+            }
+            else if (!previous.IsSpellHeld(slot))
+            {
+                _castSpell = spell;
+                _castSlot = slot;
+                return;
+            }
         }
     }
 
     private void CancelCast()
     {
-        if (_cast == Cast.Heal) Publish(new HealCancelled(_spellPosition()));
+        if (SpellCatalog.IsSelfCast(_castSpell))
+        {
+            Publish(new HealCancelled(_spellPosition()) { Spell = _castSpell });
+        }
         ClearSpell();
     }
 
     private void ClearSpell()
     {
-        _cast = Cast.None;
+        _castSpell = SpellId.None;
+        _castSlot = -1;
         _castElapsed = 0;
-        _blastReady = _castButtonReleased = false;
+        _spellReady = _castButtonReleased = false;
     }
 
     private bool SpendEnergy(int amount)
@@ -103,26 +157,24 @@ public sealed partial class Arsenal
         _energyRecharge -= restored;
     }
 
-    internal void ResolveStickyBlasts(Combat.Combat combat, float dt) => _stickyBlasts.DetonateDueCharges(combat, dt);
+    internal void ResolveStickyBlasts(Combat.Combat combat, float dt) => _explodes.DetonateDueCharges(combat, dt);
 
     // Damage on the last casting tick can still interrupt. Once ready, only release is required.
-    internal void ResolveCast(float facing)
+    internal void ResolveCast(float facing, Combat.Combat? combat = null)
     {
-        if (_cast == Cast.None || (_blastReady && !_castButtonReleased)) return;
-        var cast = _cast;
-        var (duration, cost) = cast switch
-        {
-            Cast.Heal => (_spellTuning.HealSeconds, _spellTuning.HealCost),
-            Cast.Blast => (_spellTuning.BlastSeconds, _spellTuning.BlastCost),
-            _ => (_spellTuning.StickyBlastCastSeconds, _spellTuning.StickyBlastCost)
-        };
+        if (_castSpell == SpellId.None || (_spellReady && !_castButtonReleased)) return;
+        var spell = _castSpell;
+        var isSelfCast = SpellCatalog.IsSelfCast(spell);
+        var duration = _spellTuning.CastSecondsOf(spell);
+        var cost = _spellTuning.CostOf(spell);
+
         if (_castElapsed + .000001f < duration) return;
-        if (cast != Cast.Heal && !_castButtonReleased)
+        if (!isSelfCast && !_castButtonReleased)
         {
-            _blastReady = true;
+            _spellReady = true;
             return;
         }
-        if (!_spellHealth.IsAlive || (cast == Cast.Heal && _spellHealth.Current >= _spellHealth.Maximum) || !SpendEnergy(cost))
+        if (!_spellHealth.IsAlive || (isSelfCast && _spellHealth.Current >= _spellHealth.Maximum) || !SpendEnergy(cost))
         {
             CancelCast();
             return;
@@ -130,23 +182,172 @@ public sealed partial class Arsenal
 
         ClearSpell();
         var owner = _spellPosition();
-        if (cast == Cast.Heal)
+        if (isSelfCast)
         {
-            var amount = _spellHealth.Heal(Math.Max(1, (int)MathF.Round(_spellHealth.Maximum * _spellTuning.HealFraction)));
-            Publish(new HealCompleted(owner, amount));
+            var amount = _spellHealth.Heal(Math.Max(1, (int)MathF.Round(_spellHealth.Maximum * _spellTuning.HealFractionOf(spell))));
+            Publish(new HealCompleted(owner, amount) { Spell = spell });
+            return;
+        }
+
+        var from = owner + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y) + SeatLift();
+        switch (spell)
+        {
+            case SpellId.EnergyBolt:
+                Publish(new EnergyBoltFired(from));
+                _energyBolts.Launch(_energyBoltProjectile, owner, from, facing);
+                break;
+            case SpellId.Fireball:
+                Publish(new FireballFired(from));
+                _fireballs.Launch(_fireballProjectile, owner, from, facing);
+                break;
+            case SpellId.Explode:
+                _explodes.Launch(owner, from, facing);
+                break;
+            case SpellId.Lightning:
+                ResolveLightning(owner, from, facing, combat);
+                break;
+            case SpellId.Flamestrike:
+                ResolveFlamestrike(owner, from, facing, combat);
+                break;
+        }
+    }
+
+    private void ResolveLightning(Vector2f owner, Vector2f from, float facing, Combat.Combat? combat)
+    {
+        var rayOrigin = owner + SeatLift();
+        CastSpellSlab(rayOrigin, facing, combat, out var target, out var hitPoint, out var wallHit);
+        if (target is not null && combat is not null)
+        {
+            _lightningAttack.From = owner;
+            _lightningAttack.Sequence++;
+            _lightningAttack.Knockback = t => Attack.Away(t, owner.X, 180f, 220f);
+            combat.DetonateOn(target, _lightningAttack, hitPoint);
+            Publish(new LightningStruck(target.Position, target.Id, from));
         }
         else
         {
-            var from = owner + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y) + SeatLift();
-            if (cast == Cast.Blast)
+            var missPoint = wallHit ?? (rayOrigin + new Vector2f(facing * MathF.Min(_spellTuning.RayRange, 220f), 0f));
+            Publish(new LightningStruck(missPoint, default, from));
+        }
+    }
+
+    private void ResolveFlamestrike(Vector2f owner, Vector2f from, float facing, Combat.Combat? combat)
+    {
+        var rayOrigin = owner + SeatLift();
+        CastSpellSlab(rayOrigin, facing, combat, out var target, out var hitPoint, out var wallHit);
+        if (target is not null && combat is not null)
+        {
+            _flamestrikeAttack.From = owner;
+            _flamestrikeAttack.Sequence++;
+            _flamestrikeAttack.Knockback = t => Attack.Away(t, owner.X, 200f, 290f);
+            combat.DetonateOn(target, _flamestrikeAttack, hitPoint);
+            var groundPoint = FindGroundBeneath(target);
+            Publish(new FlamestrikeHit(target.Position, groundPoint, target.Id, from));
+        }
+        else
+        {
+            var missPoint = wallHit ?? (rayOrigin + new Vector2f(facing * MathF.Min(_spellTuning.RayRange, 220f), 0f));
+            Publish(new FlamestrikeHit(missPoint, missPoint, default, from));
+        }
+    }
+
+    private void CastSpellSlab(
+        Vector2f rayOrigin,
+        float facing,
+        Combat.Combat? combat,
+        out ICombatant? target,
+        out Vector2f hitPoint,
+        out Vector2f? wallHit)
+    {
+        target = null;
+        hitPoint = rayOrigin;
+        wallHit = null;
+
+        if (combat is not null)
+        {
+            var minX = facing > 0f ? rayOrigin.X : rayOrigin.X - _spellTuning.RayRange;
+            var maxX = facing > 0f ? rayOrigin.X + _spellTuning.RayRange : rayOrigin.X;
+            var slab = Rect2f.Create(
+                new(minX, rayOrigin.Y - _spellTuning.RayHalfHeight),
+                new(maxX, rayOrigin.Y + _spellTuning.RayHalfHeight));
+
+            var enemyFaction = _ownerFaction == Faction.Player ? Faction.Enemy : Faction.Player;
+            _collision.QueryBounds(slab, _rayCandidates, Layers.Hurt(enemyFaction), includeSensors: true);
+            _seenTargets.Clear();
+
+            var bestDistSq = float.PositiveInfinity;
+            for (var i = 0; i < _rayCandidates.Count; i++)
             {
-                Publish(new EnergyBlastFired(from));
-                _blasts.Launch(_hero.BlastProjectile, owner, from, facing);
+                var candidate = combat.Combatants.Find(_rayCandidates[i].EntityId);
+                if (candidate is not { IsAlive: true } || candidate.Faction == _ownerFaction) continue;
+                if (!_seenTargets.Add(candidate.Id)) continue;
+
+                var distSq = Vector2f.DistanceSquared(rayOrigin, candidate.Position);
+                if (distSq >= bestDistSq) continue;
+                if (!IsLineOfSightClear(rayOrigin, candidate.Position)) continue;
+
+                bestDistSq = distSq;
+                target = candidate;
+                hitPoint = candidate.Position;
             }
-            else
+
+            if (target is not null) return;
+        }
+
+        // Fallback: snap miss/wall-blocked sparks to the nearest solid wall straight ahead.
+        var ray = Ray2D.Create(rayOrigin, new Vector2f(facing, 0f));
+        var wallDist = _spellTuning.RayRange;
+        _collision.QueryRay(ray, wallDist, _wallCandidates, _worldLayer, includeSensors: false);
+        for (var i = 0; i < _wallCandidates.Count; i++)
+        {
+            var collider = _wallCandidates[i];
+            if (collider.ContainsWorldPoint(rayOrigin))
             {
-                _stickyBlasts.Launch(owner, from, facing);
+                wallHit = rayOrigin;
+                return;
+            }
+            if (collider.TryRaycast(ray, wallDist, out var hit) && hit.Distance <= wallDist)
+            {
+                wallDist = hit.Distance;
+                wallHit = hit.Point;
             }
         }
+    }
+
+    private bool IsLineOfSightClear(Vector2f rayOrigin, Vector2f aimPoint)
+    {
+        var delta = aimPoint - rayOrigin;
+        var dist = delta.Length();
+        if (dist <= 0.001f) return true;
+
+        var losRay = Ray2D.Create(rayOrigin, delta / dist);
+        _collision.QueryRay(losRay, dist, _wallCandidates, _worldLayer, includeSensors: false);
+        for (var i = 0; i < _wallCandidates.Count; i++)
+        {
+            var collider = _wallCandidates[i];
+            if (collider.ContainsWorldPoint(rayOrigin)) return false;
+            if (collider.TryRaycast(losRay, dist, out var wall) && wall.Distance < dist) return false;
+        }
+        return true;
+    }
+
+    private Vector2f FindGroundBeneath(ICombatant target)
+    {
+        var downRay = Ray2D.Create(target.Position, new Vector2f(0f, -1f));
+        var bestDist = GroundProbeMaxDistance;
+        Vector2f? ground = null;
+
+        _collision.QueryRay(downRay, bestDist, _rayCandidates, _worldLayer, includeSensors: false);
+        for (var i = 0; i < _rayCandidates.Count; i++)
+        {
+            var collider = _rayCandidates[i];
+            if (collider.TryRaycast(downRay, bestDist, out var hit) && hit.Distance < bestDist)
+            {
+                bestDist = hit.Distance;
+                ground = hit.Point;
+            }
+        }
+
+        return ground ?? new Vector2f(target.Position.X, target.Body.WorldBounds.Min.Y);
     }
 }

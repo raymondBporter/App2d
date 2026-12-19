@@ -61,6 +61,7 @@ internal sealed class LevelSession : IDisposable
         _level = new(scene, textures, _terrain, World.Level);
         _hero = new(scene, World.Arsenal.Director);
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
+        World.Arsenal.EquipSpells(Wardrobe.Spells);
         _player = World.Player.CaptureState();
         Wardrobe.Changed += ApplyEquipment;
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
@@ -91,6 +92,7 @@ internal sealed class LevelSession : IDisposable
     private void ApplyEquipment()
     {
         World.Arsenal.EquipWeapons(Wardrobe.Weapons);
+        World.Arsenal.EquipSpells(Wardrobe.Spells);
         _player = World.Player.CaptureState();
         _hero.ApplyState(_player);
     }
@@ -306,7 +308,7 @@ internal sealed class LevelSession : IDisposable
         PlayerHud.Draw(renderer, _player);
         if (_saveFeedbackSeconds > 0f)
         {
-            renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 198f));
+            renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));
         }
 
         if (ShowTraversalDebug)

@@ -211,7 +211,7 @@ public sealed class World : IDisposable
             }
             else
             {
-                Arsenal.ResolveCast(Player.Facing);
+                Arsenal.ResolveCast(Player.Facing, Combat);
                 UpdateProgress(dt);
             }
         }

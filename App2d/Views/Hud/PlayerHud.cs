@@ -11,6 +11,7 @@ public static class PlayerHud
     private static (int Energy, int Maximum, string Text) _energy = (-1, -1, "");
     private static (int Current, int Maximum, string Text) _health = (-1, -1, "");
     private static readonly Dictionary<(string Keys, WeaponId Weapon), string> WeaponLabels = [];
+    private static readonly Dictionary<(string Keys, SpellId Spell), string> SpellLabels = [];
 
     public static void Draw(Renderer2D renderer, PlayerState player)
     {
@@ -65,12 +66,12 @@ public static class PlayerHud
         }
 
         const float energyTop = top + panelHeight + 10f;
-        renderer.DrawScreenRoundedRectangle(new(left, energyTop, left + 350, energyTop + 100), 9, panelColor);
+        renderer.DrawScreenRoundedRectangle(new(left, energyTop, left + 350, energyTop + 124), 9, panelColor);
         if (_energy.Energy != spells.Energy || _energy.Maximum != spells.MaximumEnergy) _energy = (spells.Energy, spells.MaximumEnergy, $"ENERGY  {spells.Energy}/{spells.MaximumEnergy}");
         renderer.DrawScreenText(_energy.Text, new(left + 12, energyTop + 22), accentColor);
         const float energyLeft = left + 12;
         renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, left + 338, energyTop + 43), 4, emptyHealthColor);
-        var fill = 326f * spells.Energy / spells.MaximumEnergy;
+        var fill = spells.MaximumEnergy > 0 ? 326f * spells.Energy / spells.MaximumEnergy : 0f;
         if (fill > 0)
         {
             renderer.DrawScreenRoundedRectangle(new(energyLeft, energyTop + 30, energyLeft + fill, energyTop + 43), 4, accentColor);
@@ -78,15 +79,24 @@ public static class PlayerHud
 
         DrawWeapon(left + 12, "LT/F", player.Weapons.Left);
         DrawWeapon(left + 182, "RT/Q", player.Weapons.Right);
-        DrawSpell(left + 12, "X/C BLAST", spells.Energy >= spells.BlastCost, spells.BlastProgress);
-        DrawSpell(left + 124, "Y/V STICKY", spells.Energy >= spells.StickyBlastCost, spells.StickyBlastProgress);
-        DrawSpell(left + 236, "B/R HEAL", spells.Energy >= spells.HealCost && currentHealth < maximumHealth, spells.HealProgress);
+        DrawSpell(0, left + 12, energyTop + 89, "X/C");
+        DrawSpell(1, left + 182, energyTop + 89, "Y/V");
+        DrawSpell(2, left + 12, energyTop + 111, "B/R");
+        DrawSpell(3, left + 182, energyTop + 111, "RB/G");
 
-        void DrawSpell(float x, string label, bool ready, float progress)
+        void DrawSpell(int slot, float x, float y, string keys)
         {
-            renderer.DrawScreenText(label, new(x, energyTop + 89), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .65f);
-            if (progress > 0)
-                renderer.DrawScreenRoundedRectangle(new(x, energyTop + 92, x + 96 * progress, energyTop + 95), 1, accentColor);
+            var spell = spells.Equipped[slot];
+            if (!SpellLabels.TryGetValue((keys, spell), out var label))
+            {
+                label = spell == SpellId.None ? $"{keys}  -" : $"{keys}  {SpellCatalog.Get(spell).HudLabel}";
+                SpellLabels.Add((keys, spell), label);
+            }
+            var cost = spells.CostOfSlot(slot);
+            var ready = spell != SpellId.None && spells.Energy >= cost && (!SpellCatalog.IsSelfCast(spell) || currentHealth < maximumHealth);
+            renderer.DrawScreenText(label, new(x, y), ready ? GameUiTheme.Text : GameUiTheme.DisabledText, .72f);
+            if (spells.ActiveSlot == slot && spells.CastProgress > 0)
+                renderer.DrawScreenRoundedRectangle(new(x, y + 3, x + 145 * spells.CastProgress, y + 6), 1, accentColor);
         }
 
         void DrawWeapon(float x, string keys, WeaponId weapon)

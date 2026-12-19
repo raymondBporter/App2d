@@ -6,12 +6,13 @@ namespace App2d.Tests.Game.Simulation;
 
 public sealed class SpellCastingTests
 {
-    private static readonly PlayerCommand Blast = new() { BlastHeld = true };
-    private static readonly PlayerCommand StickyBlast = new() { StickyBlastHeld = true };
-    private static readonly PlayerCommand Heal = new() { HealHeld = true };
+    private static readonly PlayerCommand Spell1 = new() { Spell1Held = true }; // EnergyBolt by default
+    private static readonly PlayerCommand Spell2 = new() { Spell2Held = true }; // Explode by default
+    private static readonly PlayerCommand Spell3 = new() { Spell3Held = true }; // GreaterHeal by default
+    private static readonly PlayerCommand Spell4 = new() { Spell4Held = true }; // Lightning by default
     private const int CastTicks = 8;
 
-    private static World Arena(int energy = 90, int enemySide = 0, bool wall = false, bool horse = false)
+    private static World Arena(int energy = 90, int enemySide = 0, bool wall = false, bool horse = false, SpellTuning? tuning = null)
     {
         var map = TestLevels.Map();
         map.Fill((x, y) => y == 19 || (wall && x == 18 && y is 20 or 21) ? TileKind2D.Solid : TileKind2D.Empty);
@@ -22,7 +23,13 @@ public sealed class SpellCastingTests
             things.Add(new(3, ThingKind.Mount, "Horse", true, new(40, 36)) { Mount = Roster.Horse });
         var world = new World(new(TestLevels.Body(), map, things)
         {
-            Spells = new() { StartingEnergy = energy, EnergyPerSecond = 0, BlastSeconds = CastTicks * World.TickSeconds, HealSeconds = CastTicks * World.TickSeconds }
+            Spells = tuning ?? new()
+            {
+                StartingEnergy = energy,
+                EnergyPerSecond = 0,
+                EnergyBoltSeconds = CastTicks * World.TickSeconds,
+                GreaterHealSeconds = CastTicks * World.TickSeconds
+            }
         });
         for (var i = 0; i < 8; i++) world.Step(default);
         Assert.True(world.Player.IsGrounded);
@@ -31,12 +38,12 @@ public sealed class SpellCastingTests
     }
 
     [Fact]
-    public void TappedBlastLocksMovementAndAttacksUntilItFires()
+    public void TappedEnergyBoltLocksMovementAndAttacksUntilItFires()
     {
         using var world = Arena();
         world.Arsenal.EquipWeapons(new(WeaponId.Sword, WeaponId.Bow));
         var start = world.Player.Position;
-        world.Step(Blast);
+        world.Step(Spell1);
         var escape = new PlayerCommand { MoveX = -1, DashHeld = true, JumpHeld = true, LeftWeaponHeld = true };
         for (var tick = 1; tick < CastTicks; tick++)
         {
@@ -47,8 +54,8 @@ public sealed class SpellCastingTests
             Assert.True(player.IsGrounded);
             Assert.False(player.IsDashing || player.IsDrawingBow || player.Action.IsActive);
         }
-        Assert.Single(world.Events.OfType<EnergyBlastFired>());
-        Assert.True(Assert.Single(world.Player.CaptureState().Spells.Blasts).Velocity.X > 0);
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
+        Assert.True(Assert.Single(world.Player.CaptureState().Spells.EnergyBolts).Velocity.X > 0);
 
         // Held movement resumes. Presses made during the cast aren't queued.
         world.Step(escape);
@@ -63,13 +70,13 @@ public sealed class SpellCastingTests
     {
         using var world = Arena(horse: true);
         var mount = new PlayerCommand { MountHeld = true };
-        world.Step(Blast);
+        world.Step(Spell1);
         world.InterruptPlayer();
         world.Step(mount);
         Assert.Null(world.Player.Mount);
-        Assert.True(world.Player.CaptureState().Spells.IsCastingBlast);
+        Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
         for (var tick = 2; tick < CastTicks; tick++) world.Step(default);
-        Assert.Single(world.Events.OfType<EnergyBlastFired>());
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
         world.Step(mount);
         Assert.NotNull(world.Player.Mount);
     }
@@ -77,53 +84,55 @@ public sealed class SpellCastingTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void TappingBlastWithoutAWeaponCastsThenHitsOneEnemy(int side)
+    public void TappingEnergyBoltWithoutAWeaponCastsThenHitsOneEnemy(int side)
     {
         using var world = Arena(enemySide: side);
         var enemy = Assert.Single(world.Level.Enemies.All);
         world.Player.Face(side);
-        world.Step(Blast);
+        world.Step(Spell1);
         for (var tick = 1; tick < CastTicks; tick++)
         {
             var casting = world.Player.CaptureState().Spells;
-            Assert.True(casting.IsCastingBlast);
+            Assert.True(casting.IsCastingOffensive);
+            Assert.Equal(SpellId.EnergyBolt, casting.ActiveSpell);
             Assert.Equal(90, casting.Energy);
-            Assert.Empty(casting.Blasts);
+            Assert.Empty(casting.EnergyBolts);
             world.Step(default);
         }
-        var fired = Assert.Single(world.Events.OfType<EnergyBlastFired>());
+        var fired = Assert.Single(world.Events.OfType<EnergyBoltFired>());
         var released = world.Player.CaptureState().Spells;
-        var orb = Assert.Single(released.Blasts);
+        var orb = Assert.Single(released.EnergyBolts);
         Assert.Equal(fired.Position, orb.Origin);
         Assert.Equal(side, MathF.Sign(orb.Velocity.X));
-        Assert.False(released.IsCastingBlast);
-        Assert.Equal(90 - released.BlastCost, released.Energy);
+        Assert.False(released.IsCastingOffensive);
+        Assert.Equal(90 - world.Setup.Spells.EnergyBoltCost, released.Energy);
         Assert.Empty(world.Arsenal.Shots);
 
         var impacts = 0;
         for (var i = 0; i < 65; i++)
         {
             world.Step(default);
-            impacts += world.Events.OfType<EnergyBlastImpact>().Count();
+            impacts += world.Events.OfType<EnergyBoltImpact>().Count();
         }
         Assert.Equal(1, impacts);
-        Assert.Equal(enemy.Health.Maximum - 3, enemy.Health.Current);
-        Assert.Empty(world.Player.CaptureState().Spells.Blasts);
+        Assert.Equal(enemy.Health.Maximum - world.Setup.Spells.EnergyBoltDamage, enemy.Health.Current);
+        Assert.Empty(world.Player.CaptureState().Spells.EnergyBolts);
     }
 
     [Fact]
-    public void HeldBlastFiresOnceOnReleaseAndStopsAtTerrain()
+    public void HeldEnergyBoltFiresOnceOnReleaseAndStopsAtTerrain()
     {
         using var world = Arena(wall: true);
         for (var i = 0; i < 60; i++)
         {
-            world.Step(Blast);
-            Assert.DoesNotContain(world.Events, e => e is EnergyBlastFired);
+            world.Step(Spell1);
+            Assert.DoesNotContain(world.Events, e => e is EnergyBoltFired);
         }
         var held = world.Player.CaptureState().Spells;
-        Assert.False(held.IsCastingBlast);
-        Assert.Equal(1f, held.BlastProgress);
-        Assert.Empty(held.Blasts);
+        Assert.False(held.IsCastingOffensive);
+        Assert.True(held.IsSpellReady);
+        Assert.Equal(1f, held.CastProgress);
+        Assert.Empty(held.EnergyBolts);
         Assert.Equal(90, held.Energy);
 
         var shots = 0;
@@ -131,24 +140,24 @@ public sealed class SpellCastingTests
         for (var i = 0; i < 60; i++)
         {
             world.Step(default);
-            shots += world.Events.OfType<EnergyBlastFired>().Count();
-            impacts += world.Events.OfType<EnergyBlastImpact>().Count();
+            shots += world.Events.OfType<EnergyBoltFired>().Count();
+            impacts += world.Events.OfType<EnergyBoltImpact>().Count();
         }
         Assert.Equal(1, shots);
         Assert.Equal(1, impacts);
-        Assert.Empty(world.Player.CaptureState().Spells.Blasts);
+        Assert.Empty(world.Player.CaptureState().Spells.EnergyBolts);
         Assert.Equal(60, world.Player.CaptureState().Spells.Energy);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReadyBlastCanBeReleasedWhileMovingAndAttacking(bool sticky)
+    public void ReadyProjectileCanBeReleasedWhileMovingAndAttacking(bool explode)
     {
         using var world = Arena();
         world.Arsenal.EquipWeapons(WeaponLoadout.Starting);
-        var button = sticky ? StickyBlast : Blast;
-        var duration = sticky ? world.Setup.Spells.StickyBlastCastSeconds : world.Setup.Spells.BlastSeconds;
+        var button = explode ? Spell2 : Spell1;
+        var duration = explode ? world.Setup.Spells.ExplodeSeconds : world.Setup.Spells.EnergyBoltSeconds;
         var ticks = (int)MathF.Round(duration / World.TickSeconds);
         var start = world.Player.Position;
         world.Step(button);
@@ -161,44 +170,45 @@ public sealed class SpellCastingTests
         var moving = world.Player.CaptureState();
         Assert.True(moving.Position.X < start.X);
         Assert.Equal(WeaponId.Sword, moving.Action.Weapon);
-        Assert.False(moving.Spells.IsCastingBlast || moving.Spells.IsCastingStickyBlast);
-        Assert.Equal(1f, sticky ? moving.Spells.StickyBlastProgress : moving.Spells.BlastProgress);
-        Assert.Empty(moving.Spells.Blasts);
-        Assert.Empty(moving.Spells.StickyBlasts);
+        Assert.False(moving.Spells.IsCastingOffensive);
+        Assert.True(moving.Spells.IsSpellReady);
+        Assert.Equal(1f, moving.Spells.CastProgress);
+        Assert.Empty(moving.Spells.EnergyBolts);
+        Assert.Empty(moving.Spells.ExplodeShots);
 
         world.Step(new() { MoveX = -1, LeftWeaponHeld = true });
         var released = world.Player.CaptureState();
         Assert.True(released.Action.IsActive);
-        var shot = Assert.Single(sticky ? released.Spells.StickyBlasts : released.Spells.Blasts);
+        var shot = Assert.Single(explode ? released.Spells.ExplodeShots : released.Spells.EnergyBolts);
         Assert.True(shot.Velocity.X < 0);
         Assert.True(shot.Origin.X < released.Position.X);
         Assert.Equal(60, released.Spells.Energy);
-        Assert.Equal(0f, sticky ? released.Spells.StickyBlastProgress : released.Spells.BlastProgress);
+        Assert.Equal(0f, released.Spells.CastProgress);
     }
 
     [Fact]
-    public void ReleasingAReadyBlastDoesNotCancelABowDraw()
+    public void ReleasingAReadyBoltDoesNotCancelABowDraw()
     {
         using var world = Arena();
         world.Arsenal.EquipWeapons(new(WeaponId.Bow, WeaponId.Sword));
-        for (var i = 0; i < CastTicks; i++) world.Step(Blast);
-        world.Step(Blast with { LeftWeaponHeld = true });
+        for (var i = 0; i < CastTicks; i++) world.Step(Spell1);
+        world.Step(Spell1 with { LeftWeaponHeld = true });
         Assert.True(world.Arsenal.IsDrawingBow);
         world.Step(new() { LeftWeaponHeld = true });
         Assert.True(world.Arsenal.IsDrawingBow);
-        Assert.Single(world.Events.OfType<EnergyBlastFired>());
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
     }
 
     [Fact]
-    public void PausingDropsAReadyBlastWithoutFiringOnResume()
+    public void PausingDropsAReadySpellWithoutFiringOnResume()
     {
         using var world = Arena();
-        for (var i = 0; i < CastTicks; i++) world.Step(Blast);
+        for (var i = 0; i < CastTicks; i++) world.Step(Spell1);
         world.InterruptPlayer();
         world.Step(default);
         var spells = world.Player.CaptureState().Spells;
-        Assert.Equal(0f, spells.BlastProgress);
-        Assert.Empty(spells.Blasts);
+        Assert.Equal(0f, spells.CastProgress);
+        Assert.Empty(spells.EnergyBolts);
         Assert.Equal(90, spells.Energy);
     }
 
@@ -207,88 +217,91 @@ public sealed class SpellCastingTests
     {
         using var world = Arena();
         world.Player.Health.Damage(2);
-        var all = Blast with { StickyBlastHeld = true, HealHeld = true };
-        world.Step(Blast);
+        var all = Spell1 with { Spell2Held = true, Spell3Held = true, Spell4Held = true };
+        world.Step(Spell1);
         world.Step(all);
-        Assert.True(world.Player.CaptureState().Spells.IsCastingBlast);
+        Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
+        Assert.Equal(SpellId.EnergyBolt, world.Player.CaptureState().Spells.ActiveSpell);
         Assert.DoesNotContain(world.Events, e => e is HealStarted);
-        for (var i = 2; i < CastTicks; i++) world.Step(Blast);
+        for (var i = 2; i < CastTicks; i++) world.Step(Spell1);
         world.Step(all);
         var held = world.Player.CaptureState().Spells;
-        Assert.Equal(1f, held.BlastProgress);
-        Assert.False(held.IsCastingStickyBlast);
+        Assert.Equal(1f, held.CastProgress);
+        Assert.Equal(SpellId.EnergyBolt, held.ActiveSpell);
         Assert.False(held.IsHealing);
         world.Step(default);
-        Assert.Single(world.Events.OfType<EnergyBlastFired>());
-        world.Step(StickyBlast);
-        Assert.True(world.Player.CaptureState().Spells.IsCastingStickyBlast);
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
+        world.Step(Spell2);
+        Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
+        Assert.Equal(SpellId.Explode, world.Player.CaptureState().Spells.ActiveSpell);
     }
 
     [Fact]
-    public void DamageAfterCastingDoesNotLoseTheReadyBlast()
+    public void DamageAfterCastingDoesNotLoseTheReadySpell()
     {
         using var world = Arena();
-        for (var i = 0; i < CastTicks; i++) world.Step(Blast);
+        for (var i = 0; i < CastTicks; i++) world.Step(Spell1);
         Assert.True(world.Player.TakeDamage(1, new(0, 300)));
-        world.Step(Blast);
+        world.Step(Spell1);
         Assert.False(world.Player.IsGrounded);
-        Assert.Equal(1f, world.Player.CaptureState().Spells.BlastProgress);
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+        Assert.Equal(1f, world.Player.CaptureState().Spells.CastProgress);
         world.Step(default);
-        Assert.Single(world.Events.OfType<EnergyBlastFired>());
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
     }
 
     [Fact]
-    public void StickyBlastWaitsItsFullFuseAndDetonatesWhereTheTargetMoved()
+    public void ExplodeWaitsItsFullFuseAndDetonatesWhereTheTargetMoved()
     {
         using var world = Arena(enemySide: 1);
         var enemy = Assert.Single(world.Level.Enemies.All);
         var startingHealth = enemy.Health.Current;
         var fired = 0;
         var spells = world.Player.CaptureState().Spells;
-        for (var tick = 0; tick < 120 && spells.StickyCharges.IsEmpty; tick++)
+        for (var tick = 0; tick < 120 && spells.ExplodeCharges.IsEmpty; tick++)
         {
-            world.Step(tick == 0 ? StickyBlast : default);
-            fired += world.Events.OfType<StickyBlastFired>().Count();
+            world.Step(tick == 0 ? Spell2 : default);
+            fired += world.Events.OfType<ExplodeFired>().Count();
             spells = world.Player.CaptureState().Spells;
         }
 
         Assert.Equal(1, fired);
         Assert.Equal(60, spells.Energy);
-        Assert.Empty(spells.StickyBlasts);
-        var charge = Assert.Single(spells.StickyCharges);
+        Assert.Empty(spells.ExplodeShots);
+        var charge = Assert.Single(spells.ExplodeCharges);
         Assert.Equal(enemy.Id, charge.TargetId);
         Assert.Equal(0f, charge.FuseProgress);
         Assert.Equal(startingHealth, enemy.Health.Current);
 
         var localPoint = enemy.Body.Pose.InverseTransformPoint(charge.Position);
         enemy.Body.Position += new Vector2f(300, 0);
-        var fuseTicks = (int)MathF.Round(world.Setup.Spells.StickyBlastFuseSeconds / World.TickSeconds);
+        var fuseTicks = (int)MathF.Round(world.Setup.Spells.ExplodeFuseSeconds / World.TickSeconds);
         for (var tick = 1; tick < fuseTicks; tick++)
         {
             world.Step(default);
-            Assert.DoesNotContain(world.Events, e => e is StickyBlastDetonated);
+            Assert.DoesNotContain(world.Events, e => e is ExplodeDetonated);
             Assert.Equal(startingHealth, enemy.Health.Current);
         }
 
-        var armed = Assert.Single(world.Player.CaptureState().Spells.StickyCharges);
+        var armed = Assert.Single(world.Player.CaptureState().Spells.ExplodeCharges);
         Assert.Equal(enemy.Body.Pose.TransformPoint(localPoint), armed.Position);
         Assert.NotEqual(charge.Position, armed.Position);
 
         world.Step(default);
 
-        var burst = Assert.Single(world.Events.OfType<StickyBlastDetonated>());
+        var burst = Assert.Single(world.Events.OfType<ExplodeDetonated>());
         Assert.Equal(enemy.Id, burst.TargetId);
         Assert.Equal(enemy.Body.Pose.TransformPoint(localPoint), burst.Position);
-        Assert.Equal(Math.Max(0, startingHealth - world.Setup.Spells.StickyBlastDamage), enemy.Health.Current);
+        Assert.Equal(Math.Max(0, startingHealth - world.Setup.Spells.ExplodeDamage), enemy.Health.Current);
         Assert.Equal(enemy.Id, Assert.Single(world.Events.OfType<DamageDealt>()).Damage.TargetId);
-        Assert.Empty(world.Player.CaptureState().Spells.StickyCharges);
+        Assert.Empty(world.Player.CaptureState().Spells.ExplodeCharges);
 
         world.Step(default);
-        Assert.DoesNotContain(world.Events, e => e is StickyBlastDetonated or StickyBlastFired);
+        Assert.DoesNotContain(world.Events, e => e is ExplodeDetonated or ExplodeFired);
     }
 
     [Fact]
-    public void StickyBlastFizzlesOnTerrainWithoutArming()
+    public void ExplodeFizzlesOnTerrainWithoutArming()
     {
         using var world = Arena(enemySide: 1, wall: true);
         var enemy = Assert.Single(world.Level.Enemies.All);
@@ -296,14 +309,14 @@ public sealed class SpellCastingTests
         const int ticks = 90;
         for (var tick = 0; tick < ticks; tick++)
         {
-            world.Step(tick == 0 ? StickyBlast : default);
-            fizzles += world.Events.OfType<StickyBlastFizzled>().Count();
-            Assert.Empty(world.Player.CaptureState().Spells.StickyCharges);
+            world.Step(tick == 0 ? Spell2 : default);
+            fizzles += world.Events.OfType<ExplodeFizzled>().Count();
+            Assert.Empty(world.Player.CaptureState().Spells.ExplodeCharges);
         }
 
         Assert.Equal(1, fizzles);
         Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
-        Assert.Empty(world.Player.CaptureState().Spells.StickyBlasts);
+        Assert.Empty(world.Player.CaptureState().Spells.ExplodeShots);
     }
 
     [Theory]
@@ -313,40 +326,277 @@ public sealed class SpellCastingTests
     {
         using var world = Arena();
         world.Player.Health.Damage(2);
-        var command = healing ? Heal : Blast;
+        var command = healing ? Spell3 : Spell1;
         for (var i = 0; i < CastTicks - 1; i++) world.Step(command);
         var started = world.Player.CaptureState().Spells;
-        Assert.True(healing ? started.IsHealing : started.IsCastingBlast);
+        Assert.True(healing ? started.IsHealing : started.IsCastingOffensive);
         var map = Assert.IsType<EditableTileMap2D>(world.Setup.TileMap);
         map.SetTile(16, 20, new(TileKind2D.Spikes, 0));
         world.Step(command with { DashHeld = true });
         Assert.Contains(world.Events, e => e is PlayerDamaged);
-        Assert.DoesNotContain(world.Events, e => e is EnergyBlastFired or HealCompleted);
+        Assert.DoesNotContain(world.Events, e => e is EnergyBoltFired or HealCompleted);
         for (var i = 0; i < CastTicks * 2; i++) world.Step(command);
         world.Step(default);
-        Assert.DoesNotContain(world.Events, e => e is EnergyBlastFired or HealCompleted);
+        Assert.DoesNotContain(world.Events, e => e is EnergyBoltFired or HealCompleted);
         var stopped = world.Player.CaptureState().Spells;
-        Assert.False(stopped.IsCastingBlast);
+        Assert.False(stopped.IsCastingOffensive);
         Assert.False(stopped.IsHealing);
-        Assert.Empty(stopped.Blasts);
+        Assert.Empty(stopped.EnergyBolts);
         Assert.Equal(90, stopped.Energy);
         Assert.Equal(world.Player.Health.Maximum - 3, world.Player.Health.Current);
     }
 
     [Fact]
-    public void HealingCommitsOnPressAndDrawsFromTheSameEnergyAsBlast()
+    public void HealingCommitsOnPressAndDrawsFromTheSameEnergyAsEnergyBolt()
     {
         using var world = Arena(energy: 30);
         world.Player.Health.Damage(2);
         var start = world.Player.Position;
-        world.Step(Heal);
+        world.Step(Spell3);
         for (var i = 1; i < CastTicks; i++) world.Step(new() { MoveX = 1, LeftWeaponHeld = true });
         Assert.Equal(start, world.Player.Position);
         Assert.False(world.Arsenal.IsMeleeAttackActive);
-        Assert.Equal(1, Assert.Single(world.Events.OfType<HealCompleted>()).Amount);
+        var healed = Assert.Single(world.Events.OfType<HealCompleted>());
+        Assert.Equal(SpellId.GreaterHeal, healed.Spell);
+        Assert.Equal(1, healed.Amount);
         Assert.Equal(0, world.Player.CaptureState().Spells.Energy);
-        world.Step(Blast);
-        Assert.False(world.Player.CaptureState().Spells.IsCastingBlast);
-        Assert.Empty(world.Player.CaptureState().Spells.Blasts);
+        world.Step(Spell1);
+        Assert.False(world.Player.CaptureState().Spells.IsCastingOffensive);
+        Assert.Empty(world.Player.CaptureState().Spells.EnergyBolts);
+    }
+
+    [Fact]
+    public void HealIsFasterCheaperSmallerAndCannotBeHeld()
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        var world = new World(new(TestLevels.Body(), map, [new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28))])
+        {
+            PlayerMaximumHealth = 20,
+            Spells = new() { StartingEnergy = 90, EnergyPerSecond = 0 }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        world.Arsenal.EquipSpells(new(SpellId.Heal, SpellId.GreaterHeal, SpellId.None, SpellId.None));
+        world.Player.Health.Damage(10);
+
+        var healTicks = (int)MathF.Ceiling(world.Setup.Spells.HealSeconds / World.TickSeconds);
+        // Holding the button must still complete immediately (self-cast cannot be held).
+        var healEvents = new List<HealCompleted>();
+        for (var i = 0; i < healTicks; i++)
+        {
+            world.Step(Spell1);
+            healEvents.AddRange(world.Events.OfType<HealCompleted>());
+        }
+        var small = Assert.Single(healEvents);
+        Assert.Equal(SpellId.Heal, small.Spell);
+        Assert.Equal(2, small.Amount);
+        Assert.Equal(90 - world.Setup.Spells.HealCost, world.Player.CaptureState().Spells.Energy);
+
+        var greaterTicks = (int)MathF.Ceiling(world.Setup.Spells.GreaterHealSeconds / World.TickSeconds);
+        Assert.True(greaterTicks > healTicks);
+        var greaterEvents = new List<HealCompleted>();
+        for (var i = 0; i < greaterTicks; i++)
+        {
+            world.Step(Spell2);
+            greaterEvents.AddRange(world.Events.OfType<HealCompleted>());
+        }
+        var medium = Assert.Single(greaterEvents);
+        Assert.Equal(SpellId.GreaterHeal, medium.Spell);
+        Assert.Equal(4, medium.Amount);
+        Assert.True(medium.Amount > small.Amount);
+        Assert.Equal(90 - world.Setup.Spells.HealCost - world.Setup.Spells.GreaterHealCost, world.Player.CaptureState().Spells.Energy);
+    }
+
+    [Fact]
+    public void FireballIsFasterThanEnergyBoltDealsLessDamageAndStopsOnTerrain()
+    {
+        using var world = Arena(enemySide: 1, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        world.Arsenal.EquipSpells(new(SpellId.Fireball, SpellId.None, SpellId.None, SpellId.None));
+        Assert.True(world.Setup.Spells.FireballSeconds < world.Setup.Spells.EnergyBoltSeconds);
+        Assert.True(world.Setup.Spells.FireballDamage < world.Setup.Spells.EnergyBoltDamage);
+
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.FireballSeconds / World.TickSeconds);
+        // Hold past cast duration to confirm Fireball is holdable.
+        for (var i = 0; i < castTicks + 5; i++)
+        {
+            world.Step(Spell1);
+            Assert.DoesNotContain(world.Events, e => e is FireballFired);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+
+        // Release to fire.
+        world.Step(default);
+        Assert.Single(world.Events.OfType<FireballFired>());
+        Assert.Equal(90 - world.Setup.Spells.FireballCost, world.Player.CaptureState().Spells.Energy);
+
+        var impacts = 0;
+        for (var i = 0; i < 65; i++)
+        {
+            world.Step(default);
+            impacts += world.Events.OfType<FireballImpact>().Count();
+        }
+        Assert.Equal(1, impacts);
+        Assert.Equal(enemy.Health.Maximum - world.Setup.Spells.FireballDamage, enemy.Health.Current);
+
+        using var walled = Arena(enemySide: 1, wall: true, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        walled.Arsenal.EquipSpells(new(SpellId.Fireball, SpellId.None, SpellId.None, SpellId.None));
+        var wallEnemy = Assert.Single(walled.Level.Enemies.All);
+        var wallImpacts = 0;
+        for (var i = 0; i < 80; i++)
+        {
+            walled.Step(i == 0 ? Spell1 : default);
+            wallImpacts += walled.Events.OfType<FireballImpact>().Count();
+        }
+        Assert.Equal(1, wallImpacts);
+        Assert.Equal(wallEnemy.Health.Maximum, wallEnemy.Health.Current);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void LightningHitsInstantlyRespectsFacingAndIsHoldable(int side)
+    {
+        using var world = Arena(enemySide: side, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        world.Player.Face(side);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.LightningSeconds / World.TickSeconds);
+
+        for (var i = 0; i < castTicks + 4; i++)
+        {
+            world.Step(Spell4);
+            Assert.DoesNotContain(world.Events, e => e is LightningStruck);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+        Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+
+        // Release triggers instant hit on the very same tick.
+        world.Step(default);
+        var strike = Assert.Single(world.Events.OfType<LightningStruck>());
+        Assert.Equal(enemy.Id, strike.TargetId);
+        Assert.Equal(enemy.Health.Maximum - world.Setup.Spells.LightningDamage, enemy.Health.Current);
+        Assert.Equal(90 - world.Setup.Spells.LightningCost, world.Player.CaptureState().Spells.Energy);
+    }
+
+    [Fact]
+    public void LightningIsBlockedByTerrainWall()
+    {
+        using var world = Arena(enemySide: 1, wall: true, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.LightningSeconds / World.TickSeconds);
+        LightningStruck? strike = null;
+        for (var i = 0; i < castTicks + 2; i++)
+        {
+            world.Step(i == 0 ? Spell4 : default);
+            strike ??= world.Events.OfType<LightningStruck>().SingleOrDefault();
+        }
+        Assert.NotNull(strike);
+        Assert.False(strike.TargetId.IsValid);
+        Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+    }
+
+    [Fact]
+    public void FlamestrikeIsSlowestHitsInstantlyReportsGroundAndBlocksOnWall()
+    {
+        using var world = Arena(enemySide: 1, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        var tuning = world.Setup.Spells;
+        Assert.True(tuning.FlamestrikeSeconds > tuning.EnergyBoltSeconds);
+        Assert.True(tuning.FlamestrikeDamage > tuning.LightningDamage);
+        world.Arsenal.EquipSpells(new(SpellId.Flamestrike, SpellId.None, SpellId.None, SpellId.None));
+
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(tuning.FlamestrikeSeconds / World.TickSeconds);
+        for (var i = 0; i < castTicks + 4; i++)
+        {
+            world.Step(Spell1);
+            Assert.DoesNotContain(world.Events, e => e is FlamestrikeHit);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+
+        // Release hits instantly and reports ground below the target.
+        world.Step(default);
+        var hit = Assert.Single(world.Events.OfType<FlamestrikeHit>());
+        Assert.Equal(enemy.Id, hit.TargetId);
+        Assert.True(hit.GroundPosition.Y <= enemy.Position.Y);
+        Assert.Equal(Math.Max(0, enemy.Health.Maximum - tuning.FlamestrikeDamage), enemy.Health.Current);
+        Assert.Equal(90 - tuning.FlamestrikeCost, world.Player.CaptureState().Spells.Energy);
+
+        using var walled = Arena(enemySide: 1, wall: true, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        walled.Arsenal.EquipSpells(new(SpellId.Flamestrike, SpellId.None, SpellId.None, SpellId.None));
+        var wallEnemy = Assert.Single(walled.Level.Enemies.All);
+        FlamestrikeHit? blocked = null;
+        for (var i = 0; i < castTicks + 2; i++)
+        {
+            walled.Step(i == 0 ? Spell1 : default);
+            blocked ??= walled.Events.OfType<FlamestrikeHit>().SingleOrDefault();
+        }
+        Assert.NotNull(blocked);
+        Assert.False(blocked.TargetId.IsValid);
+        Assert.Equal(wallEnemy.Health.Maximum, wallEnemy.Health.Current);
+    }
+
+    [Fact]
+    public void EquipSpellsChangesActiveSlotsAndEmptySlotCastsNothing()
+    {
+        using var world = Arena(enemySide: 1, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        world.Arsenal.EquipSpells(new(SpellId.None, SpellId.Lightning, SpellId.None, SpellId.None));
+
+        // Slot 1 is empty -> does nothing.
+        for (var i = 0; i < 45; i++) world.Step(i == 0 ? Spell1 : default);
+        Assert.Equal(90, world.Player.CaptureState().Spells.Energy);
+        Assert.Empty(world.Events);
+
+        // Slot 2 now casts Lightning.
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.LightningSeconds / World.TickSeconds);
+        LightningStruck? strike = null;
+        for (var i = 0; i < castTicks + 2; i++)
+        {
+            world.Step(i == 0 ? Spell2 : default);
+            strike ??= world.Events.OfType<LightningStruck>().SingleOrDefault();
+        }
+        Assert.NotNull(strike);
+        Assert.True(strike.TargetId.IsValid);
+    }
+
+    [Theory]
+    [InlineData(64f, true)]
+    [InlineData(180f, false)]
+    public void LightningSlabcastHitsWithinVerticalRangeAndMissesOutside(float offsetY, bool expectHit)
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        List<LevelThing> things =
+        [
+            new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Flyer", true, new(200, 28 + offsetY)) { Enemy = Roster.FlyingPterosaur }
+        ];
+        using var world = new World(new(TestLevels.Body(), map, things)
+        {
+            Spells = new() { StartingEnergy = 90, EnergyPerSecond = 0 }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        Assert.True(world.Player.IsGrounded);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.LightningSeconds / World.TickSeconds);
+
+        for (var i = 0; i < castTicks + 2; i++)
+        {
+            world.Step(Spell4);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+        enemy.Body.Position = new(200, world.Player.Position.Y + offsetY);
+
+        world.Step(default);
+        var strike = Assert.Single(world.Events.OfType<LightningStruck>());
+        Assert.Equal(expectHit, strike.TargetId.IsValid);
+        if (expectHit)
+        {
+            Assert.Equal(enemy.Id, strike.TargetId);
+            Assert.Equal(enemy.Health.Maximum - world.Setup.Spells.LightningDamage, enemy.Health.Current);
+        }
+        else
+        {
+            Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+        }
     }
 }

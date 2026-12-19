@@ -16,20 +16,36 @@ using Matrix = Microsoft.Xna.Framework.Matrix;
 
 namespace App2d.Views.Hud;
 
-/// <summary>The in-game paper doll. Its preview and item icons render the actual authored parts.</summary>
+/// <summary>The in-game paper doll. Its preview and item icons render the actual authored parts; its Spells tab uses pure vector icons.</summary>
 internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
 {
-    private readonly record struct Cell(int X, int Y, int Index = 0, WardrobeSlot? Slot = null, string? Label = null)
+    private enum Tab { Gear, Spells }
+
+    private readonly record struct Cell(
+        int X,
+        int Y,
+        int Index = 0,
+        WardrobeSlot? Slot = null,
+        string? Label = null,
+        int? SpellSlot = null,
+        SpellId? BookSpell = null)
     {
         public const int InventoryHeight = 48;
-        public int Height => Slot is null ? InventoryHeight : 54;
-        public int Width => Slot is null ? 66 : Height;
-        public Vector2f Center => new(X + Width / 2, Y + Height / 2);
+        public bool IsSpellCell => SpellSlot is not null || BookSpell is not null;
+        public int Height => IsSpellCell ? (SpellSlot is not null ? 96 : 58) : (Slot is null ? InventoryHeight : 54);
+        public int Width => IsSpellCell ? 460 : (Slot is null ? 66 : Height);
+        public Vector2f Center => new(X + Width / 2f, Y + Height / 2f);
         public ScreenRectangle2D Bounds => new(X, Y, X + Width, Y + Height);
     }
 
     private static readonly Vector2f PanelSize = new(1080, 700);
+    private static readonly ScreenRectangle2D GearTabButton = new(28, 22, 188, 64);
+    private static readonly ScreenRectangle2D SpellsTabButton = new(200, 22, 360, 64);
+    private static readonly ScreenRectangle2D SpellbookArea = new(552, 99, 1056, 624);
     private static readonly ScreenRectangle2D CloseButton = new(937, 27, 1049, 59);
+    private static readonly string[] SpellButtonBadges = ["X / C", "Y / V", "B / R", "RB / G"];
+    private static readonly string[] SpellButtonPills = ["X/C", "Y/V", "B/R", "RB/G"];
+
     private readonly Dictionary<string, (RenderTarget2D Target, nint Id)> _icons = [];
     private readonly LayeredMesh _drawing = new(), _iconDrawing = new();
     private readonly List<Attachment> _dressed = [];
@@ -45,6 +61,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
     private static readonly Color4b Border = new(59, 78, 98), Accent = new(126, 221, 197), Muted = new(147, 166, 185);
     private static readonly Color4b Gold = new(239, 204, 137), WrongSlot = new(230, 126, 114);
     private static readonly Color4b DropFill = new(29, 67, 68), DropBorder = new(74, 146, 136);
+    private static readonly Color4b TabIdleFill = new(25, 34, 49), TabActiveFill = new(34, 52, 68);
     private static readonly (WardrobeSlot Slot, string Label)[] LeftSlots =
     [
         (WardrobeSlot.Head, "Head"), (WardrobeSlot.Neck, "Neck"), (WardrobeSlot.Body, "Body"),
@@ -55,9 +72,11 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         (WardrobeSlot.Arms, "Arms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Robe, "Robe"),
         (WardrobeSlot.Cape, "Cape"), (WardrobeSlot.RightWeapon, "Right weapon"),
     ];
-    private static readonly Cell[] Cells = [.. Layout()];
+    private static readonly Cell[] Cells = [.. LayoutGear()];
+    private static readonly Cell[] SpellCells = [.. LayoutSpells()];
+    private static readonly Lazy<SpellTuning> DisplayTuning = new(() => GameResources.Shared.Get<SpellTuning>("player-spells"));
 
-    private static IEnumerable<Cell> Layout()
+    private static IEnumerable<Cell> LayoutGear()
     {
         for (var i = 0; i < Wardrobe.Columns * Wardrobe.Rows; i++)
             yield return new(570 + i % Wardrobe.Columns * 74, 144 + i / Wardrobe.Columns * (Cell.InventoryHeight + 5), Index: i);
@@ -66,6 +85,16 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         for (var i = 0; i < RightSlots.Length; i++)
             yield return new(446, 132 + i * 108, Slot: RightSlots[i].Slot, Label: RightSlots[i].Label);
     }
+
+    private static IEnumerable<Cell> LayoutSpells()
+    {
+        for (var i = 0; i < SpellLoadout.SlotCount; i++)
+            yield return new(46, 152 + i * 112, SpellSlot: i, Label: SpellButtonBadges[i]);
+        for (var i = 0; i < SpellCatalog.All.Length; i++)
+            yield return new(574, 148 + i * 65, BookSpell: SpellCatalog.All[i].Id);
+    }
+
+    private Cell[] ActiveCells => _tab == Tab.Gear ? Cells : SpellCells;
 
     /// <summary>
     /// Draws the paper doll and handles mouse and keyboard interaction.
@@ -81,6 +110,12 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         }
         if (!IsOpen) return shortcut;
 
+        if (ImGui.IsKeyPressed(ImGuiKey.Tab, false))
+        {
+            SwitchTab(_tab == Tab.Gear ? Tab.Spells : Tab.Gear);
+            shortcut = true;
+        }
+
         var io = ImGui.GetIO();
         if (io.DisplaySize.X <= 32 || io.DisplaySize.Y <= 32) return shortcut;
         _scale = MathF.Min(Ui.Scale, MathF.Min((io.DisplaySize.X - 32) / PanelSize.X, (io.DisplaySize.Y - 32) / PanelSize.Y));
@@ -88,7 +123,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         _origin = (new Vector2f(io.DisplaySize) - size) / 2;
         UpdateMouse(io, time.TotalSeconds);
         _clock += time.DeltaSeconds;
-        PrepareImages(device, gui);
+        if (_tab == Tab.Gear) PrepareImages(device, gui);
 
         ImGui.GetBackgroundDrawList().AddRectFilled(Vector2.Zero, io.DisplaySize, new Color4b(4, 8, 15, 195).PackedValue);
         ImGui.SetNextWindowPos(_origin.ToVector2(), ImGuiCond.Always);
@@ -105,27 +140,28 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
                                         ImGuiWindowFlags.NoScrollWithMouse;
         ImGui.Begin("Equipment###PaperDoll", flags);
         var draw = ImGui.GetWindowDrawList();
-        Text(draw, At(28, 19), "Equipment", 30, Color4b.White);
+
+        DrawTabs(draw);
         if (DrawCloseButton())
         {
             Toggle();
             shortcut = true;
         }
         draw.AddLine(At(24, 83).ToVector2(), At(1056, 83).ToVector2(), Border.PackedValue);
-        draw.AddRectFilled(At(24, 99).ToVector2(), At(528, 624).ToVector2(), Stage.PackedValue, 10 * _scale);
-        draw.AddImage(_previewId, At(142, 151).ToVector2(), At(410, 551).ToVector2());
-        draw.AddLine(At(170, 548).ToVector2(), At(383, 548).ToVector2(), Border.PackedValue, _scale);
 
-        Text(draw, At(570, 103), "Inventory", 23, Color4b.White);
-        Text(draw, At(942, 108), $"{wardrobe.Inventory.Count(item => item is not null)} / {wardrobe.Inventory.Count}", 16, Muted);
-        foreach (var cell in Cells) DrawCell(draw, cell);
+        if (_tab == Tab.Gear) DrawGearTab(draw);
+        else DrawSpellsTab(draw);
 
         if (_usingGamepad) DrawGamepadCursor();
         draw.AddLine(At(24, 634).ToVector2(), At(1056, 634).ToVector2(), Border.PackedValue);
         Text(draw, At(28, 646), Status(), 16, Gold);
-        var controls = !_usingGamepad ? "Game paused  /  View, F7 or Esc to return" : IsDragging
-            ? "Release A to drop on a highlighted slot     B  Cancel     View  Close"
-            : "Left stick  Move cursor     D-pad  Step by slot     Hold A  Drag     Double-tap A or press X  Equip / unequip     B / View  Close";
+        var controls = _tab == Tab.Gear
+            ? (!_usingGamepad ? "Game paused  /  Tab  Spells  /  View, F7 or Esc to return" : IsDragging
+                ? "Release A to drop on a highlighted slot     B  Cancel     View  Close"
+                : "LB/RB  Tabs     Left stick  Move     D-pad  Step     Hold A  Drag     Double-tap A / X  Equip     B / View  Close")
+            : (!_usingGamepad ? "Game paused  /  Tab  Equipment  /  Drag, double-click to equip, right-click to unequip" : IsDragging
+                ? "Release A on an active slot to equip / swap, or spellbook to clear     B  Cancel"
+                : "LB/RB  Tabs     D-pad  Step     Hold A  Drag     A  Select slot     X  Equip / unequip     B / View  Close");
         Text(draw, At(28, 671), controls, 16, Muted);
         ImGui.End();
         ImGui.PopStyleColor();
@@ -133,10 +169,233 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
         return shortcut;
     }
 
+    private void DrawTabs(ImDrawListPtr draw)
+    {
+        DrawTab(draw, GearTabButton, "Equipment", Tab.Gear);
+        DrawTab(draw, SpellsTabButton, "Spells", Tab.Spells);
+        if (_usingGamepad)
+        {
+            Text(draw, At(SpellsTabButton.Right + 14, 34), "[LB / RB]", 15, Muted);
+        }
+    }
+
+    private void DrawTab(ImDrawListPtr draw, ScreenRectangle2D bounds, string label, Tab tab)
+    {
+        var active = _tab == tab;
+        var hovered = bounds.Contains(CursorPosition.X, CursorPosition.Y);
+        var min = At(bounds.Left, bounds.Top).ToVector2();
+        var max = At(bounds.Right, bounds.Bottom).ToVector2();
+        var fill = active ? TabActiveFill : TabIdleFill;
+        var edge = active ? Accent : hovered ? Gold : Border;
+        draw.AddRectFilled(min, max, fill.PackedValue, 8 * _scale);
+        draw.AddRect(min, max, edge.PackedValue, 8 * _scale, ImDrawFlags.None, (active ? 2.5f : 1.5f) * _scale);
+        if (active)
+        {
+            draw.AddLine(
+                At(bounds.Left + 14, bounds.Bottom - 2).ToVector2(),
+                At(bounds.Right - 14, bounds.Bottom - 2).ToVector2(),
+                Accent.PackedValue,
+                3 * _scale);
+        }
+        Text(draw, At(bounds.Left + 20, bounds.Top + 10), label, 22, active ? Color4b.White : Muted);
+    }
+
+    private void DrawGearTab(ImDrawListPtr draw)
+    {
+        draw.AddRectFilled(At(24, 99).ToVector2(), At(528, 624).ToVector2(), Stage.PackedValue, 10 * _scale);
+        draw.AddImage(_previewId, At(142, 151).ToVector2(), At(410, 551).ToVector2());
+        draw.AddLine(At(170, 548).ToVector2(), At(383, 548).ToVector2(), Border.PackedValue, _scale);
+
+        Text(draw, At(570, 103), "Inventory", 23, Color4b.White);
+        Text(draw, At(942, 108), $"{wardrobe.Inventory.Count(item => item is not null)} / {wardrobe.Inventory.Count}", 16, Muted);
+        foreach (var cell in Cells) DrawCell(draw, cell);
+    }
+
+    private void DrawSpellsTab(ImDrawListPtr draw)
+    {
+        draw.AddRectFilled(At(24, 99).ToVector2(), At(528, 624).ToVector2(), Stage.PackedValue, 10 * _scale);
+        Text(draw, At(46, 108), "Active Spells", 23, Color4b.White);
+        Text(draw, At(376, 113), "Selected highlighted", 14, Muted);
+
+        draw.AddRectFilled(At(SpellbookArea.Left, SpellbookArea.Top).ToVector2(), At(SpellbookArea.Right, SpellbookArea.Bottom).ToVector2(), Stage.PackedValue, 10 * _scale);
+        var equippedCount = 0;
+        for (var i = 0; i < SpellLoadout.SlotCount; i++)
+            if (wardrobe.Spells[i] != SpellId.None) equippedCount++;
+        Text(draw, At(574, 108), "Spellbook", 23, Color4b.White);
+        Text(draw, At(952, 113), $"{equippedCount} / {SpellLoadout.SlotCount} active", 15, Muted);
+
+        foreach (var cell in SpellCells) DrawSpellCell(draw, cell);
+
+        if (DragSource is { SpellSlot: not null } draggingSlot &&
+            SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y) &&
+            _hovered?.SpellSlot is null)
+        {
+            var min = At(SpellbookArea.Left + 4, SpellbookArea.Top + 4).ToVector2();
+            var max = At(SpellbookArea.Right - 4, SpellbookArea.Bottom - 4).ToVector2();
+            draw.AddRect(min, max, DropBorder.PackedValue, 8 * _scale, ImDrawFlags.None, 2.5f * _scale);
+        }
+    }
+
+    private void DrawSpellCell(ImDrawListPtr draw, Cell cell)
+    {
+        var min = At(cell.X, cell.Y);
+        var max = min + new Vector2f(cell.Width, cell.Height) * _scale;
+        var spell = SpellOf(cell);
+        var info = SpellCatalog.Get(spell);
+        var hovered = _hovered == cell;
+        var draggingThis = DragSource == cell;
+        var selectedSlot = cell.SpellSlot is { } s && s == _selectedSpellSlot;
+
+        var isDropTarget = DragSource is { } src && src != cell && (
+            cell.SpellSlot is not null ||
+            (src.SpellSlot is not null && cell.BookSpell is not null));
+        var edge = hovered && IsDragging && DragSource != cell
+            ? Accent
+            : hovered ? Gold
+            : isDropTarget && cell.SpellSlot is not null ? Accent
+            : selectedSlot ? DropBorder
+            : Border;
+        var fill = isDropTarget && hovered ? DropFill : selectedSlot ? TabActiveFill : CellFill;
+
+        draw.AddRectFilled(min.ToVector2(), max.ToVector2(), fill.PackedValue, 8 * _scale);
+        draw.AddRect(min.ToVector2(), max.ToVector2(), edge.PackedValue, 8 * _scale, ImDrawFlags.None,
+            (hovered || (isDropTarget && cell.SpellSlot is not null) ? 2.5f : selectedSlot ? 2f : 1.2f) * _scale);
+
+        var tuning = DisplayTuning.Value;
+        var iconCenter = min + new Vector2f(cell.SpellSlot is not null ? 44 : 30, cell.Height / 2f) * _scale;
+        var iconRadius = (cell.SpellSlot is not null ? 24 : 18) * _scale;
+
+        if (cell.SpellSlot is { } slot)
+        {
+            var badge = SpellButtonBadges[slot];
+            var badgeMin = min + new Vector2f(14, 10) * _scale;
+            var badgeMax = min + new Vector2f(84, 30) * _scale;
+            draw.AddRectFilled(badgeMin.ToVector2(), badgeMax.ToVector2(), TabIdleFill.PackedValue, 4 * _scale);
+            draw.AddRect(badgeMin.ToVector2(), badgeMax.ToVector2(), (selectedSlot ? Accent : Border).PackedValue, 4 * _scale, ImDrawFlags.None, _scale);
+            Text(draw, min + new Vector2f(22, 12) * _scale, badge, 13, selectedSlot ? Accent : Gold);
+
+            if (spell != SpellId.None)
+            {
+                var layer = draggingThis ? ImGui.GetForegroundDrawList() : draw;
+                var dragOffset = draggingThis ? (CursorPosition - _pressPosition) * _scale : Vector2f.Zero;
+                var alpha = IsDragging && hovered && !draggingThis ? 90 : 255;
+                DrawSpellIcon(layer, iconCenter + new Vector2f(0, 10) * _scale + dragOffset, iconRadius * 0.9f, info, alpha);
+
+                Text(draw, min + new Vector2f(96, 14) * _scale, info.Name, 20, Color4b.White);
+                Text(draw, min + new Vector2f(96, 40) * _scale, SpellStatsLine(spell, tuning), 14, info.Accent);
+                Text(draw, min + new Vector2f(96, 63) * _scale, info.Description, 14, Muted);
+            }
+            else
+            {
+                Text(draw, min + new Vector2f(96, 36) * _scale, "Empty slot", 18, Muted);
+                Text(draw, min + new Vector2f(96, 60) * _scale, "Drag or quick-equip a spell here", 13, Muted);
+            }
+        }
+        else if (cell.BookSpell is { } bookSpell)
+        {
+            var layer = draggingThis ? ImGui.GetForegroundDrawList() : draw;
+            var dragOffset = draggingThis ? (CursorPosition - _pressPosition) * _scale : Vector2f.Zero;
+            var alpha = IsDragging && hovered && !draggingThis ? 90 : 255;
+            DrawSpellIcon(layer, iconCenter + dragOffset, iconRadius, info, alpha);
+
+            Text(draw, min + new Vector2f(58, 9) * _scale, info.Name, 18, Color4b.White);
+            Text(draw, min + new Vector2f(58, 31) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
+
+            var equippedSlot = wardrobe.Spells.IndexOf(bookSpell);
+            if (equippedSlot >= 0)
+            {
+                var pillMin = min + new Vector2f(cell.Width - 68, 15) * _scale;
+                var pillMax = min + new Vector2f(cell.Width - 12, 42) * _scale;
+                draw.AddRectFilled(pillMin.ToVector2(), pillMax.ToVector2(), DropFill.PackedValue, 5 * _scale);
+                draw.AddRect(pillMin.ToVector2(), pillMax.ToVector2(), Accent.PackedValue, 5 * _scale, ImDrawFlags.None, 1.5f * _scale);
+                Text(draw, pillMin + new Vector2f(10, 5) * _scale, SpellButtonPills[equippedSlot], 14, Accent);
+            }
+        }
+    }
+
+    private static string SpellStatsLine(SpellId spell, SpellTuning tuning)
+    {
+        var cost = tuning.CostOf(spell);
+        var secs = tuning.CastSecondsOf(spell);
+        return spell switch
+        {
+            SpellId.Heal => $"Energy {cost}  /  {secs:0.00}s  /  Small self-heal",
+            SpellId.GreaterHeal => $"Energy {cost}  /  {secs:0.00}s  /  Medium self-heal",
+            SpellId.Fireball => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.FireballDamage} projectile",
+            SpellId.EnergyBolt => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.EnergyBoltDamage} projectile",
+            SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.ExplodeDamage} delayed blast",
+            SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.LightningDamage} sky ray",
+            SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.FlamestrikeDamage} ground ray",
+            _ => ""
+        };
+    }
+
+    private static void DrawSpellIcon(ImDrawListPtr draw, Vector2f center, float radius, SpellInfo info, int alpha)
+    {
+        Color4b Tint(Color4b c, float factor = 1f) => new(c.R, c.G, c.B, (int)Math.Clamp(c.A * factor * (alpha / 255f), 0, 255));
+        var bg = Tint(new(18, 24, 35), 0.9f);
+        var accent = Tint(info.Accent);
+        var white = Tint(new(245, 252, 255));
+        var c = center.ToVector2();
+        Vector2 P(float x, float y) => (center + new Vector2f(x, y) * radius).ToVector2();
+
+        draw.AddCircleFilled(c, radius, bg.PackedValue);
+        draw.AddCircle(c, radius, Tint(info.Accent, 0.7f).PackedValue, 0, MathF.Max(1f, radius * 0.1f));
+
+        switch (info.Id)
+        {
+            case SpellId.Heal:
+            case SpellId.GreaterHeal:
+                var arm = radius * (info.Id == SpellId.Heal ? 0.42f : 0.56f);
+                var thick = radius * (info.Id == SpellId.Heal ? 0.2f : 0.26f);
+                draw.AddRectFilled(P(-thick / radius, -arm / radius), P(thick / radius, arm / radius), accent.PackedValue, 2);
+                draw.AddRectFilled(P(-arm / radius, -thick / radius), P(arm / radius, thick / radius), accent.PackedValue, 2);
+                if (info.Id == SpellId.GreaterHeal)
+                    draw.AddCircle(c, radius * 0.76f, Tint(accent, 0.65f).PackedValue, 0, MathF.Max(1f, radius * 0.08f));
+                break;
+            case SpellId.Fireball:
+                draw.AddCircleFilled(P(-0.08f, 0.08f), radius * 0.48f, Tint(new(246, 82, 30)).PackedValue);
+                draw.AddCircleFilled(P(0.02f, 0.04f), radius * 0.3f, Tint(new(255, 200, 72)).PackedValue);
+                draw.AddTriangleFilled(P(-0.45f, -0.05f), P(0.18f, -0.58f), P(0.32f, 0.18f), Tint(new(255, 132, 42), 0.9f).PackedValue);
+                break;
+            case SpellId.Explode:
+                for (var i = 0; i < 8; i++)
+                {
+                    var a = i * MathF.Tau / 8f;
+                    var inner = (center + Vector2f.FromPolar(radius * 0.32f, a)).ToVector2();
+                    var outer = (center + Vector2f.FromPolar(radius * 0.72f, a)).ToVector2();
+                    draw.AddLine(inner, outer, accent.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                }
+                draw.AddCircleFilled(c, radius * 0.36f, Tint(new(255, 210, 82)).PackedValue);
+                break;
+            case SpellId.EnergyBolt:
+                draw.AddCircleFilled(c, radius * 0.5f, Tint(accent, 0.55f).PackedValue);
+                draw.AddCircle(c, radius * 0.5f, accent.PackedValue, 0, MathF.Max(1.5f, radius * 0.1f));
+                draw.AddLine(P(0.24f, -0.55f), P(-0.22f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                draw.AddLine(P(-0.22f, 0.02f), P(0.18f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                draw.AddLine(P(0.18f, 0.02f), P(-0.24f, 0.55f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                break;
+            case SpellId.Lightning:
+                draw.AddLine(P(0.15f, -0.74f), P(-0.28f, -0.04f), accent.PackedValue, MathF.Max(2f, radius * 0.18f));
+                draw.AddLine(P(-0.28f, -0.04f), P(0.22f, -0.04f), accent.PackedValue, MathF.Max(2f, radius * 0.18f));
+                draw.AddLine(P(0.22f, -0.04f), P(-0.18f, 0.72f), accent.PackedValue, MathF.Max(2f, radius * 0.18f));
+                draw.AddLine(P(0.15f, -0.74f), P(-0.28f, -0.04f), white.PackedValue, MathF.Max(1f, radius * 0.08f));
+                draw.AddLine(P(-0.28f, -0.04f), P(0.22f, -0.04f), white.PackedValue, MathF.Max(1f, radius * 0.08f));
+                draw.AddLine(P(0.22f, -0.04f), P(-0.18f, 0.72f), white.PackedValue, MathF.Max(1f, radius * 0.08f));
+                break;
+            case SpellId.Flamestrike:
+                draw.AddTriangleFilled(P(-0.5f, 0.58f), P(0.5f, 0.58f), P(0f, -0.68f), Tint(new(210, 42, 24)).PackedValue);
+                draw.AddTriangleFilled(P(-0.32f, 0.58f), P(0.32f, 0.58f), P(0f, -0.34f), Tint(new(255, 138, 36)).PackedValue);
+                draw.AddTriangleFilled(P(-0.16f, 0.58f), P(0.16f, 0.58f), P(0f, 0.02f), Tint(new(255, 236, 130)).PackedValue);
+                break;
+        }
+    }
+
     private Vector2f At(float x, float y) => _origin + new Vector2f(x, y) * _scale;
     private void Text(ImDrawListPtr draw, Vector2f position, string text, float size, Color4b color) =>
         draw.AddText(ImGui.GetFont(), size * _scale, position.ToVector2(), color.PackedValue, text);
     private WardrobeItem? Item(Cell cell) => cell.Slot is { } slot ? wardrobe.Equipped(slot) : wardrobe.Inventory[cell.Index];
+    private SpellId SpellOf(Cell cell) => cell.SpellSlot is { } slot ? wardrobe.Spells[slot] : cell.BookSpell ?? SpellId.None;
 
     private bool DrawCloseButton()
     {
@@ -158,6 +417,28 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe)
     private string Status()
     {
         if (_message is not null) return _message;
+        if (_tab == Tab.Spells)
+        {
+            if (DragSource is { } spellSource)
+            {
+                var name = SpellCatalog.Get(SpellOf(spellSource)).Name;
+                if (_hovered is { SpellSlot: { } targetSlot })
+                    return wardrobe.Spells[targetSlot] != SpellId.None
+                        ? $"Swap {name} with {SpellCatalog.Get(wardrobe.Spells[targetSlot]).Name} on {SpellButtonBadges[targetSlot]}"
+                        : $"Equip {name} on {SpellButtonBadges[targetSlot]}";
+                if (spellSource.SpellSlot is not null && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
+                    return $"Clear {name} from {SpellButtonBadges[spellSource.SpellSlot.Value]}";
+                return $"Dragging {name}";
+            }
+            if (!_usingGamepad) return $"Selected slot: {SpellButtonBadges[_selectedSpellSlot]}  /  Drag a spell onto a button or double-click to equip.";
+            if (OverClose) return "Press A to close equipment.";
+            if (_hovered is { SpellSlot: { } slot })
+                return $"{SpellButtonBadges[slot]}  /  {SpellCatalog.Get(wardrobe.Spells[slot]).Name}";
+            if (_hovered is { BookSpell: { } book })
+                return $"{SpellCatalog.Get(book).Name}  —  {SpellCatalog.Get(book).Description}";
+            return $"Selected slot: {SpellButtonBadges[_selectedSpellSlot]}";
+        }
+
         if (DragSource is { } source)
         {
             var name = Item(source)?.Name;

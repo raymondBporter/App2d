@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Simulation.Player;
 using ImGuiNET;
 using System.Numerics;
 
@@ -8,6 +9,8 @@ internal sealed partial class EquipmentScreen
 {
     private const double HoldSeconds = .18, DoubleTapSeconds = .35;
     private const float DragDistance = 5;
+    private Tab _tab;
+    private int _selectedSpellSlot;
     private Cell? _hovered, _pressed, _lastTap;
     private Vector2f _pressPosition;
     private double _pressTime, _lastTapTime;
@@ -17,10 +20,13 @@ internal sealed partial class EquipmentScreen
     private string? _message;
 
     public bool IsOpen { get; private set; }
+    internal bool IsSpellsTab => _tab == Tab.Spells;
     // Panel coordinates keep stick speed and hit testing independent of window size and DPI.
     internal Vector2f CursorPosition { get; private set; }
     internal bool IsDragging { get; private set; }
     private bool OverClose => CloseButton.Contains(CursorPosition.X, CursorPosition.Y);
+    private bool OverGearTab => GearTabButton.Contains(CursorPosition.X, CursorPosition.Y);
+    private bool OverSpellsTab => SpellsTabButton.Contains(CursorPosition.X, CursorPosition.Y);
     private Cell? DragSource => IsDragging ? _pressed : null;
 
     public void Toggle(bool usingGamepad = false)
@@ -30,8 +36,17 @@ internal sealed partial class EquipmentScreen
         _heldDirection = default;
         _lastPadTime = 0;
         CancelPress();
-        if (IsOpen) MovePointer(Cells[0].Center);
+        if (IsOpen) MovePointer(ActiveCells[0].Center);
         else _hovered = null;
+    }
+
+    private void SwitchTab(Tab tab)
+    {
+        if (_tab == tab) return;
+        _tab = tab;
+        CancelPress();
+        _hovered = null;
+        if (_usingGamepad) MovePointer(ActiveCells[0].Center);
     }
 
     private void CancelPress()
@@ -54,16 +69,27 @@ internal sealed partial class EquipmentScreen
         if (!_usingGamepad)
         {
             if (_pressed is not null || (!step && stick == Vector2f.Zero &&
-                !pad.WasPressed(GamepadButton2D.A | GamepadButton2D.B | GamepadButton2D.X))) return;
+                !pad.WasPressed(GamepadButton2D.A | GamepadButton2D.B | GamepadButton2D.X |
+                                GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder))) return;
             _usingGamepad = true;
             CancelPress();
-            if (_hovered is null && !OverClose) MovePointer(Cells[0].Center);
+            if (_hovered is null && !OverClose && !OverGearTab && !OverSpellsTab) MovePointer(ActiveCells[0].Center);
         }
 
         if (pad.WasPressed(GamepadButton2D.B))
         {
             if (_pressed is not null || _closePressed) CancelPress();
             else Toggle();
+            return;
+        }
+        if (_pressed is null && pad.WasPressed(GamepadButton2D.RightShoulder))
+        {
+            SwitchTab(Tab.Spells);
+            return;
+        }
+        if (_pressed is null && pad.WasPressed(GamepadButton2D.LeftShoulder))
+        {
+            SwitchTab(Tab.Gear);
             return;
         }
         if (step) StepToCell(direction);
@@ -89,6 +115,16 @@ internal sealed partial class EquipmentScreen
             if (!down) _closePressed = false;
             return;
         }
+        if (press && OverGearTab)
+        {
+            SwitchTab(Tab.Gear);
+            return;
+        }
+        if (press && OverSpellsTab)
+        {
+            SwitchTab(Tab.Spells);
+            return;
+        }
         if (!down && _pressed is null && pad.WasPressed(GamepadButton2D.X))
         {
             QuickEquip();
@@ -108,16 +144,20 @@ internal sealed partial class EquipmentScreen
 
     private void StepToCell(Point direction)
     {
-        var start = _hovered ?? Cells.MinBy(cell => Vector2f.DistanceSquared(cell.Center, CursorPosition));
+        var cells = ActiveCells;
+        var start = _hovered ?? cells.MinBy(cell => Vector2f.DistanceSquared(cell.Center, CursorPosition));
         var closest = start;
         var best = (int.MaxValue, int.MaxValue);
-        foreach (var cell in Cells)
+        foreach (var cell in cells)
         {
             var dx = cell.X - start.X;
             var dy = cell.Y - start.Y;
             var forward = dx * direction.X + dy * direction.Y;
-            if (forward <= 0 || (direction.Y != 0 && dx != 0)) continue;
-            var distance = (forward, Math.Abs(dy));
+            if (forward <= 0) continue;
+            if (direction.Y != 0 && dx != 0) continue;
+            var distance = direction.X != 0
+                ? (_tab == Tab.Spells ? (Math.Abs(dy), forward) : (forward, Math.Abs(dy)))
+                : (forward, Math.Abs(dx));
             if (distance.CompareTo(best) >= 0) continue;
             best = distance;
             closest = cell;
@@ -136,7 +176,20 @@ internal sealed partial class EquipmentScreen
             CancelPress();
         }
         MovePointer((new Vector2f(io.MousePos) - _origin) / _scale);
-        if (right && _hovered?.Slot is not null && _pressed is null) QuickEquip();
+        if (left && _pressed is null)
+        {
+            if (OverGearTab)
+            {
+                SwitchTab(Tab.Gear);
+                return;
+            }
+            if (OverSpellsTab)
+            {
+                SwitchTab(Tab.Spells);
+                return;
+            }
+        }
+        if (right && _pressed is null && (_hovered?.Slot is not null || _hovered?.SpellSlot is not null)) QuickEquip();
         else HandleItemPress(left, ImGui.IsMouseDown(ImGuiMouseButton.Left), ImGui.IsMouseReleased(ImGuiMouseButton.Left), now);
     }
 
@@ -144,7 +197,7 @@ internal sealed partial class EquipmentScreen
     {
         CursorPosition = position;
         Cell? target = null;
-        foreach (var cell in Cells)
+        foreach (var cell in ActiveCells)
         {
             if (!cell.Bounds.Contains(position.X, position.Y)) continue;
             target = cell;
@@ -154,12 +207,16 @@ internal sealed partial class EquipmentScreen
         _hovered = target;
     }
 
+    private bool HasContent(Cell cell) =>
+        cell.IsSpellCell ? SpellOf(cell) != SpellId.None : Item(cell) is not null;
+
     private void HandleItemPress(bool press, bool down, bool release, double now)
     {
         if (press)
         {
             _message = null;
-            _pressed = _hovered is { } cell && Item(cell) is not null ? cell : null;
+            if (_hovered is { SpellSlot: { } slot }) _selectedSpellSlot = slot;
+            _pressed = _hovered is { } cell && HasContent(cell) ? cell : null;
             _pressPosition = CursorPosition;
             _pressTime = now;
             if (_pressed != _lastTap) _lastTap = null;
@@ -179,12 +236,18 @@ internal sealed partial class EquipmentScreen
         var wasDrag = IsDragging;
         var doubleTap = source == _lastTap && now - _lastTapTime <= DoubleTapSeconds;
         CancelPress();
-        if (_hovered is not { } target) return;
         if (wasDrag)
         {
-            if (target != source) Transfer(source, target);
+            if (_tab == Tab.Spells)
+            {
+                TransferSpell(source);
+            }
+            else if (_hovered is { } target && target != source)
+            {
+                Transfer(source, target);
+            }
         }
-        else if (target == source)
+        else if (_hovered is { } target && target == source)
         {
             if (doubleTap) QuickEquip();
             else
@@ -198,16 +261,77 @@ internal sealed partial class EquipmentScreen
     private void QuickEquip()
     {
         _lastTap = null;
-        if (_hovered is not { } cell || Item(cell) is not { } item) return;
-        if (cell.Slot is { } slot)
-            _message = wardrobe.Unequip(slot) ? $"Returned {item.Name} to inventory." : "Inventory is full.";
+        if (_hovered is not { } cell) return;
+
+        if (_tab == Tab.Spells)
+        {
+            if (cell.SpellSlot is { } slot)
+            {
+                var name = SpellCatalog.Get(wardrobe.Spells[slot]).Name;
+                _message = wardrobe.UnequipSpell(slot) ? $"Cleared {name} from {SpellButtonBadges[slot]}." : "Slot is already empty.";
+            }
+            else if (cell.BookSpell is { } spell)
+            {
+                var existing = wardrobe.Spells.IndexOf(spell);
+                if (existing >= 0)
+                {
+                    _selectedSpellSlot = existing;
+                    _message = $"{SpellCatalog.Get(spell).Name} is on {SpellButtonBadges[existing]}.";
+                    return;
+                }
+                var targetSlot = FirstEmptySpellSlot() ?? _selectedSpellSlot;
+                if (wardrobe.EquipSpell(spell, targetSlot))
+                {
+                    _selectedSpellSlot = targetSlot;
+                    _message = $"Equipped {SpellCatalog.Get(spell).Name} on {SpellButtonBadges[targetSlot]}.";
+                }
+            }
+            return;
+        }
+
+        if (Item(cell) is not { } item) return;
+        if (cell.Slot is { } gearSlot)
+            _message = wardrobe.Unequip(gearSlot) ? $"Returned {item.Name} to inventory." : "Inventory is full.";
         else if (wardrobe.Equip(cell.Index))
             _message = $"Equipped {item.Name}.";
     }
 
+    private int? FirstEmptySpellSlot()
+    {
+        for (var i = 0; i < SpellLoadout.SlotCount; i++)
+            if (wardrobe.Spells[i] == SpellId.None) return i;
+        return null;
+    }
+
+    private void TransferSpell(Cell source)
+    {
+        if (_hovered is { SpellSlot: { } targetSlot })
+        {
+            if (source.SpellSlot is { } fromSlot)
+            {
+                if (fromSlot != targetSlot && wardrobe.SwapSpells(fromSlot, targetSlot))
+                {
+                    _selectedSpellSlot = targetSlot;
+                    _message = $"Swapped {SpellButtonBadges[fromSlot]} and {SpellButtonBadges[targetSlot]}.";
+                }
+            }
+            else if (source.BookSpell is { } spell && wardrobe.EquipSpell(spell, targetSlot))
+            {
+                _selectedSpellSlot = targetSlot;
+                _message = $"Equipped {SpellCatalog.Get(spell).Name} on {SpellButtonBadges[targetSlot]}.";
+            }
+        }
+        else if (source.SpellSlot is { } from && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
+        {
+            var name = SpellCatalog.Get(wardrobe.Spells[from]).Name;
+            if (wardrobe.UnequipSpell(from))
+                _message = $"Cleared {name} from {SpellButtonBadges[from]}.";
+        }
+    }
+
     // A swap also needs somewhere for the displaced item to go.
     private bool CanDrop(Cell source, Cell target) =>
-        source != target && Item(source) is { } item &&
+        source != target && !source.IsSpellCell && !target.IsSpellCell && Item(source) is { } item &&
         (target.Slot is not { } to || item.Fits(to)) &&
         (source.Slot is not { } from || Item(target) is not { } replacement || replacement.Fits(from));
 

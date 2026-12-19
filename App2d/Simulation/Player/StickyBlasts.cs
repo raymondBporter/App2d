@@ -23,9 +23,9 @@ internal sealed class StickyBlasts
         CollisionMask worldLayer, HeroCombat hero, SpellTuning tuning, Action<WeaponEvent> publish)
     {
         _ember = hero.BlastProjectile with { Strike = new(0) };
-        _fuseSeconds = tuning.StickyBlastFuseSeconds;
+        _fuseSeconds = tuning.ExplodeFuseSeconds;
         _publish = publish;
-        _detonation = new(owner, faction) { Damage = tuning.StickyBlastDamage };
+        _detonation = new(owner, faction) { Damage = tuning.ExplodeDamage };
         _detonation.Knockback = target => Attack.Away(target, _detonation.From.X, 230f, 230f);
         Shots = new(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact));
     }
@@ -34,7 +34,7 @@ internal sealed class StickyBlasts
 
     public void Launch(Vector2f owner, Vector2f origin, float facing)
     {
-        _publish(new StickyBlastFired(origin));
+        _publish(new ExplodeFired(origin));
         Shots.Launch(_ember, owner, origin, facing);
     }
 
@@ -47,7 +47,7 @@ internal sealed class StickyBlasts
         }
         else
         {
-            _publish(new StickyBlastFizzled(contact?.Position ?? position));
+            _publish(new ExplodeFizzled(contact?.Position ?? position));
         }
     }
 
@@ -67,7 +67,7 @@ internal sealed class StickyBlasts
             _detonation.From = position;
             _detonation.Sequence++;
             combat.DetonateOn(charge.Target, _detonation, position);
-            _publish(new StickyBlastDetonated(position, charge.Target.Id));
+            _publish(new ExplodeDetonated(position, charge.Target.Id));
         }
     }
 

@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Simulation.Player;
 using App2d.Tests.Characters;
 using App2d.Views.Hero;
 using App2d.Views.Hud;
@@ -163,5 +164,65 @@ public sealed class EquipmentScreenTests
         _screen.UpdateGamepad(default, _now + World.TickSeconds);
         Assert.False(_screen.IsDragging);
         Assert.Same(helmet, _wardrobe.Inventory[0]);
+    }
+
+    [Fact]
+    public void ShouldersSwitchBetweenGearAndSpellsTabs()
+    {
+        Assert.False(_screen.IsSpellsTab);
+        Tick(RightShoulder);
+        Tick();
+        Assert.True(_screen.IsSpellsTab);
+        Tick(LeftShoulder);
+        Tick();
+        Assert.False(_screen.IsSpellsTab);
+    }
+
+    [Fact]
+    public void QuickEquipOnSpellsTabClearsAndAssignsSpellbookSpells()
+    {
+        Tick(RightShoulder);
+        Tick();
+        Assert.True(_screen.IsSpellsTab);
+        Assert.Equal(SpellId.EnergyBolt, _wardrobe.Spells[0]);
+
+        // Cursor starts on active slot 0; pressing X clears it.
+        Tick(X);
+        Tick();
+        Assert.Equal(SpellId.None, _wardrobe.Spells[0]);
+
+        // Step right onto the Spellbook (first entry is Heal) and press X to equip into empty slot 0.
+        Tick(DPadRight);
+        Tick();
+        Tick(X);
+        Tick();
+        Assert.Equal(SpellId.Heal, _wardrobe.Spells[0]);
+    }
+
+    [Fact]
+    public void DraggingOnSpellsTabSwapsActiveSlotsAndEquipsFromSpellbook()
+    {
+        Tick(RightShoulder);
+        Tick();
+        var slot0Before = _wardrobe.Spells[0];
+        var slot1Before = _wardrobe.Spells[1];
+
+        // Drag active slot 0 down to active slot 1 (y = 152 + 112 + 48 = 312).
+        Tick(A);
+        MoveTo(new(276, 312), A);
+        Assert.True(_screen.IsDragging);
+        Tick();
+        Assert.False(_screen.IsDragging);
+        Assert.Equal(slot1Before, _wardrobe.Spells[0]);
+        Assert.Equal(slot0Before, _wardrobe.Spells[1]);
+
+        // Move to Flamestrike (7th spellbook item, index 6: y = 148 + 6 * 65 + 29 = 567) and drag to slot 0 (center 276, 200).
+        MoveTo(new(804, 567));
+        Tick(A);
+        MoveTo(new(276, 200), A);
+        Assert.True(_screen.IsDragging);
+        Tick();
+        Assert.False(_screen.IsDragging);
+        Assert.Equal(SpellId.Flamestrike, _wardrobe.Spells[0]);
     }
 }

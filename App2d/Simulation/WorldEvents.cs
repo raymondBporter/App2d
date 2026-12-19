@@ -64,11 +64,24 @@ public sealed record SwordImpact(Vector2f Position) : WeaponEvent(Position)
 {
     public WeaponId Weapon { get; init; }
 }
-public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position);
-public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position);
-public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position);
-public sealed record EnergyBlastFired(Vector2f Position) : WeaponEvent(Position);
-public sealed record EnergyBlastImpact(Vector2f Position) : WeaponEvent(Position);
-public sealed record StickyBlastFired(Vector2f Position) : WeaponEvent(Position);
-public sealed record StickyBlastFizzled(Vector2f Position) : WeaponEvent(Position);
-public sealed record StickyBlastDetonated(Vector2f Position, EntityId2D TargetId) : WeaponEvent(Position);
+public sealed record HealStarted(Vector2f Position) : WeaponEvent(Position)
+{
+    public SpellId Spell { get; init; } = SpellId.GreaterHeal;
+}
+public sealed record HealCancelled(Vector2f Position) : WeaponEvent(Position)
+{
+    public SpellId Spell { get; init; } = SpellId.GreaterHeal;
+}
+public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(Position)
+{
+    public SpellId Spell { get; init; } = SpellId.GreaterHeal;
+}
+public sealed record EnergyBoltFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record EnergyBoltImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record FireballFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record FireballImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record ExplodeFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record ExplodeFizzled(Vector2f Position) : WeaponEvent(Position);
+public sealed record ExplodeDetonated(Vector2f Position, EntityId2D TargetId) : WeaponEvent(Position);
+public sealed record LightningStruck(Vector2f Position, EntityId2D TargetId, Vector2f Origin) : WeaponEvent(Position);
+public sealed record FlamestrikeHit(Vector2f Position, Vector2f GroundPosition, EntityId2D TargetId, Vector2f Origin) : WeaponEvent(Position);

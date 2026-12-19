@@ -60,7 +60,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
                 _views.Add(enemy, view = new(scene, textures));
             }
 
-            view.Update(enemy, _hitstop.Sample(enemy), spells?.StickyHeatOn(enemy.Id) ?? 0);
+            view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0);
         }
     }
 

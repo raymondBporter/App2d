@@ -78,7 +78,7 @@ public sealed class PersonAnimationDirectorTests
             IsDrawingBow = true,
             DrawingWeapon = WeaponId.Bow,
             DrawProgress = .6f,
-            Spells = new(90, 90, 30, false, 0)
+            Spells = new(90, 90)
         };
         var charging = d.Step(state);
         Assert.Equal(WeaponId.Bow, charging.Gear);
@@ -94,14 +94,15 @@ public sealed class PersonAnimationDirectorTests
         {
             Spells = state.Spells with
             {
-                IsHealing = true,
-                HealProgress = .7f
+                ActiveSpell = SpellId.GreaterHeal,
+                IsCasting = true,
+                CastProgress = .7f
             }
         });
         Assert.Equal(HeroMoves.HealGather, healing.Key);
         Assert.Equal(WeaponId.Sword, healing.Gear);
         Assert.Equal(.7, healing.Seconds, 5);
-        var blast = d.Step(Standing with { Spells = state.Spells with { IsCastingBlast = true, BlastProgress = .5f } });
+        var blast = d.Step(Standing with { Spells = state.Spells with { ActiveSpell = SpellId.EnergyBolt, IsCasting = true, CastProgress = .5f } });
         Assert.Equal(HeroCombat.EnergyBlast, blast.Key);
         Assert.Equal(WeaponId.None, blast.Gear);
         Assert.Equal(blast.Clip.Duration / 2, blast.Seconds, 5);

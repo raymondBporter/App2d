@@ -13,7 +13,18 @@ public readonly record struct PlayerCommand(
     bool DownHeld,
     bool LeftWeaponHeld,
     bool RightWeaponHeld = false,
-    bool HealHeld = false,
-    bool BlastHeld = false,
-    bool StickyBlastHeld = false,
-    bool MountHeld = false);
+    bool Spell1Held = false,
+    bool Spell2Held = false,
+    bool Spell3Held = false,
+    bool Spell4Held = false,
+    bool MountHeld = false)
+{
+    public bool IsSpellHeld(int slot) => slot switch
+    {
+        0 => Spell1Held,
+        1 => Spell2Held,
+        2 => Spell3Held,
+        3 => Spell4Held,
+        _ => throw new ArgumentOutOfRangeException(nameof(slot))
+    };
+}

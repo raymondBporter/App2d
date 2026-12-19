@@ -61,7 +61,44 @@ internal sealed class Wardrobe
     public WardrobeItem? Equipped(WardrobeSlot slot) => ValidSlot(slot) ? _equipped[(int)slot] : null;
     public WeaponLoadout Weapons => new(Equipped(WardrobeSlot.LeftWeapon)?.Weapon?.Kind ?? WeaponId.None,
         Equipped(WardrobeSlot.RightWeapon)?.Weapon?.Kind ?? WeaponId.None);
+    public SpellLoadout Spells { get; private set; } = SpellLoadout.Starting;
     public event Action? Changed;
+
+    public bool EquipSpell(SpellId spell, int slot)
+    {
+        if (slot is < 0 or >= SpellLoadout.SlotCount) return false;
+        if (spell == SpellId.None) return UnequipSpell(slot);
+
+        var current = Spells[slot];
+        if (current == spell) return false;
+
+        var existing = Spells.IndexOf(spell);
+        var updated = Spells.With(slot, spell);
+        if (existing >= 0) updated = updated.With(existing, current);
+        Spells = updated;
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool UnequipSpell(int slot)
+    {
+        if (slot is < 0 or >= SpellLoadout.SlotCount || Spells[slot] == SpellId.None) return false;
+        Spells = Spells.With(slot, SpellId.None);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool SwapSpells(int fromSlot, int toSlot)
+    {
+        if (fromSlot == toSlot || fromSlot is < 0 or >= SpellLoadout.SlotCount || toSlot is < 0 or >= SpellLoadout.SlotCount)
+            return false;
+        var a = Spells[fromSlot];
+        var b = Spells[toSlot];
+        if (a == b) return false;
+        Spells = Spells.With(fromSlot, b).With(toSlot, a);
+        Changed?.Invoke();
+        return true;
+    }
 
     public bool Equip(int cell)
     {
