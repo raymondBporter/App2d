@@ -230,6 +230,13 @@ public sealed partial class PlayerLocomotion
         UpdateGravityScale();
     }
 
+    /// <summary>Stops horizontal motion in place and clears this tick's movement intent.</summary>
+    internal void StopHorizontal()
+    {
+        _intent = default;
+        _body.LinearVelocity = new Vector2f(0f, _body.LinearVelocity.Y);
+    }
+
     public void EnterPassiveState()
     {
         DetachFromLadder();

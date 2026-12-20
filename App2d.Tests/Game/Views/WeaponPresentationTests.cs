@@ -1,7 +1,6 @@
 using App2d.Core.Audio;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
-using App2d.Core.Rendering.Textures;
 using App2d.Simulation.Player;
 using App2d.Tests.Game.Simulation;
 using App2d.Views.Audio;
@@ -53,10 +52,9 @@ public sealed class WeaponPresentationTests
     public void WhatIsThrownFliesAsThePartThatWasInTheHand(string weaponKey)
     {
         WeaponId weapon = weaponKey;
-        using var textures = new TextureCache2D(TestAssetPath.Root);
         var scene = new Scene2D();
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
-        var views = new ShotViews(scene, textures);
+        var views = new ShotViews(scene);
         var arsenal = world.Arsenal;
         arsenal.EquipWeapons(new(weapon, WeaponId.None));
         arsenal.UseWeapon(WeaponHand.Left, 1);

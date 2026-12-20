@@ -3,7 +3,6 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
-using App2d.Core.Rendering.Textures;
 using App2d.Simulation.Combat;
 
 namespace App2d.Views.Combat;
@@ -12,7 +11,7 @@ namespace App2d.Views.Combat;
 /// Draws one shooter's shots in flight: an enemy's, or the player's. A shot carrying a <see cref="CharacterPart"/> (such as a
 /// rock or spear) renders its standalone <see cref="RenderGraphic"/> directly with <see cref="GraphicVisual2D"/>; any other is an arrow.
 /// </summary>
-internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDisposable
+internal sealed class ShotViews(Scene2D scene) : IDisposable
 {
     private readonly List<View> _views = [];
 
@@ -24,12 +23,12 @@ internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDispo
             var shot = flying[i];
             if (i == _views.Count)
             {
-                _views.Add(new(scene, textures, shot));
+                _views.Add(new(scene, shot));
             }
             else if (!_views[i].Fits(shot))
             {
                 _views[i].Remove();
-                _views[i] = new(scene, textures, shot);
+                _views[i] = new(scene, shot);
             }
 
             _views[i].Show(shot);
@@ -55,9 +54,9 @@ internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDispo
         private readonly CharacterPart? _part;
         private readonly Vector2f _size, _middle;
         private readonly GraphicVisual2D? _thing;
-        private readonly WorldObject2D? _arrow;
+        private readonly GraphicVisual2D? _arrow;
 
-        public View(Scene2D scene, TextureCache2D textures, Shot shot)
+        public View(Scene2D scene, Shot shot)
         {
             _scene = scene;
             _part = shot.Part;
@@ -70,7 +69,7 @@ internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDispo
             }
             else
             {
-                _arrow = ArrowVisual.Create(textures, shot.Size);
+                _arrow = ArrowVisual.Create(shot.Size);
                 scene.Add(_arrow, DrawLayers.Shots);
             }
         }
@@ -88,8 +87,8 @@ internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDispo
             }
             else
             {
-                _arrow!.Position = shot.Position;
-                _arrow.Rotation = shot.Velocity.AngleRadians;
+                _arrow!.Transform = Similarity2D.FromAxis(shot.Position,
+                    shot.Velocity.LengthSquared() > 0 ? shot.Velocity : Vector2f.UnitX);
                 _arrow.IsVisible = true;
             }
         }
@@ -110,6 +109,21 @@ internal sealed class ShotViews(Scene2D scene, TextureCache2D textures) : IDispo
 
 internal static class ArrowVisual
 {
-    public static WorldObject2D Create(TextureCache2D textures, Vector2f size) =>
-        new(AxisAlignedRectangle2D.FromSize(size), new SpriteShader2D(textures.Load("effects/bow/arrow.png")));
+    private static readonly RenderMaterial2D Shaft = new() { Fill = "#d8d4bd" };
+    private static readonly RenderMaterial2D Fletching = new() { Fill = "#bd8255" };
+    private static readonly RenderMaterial2D Head = new() { Fill = "#9bb8ba" };
+
+    public static GraphicVisual2D Create(Vector2f size)
+    {
+        var halfLength = size.X * .5f;
+        var halfHeight = size.Y * .5f;
+        return new(RenderGraphic.Group(
+            RenderGraphic.Shape(AxisAlignedRectangle2D.FromSize(new Vector2f(size.X * .72f, size.Y * .18f)), Shaft),
+            RenderGraphic.Shape(Triangle2D.Create(new(-halfLength, 0), new(-size.X * .22f, 0),
+                new(-size.X * .43f, halfHeight)), Fletching),
+            RenderGraphic.Shape(Triangle2D.Create(new(-halfLength, 0), new(-size.X * .43f, -halfHeight),
+                new(-size.X * .22f, 0)), Fletching),
+            RenderGraphic.Shape(Triangle2D.Create(new(size.X * .28f, -halfHeight * .7f),
+                new(halfLength, 0), new(size.X * .28f, halfHeight * .7f)), Head)));
+    }
 }

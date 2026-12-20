@@ -71,14 +71,14 @@ internal sealed class LevelSession : IDisposable
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
         _weapons = new(_worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
-        _shots = new(scene, textures);
+        _shots = new(scene);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
         _statusEffects = new(World.Combat.Statuses);
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
         scene.Add(_statusPass = new(_statusEffects.Draw), DrawLayers.Spells);
         scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
-        _enemies = new(scene, textures, _worldSounds, World.Level.Enemies);
+        _enemies = new(scene, _worldSounds, World.Level.Enemies);
         _mounts = new(scene, World.Level.Mounts);
         _contacts = new(scene);
         _jumpCloud = new(scene);

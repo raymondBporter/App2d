@@ -831,4 +831,96 @@ public sealed class SpellCastingTests
         Assert.All(impacts, impact => Assert.True(impact.Position.Y < 160f));
         Assert.True(enemy.Health.Current < enemy.Health.Maximum);
     }
+
+    [Fact]
+    public void CastingWhileRunningStopsInPlaceUntilCastCompletesThenResumes()
+    {
+        using var world = Arena();
+        var run = new PlayerCommand { MoveX = 1 };
+        for (var i = 0; i < 15; i++) world.Step(run);
+        Assert.True(world.Player.Body.LinearVelocity.X > 100f);
+
+        var castPos = world.Player.Position;
+        var runWithTilt = new PlayerCommand { MoveX = 1, ClimbY = 0.25f };
+        for (var tick = 0; tick < CastTicks; tick++)
+        {
+            world.Step(tick == 0 ? Spell1 with { MoveX = 1, ClimbY = 0.25f } : runWithTilt);
+            var player = world.Player.CaptureState();
+            Assert.Equal(castPos, player.Position);
+            Assert.Equal(0f, player.LinearVelocity.X);
+            if (tick < CastTicks - 1)
+            {
+                Assert.True(player.Spells.IsCastingOffensive);
+            }
+            else
+            {
+                Assert.False(player.Spells.IsCastingOffensive);
+            }
+        }
+
+        Assert.Single(world.Events.OfType<EnergyBoltFired>());
+        Assert.True(Assert.Single(world.Player.CaptureState().Spells.EnergyBolts).Velocity.X > 0f);
+
+        world.Step(run);
+        Assert.True(world.Player.Position.X > castPos.X);
+    }
+
+    [Fact]
+    public void HealingWhileRunningStopsInPlaceAndCompletes()
+    {
+        using var world = Arena();
+        world.Player.Health.Damage(2);
+        var run = new PlayerCommand { MoveX = 1 };
+        for (var i = 0; i < 15; i++) world.Step(run);
+        Assert.True(world.Player.Body.LinearVelocity.X > 100f);
+
+        var castPos = world.Player.Position;
+        var healWhileRunning = Spell3 with { MoveX = 1 };
+        for (var tick = 0; tick < CastTicks; tick++)
+        {
+            world.Step(healWhileRunning);
+            var player = world.Player.CaptureState();
+            Assert.Equal(castPos, player.Position);
+            Assert.Equal(0f, player.LinearVelocity.X);
+            if (tick < CastTicks - 1)
+            {
+                Assert.True(player.Spells.IsHealing);
+            }
+        }
+
+        Assert.Single(world.Events.OfType<HealCompleted>());
+    }
+
+    [Fact]
+    public void FailedCastWhileRunningDoesNotInterruptMovement()
+    {
+        using var world = Arena(energy: 0);
+        var run = new PlayerCommand { MoveX = 1 };
+        for (var i = 0; i < 15; i++) world.Step(run);
+        Assert.True(world.Player.Body.LinearVelocity.X > 100f);
+
+        var before = world.Player.Position;
+        world.Step(Spell1 with { MoveX = 1 });
+        var player = world.Player.CaptureState();
+        Assert.False(player.Spells.IsCastingOffensive);
+        Assert.True(player.Position.X > before.X);
+        Assert.True(player.LinearVelocity.X > 0f);
+    }
+
+    [Fact]
+    public void RunningAndPressingOppositeDirectionWithCastTurnsAndStopsInPlace()
+    {
+        using var world = Arena();
+        var run = new PlayerCommand { MoveX = 1 };
+        for (var i = 0; i < 15; i++) world.Step(run);
+        Assert.True(world.Player.Body.LinearVelocity.X > 100f);
+
+        var castPos = world.Player.Position;
+        world.Step(Spell1 with { MoveX = -1 });
+        var player = world.Player.CaptureState();
+        Assert.Equal(-1f, player.Facing);
+        Assert.True(player.Spells.IsCastingOffensive);
+        Assert.Equal(castPos, player.Position);
+        Assert.Equal(0f, player.LinearVelocity.X);
+    }
 }

@@ -2,7 +2,6 @@ using App2d.Animation;
 using App2d.Core.Audio;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
-using App2d.Core.Rendering.Textures;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Level;
@@ -13,7 +12,7 @@ using System.Collections.Immutable;
 namespace App2d.Views.Combat;
 
 /// <summary>Draws the level's enemies in the pose the simulation gave them, with what they shoot and throw, and plays their sounds.</summary>
-public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEffectSink2D<SoundEffect> sounds, Enemies enemies) : IDisposable
+public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> sounds, Enemies enemies) : IDisposable
 {
     private readonly Dictionary<Enemy, View> _views = [];
     private readonly EnemyHitstop _hitstop = new(Hitstop.Curve);
@@ -57,7 +56,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
                     continue;
                 }
 
-                _views.Add(enemy, view = new(scene, textures));
+                _views.Add(enemy, view = new(scene));
             }
 
             var statusStrength = 0f;
@@ -93,10 +92,10 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         private StickyHeat? _heat;
         private StatusTint? _status;
 
-        public View(Scene2D scene, TextureCache2D textures)
+        public View(Scene2D scene)
         {
             _scene = scene;
-            _shots = new(scene, textures);
+            _shots = new(scene);
             _visual = new() { Scale = WorldUnits.WorldUnitsPerAuthoredUnit };
             scene.Add(_visual, DrawLayers.Enemies);
         }

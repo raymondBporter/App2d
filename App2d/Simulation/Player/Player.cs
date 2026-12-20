@@ -187,10 +187,13 @@ public sealed class Player : ICombatant
         var previousWallDirection = _motor.IsWallGripping ? _motor.WallDirection : 0f;
         _motor.UpdateBeforePhysics(intent, Facing, deltaSeconds);
         var canStartCast = IsGrounded && !IsDashing && !IsClimbingLadder && !IsWallGripping &&
-            MathF.Abs(command.MoveX) < .01f && MathF.Abs(command.ClimbY) < .01f &&
-            !command.JumpHeld && !command.DashHeld && !command.LeftWeaponHeld && !command.RightWeaponHeld &&
-            MathF.Abs(Body.LinearVelocity.X - _motor.GroundVelocity.X) < 1f;
+            !intent.JumpPressed && !command.DashHeld && !command.LeftWeaponHeld && !command.RightWeaponHeld;
         _actions?.SetSpellInput(command, previous, canStartCast);
+        if (_actions is { IsCasting: true })
+        {
+            _motor.StopHorizontal();
+            return;
+        }
         _actions?.SetBowInput(command, !IsDashing && !IsClimbingLadder && !command.DashHeld);
         if ((leftPressed || rightPressed) && _actions is not null)
         {
