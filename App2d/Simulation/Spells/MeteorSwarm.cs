@@ -2,9 +2,10 @@ using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation.Player;
+namespace App2d.Simulation.Spells;
 
 /// <summary>Spawns a staggered fan of falling meteors high above and splashes an area ahead of the caster.</summary>
 internal sealed class MeteorSwarm
@@ -52,7 +53,7 @@ internal sealed class MeteorSwarm
         _worldLayer = worldLayer;
         _tuning = tuning;
         _publish = publish;
-        _attack = new(owner, ownerFaction) { Damage = tuning.MeteorSwarmDamage };
+        _attack = new(owner, ownerFaction) { Damage = tuning.DamageOf(SpellId.MeteorSwarm) };
     }
 
     public void Launch(Vector2f owner, float facing)

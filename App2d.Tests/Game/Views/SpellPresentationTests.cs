@@ -2,11 +2,34 @@ using App2d.Core;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 using App2d.Views.Hero;
+using App2d.Views.Hud;
 
 namespace App2d.Tests.Game.Views;
 
 public sealed class SpellPresentationTests
 {
+    [Fact]
+    public void EveryPlayableSpellHasOneGameplayDefinitionAndMatchingHudText()
+    {
+        var tuning = new SpellTuning();
+        var playable = Enum.GetValues<SpellId>().Where(id => id != SpellId.None);
+        Assert.Equal(playable.Order(), SpellCatalog.All.Select(definition => definition.Id).Order());
+        foreach (var definition in SpellCatalog.All)
+        {
+            var info = SpellPresentation.Get(definition.Id);
+            Assert.Equal(definition.Id, info.Id);
+            Assert.NotEmpty(info.HudLabel);
+            Assert.NotEqual(SpellDelivery.None, definition.Delivery);
+            var stats = tuning.For(definition.Id);
+            Assert.True(stats.Cost > 0 && stats.CastSeconds > 0);
+            Assert.Equal(stats.HealFraction > 0, definition.IsSelfCast);
+        }
+        Assert.False(SpellCatalog.IsSelfCast(SpellId.None));
+        Assert.Equal(SpellDelivery.None, SpellCatalog.Get(SpellId.None).Delivery);
+        Assert.Equal(default, tuning.For(SpellId.None));
+        Assert.Equal("Empty", SpellPresentation.Get(SpellId.None).Name);
+    }
+
     [Fact]
     public void HealVoiceFollowsTheCasterAndStopsOnCompletionOrReset()
     {

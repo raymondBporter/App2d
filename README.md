@@ -142,6 +142,22 @@ Use its equip, swap and move methods to change the loadout. The level session li
 updates the arsenal. Moving an item between bag cells leaves the active loadout alone.
 [Wardrobe](App2d/Views/Hero/Wardrobe.cs) looks up icons and worn attachments by item ID.
 
+### Changing spells
+
+Edit [player-spells.json](Assets/Static/gameplay/player-spells.json) for balance.
+[SpellCatalog](App2d/Simulation/Player/SpellCatalog.cs) maps each spell to a delivery type and the values it
+uses from [SpellTuning](App2d/Simulation/Player/SpellTuning.cs). The equipment screen gets its names,
+labels, descriptions and colors from [SpellPresentation](App2d/Views/Hud/SpellPresentation.cs).
+
+[SpellCaster](App2d/Simulation/Spells/SpellCaster.cs) handles input, energy, interruptions, healing and
+release. The world resolves damage before completing the cast, so the last tick can still be interrupted.
+[SpellTargeting](App2d/Simulation/Spells/SpellTargeting.cs) finds the nearest visible opponent or a miss point.
+[TargetedSpells](App2d/Simulation/Spells/TargetedSpells.cs) applies the strike or status to that target.
+
+[SpellProjectiles](App2d/Simulation/Spells/SpellProjectiles.cs) registers ordinary projectile spells and
+tracks their flights. Sticky charges and meteor swarms keep their own timers. The player's full snapshot
+includes in-flight shots for drawing. Pose selection reads cast progress without copying the projectile lists.
+
 ### Changing effects
 
 Edit [AirJumpArt](App2d/Cast/Effects/AirJumpArt.cs) for the cloud and wisps. The view samples the player's feet at

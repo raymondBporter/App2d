@@ -7,15 +7,20 @@ using App2d.Core.Physics;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
+using App2d.Simulation.Spells;
 
 namespace App2d.Simulation.Player;
 
-public sealed partial class Arsenal
+public sealed class Arsenal
 {
     private readonly PlayerMelee _melee;
     private readonly Bow _ranged;
     private readonly CollisionSystem2D _collision;
-    private readonly CollisionMask _worldLayer;
+    private readonly Health _health;
+    private readonly SpellCaster _caster;
+    private readonly SpellProjectiles _spellProjectiles;
+    private readonly TargetedSpells _targetedSpells;
+    private readonly Vector2f _blastLaunchPoint;
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
     private readonly HeroCombat _hero;
@@ -46,16 +51,15 @@ public sealed partial class Arsenal
         Ensure.NotNull(ownerBody);
         Ensure.NotNull(collision);
         _collision = collision;
-        _worldLayer = worldLayer;
         _ownerBody = ownerBody;
         _ownerFaction = ownerFaction;
         _hero = hero;
         _playerState = playerState;
         Director = new(new(hero.Character), hero.WorldUnitsPerModelUnit) { HardLandingSpeed = hardLandingSpeed };
-        _spellHealth = health;
-        _spellTuning = spells.Validate();
-        _spellPosition = () => ownerBody.Position;
-        _energy = _spellTuning.StartingEnergy;
+        _health = health;
+        spells.Validate();
+        Vector2f OwnerPosition() => ownerBody.Position;
+        _caster = new(health, spells, OwnerPosition, Publish);
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
             _ => Director.ResetContact(), Publish,
@@ -67,19 +71,11 @@ public sealed partial class Arsenal
         _ranged = new(
             (weapon, projectile, from, facing) => _shots.Launch(projectile, ownerBody.Position, from, facing, weapon),
             rangedLaunchPoint,
-            _spellPosition,
+            OwnerPosition,
             Director.ResetContact,
             Publish);
-        _energyBolts = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
-            (position, _, _) => Publish(new EnergyBoltImpact(position)));
-        _fireballs = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
-            (position, _, _) => Publish(new FireballImpact(position)));
-        _explodes = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
-        _meteors = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, _spellTuning, Publish);
-        _energyBoltProjectile = hero.BlastProjectile with { Strike = new(_spellTuning.EnergyBoltDamage) };
-        _fireballProjectile = hero.BlastProjectile with { Size = new(.36f, .36f), Strike = new(_spellTuning.FireballDamage), Speed = 23f, Lifetime = 1.0f };
-        _lightningAttack = new(ownerBody.EntityId, ownerFaction) { Damage = _spellTuning.LightningDamage };
-        _flamestrikeAttack = new(ownerBody.EntityId, ownerFaction) { Damage = _spellTuning.FlamestrikeDamage };
+        _spellProjectiles = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, spells, Publish);
+        _targetedSpells = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, spells, Publish);
         _blastLaunchPoint = hero.BlastLaunchPoint();
         _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: Layers.HurtRole);
         BindEquipment();
@@ -97,6 +93,32 @@ public sealed partial class Arsenal
     public float? ShieldSpeedMultiplier => Shield is { } shield ? WeaponCatalog.Rules(shield.Weapon).ShieldSpec?.MoveSpeedMultiplier : null;
     public bool IsGuarding { get; private set; }
     public bool IsHoldingShield => _shieldHeld;
+
+    private bool RangedBusy => _ranged.IsCharging || _ranged.CaptureActionState().IsActive;
+    internal bool IsCasting => _caster.IsCasting;
+    public SpellLoadout Spells => _caster.Spells;
+    public void EquipSpells(SpellLoadout spells) => _caster.Equip(spells);
+    public SpellState CaptureSpellState() => _spellProjectiles.Capture(_caster.Capture());
+    internal SpellState CaptureCastState() => _caster.Capture();
+
+    internal void SetSpellInput(PlayerCommand command, PlayerCommand previous, bool canStartCast) =>
+        _caster.SetInput(command, previous, canStartCast && !RangedBusy && !IsMeleeAttackActive);
+
+    internal void ResolveStickyBlasts(Combat.Combat combat, float dt) => _spellProjectiles.ResolveStickyBlasts(combat, dt);
+    internal void ResolveMeteors(Combat.Combat combat, float dt) => _spellProjectiles.ResolveMeteors(combat, dt);
+
+    internal void ResolveCast(float facing, Combat.Combat? combat = null)
+    {
+        if (_caster.Resolve() is not { } spell) return;
+        var owner = _ownerBody.Position;
+        var origin = owner + SeatLift();
+        var hand = origin + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y);
+        var launch = new SpellLaunch(owner, origin, hand, facing);
+        if (spell.Delivery is SpellDelivery.RaycastSky or SpellDelivery.RaycastGround or SpellDelivery.RaycastStatus)
+            _targetedSpells.Resolve(spell.Delivery, launch, combat);
+        else
+            _spellProjectiles.Launch(spell, launch);
+    }
 
     public void EquipWeapons(WeaponLoadout weapons)
     {
@@ -133,8 +155,7 @@ public sealed partial class Arsenal
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
-        if (IsCasting || includeReadySpell) CancelCast();
-        _healNeedsReleaseMask = AllSpellSlotsMask;
+        _caster.Interrupt(includeReadySpell);
     }
 
     public bool IsMeleeAttackActive => _melee.IsAttackActive;
@@ -148,9 +169,7 @@ public sealed partial class Arsenal
         _hitboxes.Clear();
         _melee.AppendActiveHitboxes(_hitboxes);
         _shots.AppendActiveHitboxes(_hitboxes);
-        _energyBolts.AppendActiveHitboxes(_hitboxes);
-        _fireballs.AppendActiveHitboxes(_hitboxes);
-        _explodes.Shots.AppendActiveHitboxes(_hitboxes);
+        _spellProjectiles.AppendActiveHitboxes(_hitboxes);
         return _hitboxes;
     }
 
@@ -175,14 +194,11 @@ public sealed partial class Arsenal
 
     internal void AdvanceWeapons(float deltaSeconds, float facing)
     {
-        RechargeEnergy(deltaSeconds);
+        _caster.Advance(deltaSeconds);
         _shots.Update(deltaSeconds);
         _melee.UpdateAfterPhysics(deltaSeconds, facing);
         _ranged.UpdateAfterPhysics(deltaSeconds, facing);
-        _energyBolts.Update(deltaSeconds);
-        _fireballs.Update(deltaSeconds);
-        _explodes.Shots.Update(deltaSeconds);
-        if (IsCasting) _castElapsed += deltaSeconds;
+        _spellProjectiles.Advance(deltaSeconds);
         SyncPose(deltaSeconds, facing);
     }
 
@@ -191,24 +207,18 @@ public sealed partial class Arsenal
         _melee.Reset();
         _ranged.Reset();
         _shots.Reset();
-        _energyBolts.Reset();
-        _fireballs.Reset();
-        _explodes.Reset();
-        _meteors.Reset();
+        _spellProjectiles.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();
         Director.Reset();
-        _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
-        CancelCast();
-        _healNeedsReleaseMask = AllSpellSlotsMask;
-        _energy = _spellTuning.StartingEnergy;
-        _energyRecharge = 0;
+        _hurtboxes.SyncPassive(Director.Animator.Pose, _health.IsAlive);
+        _caster.Reset();
     }
 
     public void SetShieldInput(PlayerCommand command, bool canGuard)
     {
-        if (Shield is not { } shield || !canGuard || IsCasting || IsDrawingBow || !_spellHealth.IsAlive)
+        if (Shield is not { } shield || !canGuard || IsCasting || IsDrawingBow || !_health.IsAlive)
         {
             _shieldHeld = false;
             IsGuarding = false;
@@ -263,21 +273,21 @@ public sealed partial class Arsenal
             Position = _ownerBody.Position,
             LinearVelocity = _ownerBody.LinearVelocity,
             IsGrounded = true,
-            HitPoints = _spellHealth.Current,
-            MaximumHitPoints = _spellHealth.Maximum,
+            HitPoints = _health.Current,
+            MaximumHitPoints = _health.Maximum,
             IsDrawingBow = IsDrawingBow,
             DrawingWeapon = DrawingWeapon,
             DrawProgress = DrawProgress,
             IsGuarding = IsGuarding,
             Action = CaptureActionState(),
-            Spells = CaptureSpellState(),
+            Spells = CaptureCastState(),
             Weapons = Weapons
         };
         Director.Step(state with { Facing = facing, IsGuarding = IsGuarding, DrawingWeapon = DrawingWeapon, DrawProgress = DrawProgress },
             state.IsMounted ? _hero.FeetUnder(state.Seat) : _hero.Feet(state.Position), deltaSeconds);
-        _hurtboxes.SyncPassive(Director.Animator.Pose, _spellHealth.IsAlive);
+        _hurtboxes.SyncPassive(Director.Animator.Pose, _health.IsAlive);
         var contactPose = _melee.SyncHitboxes();
-        if (Shield is not { } shield || !_spellHealth.IsAlive)
+        if (Shield is not { } shield || !_health.IsAlive)
         {
             DisableGuard();
             return;

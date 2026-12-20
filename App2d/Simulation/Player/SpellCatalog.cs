@@ -24,53 +24,40 @@ public enum SpellDelivery
     RaycastSky,
     RaycastGround,
     RaycastStatus,
-    SkyBarrage
+    SkyBarrage,
+    None
 }
 
-public sealed record SpellInfo(
-    SpellId Id,
-    string Name,
-    string HudLabel,
-    string Description,
-    SpellDelivery Delivery,
-    Color4b Accent)
+/// <summary>Values resolved from the current world's tuning. Poison's periodic damage is configured separately.</summary>
+public readonly record struct SpellStats(int Cost, float CastSeconds, int Damage = 0, float HealFraction = 0);
+
+public sealed record SpellDefinition(SpellId Id, SpellDelivery Delivery, Func<SpellTuning, SpellStats> Stats)
 {
     public bool IsSelfCast => Delivery == SpellDelivery.SelfHeal;
 }
 
+/// <summary>Gameplay definitions in spellbook order. Empty slots have no delivery or cost.</summary>
 public static class SpellCatalog
 {
-    private static readonly SpellInfo Empty = new(
-        SpellId.None,
-        "Empty",
-        "EMPTY",
-        "No spell equipped.",
-        SpellDelivery.SelfHeal,
-        new(147, 166, 185));
+    private static readonly SpellDefinition Empty = new(SpellId.None, SpellDelivery.None, static _ => default);
 
-    public static ImmutableArray<SpellInfo> All { get; } =
+    public static ImmutableArray<SpellDefinition> All { get; } =
     [
-        new(SpellId.Heal, "Heal", "HEAL", "Fast self-heal for a small amount of life.", SpellDelivery.SelfHeal, new(110, 240, 175)),
-        new(SpellId.Fireball, "Fireball", "FIREBALL", "Fast fire projectile with lighter damage.", SpellDelivery.Projectile, new(255, 148, 56)),
-        new(SpellId.Lightning, "Lightning", "LIGHTNING", "Instant sky bolt along your sightline.", SpellDelivery.RaycastSky, new(135, 228, 255)),
-        new(SpellId.GreaterHeal, "Greater Heal", "G.HEAL", "Medium self-heal for a solid amount of life.", SpellDelivery.SelfHeal, new(93, 219, 255)),
-        new(SpellId.Explode, "Explode", "EXPLODE", "Sticks a delayed charge that explodes on the target.", SpellDelivery.StickyExplode, new(247, 96, 40)),
-        new(SpellId.EnergyBolt, "Energy Bolt", "E.BOLT", "Heavy arcane projectile with solid damage.", SpellDelivery.Projectile, new(132, 125, 255)),
-        new(SpellId.Flamestrike, "Flamestrike", "FLAME", "Erupts ground flames along your sightline for heavy damage.", SpellDelivery.RaycastGround, new(255, 86, 38)),
-        new(SpellId.Poison, "Poison", "POISON", "Fast venom strike that poisons the target over time.", SpellDelivery.RaycastStatus, new(92, 226, 104)),
-        new(SpellId.MeteorSwarm, "Meteor Swarm", "METEOR", "Calls a spread of flaming meteors down onto the area ahead.", SpellDelivery.SkyBarrage, new(255, 114, 46)),
+        new(SpellId.Heal, SpellDelivery.SelfHeal, static t => new(t.HealCost, t.HealSeconds, HealFraction: t.HealFraction)),
+        new(SpellId.Fireball, SpellDelivery.Projectile, static t => new(t.FireballCost, t.FireballSeconds, t.FireballDamage)),
+        new(SpellId.Lightning, SpellDelivery.RaycastSky, static t => new(t.LightningCost, t.LightningSeconds, t.LightningDamage)),
+        new(SpellId.GreaterHeal, SpellDelivery.SelfHeal, static t => new(t.GreaterHealCost, t.GreaterHealSeconds, HealFraction: t.GreaterHealFraction)),
+        new(SpellId.Explode, SpellDelivery.StickyExplode, static t => new(t.ExplodeCost, t.ExplodeSeconds, t.ExplodeDamage)),
+        new(SpellId.EnergyBolt, SpellDelivery.Projectile, static t => new(t.EnergyBoltCost, t.EnergyBoltSeconds, t.EnergyBoltDamage)),
+        new(SpellId.Flamestrike, SpellDelivery.RaycastGround, static t => new(t.FlamestrikeCost, t.FlamestrikeSeconds, t.FlamestrikeDamage)),
+        new(SpellId.Poison, SpellDelivery.RaycastStatus, static t => new(t.PoisonCost, t.PoisonSeconds)),
+        new(SpellId.MeteorSwarm, SpellDelivery.SkyBarrage, static t => new(t.MeteorSwarmCost, t.MeteorSwarmSeconds, t.MeteorSwarmDamage))
     ];
 
-    public static SpellInfo Get(SpellId id)
-    {
-        for (var i = 0; i < All.Length; i++)
-        {
-            if (All[i].Id == id) return All[i];
-        }
-        return Empty;
-    }
+    private static readonly Dictionary<SpellId, SpellDefinition> ById = All.ToDictionary(spell => spell.Id);
 
-    public static bool IsSelfCast(SpellId id) => id is SpellId.Heal or SpellId.GreaterHeal;
+    public static SpellDefinition Get(SpellId id) => ById.GetValueOrDefault(id, Empty);
+    public static bool IsSelfCast(SpellId id) => Get(id).IsSelfCast;
 }
 
 public readonly record struct SpellLoadout(SpellId Slot1, SpellId Slot2, SpellId Slot3, SpellId Slot4)

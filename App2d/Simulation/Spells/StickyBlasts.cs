@@ -1,9 +1,10 @@
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Player;
 using System.Collections.Immutable;
 
-namespace App2d.Simulation.Player;
+namespace App2d.Simulation.Spells;
 
 /// <summary>Flies harmless embers and keeps their fuses in simulation time after contact.</summary>
 internal sealed class StickyBlasts
@@ -25,7 +26,7 @@ internal sealed class StickyBlasts
         _ember = hero.BlastProjectile with { Strike = new(0) };
         _fuseSeconds = tuning.ExplodeFuseSeconds;
         _publish = publish;
-        _detonation = new(owner, faction) { Damage = tuning.ExplodeDamage };
+        _detonation = new(owner, faction) { Damage = tuning.DamageOf(SpellId.Explode) };
         _detonation.Knockback = target => Attack.Away(target, _detonation.From.X, 230f, 230f);
         Shots = new(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact));
     }

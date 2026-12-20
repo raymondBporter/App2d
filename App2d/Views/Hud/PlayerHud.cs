@@ -90,7 +90,7 @@ public static class PlayerHud
             var spell = spells.Equipped[slot];
             if (!SpellLabels.TryGetValue((keys, spell), out var label))
             {
-                label = spell == SpellId.None ? $"{keys}  -" : $"{keys}  {SpellCatalog.Get(spell).HudLabel}";
+                label = spell == SpellId.None ? $"{keys}  -" : $"{keys}  {SpellPresentation.Get(spell).HudLabel}";
                 SpellLabels.Add((keys, spell), label);
             }
             var cost = spells.CostOfSlot(slot);

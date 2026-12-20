@@ -39,6 +39,31 @@ public sealed class SpellCastingTests
     }
 
     [Fact]
+    public void PoseCaptureIncludesCastProgressWithoutCopyingFlyingShots()
+    {
+        using var world = Arena();
+        world.Step(Spell1);
+        for (var i = 1; i < CastTicks; i++) world.Step(default);
+        world.Step(Spell2);
+
+        var full = world.Player.CaptureState().Spells;
+        var pose = world.Player.CapturePoseState().Spells;
+        Assert.Single(full.EnergyBolts);
+        Assert.Empty(pose.EnergyBolts);
+        Assert.True(pose.IsCastingOffensive);
+        Assert.Equal(SpellId.Explode, pose.ActiveSpell);
+        Assert.Equal(full.CastProgress, pose.CastProgress);
+        Assert.Equal(full.Energy, pose.Energy);
+
+        world.Arsenal.EquipSpells(default);
+        Assert.False(world.Player.CaptureState().Spells.IsCasting);
+        Assert.Single(world.Player.CaptureState().Spells.EnergyBolts);
+        world.Arsenal.Reset();
+        Assert.Empty(world.Player.CaptureState().Spells.EnergyBolts);
+        Assert.Single(full.EnergyBolts);
+    }
+
+    [Fact]
     public void TappedEnergyBoltLocksMovementAndAttacksUntilItFires()
     {
         using var world = Arena();

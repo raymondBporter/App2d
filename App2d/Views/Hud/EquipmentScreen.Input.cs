@@ -274,7 +274,7 @@ internal sealed partial class EquipmentScreen
         {
             if (cell.SpellSlot is { } slot)
             {
-                var name = SpellCatalog.Get(Equipment.Spells[slot]).Name;
+                var name = SpellPresentation.Get(Equipment.Spells[slot]).Name;
                 _message = Equipment.UnequipSpell(slot) ? $"Cleared {name} from {controls.SpellBadge(slot)}." : "Slot is already empty.";
             }
             else if (cell.BookSpell is { } spell)
@@ -283,14 +283,14 @@ internal sealed partial class EquipmentScreen
                 if (existing >= 0)
                 {
                     _selectedSpellSlot = existing;
-                    _message = $"{SpellCatalog.Get(spell).Name} is on {controls.SpellBadge(existing)}.";
+                    _message = $"{SpellPresentation.Get(spell).Name} is on {controls.SpellBadge(existing)}.";
                     return;
                 }
                 var targetSlot = FirstEmptySpellSlot() ?? _selectedSpellSlot;
                 if (Equipment.EquipSpell(spell, targetSlot))
                 {
                     _selectedSpellSlot = targetSlot;
-                    _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
+                    _message = $"Equipped {SpellPresentation.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
                 }
             }
             return;
@@ -325,12 +325,12 @@ internal sealed partial class EquipmentScreen
             else if (source.BookSpell is { } spell && Equipment.EquipSpell(spell, targetSlot))
             {
                 _selectedSpellSlot = targetSlot;
-                _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
+                _message = $"Equipped {SpellPresentation.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
             }
         }
         else if (source.SpellSlot is { } from && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
         {
-            var name = SpellCatalog.Get(Equipment.Spells[from]).Name;
+            var name = SpellPresentation.Get(Equipment.Spells[from]).Name;
             if (Equipment.UnequipSpell(from))
                 _message = $"Cleared {name} from {controls.SpellBadge(from)}.";
         }

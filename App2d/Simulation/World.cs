@@ -91,7 +91,7 @@ public sealed class World : IDisposable
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(Player.Body, collision, Layers.World, Faction.Player,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping) + SeatLift(hero), Player.Health, setup.Spells,
-            Player.CaptureState, traversal.HardLandingSpeed);
+            Player.CapturePoseState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
         Arsenal.SeatLift = () => SeatLift(hero);
 

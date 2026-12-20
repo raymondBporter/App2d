@@ -56,51 +56,11 @@ public sealed record SpellTuning : IValidatable
     public float MeteorSwarmSpread { get; init; } = 150f;
     public float MeteorSwarmRadius { get; init; } = 68f;
 
-    public int CostOf(SpellId spell) => spell switch
-    {
-        SpellId.Heal => HealCost,
-        SpellId.Fireball => FireballCost,
-        SpellId.Lightning => LightningCost,
-        SpellId.GreaterHeal => GreaterHealCost,
-        SpellId.Explode => ExplodeCost,
-        SpellId.EnergyBolt => EnergyBoltCost,
-        SpellId.Flamestrike => FlamestrikeCost,
-        SpellId.Poison => PoisonCost,
-        SpellId.MeteorSwarm => MeteorSwarmCost,
-        _ => 0
-    };
-
-    public float CastSecondsOf(SpellId spell) => spell switch
-    {
-        SpellId.Heal => HealSeconds,
-        SpellId.Fireball => FireballSeconds,
-        SpellId.Lightning => LightningSeconds,
-        SpellId.GreaterHeal => GreaterHealSeconds,
-        SpellId.Explode => ExplodeSeconds,
-        SpellId.EnergyBolt => EnergyBoltSeconds,
-        SpellId.Flamestrike => FlamestrikeSeconds,
-        SpellId.Poison => PoisonSeconds,
-        SpellId.MeteorSwarm => MeteorSwarmSeconds,
-        _ => 0f
-    };
-
-    public float HealFractionOf(SpellId spell) => spell switch
-    {
-        SpellId.Heal => HealFraction,
-        SpellId.GreaterHeal => GreaterHealFraction,
-        _ => 0f
-    };
-
-    public int DamageOf(SpellId spell) => spell switch
-    {
-        SpellId.Fireball => FireballDamage,
-        SpellId.Lightning => LightningDamage,
-        SpellId.Explode => ExplodeDamage,
-        SpellId.EnergyBolt => EnergyBoltDamage,
-        SpellId.Flamestrike => FlamestrikeDamage,
-        SpellId.MeteorSwarm => MeteorSwarmDamage,
-        _ => 0
-    };
+    public SpellStats For(SpellId spell) => SpellCatalog.Get(spell).Stats(this);
+    public int CostOf(SpellId spell) => For(spell).Cost;
+    public float CastSecondsOf(SpellId spell) => For(spell).CastSeconds;
+    public float HealFractionOf(SpellId spell) => For(spell).HealFraction;
+    public int DamageOf(SpellId spell) => For(spell).Damage;
 
     public SpellTuning Validate()
     {

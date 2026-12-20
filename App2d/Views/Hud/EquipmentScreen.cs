@@ -244,7 +244,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         var min = At(cell.X, cell.Y);
         var max = min + new Vector2f(cell.Width, cell.Height) * _scale;
         var spell = SpellOf(cell);
-        var info = SpellCatalog.Get(spell);
+        var info = SpellPresentation.Get(spell);
         var hovered = _hovered == cell;
         var draggingThis = DragSource == cell;
         var selectedSlot = cell.SpellSlot is { } s && s == _selectedSpellSlot;
@@ -317,19 +317,17 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
 
     private static string SpellStatsLine(SpellId spell, SpellTuning tuning)
     {
-        var cost = tuning.CostOf(spell);
-        var secs = tuning.CastSecondsOf(spell);
+        var (cost, secs, damage, _) = tuning.For(spell);
         return spell switch
         {
             SpellId.Heal => $"Energy {cost}  /  {secs:0.00}s  /  Small self-heal",
             SpellId.GreaterHeal => $"Energy {cost}  /  {secs:0.00}s  /  Medium self-heal",
-            SpellId.Fireball => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.FireballDamage} projectile",
-            SpellId.EnergyBolt => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.EnergyBoltDamage} projectile",
-            SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.ExplodeDamage} delayed blast",
-            SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.LightningDamage} sky ray",
-            SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.FlamestrikeDamage} ground ray",
+            SpellId.Fireball or SpellId.EnergyBolt => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} projectile",
+            SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} delayed blast",
+            SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} sky ray",
+            SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} ground ray",
             SpellId.Poison => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.PoisonTickDamage}x{tuning.PoisonTickCount} poison / {tuning.PoisonTickIntervalSeconds:0.0}s",
-            SpellId.MeteorSwarm => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.MeteorSwarmCount}x{tuning.MeteorSwarmDamage} meteors",
+            SpellId.MeteorSwarm => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.MeteorSwarmCount}x{damage} meteors",
             _ => ""
         };
     }
@@ -447,10 +445,10 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         {
             if (DragSource is { } spellSource)
             {
-                var name = SpellCatalog.Get(SpellOf(spellSource)).Name;
+                var name = SpellPresentation.Get(SpellOf(spellSource)).Name;
                 if (_hovered is { SpellSlot: { } targetSlot })
                     return Equipment.Spells[targetSlot] != SpellId.None
-                        ? $"Swap {name} with {SpellCatalog.Get(Equipment.Spells[targetSlot]).Name} on {controls.SpellBadge(targetSlot)}"
+                        ? $"Swap {name} with {SpellPresentation.Get(Equipment.Spells[targetSlot]).Name} on {controls.SpellBadge(targetSlot)}"
                         : $"Equip {name} on {controls.SpellBadge(targetSlot)}";
                 if (spellSource.SpellSlot is not null && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
                     return $"Clear {name} from {controls.SpellBadge(spellSource.SpellSlot.Value)}";
@@ -459,9 +457,9 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             if (!_usingGamepad) return $"Selected slot: {controls.SpellBadge(_selectedSpellSlot)}  /  Drag a spell onto a button or double-click to equip.";
             if (OverClose) return "Press A to close equipment.";
             if (_hovered is { SpellSlot: { } slot })
-                return $"{controls.SpellBadge(slot)}  /  {SpellCatalog.Get(Equipment.Spells[slot]).Name}";
+                return $"{controls.SpellBadge(slot)}  /  {SpellPresentation.Get(Equipment.Spells[slot]).Name}";
             if (_hovered is { BookSpell: { } book })
-                return $"{SpellCatalog.Get(book).Name}  —  {SpellCatalog.Get(book).Description}";
+                return $"{SpellPresentation.Get(book).Name}  —  {SpellPresentation.Get(book).Description}";
             return $"Selected slot: {controls.SpellBadge(_selectedSpellSlot)}";
         }
 
