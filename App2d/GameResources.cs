@@ -60,6 +60,8 @@ public sealed class GameResources : IDisposable
         _catalog.DefineKind<Combatant>("characters/combatants", readsJson: false);
         _catalog.DefineKind<EnemyType>("characters/enemies", readsJson: false);
         _catalog.DefineKind<MountType>("characters/mounts", readsJson: false);
+        _catalog.DefineKind<ProjectileArt>("projectiles", readsJson: false);
+        _catalog.DefineKind<WeaponRules>("weapon-rules", readsJson: false);
         _catalog.DefineKind<WeaponDefinition>("weapons", readsJson: false);
         _catalog.DefineKind<SpellTuning>("gameplay");
         _catalog.DefineKind<Traversal>("gameplay");
@@ -162,6 +164,7 @@ public sealed class GameResources : IDisposable
         WeaponParts.Register(this);
         FalchionAssets.Register(this);
         Register("humanoid/ready-idle", HumanoidClips.CreateReadyIdle, nameof(HumanoidClips));
+        ProjectileArt.Register(this);
         WeaponCatalog.Register(this);
         Roster.RegisterCharacters(this);
 

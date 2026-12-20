@@ -227,6 +227,7 @@ public static partial class Roster
                     BlendOut = mask is null ? 0f : .16f,
                     Cues = [Cue("launch", shoot, "release", "shot")],
                     // Lobbed onto its target rather than loosed flat, so it can be seen coming.
+                    LaunchAnchor = (grip, item.Rules.LaunchOffset * scale),
                     Projectile = item.Projectile! with { FlightSeconds = .65f },
                 },
             ];
@@ -239,7 +240,7 @@ public static partial class Roster
             var toss = mapClip(HumanoidClips.OverheadThrow);
             var shot = kind == WeaponId.ThrowingSpears
                 ? item.Projectile! with { Speed = 9 }
-                : new Projectile(new(.36f, .36f), new(item.Damage), Gravity: 15, FlightSeconds: .85f) { Part = item.Part };
+                : item.Projectile! with { Speed = 8, Loft = 0, FlightSeconds = .85f };
             ImmutableArray<CharacterAction> throwActions =
             [
                 new(CharacterAnimator.Attack, toss)
@@ -248,13 +249,14 @@ public static partial class Roster
                     BlendIn = mask is null ? 0f : .12f,
                     BlendOut = mask is null ? 0f : .16f,
                     Cues = [Cue("bag-search", toss, "search", "rock-search"), Cue("launch", toss, "release", "rock-throw")],
+                    LaunchAnchor = (grip, item.Rules.LaunchOffset * scale),
                     Projectile = shot,
                 },
             ];
             return new(held, carriers.ToImmutable(), throwActions, 6f, 1, true);
         }
 
-        var worn = item.Part!.Wear(grip, "weapon", localTransform: transform);
+        var worn = item.InHand(grip, scale, "weapon");
         var chargeCues = centaurCharge
             ? ImmutableArray.Create(
                 new ActionCue("scrape", scrapeTime, "charge-scrape"),
@@ -348,8 +350,8 @@ public static partial class Roster
             case MeleeStyle.Bash:
                 {
                     var bash = ScaleClip(mapClip(HumanoidClips.HeavyShieldBash), 1f / item.Speed);
-                    // The shield strikes with the edge its part marks for it; the rest of it is the guard.
-                    var edge = item.Part!.Colliders.First(collider => collider.Collision.Overlaps(Layers.AttackRole)).Name;
+                    // Only the attack edge strikes. The rim guards.
+                    var edge = item.Rules.Colliders.First(collider => collider.Collision.Overlaps(Layers.AttackRole)).Name;
                     ImmutableArray<CharacterAction> bashActions =
                     [
                         new(CharacterAnimator.Attack, bash)

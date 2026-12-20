@@ -56,7 +56,7 @@ internal sealed class PlayerMelee
 
     public void Use(WeaponId weapon, WeaponHand hand, float facing, bool downward)
     {
-        var item = WeaponCatalog.Get(weapon);
+        var item = WeaponCatalog.Rules(weapon);
         var last = _playback.Profile;
 
         if (item.Ranged is { Mode: RangedMode.Throw } thrown)
@@ -115,7 +115,7 @@ internal sealed class PlayerMelee
         _execution.Disable();
         if (_playback.Hit is not { } contact) return null;
         var weapon = contact.Profile.Weapon;
-        var melee = WeaponCatalog.Get(weapon).Melee;
+        var melee = WeaponCatalog.Rules(weapon).Melee;
         var down = contact.Profile.Kind == AttackKind.Downward;
         var knock = melee?.Knockback ?? new(520f, 285f);
         var downKnock = melee?.DownKnockback ?? new(0f, -285f);

@@ -154,6 +154,17 @@ internal readonly record struct ResolvedAction(ActionTiming Timing, ImmutableArr
 /// <summary>Something that happens at a moment of an action: a sound, a shot leaving the hand, a guard opening.</summary>
 public sealed record ActionCue(string Name, float Seconds, string? Sound = null);
 
+/// <summary>Identity of the ammunition, independent of the weapon, shooter and artwork.</summary>
+public readonly record struct ProjectileId(string Name)
+{
+    public static readonly ProjectileId Arrow = new("arrow");
+    public static readonly ProjectileId CentaurArrow = new("centaur-arrow");
+    public static readonly ProjectileId Bolt = new("bolt");
+    public static readonly ProjectileId HeavyBolt = new("heavy-bolt");
+    public static readonly ProjectileId Rock = new("rock");
+    public static readonly ProjectileId Javelin = new("javelin");
+}
+
 /// <summary>
 /// What a weapon or an action launches: an arrow, a rock, a spear, a spell. With a flight time it is lobbed to land on its
 /// target after that long; otherwise it leaves at its speed, rising by its loft. One that is <see cref="Pointed"/> flies
@@ -161,8 +172,8 @@ public sealed record ActionCue(string Name, float Seconds, string? Sound = null)
 /// </summary>
 public sealed record Projectile(Vector2f Size, Strike Strike, float Speed = 8, float Lifetime = 3, float Gravity = 0, float FlightSeconds = 0, bool Pointed = false, float Loft = 0)
 {
-    /// <summary>The thing itself, drawn as it flies: the rock or spear that was in the hand. Without one, whoever shows the shot draws it.</summary>
-    public CharacterPart? Part { get; init; }
+    /// <summary>What was fired. A spell handled by its own delivery system may leave this unset.</summary>
+    public ProjectileId Id { get; init; }
 }
 
 /// <summary>
@@ -174,6 +185,8 @@ public sealed record CharacterAction(string Name, SkeletonClip2D Clip)
     public ImmutableArray<HitWindow> Hits { get; init; } = [];
     public ImmutableArray<ActionCue> Cues { get; init; } = [];
     public Projectile? Projectile { get; init; }
+    /// <summary>Release anchor on this actor's skeleton, in model units, for an independently aimed shot.</summary>
+    public (MountId Mount, Vector2f Offset)? LaunchAnchor { get; init; }
     public SkeletonMask2D? Mask { get; init; }
     public float BlendIn { get; init; }
     public float BlendOut { get; init; }

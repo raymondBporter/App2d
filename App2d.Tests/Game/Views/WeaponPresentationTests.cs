@@ -84,15 +84,17 @@ public sealed class WeaponPresentationTests
     [Fact]
     public void ArchersUseCatalogArrowsAndKeepTheirAuthoredSizes()
     {
-        var bow = WeaponCatalog.Get(WeaponId.Bow).Projectile!;
+        static CharacterPart ArtFor(Projectile projectile) => GameResources.Shared.Get<ProjectileArt>(projectile.Id.Name).Part;
+
+        var bow = WeaponCatalog.Rules(WeaponId.Bow).Projectile!;
         var arrow = GameResources.Shared.Get<CharacterPart>("props/arrow");
-        Assert.Same(arrow, bow.Part);
-        Assert.Same(arrow, Roster.CinderArcher.Character.Action("attack")!.Projectile!.Part);
+        Assert.Same(arrow, ArtFor(bow));
+        Assert.Same(arrow, ArtFor(Roster.CinderArcher.Character.Action("attack")!.Projectile!));
         Assert.Equal(new Vector2f(.75f, .14f), arrow.Bounds().Size);
 
         var shortArrow = GameResources.Shared.Get<CharacterPart>("props/centaur-arrow");
-        Assert.Same(shortArrow, Roster.CentaurArcher.Character.Action("attack")!.Projectile!.Part);
-        Assert.Same(shortArrow, Roster.WingedCentaur.Character.Action("attack")!.Projectile!.Part);
+        Assert.Same(shortArrow, ArtFor(Roster.CentaurArcher.Character.Action("attack")!.Projectile!));
+        Assert.Same(shortArrow, ArtFor(Roster.WingedCentaur.Character.Action("attack")!.Projectile!));
         Assert.Equal(new Vector2f(.72f, .14f), shortArrow.Bounds().Size);
     }
 
@@ -105,24 +107,36 @@ public sealed class WeaponPresentationTests
         var arrow = WeaponCatalog.Get(WeaponId.Bow).Projectile!;
         var rock = WeaponCatalog.Get(WeaponId.RockBag).Projectile!;
         var direction = new Vector2f(-3, 4);
-        shots.Launch(arrow, 40, new(25, 5), direction);
+        var first = shots.Launch(arrow, 40, new(25, 5), direction);
         views.Update(shots.Flying, true);
         var visual = Assert.IsType<GraphicVisual2D>(Assert.Single(scene));
-        Assert.Same(arrow.Part!.Visual, visual.Graphic);
+        Assert.Same(GameResources.Shared.Get<CharacterPart>("props/arrow").Visual, visual.Graphic);
         Assert.InRange((Vector2f.Normalize(visual.LocalToWorld.XAxis) - Vector2f.Normalize(direction)).Length(), 0, .001f);
 
         shots.Clear();
         shots.Launch(rock, 32, default, direction);
         views.Update(shots.Flying, true);
         Assert.Same(visual, Assert.Single(scene));
-        Assert.Same(rock.Part!.Visual, visual.Graphic);
+        Assert.Same(WeaponCatalog.Get(WeaponId.RockBag).Part!.Visual, visual.Graphic);
         Assert.Equal(32f, visual.Scale);
         Assert.Equal(Vector2f.UnitX, Vector2f.Normalize(visual.LocalToWorld.XAxis));
 
         shots.Clear();
-        shots.Launch(arrow with { Part = null }, 40, default, direction);
+        var raw = shots.Launch(Vector2f.Zero, direction, first.Size, 1, 1);
+        Assert.Same(first, raw);
+        Assert.Equal(default, raw.ProjectileId);
+        Assert.Equal(1, raw.Scale);
         views.Update(shots.Flying, true);
         Assert.False(visual.IsVisible);
+    }
+
+    [Fact]
+    public void ReplacingTheSwordPartKeepsItsAttackCollider()
+    {
+        var sword = WeaponCatalog.Get(WeaponId.Sword);
+        var reskinned = sword with { Part = WeaponCatalog.Get(WeaponId.Hammer).Part };
+        var held = reskinned.InHand(sword.Rig.RightHand);
+        Assert.Equal(sword.Rules.Colliders, Assert.Single(held.Pieces).Colliders);
     }
 
     [Fact]
@@ -130,13 +144,13 @@ public sealed class WeaponPresentationTests
     {
         var weapon = WeaponCatalog.Get(WeaponId.ThrowingSpears);
         var spear = weapon.Part!;
-        var replacement = spear with { Visual = WeaponCatalog.Get(WeaponId.RockBag).Part!.Visual };
+        var replacement = WeaponCatalog.Get(WeaponId.RockBag).Part!;
         Assert.NotEqual(spear.Bounds().Center, replacement.Bounds().Center);
         var reskinned = weapon with { Part = replacement };
-        Assert.Equal(new Vector2f(.1975f, 0), weapon.LaunchOffset);
-        Assert.Equal(weapon.LaunchOffset, reskinned.LaunchOffset);
-        Assert.Equal(weapon.LaunchOffset * 2, reskinned.InHand(weapon.Rig.RightHand, 2).LaunchPoint);
-        var unanchored = weapon with { Part = spear with { LaunchPoint = null } };
+        Assert.Equal(new Vector2f(.1975f, 0), weapon.Rules.LaunchOffset);
+        Assert.Equal(weapon.Rules.LaunchOffset, reskinned.Rules.LaunchOffset);
+        Assert.Equal(weapon.Rules.LaunchOffset * 2, reskinned.InHand(weapon.Rig.RightHand, 2).LaunchPoint);
+        var unanchored = weapon.Rules with { LaunchPoint = null };
         Assert.Throws<InvalidDataException>(unanchored.Validate);
     }
 

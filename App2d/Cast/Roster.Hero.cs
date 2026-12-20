@@ -1,7 +1,6 @@
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
-using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Simulation.Player;
@@ -22,7 +21,7 @@ public static partial class Roster
     {
         var skeleton = resources.Get<Skeleton2D>("person");
         var idle = resources.Get<SkeletonClip2D>("humanoid/ready-idle");
-        var combo = SwordCombo(new(resources.Get<WeaponDefinition>("sword").Damage, Sword: true));
+        var combo = SwordCombo(new(resources.Get<WeaponRules>("sword").Damage, Sword: true));
         var thrust = HumanoidClips.Thrust;
         return new Combatant
         {
@@ -33,7 +32,7 @@ public static partial class Roster
             [
                 PersonWardrobe.LinenShirt.Wear(PersonSkeleton.BodyArt),
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
-                resources.Get<CharacterPart>("weapons/sword").Wear(PersonSkeleton.SwordHand, "weapon"),
+                resources.Get<WeaponDefinition>("sword").InHand(PersonSkeleton.SwordHand, slot: "weapon"),
                 resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
                 PersonHair.Short(resources, PersonSkeleton.HeadArt),
             ],
@@ -69,15 +68,15 @@ public static partial class Roster
             Actions =
             [
                 .. combo,
-                new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("spear").Damage))], Cues = [Cue("swing", thrust, "strike", "swing")] },
+                new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", "weapon", new(resources.Get<WeaponRules>("spear").Damage))], Cues = [Cue("swing", thrust, "strike", "swing")] },
                 new(HeroCombat.Overhead, HumanoidClips.OverheadSwing)
                 {
-                    Hits = [Hit("head", HumanoidClips.OverheadSwing, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("hammer").Damage))],
+                    Hits = [Hit("head", HumanoidClips.OverheadSwing, "strike", "recover", "weapon", new(resources.Get<WeaponRules>("hammer").Damage))],
                     Cues = [Cue("swing", HumanoidClips.OverheadSwing, "strike", "swing")]
                 },
                 new(HeroCombat.ShieldBash, HumanoidClips.ShieldBash)
                 {
-                    Hits = [Hit("shield", HumanoidClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("scavenged-shell").Damage))],
+                    Hits = [Hit("shield", HumanoidClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponRules>("scavenged-shell").Damage))],
                     Cues = [Cue("bash", HumanoidClips.ShieldBash, "strike", "shield-bash")]
                 },
                 new(HeroCombat.LeftPunch, HumanoidClips.LeftPunch) { Hits = [Hit("fist", HumanoidClips.LeftPunch, "strike", "recover", "left-hand", new(1))] },

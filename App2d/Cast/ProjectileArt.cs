@@ -1,0 +1,24 @@
+using App2d.Core.Characters.Attachments;
+using App2d.Core.Geometry.Primitives.Operations;
+
+namespace App2d.Cast;
+
+/// <summary>Maps ammunition to its standalone artwork once per catalog. The pivot only affects drawing.</summary>
+internal sealed class ProjectileArt(CharacterPart part)
+{
+    public CharacterPart Part { get; } = part;
+    public Vector2f Center { get; } = part.Bounds().Center;
+
+    internal static void Register(GameResources resources)
+    {
+        void Bind(ProjectileId id, string partKey) =>
+            resources.Register(id.Name, () => new ProjectileArt(resources.Get<CharacterPart>(partKey)), nameof(ProjectileArt));
+
+        Bind(ProjectileId.Arrow, "props/arrow");
+        Bind(ProjectileId.CentaurArrow, "props/centaur-arrow");
+        Bind(ProjectileId.Bolt, "props/crossbow-bolt");
+        Bind(ProjectileId.HeavyBolt, "props/heavy-crossbow-bolt");
+        Bind(ProjectileId.Rock, "weapons/throwing-rock");
+        Bind(ProjectileId.Javelin, "weapons/short-spear");
+    }
+}

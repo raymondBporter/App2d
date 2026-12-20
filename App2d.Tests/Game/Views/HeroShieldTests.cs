@@ -38,7 +38,7 @@ public sealed class HeroShieldTests
         Assert.NotSame(director.Animator.Pose, view.Pose);
         Assert.True(director.VisualFrame.PropSeconds < director.Animator.Frame.PropSeconds);
         Assert.Equal(.09, director.Animator.Frame.PropSeconds, 5);
-        var guard = WeaponCatalog.Get(WeaponId.ScavengedShell).Shield!.Value;
+        var guard = WeaponCatalog.Rules(WeaponId.ScavengedShell).Shield!.Value;
         var expected = CharacterCollider.OnMount(guard, PersonSkeleton.RightGrip).Place(director.Animator.Pose, director.Scale);
         Assert.Equal(expected, arsenal.ActiveGuard!.Pose);
         arsenal.UpdateAfterPhysics(Hitstop.Curve.Duration, 1);

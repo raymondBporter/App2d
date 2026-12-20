@@ -218,25 +218,25 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
     }
 
     private static WeaponId DefaultSheathedGear(WeaponLoadout weapons) =>
-        WeaponCatalog.Get(weapons.Left).Rig.Presence == WeaponPresence.Sheathed ? weapons.Left
-        : WeaponCatalog.Get(weapons.Right).Rig.Presence == WeaponPresence.Sheathed ? weapons.Right
+        WeaponCatalog.Rules(weapons.Left).Rig.Presence == WeaponPresence.Sheathed ? weapons.Left
+        : WeaponCatalog.Rules(weapons.Right).Rig.Presence == WeaponPresence.Sheathed ? weapons.Right
         : WeaponId.None;
 
     private static WeaponId ResolveDrawWeapon(PlayerState state)
     {
         if (!state.DrawingWeapon.IsNone) return state.DrawingWeapon;
-        if (!state.Action.Weapon.IsNone && WeaponCatalog.Get(state.Action.Weapon).IsDrawRanged) return state.Action.Weapon;
-        if (WeaponCatalog.Get(state.Weapons.Left).IsDrawRanged) return state.Weapons.Left;
-        if (WeaponCatalog.Get(state.Weapons.Right).IsDrawRanged) return state.Weapons.Right;
+        if (!state.Action.Weapon.IsNone && WeaponCatalog.Rules(state.Action.Weapon).IsDrawRanged) return state.Action.Weapon;
+        if (WeaponCatalog.Rules(state.Weapons.Left).IsDrawRanged) return state.Weapons.Left;
+        if (WeaponCatalog.Rules(state.Weapons.Right).IsDrawRanged) return state.Weapons.Right;
         return WeaponId.None;
     }
 
     private static string? ShotAction(PlayerState state)
     {
-        var weapon = !state.Action.Weapon.IsNone && WeaponCatalog.Get(state.Action.Weapon).IsDrawRanged
+        var weapon = !state.Action.Weapon.IsNone && WeaponCatalog.Rules(state.Action.Weapon).IsDrawRanged
             ? state.Action.Weapon
             : ResolveDrawWeapon(state);
-        if (weapon.IsNone || WeaponCatalog.Get(weapon).Ranged is not { Mode: RangedMode.Draw } ranged) return null;
+        if (weapon.IsNone || WeaponCatalog.Rules(weapon).Ranged is not { Mode: RangedMode.Draw } ranged) return null;
         return state.IsWallGripping ? ranged.WallShootAction : ranged.ShootAction;
     }
 
@@ -266,7 +266,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         {
             var drawWeapon = ResolveDrawWeapon(s);
             if (drawWeapon.IsNone) drawWeapon = WeaponId.Bow;
-            var ranged = WeaponCatalog.Get(drawWeapon).Ranged;
+            var ranged = WeaponCatalog.Rules(drawWeapon).Ranged;
             var progress = s.DrawProgress;
             if (s.IsWallGripping)
             {

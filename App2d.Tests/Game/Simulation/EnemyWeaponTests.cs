@@ -24,6 +24,19 @@ public sealed class EnemyWeaponTests
     }
 
     [Fact]
+    public void EnemyLaunchAnchorsMatchTheirScaledHandMounts()
+    {
+        foreach (var type in new[] { Roster.CinderArcher, Roster.RockThrower, Roster.WingedThrower, Roster.CentaurArcher, Roster.WingedCentaur })
+        {
+            var anchor = type.Character.Action("attack")!.LaunchAnchor;
+            Assert.True(anchor.HasValue);
+            var held = Assert.Single(type.Character.Worn, item => item.LaunchPoint.HasValue);
+            Assert.Equal(held.Mount, anchor.Value.Mount);
+            Assert.Equal(held.LaunchPoint, anchor.Value.Offset);
+        }
+    }
+
+    [Fact]
     public void TheSwordsmanChainsThePlayersThreeSwingsThenWaits()
     {
         var type = Roster.Swordsman;
@@ -95,7 +108,7 @@ public sealed class EnemyWeaponTests
         }
 
         Assert.True(thrown);
-        Assert.Same(type.Character.Action("attack")!.Projectile!.Part, WeaponCatalog.Get(App2d.Simulation.Player.WeaponId.ThrowingSpears).Part);
+        Assert.Equal(ProjectileId.Javelin, type.Character.Action("attack")!.Projectile!.Id);
         Assert.InRange(nearest, 0, 16);
     }
 

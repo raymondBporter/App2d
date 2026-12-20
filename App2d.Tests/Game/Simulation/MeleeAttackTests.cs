@@ -317,7 +317,7 @@ public sealed class MeleeAttack2DTests
         // What flies is the weapon itself: the part that was in the hand.
         var thing = Assert.Single(world.Arsenal.Shots);
         Assert.True(thing.Velocity.X > 0 && thing.Velocity.Y > 0);
-        Assert.Same(item.Part, thing.Part);
+        Assert.Equal(item.Projectile!.Id, thing.ProjectileId);
         Assert.Equal(item.Projectile!.Pointed, thing.Pointed);
 
         var enemy = Assert.Single(world.Level.Enemies.All);
@@ -545,21 +545,17 @@ public sealed class MeleeAttack2DTests
     }
 
     [Fact]
-    public void CustomCrossbowDefinitionFiresImmediatelyAndEnforcesItsReloadRecovery()
+    public void CrossbowRulesAloneCanFireAndEnforceReloadRecovery()
     {
         const string crossbowId = "test-crossbow";
         WeaponId crossbow = crossbowId;
-        if (!GameResources.Shared.IsRegistered<WeaponDefinition>(crossbowId))
+        if (!GameResources.Shared.IsRegistered<WeaponRules>(crossbowId))
         {
-            GameResources.Shared.Register(crossbowId, () => new WeaponDefinition(
-                crossbow,
-                crossbowId,
-                "Test crossbow",
-                WeaponRig.Crossbow,
-                WeaponParts.ArrowRest,
-                _ => [])
+            GameResources.Shared.Register(crossbowId, () => new WeaponRules(crossbow, WeaponRig.Crossbow)
             {
+                LaunchPoint = WeaponGeometry.ArrowRest,
                 Ranged = WeaponRanged.Draw(
+                    ammunition: ProjectileId.Bolt,
                     damage: 4,
                     size: new(.62f, .14f),
                     projectileSpeed: 34f,
@@ -569,7 +565,6 @@ public sealed class MeleeAttack2DTests
                     drawSeconds: 0f,
                     recoverySeconds: .45f,
                     drawRole: null),
-                Sounds = WeaponSounds.Bow,
             }, "test");
         }
 
@@ -580,6 +575,7 @@ public sealed class MeleeAttack2DTests
             new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28)),
             new(2, ThingKind.Enemy, "Target", true, new(160, 36)) { Enemy = Roster.ClubCaveman }
         ]));
+        Assert.False(GameResources.Shared.IsRegistered<WeaponDefinition>(crossbowId));
         world.Arsenal.EquipWeapons(new(WeaponId.Sword, crossbow));
 
         // Instant-trigger crossbow fires a bolt on the very first pressed tick and enters its reload recovery.
@@ -591,6 +587,7 @@ public sealed class MeleeAttack2DTests
         Assert.Equal((AttackKind.Shot, crossbow, .45f), (action.Kind, action.Weapon, action.DurationSeconds));
         var bolt = Assert.Single(world.Arsenal.Shots);
         Assert.Equal(crossbow, bolt.Weapon);
+        Assert.Equal(ProjectileId.Bolt, bolt.ProjectileId);
         Assert.True(bolt.Velocity.X > 0);
 
         var enemy = Assert.Single(world.Level.Enemies.All);

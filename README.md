@@ -120,12 +120,19 @@ own file in [Cast/Armor](App2d/Cast/Armor) for colors, markings, headgear and fo
 [ExtraHelmets](App2d/Cast/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
 the animated face visible. [ArmorArt](App2d/Views/Hero/ArmorArt.cs) groups the shoulder and arm
 mounts into Arms and the hip and leg mounts into Legs. Platemail legs also cover the feet. Each mount still animates
-independently. For weapons, put art and colliders in
-[WeaponParts](App2d/Cast/WeaponParts.cs) and define handling and attacks in [WeaponCatalog](App2d/Cast/WeaponCatalog.cs).
+independently.
 
-For a ranged weapon, set the held part's `LaunchPoint` in grip-local units. This fixes the release point even if
-the artwork changes. Set `ProjectilePartKey` for separate ammunition such as `props/arrow`. Thrown weapons reuse
-their held part. [ShotViews](App2d/Views/Combat/ShotViews.cs) centers that artwork on the moving collider.
+### Changing weapons and projectiles
+
+Edit [WeaponParts](App2d/Cast/WeaponParts.cs) for held artwork. Define attacks, timing and ammunition in
+[WeaponCatalog](App2d/Cast/WeaponCatalog.cs). Each entry registers [WeaponRules](App2d/Cast/WeaponRules.cs)
+for gameplay and a separate `WeaponDefinition` for presentation. Use `WeaponCatalog.Rules(id)` in simulation.
+
+[WeaponGeometry](App2d/Cast/WeaponGeometry.cs) defines grip-local colliders and release points. Assign a
+`LaunchPoint` to each ranged entry and give its ammunition a `ProjectileId`. To swap an arrow or thrown
+weapon in flight, change the part binding in [ProjectileArt](App2d/Cast/ProjectileArt.cs).
+[ShotViews](App2d/Views/Combat/ShotViews.cs) centers that artwork on the moving collider. Changing the
+artwork leaves the launch point, hitbox and trajectory alone.
 
 ### Changing effects
 

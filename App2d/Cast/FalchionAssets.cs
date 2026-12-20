@@ -13,8 +13,6 @@ internal static class FalchionAssets
     private const string Guard = "falchion/guard";
     private const string Blade = "falchion/blade";
     private static readonly Rectangle2D GripShape = Rectangle2D.Create(new(-.13f, -.03f), new(.1f, .03f));
-    private static readonly SimplePolygon2D BladeShape = SimplePolygon2D.Create([
-        new(.12f, -.04f), new(.61f, -.09f), new(.78f, -.06f), new(.85f, .09f), new(.67f, .04f), new(.14f, .04f)]);
 
     public static void Register(GameResources resources)
     {
@@ -26,9 +24,9 @@ internal static class FalchionAssets
             RenderGraphic.Group(
                 RenderGraphic.Extrude(GripShape, resources.Get<RenderMaterial2D>(Grip), .04f, name: Grip),
                 RenderGraphic.Path([new(.08f, -.13f), new(.12f, .12f)], resources.Get<RenderMaterial2D>(Guard), name: Guard),
-                RenderGraphic.Extrude(BladeShape, resources.Get<RenderMaterial2D>(Blade), .035f, name: Blade)))
+                RenderGraphic.Extrude(WeaponGeometry.FalchionBlade, resources.Get<RenderMaterial2D>(Blade), .035f, name: Blade)))
         {
-            Colliders = [PartCollider.Of(Blade, Layers.AttackRole, BladeShape)],
+            Colliders = WeaponGeometry.Falchion,
             Guard = new(.10f, 0f),
             Tip = new(.85f, .09f)
         }, source);

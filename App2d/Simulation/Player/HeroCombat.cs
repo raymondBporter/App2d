@@ -56,7 +56,7 @@ public sealed class HeroCombat
         var swing = Swing(name);
         var key = (swing.Name, weapon, hand);
         if (_profiles.TryGetValue(key, out var profile)) return profile;
-        var item = WeaponCatalog.Get(weapon);
+        var item = WeaponCatalog.Rules(weapon);
         if (swing.Name == DownAttack)
         {
             // The bounce uses a fixed world-space probe and must recheck airborne eligibility on every press.
@@ -100,7 +100,7 @@ public sealed class HeroCombat
         var key = (weapon, actionName);
         if (_throws.TryGetValue(key, out var profile)) return profile;
         var action = Swing(actionName);
-        var item = WeaponCatalog.Get(weapon);
+        var item = WeaponCatalog.Rules(weapon);
         var resolved = Character.Resolve(action, item.Speed);
         return _throws[key] = new(resolved, weapon, action.RequireCue(Launch), LaunchPointOf(actionName, item.Rig.RightHand, item.LaunchOffset));
     }
@@ -126,17 +126,13 @@ public sealed class HeroCombat
 
     private Vector2f SampleRangedLaunchPoint(WeaponId weapon, bool wallGrip)
     {
-        var item = WeaponCatalog.Get(weapon);
+        var item = WeaponCatalog.Rules(weapon);
         var ranged = item.Ranged;
         var shootName = ranged?.ShootAction ?? Shoot;
         var wallName = ranged?.WallShootAction ?? WallShot;
         var action = (wallGrip ? Character.Action(wallName) : null) ?? Character.Action(shootName)
             ?? throw new InvalidOperationException($"'{Character.Name}' has no '{shootName}' shoot action.");
         var pose = CharacterPose.Sample(Character.Skeleton, action.Clip, action.RequireCue(Launch).Seconds);
-        if (weapon == WeaponId.Bow && Character.Worn.Any(w => w.LaunchPoint is not null))
-        {
-            return ToWorld(Character.LaunchPoint(pose).Point);
-        }
         return ToWorld(pose.Place(pose.MountPoint(item.Rig.RightHand, item.LaunchOffset)));
     }
 

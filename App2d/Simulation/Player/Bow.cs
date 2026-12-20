@@ -51,7 +51,7 @@ internal sealed class Bow(
     }
 
     private static bool CanHandCharge(WeaponId weapon, bool held, bool canShoot) =>
-        held && canShoot && WeaponCatalog.Get(weapon).IsDrawRanged;
+        held && canShoot && WeaponCatalog.Rules(weapon).IsDrawRanged;
 
     public void Use(WeaponId weapon, WeaponHand hand, WeaponRanged spec, float facing)
     {

@@ -14,16 +14,16 @@ namespace App2d.Cast;
 public static class WeaponParts
 {
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
-    public static readonly Vector2f ArrowRest = new(.02f, .045f);
+    public static readonly Vector2f ArrowRest = WeaponGeometry.ArrowRest;
     public static readonly Vector2f CrossbowTip = new(0.8f, 0.085f);
-    public static readonly Vector2f CrossbowLaunch = new(0.725f, 0.085f);
+    public static readonly Vector2f CrossbowLaunch = WeaponGeometry.CrossbowLaunch;
     public static readonly Vector2f HeavyCrossbowTip = new(1.1165f, 0.1131f);
-    public static readonly Vector2f HeavyCrossbowLaunch = new(1.015f, 0.1131f);
+    public static readonly Vector2f HeavyCrossbowLaunch = WeaponGeometry.HeavyCrossbowLaunch;
     public static readonly Vector2f SheathTip = new(1.07f, 0.03f);
-    public static readonly Vector2f SpearTip = new(1.38f, 0f);
+    public static readonly Vector2f SpearTip = WeaponGeometry.SpearTip;
     public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
     public static readonly Vector2f SwordGuard = new(0.07f, 0f);
-    public static readonly Vector2f ThrowingRockTip = new(0f, 0.17f);
+    public static readonly Vector2f ThrowingRockTip = WeaponGeometry.RockLaunch;
     public static readonly Vector2f WoodenClubTip = new(0.98f, 0f);
 
     private static readonly SimplePolygon2D HammerShape1 = SimplePolygon2D.Create([
@@ -35,9 +35,6 @@ public static class WeaponParts
     private static readonly SimplePolygon2D HammerShape3 = SimplePolygon2D.Create([
         new(0.598f, -0.046f), new(0.642f, -0.046f), new(0.65f, -0.038f), new(0.65f, 0.038f), new(0.642f, 0.046f),
         new(0.598f, 0.046f), new(0.59f, 0.038f), new(0.59f, -0.038f)]);
-    private static readonly SimplePolygon2D HammerShape4 = SimplePolygon2D.Create([
-        new(0.69f, -0.165f), new(0.91f, -0.165f), new(0.95f, -0.125f), new(0.95f, 0.125f), new(0.91f, 0.165f),
-        new(0.69f, 0.165f), new(0.65f, 0.125f), new(0.65f, -0.125f)]);
     private static readonly SimplePolygon2D HammerShape5 = SimplePolygon2D.Create([
         new(0.662f, -0.193f), new(0.938f, -0.193f), new(0.96f, -0.171f), new(0.96f, -0.142f), new(0.938f, -0.12f),
         new(0.662f, -0.12f), new(0.64f, -0.142f), new(0.64f, -0.171f)]);
@@ -59,9 +56,6 @@ public static class WeaponParts
         new(-0.10f, -0.62f), new(0.19f, -0.58f), new(0.37f, -0.35f), new(0.41f, -0.04f), new(0.33f, 0.33f),
         new(0.15f, 0.58f), new(-0.10f, 0.62f), new(-0.33f, 0.40f), new(-0.39f, 0.07f), new(-0.33f, -0.35f),
     ];
-    private static readonly SimplePolygon2D ScavengedShellGuardSilhouette = SimplePolygon2D.Create([
-        new(-0.08f, -0.61f), new(0.11f, -0.58f), new(0.23f, -0.32f), new(0.25f, 0.01f), new(0.22f, 0.33f),
-        new(0.10f, 0.58f), new(-0.08f, 0.61f), new(-0.16f, 0.39f), new(-0.18f, 0.06f), new(-0.16f, -0.34f)]);
     private static readonly IndexedMesh3D ScavengedShellBackSolid = MeshGenerators3D.Extrude(
         [.. ScavengedShellOutline.Select(p => new Vector3f(p.X * 0.80f, p.Y * 0.80f, 0.041f))], 0.020f);
     private static readonly IndexedMesh3D ScavengedShellRimSolid = MeshGenerators3D.Extrude(
@@ -142,18 +136,9 @@ public static class WeaponParts
     private static readonly SimplePolygon2D SwordGuardShape = SimplePolygon2D.Create([
         new(0.045f, -0.11f), new(0.055f, -0.11f), new(0.065f, -0.1f), new(0.065f, 0.1f), new(0.055f, 0.11f),
         new(0.045f, 0.11f), new(0.035f, 0.1f), new(0.035f, -0.1f)]);
-    private static readonly SimplePolygon2D SwordBladeShape = SimplePolygon2D.Create([
-        new(0.065f, -0.075f), new(0.88f, -0.075f), new(1.02f, 0.03f), new(0.96f, 0.075f), new(0.065f, 0.075f)]);
-    private static readonly SimplePolygon2D ShortSpearHeadShape = SimplePolygon2D.Create([
-        new(.56f, 0), new(.63f, -.09f), new(.85f, 0), new(.63f, .09f)]);
-    private static readonly SimplePolygon2D AxeHeadShape = SimplePolygon2D.Create([
-        new(.72f, .1f), new(.71f, -.09f), new(.58f, -.18f), new(.55f, -.29f), new(.82f, -.24f), new(.96f, -.11f), new(.91f, .1f)]);
     private static readonly SimplePolygon2D ThrowingRockShape = SimplePolygon2D.Create([
         new(-0.19f, 0.07f), new(-0.08f, -0.01f), new(0.13f, 0.01f), new(0.22f, 0.15f), new(0.13f, 0.33f),
         new(-0.1f, 0.35f), new(-0.22f, 0.21f)]);
-    private static readonly SimplePolygon2D WoodenClubShape = SimplePolygon2D.Create([
-        new(-0.14f, -0.04f), new(0.35f, -0.055f), new(0.68f, -0.16f), new(0.94f, -0.14f), new(1.06f, -0.07f),
-        new(1.08f, 0.05f), new(0.99f, 0.13f), new(0.72f, 0.17f), new(0.35f, 0.055f), new(-0.14f, 0.04f)]);
 
     private static readonly SimplePolygon2D CrossbowStockShape = SimplePolygon2D.Create([
         new(-0.3f, -0.06875f), new(-0.275f, -0.1f), new(-0.1f, -0.06875f), new(-0.05f, -0.1125f),
@@ -296,8 +281,6 @@ public static class WeaponParts
 
         resources.Register("shields/scavenged-shell", () =>
         {
-            var guardCollider = PartCollider.Of("scavenged-shell/rim", Layers.GuardRole, ScavengedShellGuardSilhouette);
-            var bashCollider = new PartCollider("shell-bash", Layers.AttackRole, guardCollider.Shape, new(0.28f, 0f));
             return new CharacterPart("shields/scavenged-shell", RenderGraphic.Group(
                 RenderGraphic.Solid(ScavengedShellBackSolid, Mat("gear/boot-sole"), -0.06f, name: "scavenged-shell/back"),
                 RenderGraphic.Solid(ScavengedShellRimSolid, Mat("shields/shell-rim"), -0.06f, name: "scavenged-shell/rim"),
@@ -306,7 +289,7 @@ public static class WeaponParts
                 RenderGraphic.Solid(ScavengedShellMidScuteSolid, Mat("shields/shell-scute"), -0.06f, name: "scavenged-shell/mid-scute"),
                 RenderGraphic.Solid(ScavengedShellUpperScuteSolid, Mat("shields/shell-scute"), -0.06f, name: "scavenged-shell/upper-scute")))
             {
-                Colliders = [guardCollider, bashCollider]
+                Colliders = WeaponGeometry.Shield
             };
         }, source);
 
@@ -318,10 +301,10 @@ public static class WeaponParts
 
         resources.Register("weapons/sword", () => new CharacterPart("weapons/sword", RenderGraphic.Group(
             RenderGraphic.Extrude(SwordGuardShape, Mat("weapons/sword-guard"), 0.06f, name: "sword/mesh-1"),
-            RenderGraphic.Extrude(SwordBladeShape, Mat("weapons/sword-blade"), 0.03f, name: "sword/mesh-2"),
+            RenderGraphic.Extrude(WeaponGeometry.SwordBlade, Mat("weapons/sword-blade"), 0.03f, name: "sword/mesh-2"),
             RenderGraphic.Path([new(-0.055f, 0f), new(0.025f, 0f)], Mat("weapons/sword-grip"), name: "sword/shape-1")))
         {
-            Colliders = [PartCollider.Of("sword/mesh-2", Layers.AttackRole, SwordBladeShape)],
+            Colliders = WeaponGeometry.Sword,
             Guard = SwordGuard,
             Tip = SwordTip
         }, source);
@@ -330,29 +313,29 @@ public static class WeaponParts
             RenderGraphic.Extrude(HammerShape1, Mat("weapons/hammer-haft"), 0.049f, name: "hammer/mesh-1"),
             RenderGraphic.Extrude(HammerShape2, Mat("weapons/hammer-grip"), 0.066f, name: "hammer/mesh-2"),
             RenderGraphic.Extrude(HammerShape3, Mat("weapons/hammer-collar"), 0.075f, name: "hammer/mesh-3"),
-            RenderGraphic.Extrude(HammerShape4, Mat("weapons/hammer-block"), 0.235f, name: "hammer/mesh-4"),
+            RenderGraphic.Extrude(WeaponGeometry.HammerHead, Mat("weapons/hammer-block"), 0.235f, name: "hammer/mesh-4"),
             RenderGraphic.Extrude(HammerShape5, Mat("weapons/hammer-face"), 0.25f, name: "hammer/mesh-5"),
             RenderGraphic.Extrude(HammerShape6, Mat("weapons/hammer-face"), 0.25f, name: "hammer/mesh-6"),
             RenderGraphic.Extrude(HammerShape7, Mat("weapons/hammer-band"), 0.247f, name: "hammer/mesh-7")))
         {
-            Colliders = [PartCollider.Of("hammer/mesh-4", Layers.AttackRole, HammerShape4)],
+            Colliders = WeaponGeometry.Hammer,
             Tip = HammerTip
         }, source);
 
         resources.Register("weapons/short-spear", () => new CharacterPart("weapons/short-spear", RenderGraphic.Group(
             RenderGraphic.Path([new(-.43f, 0), new(.65f, 0)], Mat("weapons/short-spear-shaft"), name: "short-spear/shaft"),
-            RenderGraphic.Extrude(ShortSpearHeadShape, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
+            RenderGraphic.Extrude(WeaponGeometry.ShortSpearHead, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
         {
-            Colliders = [PartCollider.Of("short-spear/head", Layers.AttackRole, ShortSpearHeadShape)],
+            Colliders = WeaponGeometry.ShortSpear,
             Tip = new(.85f, 0),
-            LaunchPoint = new(.1975f, 0)
+            LaunchPoint = WeaponGeometry.JavelinLaunch
         }, source);
 
         resources.Register("weapons/axe", () => new CharacterPart("weapons/axe", RenderGraphic.Group(
             RenderGraphic.Path([new(-.22f, -.02f), new(.88f, 0)], Mat("weapons/axe-haft"), name: "axe/haft"),
-            RenderGraphic.Extrude(AxeHeadShape, Mat("weapons/axe-head"), .05f, name: "axe/head")))
+            RenderGraphic.Extrude(WeaponGeometry.AxeHead, Mat("weapons/axe-head"), .05f, name: "axe/head")))
         {
-            Colliders = [PartCollider.Of("axe/head", Layers.AttackRole, AxeHeadShape)],
+            Colliders = WeaponGeometry.Axe,
             Tip = new(.96f, 0)
         }, source);
 
@@ -363,11 +346,7 @@ public static class WeaponParts
             RenderGraphic.Solid(SpearMesh4, Mat("weapons/spear-point"), name: "spear/mesh-4")))
         {
             Tip = SpearTip,
-            Colliders =
-            [
-                PartCollider.Of("spear/mesh-4", Layers.AttackRole, Triangle2D.Create(new(0.45f, -0.076f), new(1.38f, 0f), new(0.45f, 0.076f))),
-                PartCollider.Of("reach", Layers.Trigger, Circle2D.Create(.35f), SpearTip)
-            ]
+            Colliders = WeaponGeometry.Spear
         }, source);
 
         resources.Register("weapons/throwing-rock", () => CharacterPart.FromShape(
@@ -378,8 +357,9 @@ public static class WeaponParts
         }, source);
 
         resources.Register("weapons/wooden-club", () => CharacterPart.FromShape(
-            "weapons/wooden-club", WoodenClubShape, Mat("weapons/oak-club"), thickness: 0.09f, collision: Layers.AttackRole) with
+            "weapons/wooden-club", WeaponGeometry.WoodenClubOutline, Mat("weapons/oak-club"), thickness: 0.09f) with
         {
+            Colliders = WeaponGeometry.WoodenClub,
             Tip = WoodenClubTip
         }, source);
 

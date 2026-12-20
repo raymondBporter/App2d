@@ -43,6 +43,17 @@ public sealed class GameResourcesTests : IDisposable
     }
 
     [Fact]
+    public void FalchionRulesLoadWithoutItsBladeMaterialOrCharacterPart()
+    {
+        using var resources = new GameResources(_root);
+        var weapon = resources.Get<WeaponRules>("falchion");
+        Assert.Equal(3, weapon.Damage);
+        Assert.True(Assert.Single(weapon.Colliders).Collision.Overlaps(Layers.AttackRole));
+        var part = Assert.Single(resources.Snapshot(), info => info.Key == "characters/parts/weapons/falchion");
+        Assert.False(part.IsLoaded);
+    }
+
+    [Fact]
     public void SharedCatalogResolvesCastMaterialsWeaponsAudioAndTuning()
     {
         var shared = GameResources.Shared;
@@ -66,29 +77,32 @@ public sealed class GameResourcesTests : IDisposable
         var role = roleBits == 0 ? CollisionMask.None : roleBits == (1u << 6) ? Layers.GuardRole : Layers.AttackRole;
         using var resources = new GameResources(_root);
         var part = role.IsEmpty ? null : CharacterPart.FromShape("rim", AxisAlignedRectangle2D.FromSize(1, 1), new(), collision: role);
-        WeaponDefinition item = new("test-shield", "test-shield", "Test shield", WeaponRig.Shield, default, _ => [])
+        var rules = new WeaponRules("test-shield", WeaponRig.Shield)
         {
-            Part = part,
+            Colliders = part?.Colliders ?? [],
             ShieldSpec = WeaponShieldSpec.Default,
             Melee = WeaponMelee.Bash(1),
         };
+        var item = new WeaponDefinition(rules, "Test shield", default, _ => []) { Part = part };
         resources.Register(item.Id, () => item, "test");
+        resources.Register(item.Id, () => rules, "test");
 
-        var error = Assert.Throws<InvalidDataException>(() => resources.Get<WeaponDefinition>(item.Id));
+        var error = part is null
+            ? Assert.Throws<InvalidDataException>(() => resources.Get<WeaponDefinition>(item.Id))
+            : Assert.Throws<InvalidDataException>(() => resources.Get<WeaponRules>(item.Id));
         Assert.Contains(item.Id, error.Message);
         Assert.Contains(missing, error.Message);
         if (role == Layers.GuardRole)
         {
-            var passive = item with
+            var passive = rules with
             {
-                Id = "parrying-sword",
                 Kind = "parrying-sword",
                 Rig = WeaponRig.Blade,
                 ShieldSpec = null,
                 Melee = WeaponMelee.Slash(1),
             };
-            resources.Register(passive.Id, () => passive, "test");
-            var guard = resources.Get<WeaponDefinition>(passive.Id).Shield;
+            resources.Register(passive.Kind.Id, () => passive, "test");
+            var guard = resources.Get<WeaponRules>(passive.Kind.Id).Shield;
             Assert.Equal("rim", guard?.Name);
         }
     }

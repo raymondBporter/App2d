@@ -933,7 +933,7 @@ public sealed class CharacterTests
         var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
         var weapon = new WeaponId(weaponId);
         var def = WeaponCatalog.Get(weapon);
-        Assert.Equal(boltKey, def.Projectile?.Part?.Name);
+        Assert.Equal(boltKey, GameResources.Shared.Get<ProjectileArt>(def.Projectile!.Id.Name).Part.Name);
 
         var iconMesh = new LayeredMesh();
         item.Icon.Paint(iconMesh, Frame3D.Identity);
@@ -1038,7 +1038,7 @@ public sealed class CharacterTests
         var shot = Assert.Single(arsenal.Shots);
         Assert.Equal(weapon, shot.Weapon);
         Assert.Equal(expectedDamage, shot.Attack.Damage);
-        Assert.Equal(expectedBolt, shot.Part?.Name);
+        Assert.Equal(expectedBolt, GameResources.Shared.Get<ProjectileArt>(shot.ProjectileId.Name).Part.Name);
         Assert.True(shot.Pointed);
     }
 }

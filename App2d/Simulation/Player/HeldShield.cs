@@ -66,7 +66,7 @@ internal sealed class HeldShield(WeaponId weapon, MountId grip, PartCollider gua
 
     private bool IsGuardRaised(PlayerState state, CharacterFrame frame)
     {
-        if (!state.IsAlive || !state.IsGuarding || state.IsDrawingBow || frame.Gear == Weapon || WeaponCatalog.Get(frame.Gear).IsDrawRanged) return false;
+        if (!state.IsAlive || !state.IsGuarding || state.IsDrawingBow || frame.Gear == Weapon || WeaponCatalog.Rules(frame.Gear).IsDrawRanged) return false;
         return frame.Key is not (HeroMoves.Hit or HeroMoves.Death or HeroMoves.Celebrate or HeroMoves.Dash
             or HeroMoves.ClimbOn or HeroMoves.Climb or HeroMoves.ClimbOff or HeroMoves.WallGrip
             or HeroMoves.HealGather or HeroCombat.EnergyBlast or HeroMoves.DownAttack

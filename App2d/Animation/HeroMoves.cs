@@ -61,7 +61,7 @@ public sealed class HeroMoves
     internal CharacterFrame EquipHand(CharacterFrame frame, WeaponId leftWeapon)
     {
         if (frame.Gear.IsNone) return frame;
-        var weapon = WeaponCatalog.Get(frame.Gear);
+        var weapon = WeaponCatalog.Rules(frame.Gear);
         // Shield bashes are authored on the left grip; all other weapon clips are authored on the right hand.
         var authoredLeft = weapon.Melee?.AuthoredHand == WeaponHand.Left;
         var swapArms = authoredLeft ? frame.Gear != leftWeapon : frame.Gear == leftWeapon;

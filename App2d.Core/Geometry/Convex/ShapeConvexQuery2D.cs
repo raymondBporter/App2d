@@ -46,23 +46,20 @@ public static class ShapeConvexQuery2D
 
         // Polygon vertices already live in an immutable buffer; borrow it instead of copying large polygons.
         var firstCount = first is ConvexPolygon2D ? 0 : first.GetVertCount();
-        var secondCount = second is ConvexPolygon2D ? 0 : second.GetVertCount();
         Span<Vector2f> firstVertices = firstCount <= 64 ? stackalloc Vector2f[firstCount] : new Vector2f[firstCount];
-        Span<Vector2f> secondVertices = secondCount <= 64 ? stackalloc Vector2f[secondCount] : new Vector2f[secondCount];
         var firstRadius = 0f;
-        var secondRadius = 0f;
-        if (firstCount > 0)
-        {
-            first.GetVerts(firstVertices, out firstRadius);
-        }
-
-        if (secondCount > 0)
-        {
-            second.GetVerts(secondVertices, out secondRadius);
-        }
-
+        if (firstCount > 0) first.GetVerts(firstVertices, out firstRadius);
         var firstProxy = first is ConvexPolygon2D firstPolygon ? new ConvexProxy2D(firstPolygon.Vertices, firstPose)
             : firstCount > 0 ? new ConvexProxy2D(firstVertices, firstPose, firstRadius) : new ConvexProxy2D(first, firstPose);
+        return Query(firstProxy, second, secondPose, penetration, witnesses);
+    }
+
+    internal static ConvexQueryResult2D Query(ConvexProxy2D firstProxy, ConvexShape2D second, Similarity2D secondPose, bool penetration, bool witnesses)
+    {
+        var secondCount = second is ConvexPolygon2D ? 0 : second.GetVertCount();
+        Span<Vector2f> secondVertices = secondCount <= 64 ? stackalloc Vector2f[secondCount] : new Vector2f[secondCount];
+        var secondRadius = 0f;
+        if (secondCount > 0) second.GetVerts(secondVertices, out secondRadius);
         var secondProxy = second is ConvexPolygon2D secondPolygon ? new ConvexProxy2D(secondPolygon.Vertices, secondPose)
             : secondCount > 0 ? new ConvexProxy2D(secondVertices, secondPose, secondRadius) : new ConvexProxy2D(second, secondPose);
         return penetration ? Gjk2D.Query(firstProxy, secondProxy, witnesses) : Gjk2D.QuerySeparation(firstProxy, secondProxy);

@@ -1,9 +1,8 @@
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Collision;
+using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Bounds;
-using App2d.Core.Geometry.Convex;
-using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -298,31 +297,13 @@ public sealed class Enemy : ICombatant
         const float maxDrop = 800f;
         var columnMin = new Vector2f(target.X - halfProbe, target.Y - maxDrop - halfProbe);
         var columnMax = new Vector2f(target.X + halfProbe, target.Y + halfProbe);
-        if (_collision.QueryBounds(Rect2f.Create(columnMin, columnMax), _queryColliders, _worldLayer, includeSensors: false) == 0)
-        {
+        var column = Rect2f.Create(columnMin, columnMax);
+        if (_collision.QueryBoxPenetrations(column, _queryColliders, _worldLayer, includeSensors: false) == 0)
             return target.Y;
-        }
 
-        Span<Vector2f> columnHull = stackalloc Vector2f[4];
-        VertexGenerator2D.WriteRectangle(columnHull, columnMin, columnMax);
-        var found = false;
         var top = float.NegativeInfinity;
-        foreach (var collider in _queryColliders)
-        {
-            var bounds = collider.WorldBounds;
-            if (!PenetratesConvexHull(columnHull, columnMin, columnMax, collider))
-            {
-                continue;
-            }
-
-            if (!found || bounds.Max.Y > top)
-            {
-                top = bounds.Max.Y;
-                found = true;
-            }
-        }
-
-        return found ? top + 26f : target.Y;
+        foreach (var collider in _queryColliders) top = MathF.Max(top, collider.WorldBounds.Max.Y);
+        return top + 26f;
     }
 
     private bool CanFly(Vector2f displacement)
@@ -331,25 +312,7 @@ public sealed class Enemy : ICombatant
         var p0 = Body.Position + displacement * (1f / steps);
         var p1 = Body.Position + displacement;
         var half = _movement.Size * (Scale * 0.5f);
-        var sweptMin = Vector2f.Min(p0, p1) - half;
-        var sweptMax = Vector2f.Max(p0, p1) + half;
-        if (_collision.QueryBounds(Rect2f.Create(sweptMin, sweptMax), _queryColliders, _worldLayer, includeSensors: false) == 0)
-        {
-            return true;
-        }
-
-        Span<Vector2f> hull = stackalloc Vector2f[6];
-        var hullCount = WriteSweptBoxHull(p0, p1, half, hull);
-        var sweptHull = hull[..hullCount];
-        foreach (var collider in _queryColliders)
-        {
-            if (PenetratesConvexHull(sweptHull, sweptMin, sweptMax, collider))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return _collision.QuerySweptBoxPenetrations(p0, p1, half, _queryColliders, _worldLayer, includeSensors: false) == 0;
     }
 
     // Look beyond the leading foot by this tick's travel: do not walk off ledges or into walls.
@@ -381,10 +344,10 @@ public sealed class Enemy : ICombatant
                 _events.Add(new EnemyCue(Id, Root, sound));
             }
 
-            // An action launches its own projectile, or else what the weapon launches.
-            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && _animator.Action?.Projectile is { } shot)
+            if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && _animator.Action is { Projectile: { } shot } action)
             {
-                Launch(shot);
+                var anchor = action.LaunchAnchor ?? throw new InvalidDataException($"'{Character.Name}' action '{action.Name}' needs a launch anchor.");
+                Launch(shot, Pose.Place(Pose.MountPoint(anchor.Mount, anchor.Offset)) * Scale);
             }
         }
         if (_animator.ActionComplete)
@@ -449,9 +412,8 @@ public sealed class Enemy : ICombatant
 
     private bool CanStandOn(RigidBody2D other) => other.MotionType != BodyMotionType2D.Dynamic && !other.IsSensor && _physics.CanCollide(Body, other);
 
-    private void Launch(Projectile projectile)
+    private void Launch(Projectile projectile, Vector2f from)
     {
-        var from = Character.LaunchPoint(Pose).Point * Scale;
         if (LaunchBlocked(from))
         {
             _events.Add(new EnemyCue(Id, from, "blocked"));
@@ -470,113 +432,7 @@ public sealed class Enemy : ICombatant
         const float halfProbe = 2f;
         var min = new Vector2f(MathF.Min(Body.Position.X, point.X) - halfProbe, point.Y - halfProbe);
         var max = new Vector2f(MathF.Max(Body.Position.X, point.X) + halfProbe, point.Y + halfProbe);
-        if (_collision.QueryBounds(Rect2f.Create(min, max), _queryColliders, _worldLayer, includeSensors: false) == 0)
-        {
-            return false;
-        }
-
-        Span<Vector2f> hull = stackalloc Vector2f[4];
-        VertexGenerator2D.WriteRectangle(hull, min, max);
-        foreach (var collider in _queryColliders)
-        {
-            if (PenetratesConvexHull(hull, min, max, collider))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static int WriteSweptBoxHull(Vector2f p0, Vector2f p1, Vector2f half, Span<Vector2f> hull)
-    {
-        var delta = p1 - p0;
-        if (delta.X == 0f || delta.Y == 0f)
-        {
-            var min = Vector2f.Min(p0, p1) - half;
-            var max = Vector2f.Max(p0, p1) + half;
-            return VertexGenerator2D.WriteRectangle(hull, min, max);
-        }
-
-        var (a, b) = delta.X > 0f ? (p0, p1) : (p1, p0);
-        if (b.Y > a.Y)
-        {
-            hull[0] = a - half;
-            hull[1] = new(a.X + half.X, a.Y - half.Y);
-            hull[2] = new(b.X + half.X, b.Y - half.Y);
-            hull[3] = b + half;
-            hull[4] = new(b.X - half.X, b.Y + half.Y);
-            hull[5] = new(a.X - half.X, a.Y + half.Y);
-        }
-        else
-        {
-            hull[0] = a - half;
-            hull[1] = b - half;
-            hull[2] = new(b.X + half.X, b.Y - half.Y);
-            hull[3] = b + half;
-            hull[4] = a + half;
-            hull[5] = new(a.X - half.X, a.Y + half.Y);
-        }
-
-        return 6;
-    }
-
-    private static bool PenetratesConvexHull(ReadOnlySpan<Vector2f> worldHull, Vector2f hullMin, Vector2f hullMax, Collider2D collider)
-    {
-        var bounds = collider.WorldBounds;
-        if (bounds.Max.X <= hullMin.X || bounds.Min.X >= hullMax.X || bounds.Max.Y <= hullMin.Y || bounds.Min.Y >= hullMax.Y)
-        {
-            return false;
-        }
-
-        // Fast exact check for unrotated axis-aligned boxes when the query hull is also an axis-aligned rectangle.
-        if (worldHull.Length == 4 && collider.Shape is AxisAlignedRectangle2D && collider.Rotation == 0f)
-        {
-            return true;
-        }
-
-        return PenetratesShape(new ConvexProxy2D(worldHull), collider.Shape, collider.Pose);
-    }
-
-    private static bool PenetratesShape(ConvexProxy2D hullProxy, Shape2D shape, Similarity2D pose)
-    {
-        if (shape is SimplePolygon2D simple)
-        {
-            return PenetratesShape(hullProxy, simple.ConvexPieces, pose);
-        }
-
-        if (shape is CompositeShape2D composite)
-        {
-            foreach (var part in composite.Parts)
-            {
-                if (PenetratesShape(hullProxy, part, pose))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        if (shape is not ConvexShape2D convex)
-        {
-            return false;
-        }
-
-        if (convex is ConvexPolygon2D polygon)
-        {
-            return Gjk2D.QuerySeparation(hullProxy, new ConvexProxy2D(polygon.Vertices, pose)).SignedDistance < 0f;
-        }
-
-        var count = convex.GetVertCount();
-        if (count == 0)
-        {
-            return Gjk2D.QuerySeparation(hullProxy, new ConvexProxy2D(convex, pose)).SignedDistance < 0f;
-        }
-
-        Span<Vector2f> vertices = count <= 64 ? stackalloc Vector2f[count] : new Vector2f[count];
-        convex.GetVerts(vertices, out var radius);
-        return Gjk2D.QuerySeparation(hullProxy, new ConvexProxy2D(vertices, pose, radius)).SignedDistance < 0f;
+        return _collision.QueryBoxPenetrations(Rect2f.Create(min, max), _queryColliders, _worldLayer, includeSensors: false) > 0;
     }
 
     /// <summary>Flies what it has shot or thrown one step.</summary>

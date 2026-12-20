@@ -1,5 +1,4 @@
 using App2d.Core;
-using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Validation;
@@ -30,8 +29,8 @@ public sealed class Shot
     public float RemainingLifetime { get; internal set; }
     /// <summary>It flies point first, turned the way it goes.</summary>
     public bool Pointed { get; internal set; }
-    /// <summary>The thing itself, drawn as it flies, and the world units it is drawn at per unit of its own.</summary>
-    public CharacterPart? Part { get; internal set; }
+    public ProjectileId ProjectileId { get; internal set; }
+    /// <summary>World units per authored projectile unit.</summary>
     public float Scale { get; internal set; } = 1;
     public Player.WeaponId Weapon { get; internal set; }
     public bool IsActive => Collider.IsEnabled;
@@ -53,7 +52,7 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
     public Shot Launch(Projectile projectile, float scale, Vector2f position, Vector2f velocity, Vector2f? origin = null, Player.WeaponId weapon = default)
     {
         var shot = Launch(position, velocity, projectile.Size * scale, projectile.Lifetime, projectile.Strike.Damage, projectile.Gravity * scale, origin, projectile.Pointed);
-        shot.Part = projectile.Part;
+        shot.ProjectileId = projectile.Id;
         shot.Scale = scale;
         shot.Weapon = weapon;
         shot.Attack.Weapon = weapon;
@@ -70,7 +69,7 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
         shot.Gravity = gravity;
         shot.RemainingLifetime = lifetime;
         shot.Pointed = pointed;
-        shot.Part = null;
+        shot.ProjectileId = default;
         shot.Scale = 1;
         shot.Weapon = default;
         shot.Attack.Sequence++;

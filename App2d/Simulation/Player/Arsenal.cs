@@ -94,14 +94,14 @@ public sealed partial class Arsenal
     public WeaponLoadout Weapons { get; private set; } = WeaponLoadout.Starting;
     public Collider2D? ActiveGuard { get; private set; }
     public WeaponId GuardWeapon => Shield?.Weapon ?? WeaponId.None;
-    public float? ShieldSpeedMultiplier => Shield is { } shield ? WeaponCatalog.Get(shield.Weapon).ShieldSpec?.MoveSpeedMultiplier : null;
+    public float? ShieldSpeedMultiplier => Shield is { } shield ? WeaponCatalog.Rules(shield.Weapon).ShieldSpec?.MoveSpeedMultiplier : null;
     public bool IsGuarding { get; private set; }
     public bool IsHoldingShield => _shieldHeld;
 
     public void EquipWeapons(WeaponLoadout weapons)
     {
         if (Weapons == weapons) return;
-        if (!WeaponCatalog.IsKnown(weapons.Left) || !WeaponCatalog.IsKnown(weapons.Right) ||
+        if (!WeaponCatalog.HasRules(weapons.Left) || !WeaponCatalog.HasRules(weapons.Right) ||
             (weapons.Left == weapons.Right && !weapons.Left.IsNone))
         {
             throw new ArgumentOutOfRangeException(nameof(weapons));
@@ -228,13 +228,13 @@ public sealed partial class Arsenal
     public void UseWeapon(WeaponHand hand, float facing, bool downward = false)
     {
         var weapon = Weapons[hand];
-        var item = WeaponCatalog.Get(weapon);
+        var item = WeaponCatalog.Rules(weapon);
         if (item.Ranged is { Mode: RangedMode.Draw } draw) _ranged.Use(weapon, hand, draw, facing);
         else if (!IsCasting && !RangedBusy) _melee.Use(weapon, hand, facing, downward);
     }
 
     /// <summary>What a ranged weapon launches.</summary>
-    private static Projectile Launched(WeaponId weapon) => WeaponCatalog.Get(weapon).Projectile ?? throw new InvalidDataException($"Weapon '{weapon}' launches nothing.");
+    private static Projectile Launched(WeaponId weapon) => WeaponCatalog.Rules(weapon).Projectile ?? throw new InvalidDataException($"Weapon '{weapon}' launches nothing.");
 
     private void Throw(ThrowProfile toss, float facing)
     {
@@ -252,7 +252,7 @@ public sealed partial class Arsenal
     }
 
     private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>
-        WeaponCatalog.Get(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero.Character.Skeleton) : null;
+        WeaponCatalog.Rules(weapon).Shield is { } shape ? new(weapon, grip, shape, _hero.Character.Skeleton) : null;
 
     internal void SyncPose(float deltaSeconds, float facing)
     {
