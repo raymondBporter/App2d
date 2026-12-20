@@ -1,11 +1,14 @@
 using App2d.Animation;
 using App2d.Cast.Skeletons;
+using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Player;
+using App2d.Views.Combat;
+using System.Collections.Immutable;
 
 namespace App2d.Views.Hero;
 
@@ -26,6 +29,8 @@ public sealed class HeroView : IDisposable
     private PlayerState _state;
     private Vector2f _capeAirflow;
     private double _clock;
+    private ImmutableArray<MeshVertexEffect2D> _statusEffects;
+    private StatusTint? _statusTint;
 
     internal HeroView(Scene2D scene, HeroDirector director)
     {
@@ -53,6 +58,25 @@ public sealed class HeroView : IDisposable
         _capeAirflow = default;
         _visual.Pose = null;
         _farSide.Pose = null;
+        _visual.VertexEffects = [];
+        _farSide.VertexEffects = [];
+    }
+
+    public void ApplyStatusTint(EntityId2D playerId, StatusEffectsView? statusEffects)
+    {
+        if (statusEffects is not null && statusEffects.TryGetTint(playerId, out var color, out var strength))
+        {
+            if (_statusTint is null) _statusEffects = [_statusTint = new()];
+            _statusTint.Tint = color;
+            _statusTint.Strength = strength;
+            _visual.VertexEffects = _statusEffects;
+            _farSide.VertexEffects = _statusEffects;
+        }
+        else if (!_visual.VertexEffects.IsEmpty)
+        {
+            _visual.VertexEffects = [];
+            _farSide.VertexEffects = [];
+        }
     }
 
     public void ApplyState(PlayerState state)
@@ -175,5 +199,22 @@ public sealed class HeroView : IDisposable
     {
         _scene.Remove(_visual);
         _scene.Remove(_farSide);
+    }
+
+    private sealed record StatusTint : MeshVertexEffect2D
+    {
+        public Color4b Tint { get; set; }
+        public float Strength { get; set; }
+
+        public override LayeredVertex Apply(LayeredVertex vertex, float time)
+        {
+            var pulse = .72f + .28f * (MathF.Sin(time * 7f) * .5f + .5f);
+            var tint = Tint;
+            tint.A = vertex.Color.A;
+            return vertex with
+            {
+                Color = Color4b.Lerp(vertex.Color, tint, Strength * pulse)
+            };
+        }
     }
 }

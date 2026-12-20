@@ -75,6 +75,7 @@ public sealed partial class Arsenal
         _fireballs = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, _, _) => Publish(new FireballImpact(position)));
         _explodes = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, _spellTuning, Publish);
+        _meteors = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, _spellTuning, Publish);
         _energyBoltProjectile = hero.BlastProjectile with { Strike = new(_spellTuning.EnergyBoltDamage) };
         _fireballProjectile = hero.BlastProjectile with { Size = new(.36f, .36f), Strike = new(_spellTuning.FireballDamage), Speed = 23f, Lifetime = 1.0f };
         _lightningAttack = new(ownerBody.EntityId, ownerFaction) { Damage = _spellTuning.LightningDamage };
@@ -193,6 +194,7 @@ public sealed partial class Arsenal
         _energyBolts.Reset();
         _fireballs.Reset();
         _explodes.Reset();
+        _meteors.Reset();
         _shieldHeld = false;
         IsGuarding = false;
         DisableGuard();

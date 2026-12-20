@@ -297,8 +297,10 @@ public sealed class World : IDisposable
 
         // Everything is where it ends this tick: weapons swung, enemies posed, shots flown. Now who hit whom.
         Level.Enemies.AdvanceShots();
-        // Settle fuses before new projectile contacts so a charge gets its full fuse on the target.
+        // Settle fuses and status timers before new projectile contacts so fresh applications get their full interval.
         Arsenal.ResolveStickyBlasts(Combat, TickSeconds);
+        Combat.Statuses.Update(TickSeconds, Combat, _events);
+        Arsenal.ResolveMeteors(Combat, TickSeconds);
         Combat.Resolve();
         Player.BounceFromDownAttack();
         if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.Body.WorldBounds, out var sourceX))
@@ -334,6 +336,7 @@ public sealed class World : IDisposable
     {
         RestartSeconds = 0f;
         Dismount(hop: false);
+        Combat.Statuses.ClearFor(Player.Id);
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Arsenal.SyncPose(0, Player.Facing);
         Level.UpdateStreaming(Respawn.Position);

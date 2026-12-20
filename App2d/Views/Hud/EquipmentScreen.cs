@@ -34,7 +34,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
     {
         public const int InventoryHeight = 44;
         public bool IsSpellCell => SpellSlot is not null || BookSpell is not null;
-        public int Height => IsSpellCell ? (SpellSlot is not null ? 96 : 58) : (Slot is null ? InventoryHeight : 54);
+        public int Height => IsSpellCell ? (SpellSlot is not null ? 96 : 46) : (Slot is null ? InventoryHeight : 54);
         public int Width => IsSpellCell ? 460 : (Slot is null ? 66 : Height);
         public Vector2f Center => new(X + Width / 2f, Y + Height / 2f);
         public ScreenRectangle2D Bounds => new(X, Y, X + Width, Y + Height);
@@ -91,7 +91,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         for (var i = 0; i < SpellLoadout.SlotCount; i++)
             yield return new(46, 152 + i * 112, SpellSlot: i);
         for (var i = 0; i < SpellCatalog.All.Length; i++)
-            yield return new(574, 148 + i * 65, BookSpell: SpellCatalog.All[i].Id);
+            yield return new(574, 148 + i * 51, BookSpell: SpellCatalog.All[i].Id);
     }
 
     private Cell[] ActiveCells => _tab == Tab.Gear ? Cells : SpellCells;
@@ -262,8 +262,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             (hovered || (isDropTarget && cell.SpellSlot is not null) ? 2.5f : selectedSlot ? 2f : 1.2f) * _scale);
 
         var tuning = DisplayTuning.Value;
-        var iconCenter = min + new Vector2f(cell.SpellSlot is not null ? 44 : 30, cell.Height / 2f) * _scale;
-        var iconRadius = (cell.SpellSlot is not null ? 24 : 18) * _scale;
+        var iconCenter = min + new Vector2f(cell.SpellSlot is not null ? 44 : 27, cell.Height / 2f) * _scale;
+        var iconRadius = (cell.SpellSlot is not null ? 24 : 15) * _scale;
 
         if (cell.SpellSlot is { } slot)
         {
@@ -297,14 +297,14 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             var alpha = IsDragging && hovered && !draggingThis ? 90 : 255;
             DrawSpellIcon(layer, iconCenter + dragOffset, iconRadius, info, alpha);
 
-            Text(draw, min + new Vector2f(58, 9) * _scale, info.Name, 18, Color4b.White);
-            Text(draw, min + new Vector2f(58, 31) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
+            Text(draw, min + new Vector2f(52, 5) * _scale, info.Name, 17, Color4b.White);
+            Text(draw, min + new Vector2f(52, 24) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
 
             var equippedSlot = wardrobe.Spells.IndexOf(bookSpell);
             if (equippedSlot >= 0)
             {
-                var pillMin = min + new Vector2f(cell.Width - 82, 15) * _scale;
-                var pillMax = min + new Vector2f(cell.Width - 12, 42) * _scale;
+                var pillMin = min + new Vector2f(cell.Width - 82, 10) * _scale;
+                var pillMax = min + new Vector2f(cell.Width - 12, 36) * _scale;
                 draw.AddRectFilled(pillMin.ToVector2(), pillMax.ToVector2(), DropFill.PackedValue, 5 * _scale);
                 draw.AddRect(pillMin.ToVector2(), pillMax.ToVector2(), Accent.PackedValue, 5 * _scale, ImDrawFlags.None, 1.5f * _scale);
                 DrawBinding(draw, equippedSlot, pillMin, pillMax, Accent);
@@ -325,6 +325,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.ExplodeDamage} delayed blast",
             SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.LightningDamage} sky ray",
             SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {tuning.FlamestrikeDamage} ground ray",
+            SpellId.Poison => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.PoisonTickDamage}x{tuning.PoisonTickCount} poison / {tuning.PoisonTickIntervalSeconds:0.0}s",
+            SpellId.MeteorSwarm => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.MeteorSwarmCount}x{tuning.MeteorSwarmDamage} meteors",
             _ => ""
         };
     }
@@ -386,6 +388,21 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
                 draw.AddTriangleFilled(P(-0.5f, 0.58f), P(0.5f, 0.58f), P(0f, -0.68f), Tint(new(210, 42, 24)).PackedValue);
                 draw.AddTriangleFilled(P(-0.32f, 0.58f), P(0.32f, 0.58f), P(0f, -0.34f), Tint(new(255, 138, 36)).PackedValue);
                 draw.AddTriangleFilled(P(-0.16f, 0.58f), P(0.16f, 0.58f), P(0f, 0.02f), Tint(new(255, 236, 130)).PackedValue);
+                break;
+            case SpellId.Poison:
+                draw.AddTriangleFilled(P(-0.38f, 0.12f), P(0.38f, 0.12f), P(0f, -0.66f), Tint(new(64, 198, 76)).PackedValue);
+                draw.AddCircleFilled(P(0f, 0.18f), radius * 0.4f, Tint(new(92, 226, 104)).PackedValue);
+                draw.AddCircleFilled(P(-0.12f, 0.12f), radius * 0.14f, Tint(new(196, 255, 180)).PackedValue);
+                draw.AddCircleFilled(P(0.38f, -0.26f), radius * 0.14f, Tint(new(148, 255, 128)).PackedValue);
+                draw.AddCircleFilled(P(-0.36f, -0.18f), radius * 0.1f, Tint(new(148, 255, 128)).PackedValue);
+                break;
+            case SpellId.MeteorSwarm:
+                draw.AddLine(P(-0.52f, -0.46f), P(-0.16f, 0.14f), Tint(new(255, 104, 38)).PackedValue, MathF.Max(1.5f, radius * 0.14f));
+                draw.AddLine(P(-0.18f, -0.62f), P(0.18f, 0.2f), Tint(new(255, 152, 52)).PackedValue, MathF.Max(1.8f, radius * 0.16f));
+                draw.AddLine(P(0.16f, -0.46f), P(0.46f, 0.26f), Tint(new(255, 104, 38)).PackedValue, MathF.Max(1.5f, radius * 0.14f));
+                draw.AddCircleFilled(P(-0.16f, 0.18f), radius * 0.18f, Tint(new(255, 222, 108)).PackedValue);
+                draw.AddCircleFilled(P(0.18f, 0.26f), radius * 0.22f, Tint(new(255, 222, 108)).PackedValue);
+                draw.AddCircleFilled(P(0.46f, 0.3f), radius * 0.16f, Tint(new(255, 180, 72)).PackedValue);
                 break;
         }
     }

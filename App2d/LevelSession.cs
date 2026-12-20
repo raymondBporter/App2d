@@ -32,13 +32,14 @@ internal sealed class LevelSession : IDisposable
     private readonly BowView _weapons;
     private readonly ShotViews _shots;
     private readonly SpellView _spells;
+    private readonly StatusEffectsView _statusEffects;
     private readonly EnemiesView _enemies;
     private readonly MountsView _mounts;
     private readonly ContactView _contacts;
     private readonly AirJumpCloud _jumpCloud;
     private readonly TraversalDebugView _traversalDebug;
     private readonly Scene2D _scene;
-    private readonly RenderPass2D _spellPass, _saveFeedbackPass;
+    private readonly RenderPass2D _spellPass, _statusPass, _saveFeedbackPass;
     private SoundEffectVoice2D _jumpSound;
     private PlayerState _player;
     private float _saveFeedbackSeconds;
@@ -73,7 +74,9 @@ internal sealed class LevelSession : IDisposable
         _shots = new(scene, textures);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
+        _statusEffects = new(World.Combat.Statuses);
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
+        scene.Add(_statusPass = new(_statusEffects.Draw), DrawLayers.Spells);
         scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
         _enemies = new(scene, textures, _worldSounds, World.Level.Enemies);
         _mounts = new(scene, World.Level.Mounts);
@@ -137,6 +140,7 @@ internal sealed class LevelSession : IDisposable
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
         _shots.Update(World.Arsenal.Shots, true);
         _spells.Apply(_player, World.Events);
+        _statusEffects.Apply(World.Events);
         for (var i = 0; i < World.Events.Count; i++)
         {
             Present(World.Events[i]);
@@ -208,6 +212,9 @@ internal sealed class LevelSession : IDisposable
             case PlayerDied:
                 EndJumpSound();
                 break;
+            case MeteorImpact:
+                _camera.Shake(2.0f);
+                break;
             case PlayerRespawned respawn:
                 EndJumpSound();
                 _hero.Reset();
@@ -215,6 +222,7 @@ internal sealed class LevelSession : IDisposable
                 _sounds.Play(SoundEffect.PlayerRespawn);
                 _weapons.Reset();
                 _spells.Reset();
+                _statusEffects.Reset();
                 _contacts.Reset();
                 _jumpCloud.Reset();
                 _enemies.ResetContact();
@@ -241,12 +249,14 @@ internal sealed class LevelSession : IDisposable
     {
         _level.Advance(deltaSeconds);
         _spells.Advance(deltaSeconds);
-        _enemies.Sync(_spells);
+        _statusEffects.Advance(deltaSeconds);
+        _enemies.Sync(_spells, _statusEffects);
         _mounts.Sync();
         _contacts.Advance(deltaSeconds);
         _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         if (Paused) World.Arsenal.Director.AdvancePresentation(deltaSeconds);
         _hero.Advance(deltaSeconds);
+        _hero.ApplyStatusTint(World.Player.Id, _statusEffects);
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
     }
 
@@ -281,6 +291,7 @@ internal sealed class LevelSession : IDisposable
         EndJumpSound();
         _weapons.Suspend();
         _spells.Reset();
+        _statusEffects.Reset();
         _contacts.Reset();
         _jumpCloud.Reset();
         _enemies.ResetContact();
@@ -354,6 +365,7 @@ internal sealed class LevelSession : IDisposable
         _shots.Dispose();
         _spells.Dispose();
         _scene.Remove(_spellPass);
+        _scene.Remove(_statusPass);
         _scene.Remove(_saveFeedbackPass);
         _hero.Dispose();
         _terrain.Dispose();

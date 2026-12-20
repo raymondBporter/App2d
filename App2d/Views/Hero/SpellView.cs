@@ -21,6 +21,10 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     private const float FlamestrikePillarSeconds = .55f;
     private const float FlamestrikeBurnSeconds = .75f;
     private const float FlamestrikeMissSeconds = .18f;
+    private const float PoisonHitBurstSeconds = .34f;
+    private const float PoisonMissBurstSeconds = .18f;
+    private const float SkyRiftSeconds = .55f;
+    private const float MeteorBlastSeconds = .46f;
     private const float SkyDropHeight = 460f;
     private const float PillarHeight = 135f;
 
@@ -28,10 +32,16 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     private readonly record struct FireBurst(Vector2f Position, EntityId2D Target, float Remaining);
     private readonly record struct LightningBolt(Vector2f Position, EntityId2D Target, float Remaining, float Duration, int Seed);
     private readonly record struct FlamePillar(Vector2f GroundPosition, Vector2f Position, EntityId2D Target, float Remaining, float Duration, float BurnRemaining);
+    private readonly record struct PoisonBurst(Vector2f Position, bool IsHit, float Remaining, float Duration);
+    private readonly record struct SkyRift(Vector2f Position, float Remaining);
+    private readonly record struct MeteorBlast(Vector2f Position, float Remaining);
 
     private readonly List<FireBurst> _fireBursts = [];
     private readonly List<LightningBolt> _lightningBolts = [];
     private readonly List<FlamePillar> _flamePillars = [];
+    private readonly List<PoisonBurst> _poisonBursts = [];
+    private readonly List<SkyRift> _skyRifts = [];
+    private readonly List<MeteorBlast> _meteorBlasts = [];
     private PlayerState _state;
     private SoundEffectVoice2D _healVoice;
     private bool _healing;
@@ -92,6 +102,20 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
                         _flamePillars.Add(new(hit.Position, hit.Position, default, FlamestrikeMissSeconds, FlamestrikeMissSeconds, 0f));
                     }
                     sounds.PlayAt(SoundEffect.FireballImpact, hit.Position);
+                    break;
+                case PoisonCast poison:
+                    var poisonHit = poison.TargetId.IsValid;
+                    var poisonDuration = poisonHit ? PoisonHitBurstSeconds : PoisonMissBurstSeconds;
+                    _poisonBursts.Add(new(poison.Position, poisonHit, poisonDuration, poisonDuration));
+                    sounds.PlayAt(poisonHit ? SoundEffect.HealComplete : SoundEffect.HealCancel, poison.Position);
+                    break;
+                case MeteorSwarmCast swarm:
+                    _skyRifts.Add(new(swarm.SkyOrigin, SkyRiftSeconds));
+                    sounds.PlayAt(SoundEffect.FireballLaunch, swarm.Position);
+                    break;
+                case MeteorImpact meteor:
+                    _meteorBlasts.Add(new(meteor.Position, MeteorBlastSeconds));
+                    sounds.PlayAt(SoundEffect.FireballImpact, meteor.Position);
                     break;
                 case HealStarted started:
                     StopHeal();
@@ -156,6 +180,24 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
             if (remaining <= 0f && burn <= 0f) _flamePillars.RemoveAt(i);
             else _flamePillars[i] = pillar with { Remaining = remaining, BurnRemaining = burn };
         }
+        for (var i = _poisonBursts.Count - 1; i >= 0; i--)
+        {
+            var burst = _poisonBursts[i];
+            if (burst.Remaining <= dt) _poisonBursts.RemoveAt(i);
+            else _poisonBursts[i] = burst with { Remaining = burst.Remaining - dt };
+        }
+        for (var i = _skyRifts.Count - 1; i >= 0; i--)
+        {
+            var rift = _skyRifts[i];
+            if (rift.Remaining <= dt) _skyRifts.RemoveAt(i);
+            else _skyRifts[i] = rift with { Remaining = rift.Remaining - dt };
+        }
+        for (var i = _meteorBlasts.Count - 1; i >= 0; i--)
+        {
+            var blast = _meteorBlasts[i];
+            if (blast.Remaining <= dt) _meteorBlasts.RemoveAt(i);
+            else _meteorBlasts[i] = blast with { Remaining = blast.Remaining - dt };
+        }
 
         if (_healing)
         {
@@ -213,6 +255,8 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         DrawExplodeEffects(renderer, spells);
         DrawLightningBolts(renderer);
         DrawFlamePillars(renderer);
+        DrawPoisonBursts(renderer);
+        DrawMeteorEffects(renderer, spells);
 
         if (spells.IsHealing)
         {
@@ -307,6 +351,28 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
                     tongue[1] = center + new Vector2f(xOff + 3.5f, -3f);
                     tongue[2] = center + new Vector2f(xOff + sway, h);
                     renderer.DrawWorldConvexPolygon(tongue, i == 1 ? new Color4b(255, 222, 92, 230) : new Color4b(255, 92, 32, 210));
+                }
+                break;
+            case SpellId.Poison:
+                DrawDisk(renderer, center, 3f + 4.5f * progress, new Color4b(46, 148, 52, 220));
+                DrawDisk(renderer, center, 2f + 2.8f * progress, new Color4b(122, 246, 118, 240));
+                renderer.DrawWorldCircle(center, 15 - 6 * progress, new Color4b(92, 226, 104, 185), 1.3f);
+                for (var i = 0; i < 4; i++)
+                {
+                    var angle = _clock * 7.5f + i * MathF.Tau / 4f;
+                    var drop = center + Vector2f.FromPolar(8 + 5 * progress, angle);
+                    DrawDisk(renderer, drop, 2.2f, new Color4b(148, 255, 128, 230));
+                }
+                break;
+            case SpellId.MeteorSwarm:
+                DrawEmber(renderer, center, 3.5f + 5f * progress);
+                renderer.DrawWorldCircle(center, 19 - 5 * progress, new Color4b(255, 114, 46, 195), 1.6f);
+                for (var i = 0; i < 3; i++)
+                {
+                    var angle = _clock * 6f + i * MathF.Tau / 3f;
+                    var chunk = center + Vector2f.FromPolar(10 + 6 * progress, angle);
+                    DrawDisk(renderer, chunk, 3.4f, new Color4b(96, 36, 26, 235));
+                    DrawDisk(renderer, chunk, 2.1f, new Color4b(255, 148, 52, 240));
                 }
                 break;
         }
@@ -467,6 +533,87 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         poly[4] = ground + new Vector2f(-halfWidth * 0.72f + sway * 0.4f, height * 0.45f);
     }
 
+    private void DrawPoisonBursts(Renderer2D renderer)
+    {
+        for (var i = 0; i < _poisonBursts.Count; i++)
+        {
+            var burst = _poisonBursts[i];
+            var fade = Realf.Clamp01(burst.Remaining / burst.Duration);
+            var progress = 1f - fade;
+
+            if (burst.IsHit)
+            {
+                DrawDisk(renderer, burst.Position, float.Lerp(10f, 34f, progress), new Color4b(58, 188, 66, (int)(160 * fade)));
+                renderer.DrawWorldCircle(burst.Position, float.Lerp(12f, 44f, progress), new Color4b(110, 245, 112, (int)(230 * fade)), 2.5f * fade + 0.5f);
+                for (var d = 0; d < 6; d++)
+                {
+                    var angle = d * MathF.Tau / 6f + 0.3f;
+                    var pos = burst.Position + Vector2f.FromPolar(12f + 30f * progress, angle);
+                    DrawDisk(renderer, pos, 2.5f + 2.5f * fade, new Color4b(150, 255, 128, (int)(235 * fade)));
+                }
+            }
+            else
+            {
+                DrawDisk(renderer, burst.Position, float.Lerp(6f, 16f, progress), new Color4b(76, 208, 86, (int)(170 * fade)));
+                renderer.DrawWorldCircle(burst.Position, float.Lerp(8f, 22f, progress), new Color4b(132, 245, 128, (int)(200 * fade)), 1.5f);
+            }
+        }
+    }
+
+    private void DrawMeteorEffects(Renderer2D renderer, SpellState spells)
+    {
+        for (var i = 0; i < _skyRifts.Count; i++)
+        {
+            var rift = _skyRifts[i];
+            var fade = Realf.Clamp01(rift.Remaining / SkyRiftSeconds);
+            var width = 34f + 26f * (1f - fade);
+            DrawDisk(renderer, rift.Position, width * 0.55f, new Color4b(180, 44, 24, (int)(145 * fade)));
+            renderer.DrawWorldCircle(rift.Position, width, new Color4b(255, 134, 48, (int)(205 * fade)), 2.5f * fade + 0.5f);
+            DrawDisk(renderer, rift.Position, width * 0.28f, new Color4b(255, 226, 122, (int)(220 * fade)));
+        }
+
+        if (!spells.Meteors.IsDefaultOrEmpty)
+        {
+            Span<Vector2f> rock = stackalloc Vector2f[5];
+            for (var i = 0; i < spells.Meteors.Length; i++)
+            {
+                var meteor = spells.Meteors[i];
+                var dir = meteor.Velocity.LengthSquared() > 0.001f
+                    ? Vector2f.Normalize(meteor.Velocity)
+                    : new Vector2f(0f, -1f);
+                var back = -dir;
+                var perp = new Vector2f(-dir.Y, dir.X);
+
+                renderer.DrawWorldSegment(meteor.Position + back * 54f, meteor.Position, new Color4b(188, 42, 22, 130), 14f);
+                renderer.DrawWorldSegment(meteor.Position + back * 36f, meteor.Position, new Color4b(255, 118, 36, 200), 8.5f);
+                renderer.DrawWorldSegment(meteor.Position + back * 18f, meteor.Position, new Color4b(255, 222, 108, 240), 4.2f);
+
+                rock[0] = meteor.Position + dir * 11f;
+                rock[1] = meteor.Position + dir * 2f + perp * 10f;
+                rock[2] = meteor.Position + back * 10f + perp * 7f;
+                rock[3] = meteor.Position + back * 11f - perp * 7f;
+                rock[4] = meteor.Position + dir * 2f - perp * 10f;
+                renderer.DrawWorldConvexPolygon(rock, new Color4b(84, 32, 24));
+                DrawEmber(renderer, meteor.Position + dir * 1.5f, 6.2f);
+            }
+        }
+
+        for (var i = 0; i < _meteorBlasts.Count; i++)
+        {
+            var blast = _meteorBlasts[i];
+            var progress = 1f - Realf.Clamp01(blast.Remaining / MeteorBlastSeconds);
+            var fade = 1f - progress;
+            DrawExplosion(renderer, blast.Position, progress);
+            for (var d = 0; d < 5; d++)
+            {
+                var angle = 0.25f + d * 0.62f;
+                var debrisPos = blast.Position + new Vector2f(MathF.Cos(angle) * 58f * progress, MathF.Sin(angle) * 52f * progress - 36f * progress * progress);
+                DrawDisk(renderer, debrisPos, 2.2f + 2.4f * fade, new Color4b(74, 30, 22, (int)(235 * fade)));
+                DrawDisk(renderer, debrisPos, 1.2f + 1.2f * fade, new Color4b(255, 152, 54, (int)(220 * fade)));
+            }
+        }
+    }
+
     private static void DrawEmber(Renderer2D renderer, Vector2f center, float radius)
     {
         DrawDisk(renderer, center, radius + 1.5f, new Color4b(113, 29, 26));
@@ -528,6 +675,9 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _fireBursts.Clear();
         _lightningBolts.Clear();
         _flamePillars.Clear();
+        _poisonBursts.Clear();
+        _skyRifts.Clear();
+        _meteorBlasts.Clear();
         _pulse = _cancel = _boltImpact = _fireballImpact = 0;
     }
 

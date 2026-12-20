@@ -11,7 +11,9 @@ public enum SpellId
     GreaterHeal,
     Explode,
     EnergyBolt,
-    Flamestrike
+    Flamestrike,
+    Poison,
+    MeteorSwarm
 }
 
 public enum SpellDelivery
@@ -20,7 +22,9 @@ public enum SpellDelivery
     Projectile,
     StickyExplode,
     RaycastSky,
-    RaycastGround
+    RaycastGround,
+    RaycastStatus,
+    SkyBarrage
 }
 
 public sealed record SpellInfo(
@@ -53,6 +57,8 @@ public static class SpellCatalog
         new(SpellId.Explode, "Explode", "EXPLODE", "Sticks a delayed charge that explodes on the target.", SpellDelivery.StickyExplode, new(247, 96, 40)),
         new(SpellId.EnergyBolt, "Energy Bolt", "E.BOLT", "Heavy arcane projectile with solid damage.", SpellDelivery.Projectile, new(132, 125, 255)),
         new(SpellId.Flamestrike, "Flamestrike", "FLAME", "Erupts ground flames along your sightline for heavy damage.", SpellDelivery.RaycastGround, new(255, 86, 38)),
+        new(SpellId.Poison, "Poison", "POISON", "Fast venom strike that poisons the target over time.", SpellDelivery.RaycastStatus, new(92, 226, 104)),
+        new(SpellId.MeteorSwarm, "Meteor Swarm", "METEOR", "Calls a spread of flaming meteors down onto the area ahead.", SpellDelivery.SkyBarrage, new(255, 114, 46)),
     ];
 
     public static SpellInfo Get(SpellId id)

@@ -43,7 +43,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
     }, cue.Position);
 
     /// <summary>Brings every enemy's drawing up to date with it. An enemy gets its drawing the first time it is seen playing.</summary>
-    public void Sync(SpellView? spells = null)
+    public void Sync(SpellView? spells = null, StatusEffectsView? statusEffects = null)
     {
         // By index: the list is seen through its interface, where a foreach would allocate an enumerator every frame.
         var all = enemies.All;
@@ -60,7 +60,13 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
                 _views.Add(enemy, view = new(scene, textures));
             }
 
-            view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0);
+            var statusStrength = 0f;
+            Color4b statusColor = default;
+            if (statusEffects is not null)
+            {
+                statusEffects.TryGetTint(enemy.Id, out statusColor, out statusStrength);
+            }
+            view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0, statusColor, statusStrength);
         }
     }
 
@@ -81,8 +87,11 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
         private readonly Scene2D _scene;
         private readonly CharacterVisual2D _visual;
         private readonly ShotViews _shots;
-        private ImmutableArray<MeshVertexEffect2D> _heatEffects;
+        private ImmutableArray<MeshVertexEffect2D> _heatOnly;
+        private ImmutableArray<MeshVertexEffect2D> _statusOnly;
+        private ImmutableArray<MeshVertexEffect2D> _heatAndStatus;
         private StickyHeat? _heat;
+        private StatusTint? _status;
 
         public View(Scene2D scene, TextureCache2D textures)
         {
@@ -92,7 +101,7 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             scene.Add(_visual, DrawLayers.Enemies);
         }
 
-        public void Update(Enemy enemy, CharacterPose pose, float heat)
+        public void Update(Enemy enemy, CharacterPose pose, float heat, Color4b statusColor, float statusStrength)
         {
             _visual.IsVisible = enemy.IsEnabled;
             _shots.Update(enemy.Shots, enemy.IsEnabled);
@@ -100,16 +109,43 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             _visual.Pose = pose;
             _visual.Drawn.Clear();
             enemy.Character.AppendDrawn(_visual.Drawn, pose);
-            if (heat > 0)
+            if (heat > 0 && statusStrength > 0)
             {
-                if (_heat is null) _heatEffects = [_heat = new()];
-                _heat.Strength = heat;
-                _visual.VertexEffects = _heatEffects;
+                EnsureHeat();
+                EnsureStatus();
+                _heat!.Strength = heat;
+                _status!.Tint = statusColor;
+                _status.Strength = statusStrength;
+                if (_heatAndStatus.IsDefault) _heatAndStatus = [_status, _heat];
+                _visual.VertexEffects = _heatAndStatus;
+            }
+            else if (heat > 0)
+            {
+                EnsureHeat();
+                _heat!.Strength = heat;
+                _visual.VertexEffects = _heatOnly;
+            }
+            else if (statusStrength > 0)
+            {
+                EnsureStatus();
+                _status!.Tint = statusColor;
+                _status.Strength = statusStrength;
+                _visual.VertexEffects = _statusOnly;
             }
             else
             {
                 _visual.VertexEffects = [];
             }
+        }
+
+        private void EnsureHeat()
+        {
+            if (_heat is null) _heatOnly = [_heat = new()];
+        }
+
+        private void EnsureStatus()
+        {
+            if (_status is null) _statusOnly = [_status = new()];
         }
 
         public void Dispose()
@@ -134,6 +170,23 @@ public sealed class EnemiesView(Scene2D scene, TextureCache2D textures, ISoundEf
             {
                 Position = new(Vector2f.Lerp(point, Wave.Deform(point, time), Strength), vertex.Position.Z),
                 Color = Color4b.Lerp(vertex.Color, heat, .8f * Strength)
+            };
+        }
+    }
+
+    private sealed record StatusTint : MeshVertexEffect2D
+    {
+        public Color4b Tint { get; set; }
+        public float Strength { get; set; }
+
+        public override LayeredVertex Apply(LayeredVertex vertex, float time)
+        {
+            var pulse = .72f + .28f * (MathF.Sin(time * 7f) * .5f + .5f);
+            var tint = Tint;
+            tint.A = vertex.Color.A;
+            return vertex with
+            {
+                Color = Color4b.Lerp(vertex.Color, tint, Strength * pulse)
             };
         }
     }

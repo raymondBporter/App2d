@@ -1,4 +1,5 @@
 using App2d.Core.Tiles;
+using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
 
@@ -598,5 +599,236 @@ public sealed class SpellCastingTests
         {
             Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
         }
+    }
+
+    [Fact]
+    public void PoisonIsFastTierHoldableBlockedByWallAndAppliesAfterFullIntervalForAllTicks()
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        List<LevelThing> things =
+        [
+            new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Tank", true, new(500, 36)) { Enemy = Roster.Centaur }
+        ];
+        using var world = new World(new(TestLevels.Body(), map, things)
+        {
+            PlayerMaximumHealth = 100,
+            Spells = new()
+            {
+                StartingEnergy = 90,
+                EnergyPerSecond = 0,
+                PoisonTickDamage = 1,
+                PoisonTickIntervalSeconds = 0.5f,
+                PoisonTickCount = 8
+            }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        world.Arsenal.EquipSpells(new(SpellId.Poison, SpellId.None, SpellId.None, SpellId.None));
+        var tuning = world.Setup.Spells;
+        Assert.Equal(tuning.FireballSeconds, tuning.PoisonSeconds);
+        Assert.Equal(tuning.FireballCost, tuning.PoisonCost);
+
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var startHp = enemy.Health.Current;
+        var castTicks = (int)MathF.Ceiling(tuning.PoisonSeconds / World.TickSeconds);
+        for (var i = 0; i < castTicks + 4; i++)
+        {
+            world.Step(Spell1);
+            Assert.DoesNotContain(world.Events, e => e is PoisonCast);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+
+        // Release attaches poison immediately with zero direct damage.
+        world.Step(default);
+        var cast = Assert.Single(world.Events.OfType<PoisonCast>());
+        Assert.Equal(enemy.Id, cast.TargetId);
+        Assert.Equal(startHp, enemy.Health.Current);
+        Assert.Equal(90 - tuning.PoisonCost, world.Player.CaptureState().Spells.Energy);
+        Assert.True(world.Combat.Statuses.Has(enemy.Id, StatusEffectKind.Poison));
+
+        var intervalTicks = (int)MathF.Round(tuning.PoisonTickIntervalSeconds / World.TickSeconds);
+        var tickedCount = 0;
+        var expiredCount = 0;
+        for (var t = 1; t < intervalTicks; t++)
+        {
+            world.Step(default);
+            Assert.Equal(startHp, enemy.Health.Current);
+            Assert.DoesNotContain(world.Events, e => e is StatusEffectTicked);
+        }
+
+        // Remaining ticks through 8 full intervals plus extra ticks to confirm no 9th tick.
+        for (var t = intervalTicks; t <= intervalTicks * (tuning.PoisonTickCount + 2); t++)
+        {
+            world.Step(default);
+            tickedCount += world.Events.OfType<StatusEffectTicked>().Count();
+            expiredCount += world.Events.OfType<StatusEffectExpired>().Count();
+        }
+
+        Assert.Equal(tuning.PoisonTickCount, tickedCount);
+        Assert.Equal(1, expiredCount);
+        Assert.False(world.Combat.Statuses.Has(enemy.Id, StatusEffectKind.Poison));
+        Assert.Equal(startHp - tuning.PoisonTickCount * tuning.PoisonTickDamage, enemy.Health.Current);
+
+        using var walled = Arena(enemySide: 1, wall: true, tuning: new() { StartingEnergy = 90, EnergyPerSecond = 0 });
+        walled.Arsenal.EquipSpells(new(SpellId.Poison, SpellId.None, SpellId.None, SpellId.None));
+        var wallEnemy = Assert.Single(walled.Level.Enemies.All);
+        PoisonCast? blocked = null;
+        for (var i = 0; i < castTicks + 2; i++)
+        {
+            walled.Step(i == 0 ? Spell1 : default);
+            blocked ??= walled.Events.OfType<PoisonCast>().SingleOrDefault();
+        }
+        Assert.NotNull(blocked);
+        Assert.False(blocked.TargetId.IsValid);
+        Assert.False(walled.Combat.Statuses.Has(wallEnemy.Id, StatusEffectKind.Poison));
+    }
+
+    [Fact]
+    public void PoisonCanKillEnemyAndRefreshesInsteadOfStacking()
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        List<LevelThing> things =
+        [
+            new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Pest", true, new(200, 36)) { Enemy = Roster.StalkerPest }
+        ];
+        using var world = new World(new(TestLevels.Body(), map, things)
+        {
+            Spells = new()
+            {
+                StartingEnergy = 90,
+                EnergyPerSecond = 0,
+                PoisonTickDamage = 1,
+                PoisonTickIntervalSeconds = 0.25f,
+                PoisonTickCount = 8
+            }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        world.Arsenal.EquipSpells(new(SpellId.Poison, SpellId.None, SpellId.None, SpellId.None));
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.PoisonSeconds / World.TickSeconds);
+
+        // First cast applies poison.
+        for (var i = 0; i < castTicks + 1; i++) world.Step(i == 0 ? Spell1 : default);
+        Assert.Single(world.Combat.Statuses.Active);
+
+        // Wait a few ticks (< interval), then re-cast Poison -> still a single refreshed effect.
+        for (var i = 0; i < 5; i++) world.Step(default);
+        for (var i = 0; i < castTicks + 1; i++) world.Step(i == 0 ? Spell1 : default);
+        var status = Assert.IsType<PoisonStatusEffect>(Assert.Single(world.Combat.Statuses.Active));
+        Assert.Equal(8, status.RemainingTicks);
+
+        // Advance until StalkerPest (2 HP) dies from poison ticks.
+        var expired = 0;
+        for (var i = 0; i < 60; i++)
+        {
+            world.Step(default);
+            expired += world.Events.OfType<StatusEffectExpired>().Count();
+        }
+        Assert.False(enemy.IsAlive);
+        Assert.Equal(1, world.Combat.DefeatedEnemies);
+        Assert.Empty(world.Combat.Statuses.Active);
+        Assert.Equal(1, expired);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void MeteorSwarmIsHoldableLaunchesFiveMeteorsAndHitsSpreadArea(int side)
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        List<LevelThing> things =
+        [
+            new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Near", true, new(side * 260, 36)) { Enemy = Roster.StalkerPest },
+            new(3, ThingKind.Enemy, "Center", true, new(side * 340, 36)) { Enemy = Roster.StalkerPest },
+            new(4, ThingKind.Enemy, "Far", true, new(side * 420, 36)) { Enemy = Roster.StalkerPest },
+        ];
+        using var world = new World(new(TestLevels.Body(), map, things)
+        {
+            PlayerMaximumHealth = 100,
+            Spells = new() { StartingEnergy = 90, EnergyPerSecond = 0 }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        world.Arsenal.EquipSpells(new(SpellId.MeteorSwarm, SpellId.None, SpellId.None, SpellId.None));
+        world.Player.Face(side);
+
+        var tuning = world.Setup.Spells;
+        var castTicks = (int)MathF.Ceiling(tuning.MeteorSwarmSeconds / World.TickSeconds);
+        for (var i = 0; i < castTicks + 4; i++)
+        {
+            world.Step(Spell1);
+            Assert.DoesNotContain(world.Events, e => e is MeteorSwarmCast);
+        }
+        Assert.True(world.Player.CaptureState().Spells.IsSpellReady);
+
+        // Place targets across the landing fan right before releasing so the test checks AoE spread, not walk AI during the hold.
+        var enemies = world.Level.Enemies.All;
+        enemies[0].Body.Position = new(world.Player.Position.X + side * (tuning.MeteorSwarmRange - tuning.MeteorSwarmSpread + 20f), enemies[0].Position.Y);
+        enemies[1].Body.Position = new(world.Player.Position.X + side * tuning.MeteorSwarmRange, enemies[1].Position.Y);
+        enemies[2].Body.Position = new(world.Player.Position.X + side * (tuning.MeteorSwarmRange + tuning.MeteorSwarmSpread - 20f), enemies[2].Position.Y);
+
+        // Release triggers MeteorSwarmCast and deducts energy.
+        world.Step(default);
+        Assert.Single(world.Events.OfType<MeteorSwarmCast>());
+        Assert.Equal(90 - tuning.MeteorSwarmCost, world.Player.CaptureState().Spells.Energy);
+
+        var impacts = new List<MeteorImpact>();
+        for (var i = 0; i < 120; i++)
+        {
+            world.Step(default);
+            impacts.AddRange(world.Events.OfType<MeteorImpact>());
+        }
+
+        Assert.Equal(tuning.MeteorSwarmCount, impacts.Count);
+        Assert.Empty(world.Player.CaptureState().Spells.Meteors);
+        var minX = impacts.Min(i => i.Position.X);
+        var maxX = impacts.Max(i => i.Position.X);
+        Assert.True(maxX - minX >= tuning.MeteorSwarmSpread);
+        foreach (var impact in impacts)
+        {
+            Assert.Equal(side, MathF.Sign(impact.Position.X - world.Player.Position.X));
+        }
+
+        foreach (var enemy in world.Level.Enemies.All)
+        {
+            Assert.True(enemy.Health.Current < enemy.Health.Maximum, $"Expected enemy {enemy.Id} to take meteor damage.");
+        }
+    }
+
+    [Fact]
+    public void MeteorSwarmPassesThroughCeilingAboveSpawnToHitFloorEnemies()
+    {
+        var map = TestLevels.Map();
+        // Floor at y=19, solid ceiling spanning y=30..38 (covering sky spawn height above player).
+        map.Fill((x, y) => y == 19 || y is >= 30 and <= 38 ? TileKind2D.Solid : TileKind2D.Empty);
+        List<LevelThing> things =
+        [
+            new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
+            new(2, ThingKind.Enemy, "Target", true, new(340, 36)) { Enemy = Roster.Centaur }
+        ];
+        using var world = new World(new(TestLevels.Body(), map, things)
+        {
+            PlayerMaximumHealth = 100,
+            Spells = new() { StartingEnergy = 90, EnergyPerSecond = 0 }
+        });
+        for (var i = 0; i < 8; i++) world.Step(default);
+        world.Arsenal.EquipSpells(new(SpellId.MeteorSwarm, SpellId.None, SpellId.None, SpellId.None));
+
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var castTicks = (int)MathF.Ceiling(world.Setup.Spells.MeteorSwarmSeconds / World.TickSeconds);
+        var impacts = new List<MeteorImpact>();
+        for (var i = 0; i < castTicks + 120; i++)
+        {
+            world.Step(i == 0 ? Spell1 : default);
+            impacts.AddRange(world.Events.OfType<MeteorImpact>());
+        }
+
+        Assert.Equal(world.Setup.Spells.MeteorSwarmCount, impacts.Count);
+        Assert.All(impacts, impact => Assert.True(impact.Position.Y < 160f));
+        Assert.True(enemy.Health.Current < enemy.Health.Maximum);
     }
 }

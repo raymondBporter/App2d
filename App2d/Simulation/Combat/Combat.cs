@@ -90,6 +90,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
     };
 
     public Combatants Combatants { get; } = Ensure.RequireNotNull(combatants);
+    public StatusEffects Statuses { get; } = new();
     public int DefeatedEnemies { get; private set; }
     public event Action<CombatDamage>? DamageResolved;
 

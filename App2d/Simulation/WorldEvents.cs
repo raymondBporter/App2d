@@ -85,3 +85,8 @@ public sealed record ExplodeFizzled(Vector2f Position) : WeaponEvent(Position);
 public sealed record ExplodeDetonated(Vector2f Position, EntityId2D TargetId) : WeaponEvent(Position);
 public sealed record LightningStruck(Vector2f Position, EntityId2D TargetId, Vector2f Origin) : WeaponEvent(Position);
 public sealed record FlamestrikeHit(Vector2f Position, Vector2f GroundPosition, EntityId2D TargetId, Vector2f Origin) : WeaponEvent(Position);
+public sealed record PoisonCast(Vector2f Position, EntityId2D TargetId, Vector2f Origin) : WeaponEvent(Position);
+public sealed record MeteorSwarmCast(Vector2f Position, Vector2f SkyOrigin) : WeaponEvent(Position);
+public sealed record MeteorImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record StatusEffectTicked(EntityId2D TargetId, Vector2f Position, StatusEffectKind Kind) : WorldEvent;
+public sealed record StatusEffectExpired(EntityId2D TargetId, Vector2f Position, StatusEffectKind Kind) : WorldEvent;

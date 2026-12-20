@@ -25,5 +25,17 @@
   "energyBoltDamage": 3,
   "flamestrikeCost": 40,
   "flamestrikeSeconds": 0.66,
-  "flamestrikeDamage": 6
+  "flamestrikeDamage": 6,
+  "poisonCost": 20,
+  "poisonSeconds": 0.38,
+  "poisonTickDamage": 1,
+  "poisonTickIntervalSeconds": 2.0,
+  "poisonTickCount": 8,
+  "meteorSwarmCost": 45,
+  "meteorSwarmSeconds": 0.7,
+  "meteorSwarmDamage": 3,
+  "meteorSwarmCount": 5,
+  "meteorSwarmRange": 340,
+  "meteorSwarmSpread": 150,
+  "meteorSwarmRadius": 68
 }

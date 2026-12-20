@@ -34,6 +34,7 @@ public readonly record struct SpellState(int Energy, int MaximumEnergy)
     public ImmutableArray<ShotState> Fireballs { get; init; } = [];
     public ImmutableArray<ShotState> ExplodeShots { get; init; } = [];
     public ImmutableArray<StickyChargeState> ExplodeCharges { get; init; } = [];
+    public ImmutableArray<ShotState> Meteors { get; init; } = [];
 }
 
 public readonly record struct StickyChargeState(EntityId2D TargetId, Vector2f Position, float FuseProgress);

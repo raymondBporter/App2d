@@ -42,6 +42,20 @@ public sealed record SpellTuning : IValidatable
     public float FlamestrikeSeconds { get; init; } = 0.66f;
     public int FlamestrikeDamage { get; init; } = 6;
 
+    public int PoisonCost { get; init; } = 20;
+    public float PoisonSeconds { get; init; } = 0.38f;
+    public int PoisonTickDamage { get; init; } = 1;
+    public float PoisonTickIntervalSeconds { get; init; } = 2.0f;
+    public int PoisonTickCount { get; init; } = 8;
+
+    public int MeteorSwarmCost { get; init; } = 45;
+    public float MeteorSwarmSeconds { get; init; } = 0.70f;
+    public int MeteorSwarmDamage { get; init; } = 3;
+    public int MeteorSwarmCount { get; init; } = 5;
+    public float MeteorSwarmRange { get; init; } = 340f;
+    public float MeteorSwarmSpread { get; init; } = 150f;
+    public float MeteorSwarmRadius { get; init; } = 68f;
+
     public int CostOf(SpellId spell) => spell switch
     {
         SpellId.Heal => HealCost,
@@ -51,6 +65,8 @@ public sealed record SpellTuning : IValidatable
         SpellId.Explode => ExplodeCost,
         SpellId.EnergyBolt => EnergyBoltCost,
         SpellId.Flamestrike => FlamestrikeCost,
+        SpellId.Poison => PoisonCost,
+        SpellId.MeteorSwarm => MeteorSwarmCost,
         _ => 0
     };
 
@@ -63,6 +79,8 @@ public sealed record SpellTuning : IValidatable
         SpellId.Explode => ExplodeSeconds,
         SpellId.EnergyBolt => EnergyBoltSeconds,
         SpellId.Flamestrike => FlamestrikeSeconds,
+        SpellId.Poison => PoisonSeconds,
+        SpellId.MeteorSwarm => MeteorSwarmSeconds,
         _ => 0f
     };
 
@@ -80,6 +98,7 @@ public sealed record SpellTuning : IValidatable
         SpellId.Explode => ExplodeDamage,
         SpellId.EnergyBolt => EnergyBoltDamage,
         SpellId.Flamestrike => FlamestrikeDamage,
+        SpellId.MeteorSwarm => MeteorSwarmDamage,
         _ => 0
     };
 
@@ -119,6 +138,20 @@ public sealed record SpellTuning : IValidatable
         Ensure.InRange(FlamestrikeCost, 1, MaximumEnergy);
         Ensure.Positive(FlamestrikeSeconds);
         Ensure.Positive(FlamestrikeDamage);
+
+        Ensure.InRange(PoisonCost, 1, MaximumEnergy);
+        Ensure.Positive(PoisonSeconds);
+        Ensure.Positive(PoisonTickDamage);
+        Ensure.Positive(PoisonTickIntervalSeconds);
+        Ensure.Positive(PoisonTickCount);
+
+        Ensure.InRange(MeteorSwarmCost, 1, MaximumEnergy);
+        Ensure.Positive(MeteorSwarmSeconds);
+        Ensure.Positive(MeteorSwarmDamage);
+        Ensure.Positive(MeteorSwarmCount);
+        Ensure.Positive(MeteorSwarmRange);
+        Ensure.NonNegative(MeteorSwarmSpread);
+        Ensure.Positive(MeteorSwarmRadius);
 
         return this;
     }

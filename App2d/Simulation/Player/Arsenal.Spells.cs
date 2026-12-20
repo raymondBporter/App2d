@@ -16,6 +16,7 @@ public sealed partial class Arsenal
     private readonly PlayerShots _energyBolts;
     private readonly PlayerShots _fireballs;
     private readonly StickyBlasts _explodes;
+    private readonly MeteorSwarm _meteors;
     private readonly Projectile _energyBoltProjectile;
     private readonly Projectile _fireballProjectile;
     private readonly Attack _lightningAttack;
@@ -66,7 +67,8 @@ public sealed partial class Arsenal
             EnergyBolts = _energyBolts.Capture(),
             Fireballs = _fireballs.Capture(),
             ExplodeShots = _explodes.Shots.Capture(),
-            ExplodeCharges = _explodes.Capture()
+            ExplodeCharges = _explodes.Capture(),
+            Meteors = _meteors.Capture()
         };
     }
 
@@ -159,6 +161,8 @@ public sealed partial class Arsenal
 
     internal void ResolveStickyBlasts(Combat.Combat combat, float dt) => _explodes.DetonateDueCharges(combat, dt);
 
+    internal void ResolveMeteors(Combat.Combat combat, float dt) => _meteors.Update(combat, dt);
+
     // Damage on the last casting tick can still interrupt. Once ready, only release is required.
     internal void ResolveCast(float facing, Combat.Combat? combat = null)
     {
@@ -209,6 +213,34 @@ public sealed partial class Arsenal
             case SpellId.Flamestrike:
                 ResolveFlamestrike(owner, from, facing, combat);
                 break;
+            case SpellId.Poison:
+                ResolvePoison(owner, from, facing, combat);
+                break;
+            case SpellId.MeteorSwarm:
+                _meteors.Launch(owner + SeatLift(), facing);
+                break;
+        }
+    }
+
+    private void ResolvePoison(Vector2f owner, Vector2f from, float facing, Combat.Combat? combat)
+    {
+        var rayOrigin = owner + SeatLift();
+        CastSpellSlab(rayOrigin, facing, combat, out var target, out _, out var wallHit);
+        if (target is not null && combat is not null)
+        {
+            combat.Statuses.Apply(new PoisonStatusEffect(
+                target,
+                _ownerBody.EntityId,
+                _ownerFaction,
+                _spellTuning.PoisonTickDamage,
+                _spellTuning.PoisonTickIntervalSeconds,
+                _spellTuning.PoisonTickCount));
+            Publish(new PoisonCast(target.Position, target.Id, from));
+        }
+        else
+        {
+            var missPoint = wallHit ?? (rayOrigin + new Vector2f(facing * MathF.Min(_spellTuning.RayRange, 220f), 0f));
+            Publish(new PoisonCast(missPoint, default, from));
         }
     }
 

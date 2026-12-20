@@ -216,13 +216,31 @@ public sealed class EquipmentScreenTests
         Assert.Equal(slot1Before, _wardrobe.Spells[0]);
         Assert.Equal(slot0Before, _wardrobe.Spells[1]);
 
-        // Move to Flamestrike (7th spellbook item, index 6: y = 148 + 6 * 65 + 29 = 567) and drag to slot 0 (center 276, 200).
-        MoveTo(new(804, 567));
+        // Move to Flamestrike (7th spellbook item, index 6: y = 148 + 6 * 51 + 23 = 477) and drag to slot 0 (center 276, 200).
+        MoveTo(new(804, 477));
         Tick(A);
         MoveTo(new(276, 200), A);
         Assert.True(_screen.IsDragging);
         Tick();
         Assert.False(_screen.IsDragging);
         Assert.Equal(SpellId.Flamestrike, _wardrobe.Spells[0]);
+
+        // Move to Poison (index 7: y = 148 + 7 * 51 + 23 = 528) and drag to slot 1 (center 276, 312).
+        MoveTo(new(804, 528));
+        Tick(A);
+        MoveTo(new(276, 312), A);
+        Assert.True(_screen.IsDragging);
+        Tick();
+        Assert.False(_screen.IsDragging);
+        Assert.Equal(SpellId.Poison, _wardrobe.Spells[1]);
+
+        // Move to MeteorSwarm (index 8: y = 148 + 8 * 51 + 23 = 579) and drag to slot 2 (center 276, 424).
+        MoveTo(new(804, 579));
+        Tick(A);
+        MoveTo(new(276, 424), A);
+        Assert.True(_screen.IsDragging);
+        Tick();
+        Assert.False(_screen.IsDragging);
+        Assert.Equal(SpellId.MeteorSwarm, _wardrobe.Spells[2]);
     }
 }
