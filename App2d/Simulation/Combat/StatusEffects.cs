@@ -1,4 +1,5 @@
 using App2d.Core;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Combat;
@@ -10,7 +11,7 @@ public enum StatusEffectKind
 
 /// <summary>
 /// A timed gameplay effect attached to a combatant. Subclasses drive per-tick behavior
-/// (damage over time, stat multipliers, etc.) while presentation reads active effects directly.
+/// (damage over time, stat multipliers, etc.) while presentation receives snapshots of active effects.
 /// </summary>
 public abstract class StatusEffect
 {
@@ -145,12 +146,26 @@ public sealed class PoisonStatusEffect : StatusEffect
     }
 }
 
+/// <summary>One active status and the space its target occupies, without a reference to the live combatant.</summary>
+public readonly record struct StatusState(EntityId2D TargetId, StatusEffectKind Kind, Rect2f Bounds, float RemainingFraction);
+
 /// <summary>Tracks all active status effects in the world and updates them once per fixed tick.</summary>
 public sealed class StatusEffects
 {
     private readonly List<StatusEffect> _active = [];
 
     public IReadOnlyList<StatusEffect> Active => _active;
+
+    /// <summary>Copies active statuses on living, enabled targets into a reusable buffer.</summary>
+    public void CaptureActive(List<StatusState> states)
+    {
+        states.Clear();
+        foreach (var effect in _active)
+        {
+            if (effect.IsExpired || !effect.Target.IsAlive || effect.Target is Enemies.Enemy { IsEnabled: false }) continue;
+            states.Add(new(effect.TargetId, effect.Kind, effect.Target.Body.WorldBounds, effect.RemainingFraction));
+        }
+    }
 
     public void Apply(StatusEffect effect)
     {

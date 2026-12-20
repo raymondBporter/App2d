@@ -237,7 +237,9 @@ internal sealed record WeaponDefinition(
     public PartCollider? Shield { get; private set; }
 
     public Vector2f Guard => Part?.EffectiveGuard ?? WeaponParts.SwordGuard;
-    public Vector2f LaunchOffset => Part?.LaunchPoint ?? Tip;
+    /// <summary>Parts use an authored release anchor. Procedural weapons supply an explicit tip instead.</summary>
+    public Vector2f LaunchOffset => Part is null ? Tip : Part.LaunchPoint
+        ?? throw new InvalidDataException($"Ranged weapon '{Id}' needs an explicit launch point on '{Part.Name}'.");
     public int Damage => Melee?.Damage ?? Ranged?.Projectile.Strike.Damage ?? 0;
     public float Speed => Melee?.Speed ?? Ranged?.ThrowSpeed ?? 1f;
     public Projectile? Projectile => Ranged?.Projectile;
@@ -290,6 +292,8 @@ internal sealed record WeaponDefinition(
         Melee?.Validate();
         Ranged?.Validate();
         ShieldSpec?.Validate();
+
+        if (Ranged is not null) Ensure.Finite(LaunchOffset);
 
         Shield = null;
         if (Part is null)
@@ -401,6 +405,7 @@ internal static class WeaponCatalog
         new(WeaponId.Bow, "bow", "Bow", WeaponRig.Bow)
         {
             With = new("props/quiver", PersonSkeleton.BodyArt),
+            ProjectilePartKey = "props/arrow",
             Ranged = WeaponRanged.Draw(
                 damage: 2,
                 size: new(.75f, .14f),

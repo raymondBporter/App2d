@@ -59,10 +59,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
                 _views.Add(enemy, view = new(scene));
             }
 
-            var statusStrength = 0f;
-            Color4b statusColor = default;
-            statusEffects?.TryGetTint(enemy.Id, out statusColor, out statusStrength);
-            view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0, statusColor, statusStrength);
+            view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0, statusEffects?.EffectsOn(enemy.Id) ?? []);
         }
     }
 
@@ -87,7 +84,6 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
         private ImmutableArray<MeshVertexEffect2D> _statusOnly;
         private ImmutableArray<MeshVertexEffect2D> _heatAndStatus;
         private StickyHeat? _heat;
-        private StatusTint? _status;
 
         public View(Scene2D scene)
         {
@@ -97,7 +93,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
             scene.Add(_visual, DrawLayers.Enemies);
         }
 
-        public void Update(Enemy enemy, CharacterPose pose, float heat, Color4b statusColor, float statusStrength)
+        public void Update(Enemy enemy, CharacterPose pose, float heat, ImmutableArray<MeshVertexEffect2D> status)
         {
             _visual.IsVisible = enemy.IsEnabled;
             _shots.Update(enemy.Shots, enemy.IsEnabled);
@@ -105,43 +101,20 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
             _visual.Pose = pose;
             _visual.Drawn.Clear();
             enemy.Character.AppendDrawn(_visual.Drawn, pose);
-            if (heat > 0 && statusStrength > 0)
+            if (heat <= 0)
             {
-                EnsureHeat();
-                EnsureStatus();
-                _heat!.Strength = heat;
-                _status!.Tint = statusColor;
-                _status.Strength = statusStrength;
-                if (_heatAndStatus.IsDefault) _heatAndStatus = [_status, _heat];
-                _visual.VertexEffects = _heatAndStatus;
+                _visual.VertexEffects = status;
+                return;
             }
-            else if (heat > 0)
-            {
-                EnsureHeat();
-                _heat!.Strength = heat;
-                _visual.VertexEffects = _heatOnly;
-            }
-            else if (statusStrength > 0)
-            {
-                EnsureStatus();
-                _status!.Tint = statusColor;
-                _status.Strength = statusStrength;
-                _visual.VertexEffects = _statusOnly;
-            }
-            else
-            {
-                _visual.VertexEffects = [];
-            }
-        }
 
-        private void EnsureHeat()
-        {
             if (_heat is null) _heatOnly = [_heat = new()];
-        }
-
-        private void EnsureStatus()
-        {
-            if (_status is null) _statusOnly = [_status = new()];
+            _heat.Strength = heat;
+            if (!status.IsEmpty && status != _statusOnly)
+            {
+                _statusOnly = status;
+                _heatAndStatus = [.. status, _heat];
+            }
+            _visual.VertexEffects = status.IsEmpty ? _heatOnly : _heatAndStatus;
         }
 
         public void Dispose()
@@ -166,23 +139,6 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
             {
                 Position = new(Vector2f.Lerp(point, Wave.Deform(point, time), Strength), vertex.Position.Z),
                 Color = Color4b.Lerp(vertex.Color, heat, .8f * Strength)
-            };
-        }
-    }
-
-    private sealed record StatusTint : MeshVertexEffect2D
-    {
-        public Color4b Tint { get; set; }
-        public float Strength { get; set; }
-
-        public override LayeredVertex Apply(LayeredVertex vertex, float time)
-        {
-            var pulse = .72f + .28f * (MathF.Sin(time * 7f) * .5f + .5f);
-            var tint = Tint;
-            tint.A = vertex.Color.A;
-            return vertex with
-            {
-                Color = Color4b.Lerp(vertex.Color, tint, Strength * pulse)
             };
         }
     }

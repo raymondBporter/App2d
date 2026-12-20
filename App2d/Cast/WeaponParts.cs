@@ -344,7 +344,8 @@ public static class WeaponParts
             RenderGraphic.Extrude(ShortSpearHeadShape, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
         {
             Colliders = [PartCollider.Of("short-spear/head", Layers.AttackRole, ShortSpearHeadShape)],
-            Tip = new(.85f, 0)
+            Tip = new(.85f, 0),
+            LaunchPoint = new(.1975f, 0)
         }, source);
 
         resources.Register("weapons/axe", () => new CharacterPart("weapons/axe", RenderGraphic.Group(
@@ -400,6 +401,9 @@ public static class WeaponParts
             return new CharacterPart("props/bolt-quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
+        resources.Register("props/arrow", static () => Arrow("props/arrow", .75f), source);
+        resources.Register("props/centaur-arrow", static () => Arrow("props/centaur-arrow", .72f), source);
+
         resources.Register("props/crossbow-bolt", () => new CharacterPart("props/crossbow-bolt", RenderGraphic.Group(
             RenderGraphic.Path([new(-0.3625f, 0f), new(0.225f, 0f)], Mat("weapons/bolt-shaft"), name: "crossbow-bolt/shaft"),
             RenderGraphic.Shape(CrossbowBoltFletchUpper, Mat("weapons/bolt-fletch"), -0.005f, name: "crossbow-bolt/fletch-upper"),
@@ -451,6 +455,19 @@ public static class WeaponParts
             Tip = HeavyCrossbowTip,
             LaunchPoint = HeavyCrossbowLaunch
         }, source);
+    }
+
+    private static CharacterPart Arrow(string name, float length)
+    {
+        var fletching = Paint("#bd8255");
+        return new(name, RenderGraphic.Group(
+            RenderGraphic.Shape(AxisAlignedRectangle2D.FromSize(length * .72f, .0252f), Paint("#d8d4bd")),
+            RenderGraphic.Shape(Triangle2D.Create(new(-length * .5f, 0), new(-length * .22f, 0),
+                new(-length * .43f, .07f)), fletching),
+            RenderGraphic.Shape(Triangle2D.Create(new(-length * .5f, 0), new(-length * .43f, -.07f),
+                new(-length * .22f, 0)), fletching),
+            RenderGraphic.Shape(Triangle2D.Create(new(length * .28f, -.049f), new(length * .5f, 0),
+                new(length * .28f, .049f)), Paint("#9bb8ba"))));
     }
 
     public static Attachment Bow(MountId mount, float scale = 1) =>

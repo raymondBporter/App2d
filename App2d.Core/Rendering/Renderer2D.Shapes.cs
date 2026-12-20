@@ -214,6 +214,19 @@ public sealed partial class Renderer2D
         Line(View.WorldToDevice(start), View.WorldToDevice(end), color, width, cap, cap);
     }
 
+    /// <summary>Draws a filled world-space circle without allocating a shape or material.</summary>
+    public void DrawWorldDisk(Vector2f center, float radius, Color4b color)
+    {
+        RequireFrame();
+        Ensure.Finite(center);
+        Ensure.NonNegative(radius);
+        if (radius == 0) return;
+        Span<Vector2f> points = stackalloc Vector2f[VertexGenerator2D.UnitCircleSegments];
+        var segments = ShapeTessellation2D.CurveSegments(radius, View.WorldToDeviceMatrix);
+        VertexGenerator2D.WriteCircle(points[..segments], center, radius);
+        DrawWorldConvexPolygon(points[..segments], color);
+    }
+
     /// <summary>Draws a world-space circle outline with width in device pixels or world units.</summary>
     public void DrawWorldCircle(Vector2f center, float radius, Color4b color,
         float strokeWidth = 2f, StrokeUnits2D units = StrokeUnits2D.Pixels)

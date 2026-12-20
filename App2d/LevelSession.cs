@@ -7,6 +7,7 @@ using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 using App2d.Views.Combat;
+using App2d.Views.Effects;
 using App2d.Views.Hero;
 using App2d.Views.Hud;
 using App2d.Views.Level;
@@ -32,11 +33,12 @@ internal sealed class LevelSession : IDisposable
     private readonly BowView _weapons;
     private readonly ShotViews _shots;
     private readonly SpellView _spells;
+    private readonly List<StatusState> _activeStatuses = [];
     private readonly StatusEffectsView _statusEffects;
     private readonly EnemiesView _enemies;
     private readonly MountsView _mounts;
     private readonly ContactView _contacts;
-    private readonly AirJumpCloud _jumpCloud;
+    private readonly AirJumpView _airJump;
     private readonly TraversalDebugView _traversalDebug;
     private readonly Scene2D _scene;
     private readonly RenderPass2D _spellPass, _statusPass, _saveFeedbackPass;
@@ -74,14 +76,14 @@ internal sealed class LevelSession : IDisposable
         _shots = new(scene);
         _spells = new(_worldSounds);
         _spells.Apply(_player, []);
-        _statusEffects = new(World.Combat.Statuses);
+        _statusEffects = new(_activeStatuses);
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);
         scene.Add(_statusPass = new(_statusEffects.Draw), DrawLayers.Spells);
         scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
         _enemies = new(scene, _worldSounds, World.Level.Enemies);
         _mounts = new(scene, World.Level.Mounts);
         _contacts = new(scene);
-        _jumpCloud = new(scene);
+        _airJump = new(scene);
         _enemies.Sync();
         _hero.ApplyState(_player);
     }
@@ -186,7 +188,7 @@ internal sealed class LevelSession : IDisposable
                 _jumpSound = _sounds.Begin(SoundEffect.PlayerJump, 0.3f);
                 break;
             case PlayerAirJumped jump:
-                _jumpCloud.Present(jump.Position - new Vector2f(0, traversal.PlayerColliderSize.Y * .5f));
+                _airJump.Present(jump.Position - new Vector2f(0, traversal.PlayerColliderSize.Y * .5f));
                 break;
             case PlayerLanded landed:
                 EndJumpSound();
@@ -224,7 +226,7 @@ internal sealed class LevelSession : IDisposable
                 _spells.Reset();
                 _statusEffects.Reset();
                 _contacts.Reset();
-                _jumpCloud.Reset();
+                _airJump.Reset();
                 _enemies.ResetContact();
                 break;
             case GoalReached:
@@ -249,11 +251,12 @@ internal sealed class LevelSession : IDisposable
     {
         _level.Advance(deltaSeconds);
         _spells.Advance(deltaSeconds);
+        World.Combat.Statuses.CaptureActive(_activeStatuses);
         _statusEffects.Advance(deltaSeconds);
         _enemies.Sync(_spells, _statusEffects);
         _mounts.Sync();
         _contacts.Advance(deltaSeconds);
-        _jumpCloud.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
+        _airJump.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         if (Paused) World.Arsenal.Director.AdvancePresentation(deltaSeconds);
         _hero.Advance(deltaSeconds);
         _hero.ApplyStatusTint(World.Player.Id, _statusEffects);
@@ -293,7 +296,7 @@ internal sealed class LevelSession : IDisposable
         _spells.Reset();
         _statusEffects.Reset();
         _contacts.Reset();
-        _jumpCloud.Reset();
+        _airJump.Reset();
         _enemies.ResetContact();
         World.Arsenal.Director.ResetContact();
         _input.Reset();
@@ -360,7 +363,7 @@ internal sealed class LevelSession : IDisposable
         _enemies.Dispose();
         _mounts.Dispose();
         _contacts.Dispose();
-        _jumpCloud.Dispose();
+        _airJump.Dispose();
         _weapons.Dispose();
         _shots.Dispose();
         _spells.Dispose();

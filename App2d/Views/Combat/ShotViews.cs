@@ -1,129 +1,45 @@
-using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Combat;
 
 namespace App2d.Views.Combat;
 
-/// <summary>
-/// Draws one shooter's shots in flight: an enemy's, or the player's. A shot carrying a <see cref="CharacterPart"/> (such as a
-/// rock or spear) renders its standalone <see cref="RenderGraphic"/> directly with <see cref="GraphicVisual2D"/>; any other is an arrow.
-/// </summary>
+/// <summary>Places one shooter's projectile art. Reuse scene objects even when the next shot is a different weapon.</summary>
 internal sealed class ShotViews(Scene2D scene) : IDisposable
 {
-    private readonly List<View> _views = [];
+    private readonly List<GraphicVisual2D> _views = [];
 
     public void Update(IReadOnlyList<Shot> flying, bool visible)
     {
-        var count = visible ? flying.Count : 0;
-        for (var i = 0; i < count; i++)
+        var used = 0;
+        for (var i = 0; visible && i < flying.Count; i++)
         {
             var shot = flying[i];
-            if (i == _views.Count)
+            if (shot.Part is not { } part) continue;
+            if (used == _views.Count)
             {
-                _views.Add(new(scene, shot));
-            }
-            else if (!_views[i].Fits(shot))
-            {
-                _views[i].Remove();
-                _views[i] = new(scene, shot);
+                var visual = new GraphicVisual2D();
+                scene.Add(visual, DrawLayers.Shots);
+                _views.Add(visual);
             }
 
-            _views[i].Show(shot);
+            var view = _views[used++];
+            view.Graphic = part.Visual;
+            view.Scale = shot.Scale;
+            var axis = shot.Pointed && shot.Velocity.LengthSquared() > 0 ? Vector2f.Normalize(shot.Velocity) : Vector2f.UnitX;
+            var center = part.Bounds().Center;
+            var offset = axis * center.X + new Vector2f(-axis.Y, axis.X) * center.Y;
+            view.Transform = Similarity2D.FromAxis(shot.Position / shot.Scale - offset, axis);
+            view.IsVisible = true;
         }
 
-        for (var i = count; i < _views.Count; i++)
-        {
-            _views[i].Hide();
-        }
+        for (var i = used; i < _views.Count; i++) _views[i].IsVisible = false;
     }
 
     public void Dispose()
     {
-        foreach (var view in _views)
-        {
-            view.Remove();
-        }
-    }
-
-    private sealed class View
-    {
-        private readonly Scene2D _scene;
-        private readonly CharacterPart? _part;
-        private readonly Vector2f _size, _middle;
-        private readonly GraphicVisual2D? _thing;
-        private readonly GraphicVisual2D? _arrow;
-
-        public View(Scene2D scene, Shot shot)
-        {
-            _scene = scene;
-            _part = shot.Part;
-            _size = shot.Size;
-            if (shot.Part is { } part)
-            {
-                _middle = part.Bounds().Center;
-                _thing = new(part.Visual) { Scale = shot.Scale };
-                scene.Add(_thing, DrawLayers.Shots);
-            }
-            else
-            {
-                _arrow = ArrowVisual.Create(shot.Size);
-                scene.Add(_arrow, DrawLayers.Shots);
-            }
-        }
-
-        public bool Fits(Shot shot) => ReferenceEquals(shot.Part, _part) && (_thing is { } thing ? thing.Scale == shot.Scale : _size == shot.Size);
-
-        public void Show(Shot shot)
-        {
-            if (_thing is { } thing)
-            {
-                var axis = shot.Pointed && shot.Velocity.LengthSquared() > 0 ? Vector2f.Normalize(shot.Velocity) : Vector2f.UnitX;
-                var middle = axis * _middle.X + new Vector2f(-axis.Y, axis.X) * _middle.Y;
-                thing.Transform = Similarity2D.FromAxis(shot.Position / thing.Scale - middle, axis);
-                thing.IsVisible = true;
-            }
-            else
-            {
-                _arrow!.Transform = Similarity2D.FromAxis(shot.Position,
-                    shot.Velocity.LengthSquared() > 0 ? shot.Velocity : Vector2f.UnitX);
-                _arrow.IsVisible = true;
-            }
-        }
-
-        public void Hide()
-        {
-            if (_thing is { } thing) thing.IsVisible = false;
-            if (_arrow is { } arrow) arrow.IsVisible = false;
-        }
-
-        public void Remove()
-        {
-            if (_thing is { } thing) _scene.Remove(thing);
-            if (_arrow is { } arrow) _scene.Remove(arrow);
-        }
-    }
-}
-
-internal static class ArrowVisual
-{
-    private static readonly RenderMaterial2D Shaft = new() { Fill = "#d8d4bd" };
-    private static readonly RenderMaterial2D Fletching = new() { Fill = "#bd8255" };
-    private static readonly RenderMaterial2D Head = new() { Fill = "#9bb8ba" };
-
-    public static GraphicVisual2D Create(Vector2f size)
-    {
-        var halfLength = size.X * .5f;
-        var halfHeight = size.Y * .5f;
-        return new(RenderGraphic.Group(
-            RenderGraphic.Shape(AxisAlignedRectangle2D.FromSize(new Vector2f(size.X * .72f, size.Y * .18f)), Shaft),
-            RenderGraphic.Shape(Triangle2D.Create(new(-halfLength, 0), new(-size.X * .22f, 0),
-                new(-size.X * .43f, halfHeight)), Fletching),
-            RenderGraphic.Shape(Triangle2D.Create(new(-halfLength, 0), new(-size.X * .43f, -halfHeight),
-                new(-size.X * .22f, 0)), Fletching),
-            RenderGraphic.Shape(Triangle2D.Create(new(size.X * .28f, -halfHeight * .7f),
-                new(halfLength, 0), new(size.X * .28f, halfHeight * .7f)), Head)));
+        foreach (var view in _views) scene.Remove(view);
+        _views.Clear();
     }
 }

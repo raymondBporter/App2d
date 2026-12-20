@@ -1,5 +1,4 @@
 using App2d.Cast.Skeletons;
-using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
@@ -102,9 +101,8 @@ public sealed class HeroCombat
         if (_throws.TryGetValue(key, out var profile)) return profile;
         var action = Swing(actionName);
         var item = WeaponCatalog.Get(weapon);
-        var held = item.Part is { } part ? part.LaunchPoint ?? part.Bounds().Center : default;
         var resolved = Character.Resolve(action, item.Speed);
-        return _throws[key] = new(resolved, weapon, action.RequireCue(Launch), LaunchPointOf(actionName, item.Rig.RightHand, held));
+        return _throws[key] = new(resolved, weapon, action.RequireCue(Launch), LaunchPointOf(actionName, item.Rig.RightHand, item.LaunchOffset));
     }
 
     /// <summary>A point on what a hand holds, at the moment an action launches.</summary>

@@ -123,6 +123,17 @@ mounts into Arms and the hip and leg mounts into Legs. Platemail legs also cover
 independently. For weapons, put art and colliders in
 [WeaponParts](App2d/Cast/WeaponParts.cs) and define handling and attacks in [WeaponCatalog](App2d/Cast/WeaponCatalog.cs).
 
+For a ranged weapon, set the held part's `LaunchPoint` in grip-local units. This fixes the release point even if
+the artwork changes. Set `ProjectilePartKey` for separate ammunition such as `props/arrow`. Thrown weapons reuse
+their held part. [ShotViews](App2d/Views/Combat/ShotViews.cs) centers that artwork on the moving collider.
+
+### Changing effects
+
+Edit [AirJumpArt](App2d/Cast/Effects/AirJumpArt.cs) for the cloud and wisps. The view samples the player's feet at
+`TrailTimes` and reuses the same shapes on the next jump. [PoisonArt](App2d/Cast/Effects/PoisonArt.cs) defines the
+cast, impact, aura, tick burst and character tint. Select the artwork for each status in
+[StatusArt](App2d/Cast/Effects/StatusArt.cs). Damage and tick timing stay in the simulation.
+
 ### Game resources
 
 `GameResources.Shared.Get<T>(name)` returns the shared definition for a typed resource key. Render, physics and surface

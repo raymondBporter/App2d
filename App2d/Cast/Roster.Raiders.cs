@@ -236,8 +236,6 @@ public static partial class Roster
         if (item.IsThrown)
         {
             var held = item.InHand(grip, scale);
-            if (held.LaunchPoint is null && item.Part is { } thrownPart)
-                held = held with { LaunchPoint = thrownPart.Bounds().Center * scale };
             var toss = mapClip(HumanoidClips.OverheadThrow);
             var shot = kind == WeaponId.ThrowingSpears
                 ? item.Projectile! with { Speed = 9 }

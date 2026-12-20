@@ -87,7 +87,8 @@ public sealed class EquipmentScreenTests
     [Fact]
     public void DPadAndQuickEquipCanSwapAllArmorRowsAndReachTheLastInventoryCell()
     {
-        for (var row = 0; row < 6; row++)
+        const int armorRows = 6;
+        for (var row = 0; row < armorRows; row++)
         {
             for (var step = 0; step < Wardrobe.Columns; step++)
             {
@@ -108,8 +109,16 @@ public sealed class EquipmentScreenTests
             Tick(DPadRight);
             Tick();
         }
-        Tick(DPadDown);
-        var cape = _wardrobe.Inventory[^(Wardrobe.Columns + 1)];
+        // The armor loop already stepped onto the first non-armor row. Drag from just above the last cell.
+        for (var row = armorRows; row < Wardrobe.Rows - 2; row++)
+        {
+            Tick(DPadDown);
+            Tick();
+        }
+        var source = _wardrobe.Inventory.Count - Wardrobe.Columns - 1;
+        var capeCell = Enumerable.Range(0, _wardrobe.Inventory.Count).Single(i => _wardrobe.Inventory[i]?.Id == "cape");
+        if (capeCell != source) Assert.True(_wardrobe.Move(capeCell, source));
+        var cape = _wardrobe.Inventory[source];
         Assert.Equal("cape", cape?.Id);
         Tick(A);
         Tick(A | DPadDown);

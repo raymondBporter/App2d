@@ -206,6 +206,22 @@ public sealed class ShapeRenderingTests
     }
 
     [Fact]
+    public void WorldDiskFillsItsInteriorAtCameraZoom()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D { Zoom = 2 }, graphics.Device);
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.Transparent);
+        renderer.DrawWorldDisk(new(10, 0), 8, Color4b.Red);
+        renderer.DrawWorldDisk(default, 0, Color4b.White);
+        renderer.EndFrame();
+        var pixels = graphics.ReadPixels();
+        Assert.Equal(Color4b.Red, pixels[64 * 128 + 84]);
+        Assert.Equal(Color4b.Red, pixels[64 * 128 + 97]);
+        Assert.Equal(Color4b.Transparent, pixels[64 * 128 + 64]);
+    }
+
+    [Fact]
     public void AWorldCircleCanUseTheFullTableWhenOnlyItsRimIsOnScreen()
     {
         using var graphics = new GraphicsTestContext();

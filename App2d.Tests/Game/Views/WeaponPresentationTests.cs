@@ -1,6 +1,9 @@
 using App2d.Core.Audio;
+using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
+using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
 using App2d.Tests.Game.Simulation;
 using App2d.Views.Audio;
@@ -76,6 +79,65 @@ public sealed class WeaponPresentationTests
         Assert.False(visual.IsVisible);
         views.Dispose();
         Assert.Empty(scene);
+    }
+
+    [Fact]
+    public void ArchersUseCatalogArrowsAndKeepTheirAuthoredSizes()
+    {
+        var bow = WeaponCatalog.Get(WeaponId.Bow).Projectile!;
+        var arrow = GameResources.Shared.Get<CharacterPart>("props/arrow");
+        Assert.Same(arrow, bow.Part);
+        Assert.Same(arrow, Roster.CinderArcher.Character.Action("attack")!.Projectile!.Part);
+        Assert.Equal(new Vector2f(.75f, .14f), arrow.Bounds().Size);
+
+        var shortArrow = GameResources.Shared.Get<CharacterPart>("props/centaur-arrow");
+        Assert.Same(shortArrow, Roster.CentaurArcher.Character.Action("attack")!.Projectile!.Part);
+        Assert.Same(shortArrow, Roster.WingedCentaur.Character.Action("attack")!.Projectile!.Part);
+        Assert.Equal(new Vector2f(.72f, .14f), shortArrow.Bounds().Size);
+    }
+
+    [Fact]
+    public void AProjectileSlotCanChangeArtAndScaleWithoutLeavingAnArrowBehind()
+    {
+        var scene = new Scene2D();
+        using var views = new ShotViews(scene);
+        var shots = new Shots(new CollisionSystem2D(), new(1), Faction.Player, (_, _) => default, (_, _) => { });
+        var arrow = WeaponCatalog.Get(WeaponId.Bow).Projectile!;
+        var rock = WeaponCatalog.Get(WeaponId.RockBag).Projectile!;
+        var direction = new Vector2f(-3, 4);
+        shots.Launch(arrow, 40, new(25, 5), direction);
+        views.Update(shots.Flying, true);
+        var visual = Assert.IsType<GraphicVisual2D>(Assert.Single(scene));
+        Assert.Same(arrow.Part!.Visual, visual.Graphic);
+        Assert.InRange((Vector2f.Normalize(visual.LocalToWorld.XAxis) - Vector2f.Normalize(direction)).Length(), 0, .001f);
+
+        shots.Clear();
+        shots.Launch(rock, 32, default, direction);
+        views.Update(shots.Flying, true);
+        Assert.Same(visual, Assert.Single(scene));
+        Assert.Same(rock.Part!.Visual, visual.Graphic);
+        Assert.Equal(32f, visual.Scale);
+        Assert.Equal(Vector2f.UnitX, Vector2f.Normalize(visual.LocalToWorld.XAxis));
+
+        shots.Clear();
+        shots.Launch(arrow with { Part = null }, 40, default, direction);
+        views.Update(shots.Flying, true);
+        Assert.False(visual.IsVisible);
+    }
+
+    [Fact]
+    public void ReplacingTheSpearGraphicCannotMoveTheReleasePoint()
+    {
+        var weapon = WeaponCatalog.Get(WeaponId.ThrowingSpears);
+        var spear = weapon.Part!;
+        var replacement = spear with { Visual = WeaponCatalog.Get(WeaponId.RockBag).Part!.Visual };
+        Assert.NotEqual(spear.Bounds().Center, replacement.Bounds().Center);
+        var reskinned = weapon with { Part = replacement };
+        Assert.Equal(new Vector2f(.1975f, 0), weapon.LaunchOffset);
+        Assert.Equal(weapon.LaunchOffset, reskinned.LaunchOffset);
+        Assert.Equal(weapon.LaunchOffset * 2, reskinned.InHand(weapon.Rig.RightHand, 2).LaunchPoint);
+        var unanchored = weapon with { Part = spear with { LaunchPoint = null } };
+        Assert.Throws<InvalidDataException>(unanchored.Validate);
     }
 
     private sealed class RecordingSink : ISoundEffectSink2D<SoundEffect>
