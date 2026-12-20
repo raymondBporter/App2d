@@ -61,10 +61,7 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
 
             var statusStrength = 0f;
             Color4b statusColor = default;
-            if (statusEffects is not null)
-            {
-                statusEffects.TryGetTint(enemy.Id, out statusColor, out statusStrength);
-            }
+            statusEffects?.TryGetTint(enemy.Id, out statusColor, out statusStrength);
             view.Update(enemy, _hitstop.Sample(enemy), spells?.BurnHeatOn(enemy.Id) ?? 0, statusColor, statusStrength);
         }
     }

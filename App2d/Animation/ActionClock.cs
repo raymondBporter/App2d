@@ -11,14 +11,14 @@ internal struct ActionClock
     private bool _includesStart;
 
     public ResolvedAction Resolved { get; private set; }
-    public ActionTiming Timing => Resolved.Timing;
-    public CharacterAction? Action => Timing.Action;
+    public readonly ActionTiming Timing => Resolved.Timing;
+    public readonly CharacterAction? Action => Timing.Action;
     public int Sequence { get; private set; }
     public double Previous { get; private set; }
     public double Elapsed { get; private set; }
-    public bool Complete => Action is not null && Elapsed >= Timing.Duration;
-    public double ClipTime => Action is null ? 0 : Timing.ClipTime(Elapsed);
-    public double PreviousClipTime => Action is null ? 0 : Timing.ClipTime(Previous);
+    public readonly bool Complete => Action is not null && Elapsed >= Timing.Duration;
+    public readonly double ClipTime => Action is null ? 0 : Timing.ClipTime(Elapsed);
+    public readonly double PreviousClipTime => Action is null ? 0 : Timing.ClipTime(Previous);
 
     public void Start(ResolvedAction resolved)
     {
@@ -64,13 +64,13 @@ internal struct ActionClock
 
     // Callers always supply authored times. Compare in gameplay seconds so an exact scaled
     // boundary stays inclusive even if converting it back to clip time would round down.
-    public bool Crossed(float clipSeconds)
+    public readonly bool Crossed(float clipSeconds)
     {
         var at = Timing.Seconds(clipSeconds);
         return (_includesStart ? at >= Previous : at > Previous) && at <= Elapsed;
     }
 
-    public void ActiveHits(List<HitWindow> open)
+    public readonly void ActiveHits(List<HitWindow> open)
     {
         open.Clear();
         if (Action is not { } action) return;
@@ -80,5 +80,5 @@ internal struct ActionClock
         }
     }
 
-    public bool Overlaps(ActionWindow window) => Timing.Window(window).Active(Previous, Elapsed);
+    public readonly bool Overlaps(ActionWindow window) => Timing.Window(window).Active(Previous, Elapsed);
 }

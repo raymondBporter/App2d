@@ -151,6 +151,16 @@ public static class FlyerClips
         Markers = [new("screech", 0.2f), new("commit", 0.4f), new("rush", 0.48f), new("brake", 1.13f), new("low", 1.45f), new("reset", 2.45f)],
     };
 
-    public static ImmutableArray<SkeletonClip2D> All { get; } = [
-        Brake, Death, Dive, Fold, Hit, Hover, LowRecovery, Reset, Swoop];
+    public static ImmutableArray<SkeletonClip2D> All { get; } =
+    [
+        Brake,
+        Death,
+        Dive,
+        Fold,
+        Hit,
+        Hover,
+        LowRecovery,
+        Reset,
+        Swoop
+    ];
 }

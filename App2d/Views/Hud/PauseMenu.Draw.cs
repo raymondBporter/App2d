@@ -163,7 +163,10 @@ internal sealed partial class PauseMenu
                     : GameControls.KeyName(col == 1 ? binding.Key : binding.Alternate);
                 var color = selected ? Ink : label == "—" ? GameUiTheme.MenuHelp : GameUiTheme.Text;
                 canvas.Box(cell, selected ? _capturing ? Accent : Copper : Tile, 5);
-                if (selected && _capturing) label = col == 0 ? "Press button…" : "Press key…";
+                if (selected && _capturing)
+                {
+                    label = col == 0 ? "Press button…" : "Press key…";
+                }
                 else if (col == 0 && binding.Xbox is Pad.A or Pad.B or Pad.X or Pad.Y)
                 {
                     var face = binding.Xbox switch

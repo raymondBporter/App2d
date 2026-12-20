@@ -3,7 +3,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Armor;
 
 /// <summary>Armor on the head replaces hair. Only a closed helm replaces the animated face.</summary>
 internal sealed record Headgear(string Id, string Name, bool CoversFace, Func<bool, RenderGraphic> Build)

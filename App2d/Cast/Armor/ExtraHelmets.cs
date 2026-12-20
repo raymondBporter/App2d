@@ -1,9 +1,9 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.ArmorParts;
+using static App2d.Cast.Armor.ArmorParts;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Armor;
 
 /// <summary>Standalone choices for the Head slot, independent of the armor sets.</summary>
 internal static class ExtraHelmets

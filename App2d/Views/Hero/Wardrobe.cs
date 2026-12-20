@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Armor;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;

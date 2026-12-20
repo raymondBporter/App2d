@@ -305,8 +305,11 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         foreach (var burst in _fireBursts)
             if (burst.Target == target) heat = MathF.Max(heat, burst.Remaining / ExplosionSeconds);
         foreach (var pillar in _flamePillars)
+        {
             if (pillar.Target == target && pillar.BurnRemaining > 0f)
                 heat = MathF.Max(heat, .85f * (pillar.BurnRemaining / FlamestrikeBurnSeconds));
+        }
+
         return heat;
     }
 

@@ -7,7 +7,19 @@ namespace App2d;
 // Names are persistent IDs. Equipment chooses what occupies each slot independently of the controls.
 internal enum GameAction
 {
-    Jump, Dash, LeftWeapon, RightWeapon, Spell1, Spell2, Spell3, Spell4, Mount, Left, Right, Up, Down
+    Jump,
+    Dash,
+    LeftWeapon,
+    RightWeapon,
+    Spell1,
+    Spell2,
+    Spell3,
+    Spell4,
+    Mount,
+    Left,
+    Right,
+    Up,
+    Down
 }
 
 internal readonly record struct ActionDefinition(GameAction Action, string Name, ButtonBinding Default, MouseButtons Mouse = MouseButtons.None);
@@ -40,16 +52,20 @@ internal sealed class GameControls
         // Load existing actions first. A newly introduced default must never steal a player's button.
         var buttons = new HashSet<GamepadButton2D>();
         var keys = new HashSet<Keys>();
-        foreach (var action in Actions)
-        {
-            if (saved is not null && saved.TryGetValue(action.Action.ToString(), out var binding))
-                Set(action.Action, Available(binding));
-        }
-        foreach (var action in Actions)
-        {
-            if (saved is null || !saved.ContainsKey(action.Action.ToString())) Set(action.Action, Available(action.Default));
-        }
 
+        if (saved != null)
+        {
+            foreach (var action in Actions)
+            {
+                if (saved.TryGetValue(action.Action.ToString(), out var binding))
+                    Set(action.Action, Available(binding));
+            }
+            foreach (var action in Actions)
+            {
+                if (saved.ContainsKey(action.Action.ToString()))
+                    Set(action.Action, Available(action.Default));
+            }
+        }
         ButtonBinding Available(ButtonBinding binding) => new(
             CanBind(binding.Xbox) && buttons.Add(binding.Xbox) ? binding.Xbox : GamepadButton2D.None,
             AvailableKey(binding.Key), AvailableKey(binding.Alternate));

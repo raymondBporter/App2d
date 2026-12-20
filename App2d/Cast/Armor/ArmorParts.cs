@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
-namespace App2d.Cast;
+namespace App2d.Cast.Armor;
 
 /// <summary>Plate silhouettes shared by the armor sets. All corners are in the piece's mount space.</summary>
 internal static class ArmorParts

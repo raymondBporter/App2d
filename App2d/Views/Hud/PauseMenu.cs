@@ -89,7 +89,11 @@ internal sealed partial class PauseMenu(GameSettings settings)
                 _capturing = false;
                 _note = null;
             }
-            else Capture(input);
+            else
+            {
+                Capture(input);
+            }
+
             return PauseResult.Stay;
         }
         if (cancel || keyboard.WasPressed(Keys.P) || pad.WasPressed(Pad.B)) return Back();
@@ -166,7 +170,10 @@ internal sealed partial class PauseMenu(GameSettings settings)
             _column = (Column)((current + columns + direction.X) % columns);
             _note = null;
         }
-        else if (_page == Page.Audio && _row < 3) SetVolume(Volume(_row) + direction.X * 5);
+        else if (_page == Page.Audio && _row < 3)
+        {
+            SetVolume(Volume(_row) + direction.X * 5);
+        }
     }
 
     private PauseResult Activate()
@@ -181,7 +188,10 @@ internal sealed partial class PauseMenu(GameSettings settings)
                 else Show(Page.Quit, 1);
                 break;
             case Page.Controls:
-                if (_row == RowCount - 1) Show(Page.ResetControls);
+                if (_row == RowCount - 1)
+                {
+                    Show(Page.ResetControls);
+                }
                 else
                 {
                     _note = null;

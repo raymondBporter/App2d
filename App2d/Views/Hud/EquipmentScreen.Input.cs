@@ -92,7 +92,10 @@ internal sealed partial class EquipmentScreen
             SwitchTab(Tab.Gear);
             return;
         }
-        if (step) StepToCell(direction);
+        if (step)
+        {
+            StepToCell(direction);
+        }
         else if (stick != Vector2f.Zero)
         {
             // XInput already applies a radial dead zone. Keep fine movements slow and full travel brisk.
@@ -249,7 +252,10 @@ internal sealed partial class EquipmentScreen
         }
         else if (_hovered is { } target && target == source)
         {
-            if (doubleTap) QuickEquip();
+            if (doubleTap)
+            {
+                QuickEquip();
+            }
             else
             {
                 _lastTap = source;

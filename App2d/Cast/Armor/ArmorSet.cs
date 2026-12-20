@@ -1,3 +1,4 @@
+using App2d.Cast.Armor;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
