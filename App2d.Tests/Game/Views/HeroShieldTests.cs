@@ -29,21 +29,24 @@ public sealed class HeroShieldTests
         arsenal.SetShieldInput(new PlayerCommand { RightWeaponHeld = true }, true);
         arsenal.UseWeapon(WeaponHand.Left, 1);
         arsenal.UpdateAfterPhysics(.06f, 1);
-        director.PresentContact(new(new(999), App2d.Simulation.Combat.Faction.Enemy, default, false)
+        view.ApplyState(world.Player.CaptureState());
+        view.Presentation.PresentContact(new(new(999), App2d.Simulation.Combat.Faction.Enemy, default, false)
         {
             Contact = new(world.Player.Id, default, new(1, 0), App2d.Simulation.Combat.ImpactKind.Sword)
         }, world.Player.Id);
         arsenal.UpdateAfterPhysics(.03f, 1);
         view.ApplyState(world.Player.CaptureState());
-        Assert.Same(director.VisualPose, view.Pose);
+        Assert.Same(view.Presentation.Pose, view.Pose);
         Assert.NotSame(director.Animator.Pose, view.Pose);
-        Assert.True(director.VisualFrame.PropSeconds < director.Animator.Frame.PropSeconds);
+        Assert.True(view.Presentation.Frame.PropSeconds < director.Animator.Frame.PropSeconds);
         Assert.Equal(.09, director.Animator.Frame.PropSeconds, 5);
         var guard = WeaponCatalog.Rules(WeaponId.ScavengedShell).Shield!.Value;
         var expected = CharacterCollider.OnMount(guard, PersonSkeleton.RightGrip).Place(director.Animator.Pose, director.Scale);
         Assert.Equal(expected, arsenal.ActiveGuard!.Pose);
         arsenal.UpdateAfterPhysics(Hitstop.Curve.Duration, 1);
-        Assert.Same(director.Animator.Pose, director.VisualPose);
+        view.ApplyState(world.Player.CaptureState());
+        Assert.Equal(director.Animator.Frame, view.Presentation.Frame);
+        Assert.Equal(director.GameplayPose.MountPoint(PersonSkeleton.RightGrip, default), view.Pose!.MountPoint(PersonSkeleton.RightGrip, default));
     }
 
     [Fact]
@@ -66,11 +69,12 @@ public sealed class HeroShieldTests
         Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
         view.ApplyState(state);
         view.Advance(.02f);
+        Assert.Equal("angry", view.Pose!.AttachmentState(PersonFace.Slot));
         Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
     }
 
     [Fact]
-    public void EquippedShieldUsesTheLivePoseThroughCelebrationAndRespawn()
+    public void CelebrationAdvancesOnlyTheDrawnPoseAndRespawnReturnsToLivePlayback()
     {
         var map = TestLevels.Map();
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
@@ -81,13 +85,18 @@ public sealed class HeroShieldTests
         using var view = new HeroView(new Scene2D(), director);
         for (var i = 0; i < 10; i++) world.Step(default);
         view.ApplyState(world.Player.CaptureState());
-        Assert.Same(animator.Pose, view.Pose);
-        director.PlayCelebrate();
-        director.AdvancePresentation(.05f);
-        Assert.Equal(HeroMoves.Celebrate, animator.Frame.Key);
-        var first = animator.Frame.Seconds;
-        director.AdvancePresentation(.05f);
-        Assert.True(animator.Frame.Seconds > first);
+        var live = animator.Frame;
+        var clock = director.Clock;
+        var grip = director.GameplayPose.MountFrame(PersonSkeleton.RightGrip);
+        view.Presentation.Celebrate();
+        view.Advance(.05f, paused: true);
+        Assert.Equal(HeroMoves.Celebrate, view.Presentation.Frame.Key);
+        var first = view.Presentation.Frame.Seconds;
+        view.Advance(.05f, paused: true);
+        Assert.True(view.Presentation.Frame.Seconds > first);
+        Assert.Equal(live, animator.Frame);
+        Assert.Equal(clock, director.Clock);
+        Assert.Equal(grip, director.GameplayPose.MountFrame(PersonSkeleton.RightGrip));
 
         Assert.True(world.Player.TakeDamage(world.Player.Health.Current, default));
         Assert.Equal(HeroMoves.Death, animator.Frame.Key);
@@ -96,7 +105,10 @@ public sealed class HeroShieldTests
         for (var i = 0; i < 600 && !world.Player.IsAlive; i++) world.Step(default);
         Assert.True(world.Player.IsAlive);
         Assert.NotEqual(HeroMoves.Death, animator.Frame.Key);
-        Assert.Same(view.Pose, animator.Pose);
+        view.Reset();
+        view.ApplyState(world.Player.CaptureState());
+        Assert.Equal(animator.Frame, view.Presentation.Frame);
+        Assert.Equal(animator.Pose.MountFrame(PersonSkeleton.RightGrip), view.Pose!.MountFrame(PersonSkeleton.RightGrip));
     }
 
     [Theory]
@@ -205,7 +217,7 @@ public sealed class HeroShieldTests
         } while (world.Arsenal.IsMeleeAttackActive);
 
         // Chaining a second sword swing clears any active shield-pose hitstop from an earlier blow.
-        world.Arsenal.Director.PresentContact(
+        view.Presentation.PresentContact(
             new(new(999), App2d.Simulation.Combat.Faction.Enemy, world.Player.Position, false)
             {
                 Contact = new(world.Player.Id, world.Player.Position, new(facing, 0), App2d.Simulation.Combat.ImpactKind.Sword)
@@ -213,6 +225,7 @@ public sealed class HeroShieldTests
             world.Player.Id);
         Step(holdShieldAndSwingSword);
         Assert.Equal(HumanoidClips.BackhandSlash.Name, world.Arsenal.Director.Animator.Frame.PropClip.Name);
+        Assert.Equal(world.Arsenal.Director.Animator.Frame, view.Presentation.Frame);
         do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
 
         // Releasing the shield button immediately drops guard and returns the shield to rest.

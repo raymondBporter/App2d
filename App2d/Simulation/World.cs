@@ -101,11 +101,7 @@ public sealed class World : IDisposable
         Level.UpdateStreaming(Player.Position);
         _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
 
-        Combat.DamageResolved += damage =>
-        {
-            Arsenal.Director.PresentContact(damage, Player.Id);
-            _events.Add(new DamageDealt(damage));
-        };
+        Combat.DamageResolved += damage => _events.Add(new DamageDealt(damage));
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
         Player.AirJumpStarted += () => _events.Add(new PlayerAirJumped(Player.Position));
         Player.Landed += speed => _events.Add(new PlayerLanded(speed));
@@ -327,7 +323,6 @@ public sealed class World : IDisposable
         else if (_goalEligible && !ReachedGoal && touchingGoal)
         {
             ReachedGoal = true;
-            Arsenal.Director.PlayCelebrate();
             _events.Add(new GoalReached());
         }
     }

@@ -117,8 +117,9 @@ public sealed class CharacterPlaybackTests
         Assert.Equal(1, animator.ActionSequence);
         Assert.Equal(.3 * animator.Action!.Clip.Duration, animator.ActionTime, 6);
         var time = animator.ActionTime;
-        director.AdvancePresentation(.05f);
-        Assert.True(animator.Frame.PropSeconds > time);
+        var live = animator.Frame;
+        Assert.True(director.Preview(.05f).PropSeconds > time);
+        Assert.Equal(live, animator.Frame);
         Assert.Equal(time, animator.ActionTime);
         Tick(.31f);
         Assert.Equal(1, animator.ActionSequence);
@@ -152,9 +153,10 @@ public sealed class CharacterPlaybackTests
         Assert.Null(director.Animator.Action);
         Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Hit, director.Animator.Frame.Key);
         director.Step(state with { HitPoints = dead ? 0 : 4, Action = default }, default, .01f);
-        director.AdvancePresentation(2);
-        Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Idle, director.Animator.Frame.Key);
-        Assert.Null(director.Animator.Frame.Overlay);
+        var later = director.Preview(2);
+        Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Idle, later.Key);
+        Assert.Null(later.Overlay);
+        Assert.Equal(dead ? CharacterAnimator.Death : CharacterAnimator.Hit, director.Animator.Frame.Key);
     }
 
     [Fact]

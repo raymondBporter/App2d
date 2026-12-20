@@ -211,6 +211,12 @@ public sealed class CharacterAnimator
     internal CharacterFrame Compose(CharacterFrame role, double presentationProgress = 0)
     {
         if (Locomoting) SetRole(role.Key, role.Clip, role.Seconds, role.ReverseMotion);
+        return Preview(role, presentationProgress);
+    }
+
+    /// <summary>Overlay the current action without moving the live role or its marker clock.</summary>
+    internal CharacterFrame Preview(CharacterFrame role, double presentationProgress)
+    {
         if (Action is not { } active) return role;
         var seconds = Math.Min(ActionTime + presentationProgress * active.Clip.Duration, active.Clip.Duration);
         return role.WithAction(active, seconds, _actionMask);

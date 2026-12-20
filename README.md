@@ -97,6 +97,20 @@ List the folder in `Assets/Static/levels/campaign.json` to put it in the campaig
 Write its `EnemyType` factory in `Cast` and register its key and factory in `Roster.EnemyDefinitions`.
 Levels place it by that key and the level editor lists it.
 
+### Hero animation and combat
+
+[HeroDirector](App2d/Animation/HeroDirector.Playback.cs) samples the live skeleton on simulation ticks.
+Hurtboxes and shields read `GameplayPose`. A swing uses `PoseForHit` so its final contact still uses the
+outgoing attack when the next action starts on the same tick.
+
+[HeroPresentation](App2d/Views/Hero/HeroPresentation.cs) belongs to the view. It copies the sampled pose
+into reusable storage for facial reactions. Hitstop, briefings and celebrations can sample a different
+frame without advancing the combat clock. [LevelSession](App2d/LevelSession.cs) connects the existing
+damage and goal events to the visual reactions and sound cues.
+
+When an animation should move a hitbox, edit the gameplay clip or stance. When it should only change
+what the player sees, apply the effect in the view.
+
 ### Dressing a character
 
 `PersonBody` supplies the bare shapes and colliders. Add the face, hair and default outfit to `Worn` in the

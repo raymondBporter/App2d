@@ -162,6 +162,7 @@ internal sealed class LevelSession : IDisposable
             case DamageDealt { Damage: var damage }:
                 _contacts.Present(damage);
                 _enemies.PresentContact(damage);
+                _hero.Presentation.PresentContact(damage, World.Player.Id);
                 if (damage.Contact is { } contact)
                 {
                     var hitSound = !contact.Weapon.IsNone && WeaponCatalog.IsKnown(contact.Weapon)
@@ -205,6 +206,7 @@ internal sealed class LevelSession : IDisposable
                 _sounds.Play(SoundEffect.PlayerFootstep);
                 break;
             case PlayerDamaged:
+                _hero.Presentation.Hit();
                 _sounds.Play(SoundEffect.PlayerHurt);
                 _camera.Shake(4f);
                 break;
@@ -214,6 +216,7 @@ internal sealed class LevelSession : IDisposable
                 _worldSounds.PlayAt(blockSound, blocked.Position);
                 break;
             case PlayerDied:
+                _hero.Presentation.ResetContact();
                 EndJumpSound();
                 break;
             case MeteorImpact:
@@ -232,6 +235,7 @@ internal sealed class LevelSession : IDisposable
                 _enemies.ResetContact();
                 break;
             case GoalReached:
+                _hero.Presentation.Celebrate();
                 _sounds.Play(SoundEffect.GoalReached);
                 break;
             case PlayerActionSound actionSound:
@@ -259,8 +263,7 @@ internal sealed class LevelSession : IDisposable
         _mounts.Sync();
         _contacts.Advance(deltaSeconds);
         _airJump.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
-        if (Paused) World.Arsenal.Director.AdvancePresentation(deltaSeconds);
-        _hero.Advance(deltaSeconds);
+        _hero.Advance(deltaSeconds, Paused);
         _hero.ApplyStatusTint(World.Player.Id, _statusEffects);
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
     }
@@ -278,7 +281,7 @@ internal sealed class LevelSession : IDisposable
         World.Level.UpdateStreaming(focus);
         World.Level.FlushDirtyChunks();
         _enemies.ResetContact();
-        World.Arsenal.Director.ResetContact();
+        _hero.Presentation.ResetContact();
         _level.Sync();
         _enemies.Sync();
         _mounts.Sync();
@@ -300,7 +303,7 @@ internal sealed class LevelSession : IDisposable
         _contacts.Reset();
         _airJump.Reset();
         _enemies.ResetContact();
-        World.Arsenal.Director.ResetContact();
+        _hero.Presentation.ResetContact();
         _input.Reset();
     }
 

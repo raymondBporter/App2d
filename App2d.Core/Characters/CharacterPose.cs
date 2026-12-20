@@ -136,14 +136,21 @@ public sealed class CharacterPose
     }
 
     /// <summary>A pose of its own that stays as this one is now, whatever is sampled into this one later.</summary>
-    public CharacterPose Copy()
+    public CharacterPose Copy() => new CharacterPose(Skeleton).CopyFrom(this);
+
+    /// <summary>Reuses this pose's storage for an independent snapshot of the same skeleton.</summary>
+    public CharacterPose CopyFrom(CharacterPose source)
     {
-        var copy = new CharacterPose(Skeleton) { _transform = _transform, SeenFromBehind = SeenFromBehind };
-        _local.CopyTo(copy._local, 0);
-        _world.CopyTo(copy._world, 0);
-        _layers.CopyTo(copy._layers, 0);
-        _mountRotations.CopyTo(copy._mountRotations, 0);
-        return copy.CopyAttachmentsFrom(this);
+        if (ReferenceEquals(this, source)) return this;
+        if (!ReferenceEquals(Skeleton, source.Skeleton))
+            throw new ArgumentException("Both poses must use the same skeleton.", nameof(source));
+        _transform = source._transform;
+        SeenFromBehind = source.SeenFromBehind;
+        source._local.CopyTo(_local, 0);
+        source._world.CopyTo(_world, 0);
+        source._layers.CopyTo(_layers, 0);
+        source._mountRotations.CopyTo(_mountRotations, 0);
+        return CopyAttachmentsFrom(source);
     }
 
     /// <summary>The skeleton at rest.</summary>

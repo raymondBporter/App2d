@@ -62,9 +62,7 @@ public sealed class Arsenal
         _caster = new(health, spells, OwnerPosition, Publish);
 
         _melee = new PlayerMelee(collision, ownerBody, ownerFaction,
-            _ => Director.ResetContact(), Publish,
-            _ => Director.ResetContact(), overlapsSpikes,
-            hero, Throw, Director.PoseForHit);
+            Publish, overlapsSpikes, hero, Throw, Director.PoseForHit);
         // Arrows, bolts, and thrown items fly together; each launch carries the weapon it came from.
         _shots = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
             (position, pointed, weapon, _) => Publish(new ShotLanded(position, pointed) { Weapon = weapon }));
@@ -72,7 +70,6 @@ public sealed class Arsenal
             (weapon, projectile, from, facing) => _shots.Launch(projectile, ownerBody.Position, from, facing, weapon),
             rangedLaunchPoint,
             OwnerPosition,
-            Director.ResetContact,
             Publish);
         _spellProjectiles = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, spells, Publish);
         _targetedSpells = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, spells, Publish);
@@ -212,7 +209,7 @@ public sealed class Arsenal
         IsGuarding = false;
         DisableGuard();
         Director.Reset();
-        _hurtboxes.SyncPassive(Director.Animator.Pose, _health.IsAlive);
+        _hurtboxes.SyncPassive(Director.GameplayPose, _health.IsAlive);
         _caster.Reset();
     }
 
@@ -285,7 +282,7 @@ public sealed class Arsenal
         };
         Director.Step(state with { Facing = facing, IsGuarding = IsGuarding, DrawingWeapon = DrawingWeapon, DrawProgress = DrawProgress },
             state.IsMounted ? _hero.FeetUnder(state.Seat) : _hero.Feet(state.Position), deltaSeconds);
-        _hurtboxes.SyncPassive(Director.Animator.Pose, _health.IsAlive);
+        _hurtboxes.SyncPassive(Director.GameplayPose, _health.IsAlive);
         var contactPose = _melee.SyncHitboxes();
         if (Shield is not { } shield || !_health.IsAlive)
         {
@@ -299,7 +296,7 @@ public sealed class Arsenal
         {
             var guard = shield.Guard;
             _guard ??= CharacterSensors.Register(_collision, guard, Layers.GuardRole, _ownerBody.EntityId, _ownerFaction);
-            _guard.Pose = guard.Place(bashLive && contactPose is not null ? contactPose : Director.Animator.Pose, _hero.WorldUnitsPerModelUnit);
+            _guard.Pose = guard.Place(bashLive && contactPose is not null ? contactPose : Director.GameplayPose, _hero.WorldUnitsPerModelUnit);
             _guard.IsEnabled = true;
             ActiveGuard = _guard;
         }

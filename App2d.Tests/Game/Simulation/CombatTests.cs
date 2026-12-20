@@ -238,7 +238,7 @@ public sealed class CombatTests
         if (player)
         {
             var sampled = new List<float>();
-            var melee = new PlayerMelee(arena.Collision, owner.Body, side, _ => { }, _ => { }, _ => { },
+            var melee = new PlayerMelee(arena.Collision, owner.Body, side, _ => { },
                 _ => false, new(character, new(1, 1)), (_, _) => { }, (_, hit) => { sampled.Add(hit.Start); return pose; });
             melee.Use(WeaponId.Sword, WeaponHand.Left, 1, false);
             melee.Use(WeaponId.Sword, WeaponHand.Left, -1, false);

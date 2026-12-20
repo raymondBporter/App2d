@@ -8,7 +8,6 @@ internal sealed class Bow(
     Action<WeaponId, Projectile, Vector2f, float> shoot,
     Func<WeaponId, float, Vector2f> launchOffset,
     Func<Vector2f> ownerPosition,
-    Action shotStarted,
     Action<WeaponEvent> publish)
 {
     private WeaponId _chargingWeapon;
@@ -105,7 +104,6 @@ internal sealed class Bow(
         _shotWeapon = weapon;
         _shotRecoverySeconds = spec.RecoverySeconds;
         _secondsSinceShot = 0f;
-        shotStarted();
         publish(new ArrowShot(from) { Weapon = weapon });
         shoot(weapon, spec.Projectile, from, _direction);
     }

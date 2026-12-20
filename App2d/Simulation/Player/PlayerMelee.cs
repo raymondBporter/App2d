@@ -14,7 +14,6 @@ internal sealed class PlayerMelee
     private Vector2f _knockback;
     private readonly HeroCombat _hero;
     private readonly Func<AttackPlayback.Contact, HitWindow, CharacterPose> _poseForHit;
-    private readonly Action<float> _attackStarted, _downAttackStarted;
     private readonly Action<ThrowProfile, float> _thrown;
     private readonly Action<WeaponEvent> _publish;
     private readonly Func<Rect2f, bool> _overlapsSpikes;
@@ -22,7 +21,7 @@ internal sealed class PlayerMelee
     private bool _hasBounced, _bouncePending;
 
     public PlayerMelee(CollisionSystem2D collision, RigidBody2D owner, Faction faction,
-        Action<float> attackStarted, Action<WeaponEvent> publish, Action<float> downAttackStarted,
+        Action<WeaponEvent> publish,
         Func<Rect2f, bool> overlapsSpikes, HeroCombat hero, Action<ThrowProfile, float> thrown,
         Func<AttackPlayback.Contact, HitWindow, CharacterPose> poseForHit)
     {
@@ -34,8 +33,6 @@ internal sealed class PlayerMelee
         _owner = owner;
         _hero = hero;
         _poseForHit = poseForHit;
-        _attackStarted = attackStarted;
-        _downAttackStarted = downAttackStarted;
         _publish = publish;
         _overlapsSpikes = overlapsSpikes;
         _thrown = thrown;
@@ -64,7 +61,7 @@ internal sealed class PlayerMelee
             // Throws only buffer another throw.
             if (IsAttackActive && last?.Kind != AttackKind.Throw) return;
             var toss = _hero.ThrowProfile(weapon, thrown.ThrowAction);
-            if (_playback.TryStart(toss, MathF.Sign(facing))) Started(toss);
+            _playback.TryStart(toss, MathF.Sign(facing));
             return;
         }
 
@@ -81,33 +78,20 @@ internal sealed class PlayerMelee
             : melee.Combo ? _hero.Chain(last?.Weapon == weapon ? last.Timing.Action.Name : null, _playback.SinceEnd, melee.Action!)
             : melee.Action!;
         var profile = _hero.Profile(action, weapon, hand);
-        if (_playback.TryStart(profile, MathF.Sign(facing))) Started(profile);
-    }
-
-    private void Started(AttackProfile profile)
-    {
-        if (profile.Kind == AttackKind.Downward)
-        {
+        if (_playback.TryStart(profile, MathF.Sign(facing)) && profile.Kind == AttackKind.Downward)
             _hasBounced = _bouncePending = false;
-            _downAttackStarted(profile.Timing.Duration);
-        }
-        else
-        {
-            _attackStarted(profile.Timing.Duration);
-        }
     }
 
     public void UpdateAfterPhysics(float deltaSeconds, float facing)
     {
         var activeWeapon = _playback.Profile?.Weapon ?? WeaponId.None;
-        var started = _playback.Update(deltaSeconds);
+        _playback.Update(deltaSeconds);
         foreach (var e in _playback.Events)
         {
             if (e.IsCue && e.Sound is { } sound && e.Name != CharacterAnimator.Launch)
                 _publish(new PlayerActionSound(_owner.Position, sound) { Weapon = activeWeapon });
         }
         if (_playback.Released is { } toss) _thrown(toss, facing);
-        if (started) Started(_playback.Profile!);
     }
 
     public CharacterPose? SyncHitboxes()

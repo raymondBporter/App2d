@@ -21,7 +21,6 @@ public sealed class HeroView : IDisposable
     private readonly CharacterVisual2D _visual;
     /// <summary>What of a rider is drawn behind the mount: the far leg and whatever is worn on it.</summary>
     private readonly CharacterVisual2D _farSide;
-    private readonly HeroDirector _director;
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -33,7 +32,7 @@ public sealed class HeroView : IDisposable
     internal HeroView(Scene2D scene, HeroDirector director, EquipmentState? equipment = null)
     {
         _scene = scene;
-        _director = director;
+        Presentation = new(director);
         _visual = new()
         {
             Swoosh = _swoosh,
@@ -49,9 +48,11 @@ public sealed class HeroView : IDisposable
     /// <summary>The hero as last drawn, or null before the first frame. Hitstop may temporarily substitute a delayed pose.</summary>
     public CharacterPose? Pose => _visual.Pose;
     internal Wardrobe Wardrobe { get; }
+    internal HeroPresentation Presentation { get; }
 
     public void Reset()
     {
+        Presentation.Reset();
         _swoosh.Reset();
         _capeAirflow = default;
         _visual.Pose = null;
@@ -68,12 +69,14 @@ public sealed class HeroView : IDisposable
     public void ApplyState(PlayerState state)
     {
         _state = state;
-        _clock = _director.VisualPose.Clock;
+        Presentation.Apply(state);
+        _clock = Presentation.Pose.Clock;
         Update();
     }
 
-    public void Advance(float dt)
+    public void Advance(float dt, bool paused = false)
     {
+        if (paused) Presentation.AdvancePaused(dt);
         _clock += dt;
         var travel = _state.LinearVelocity - _state.GroundVelocity;
         var airflow = new Vector2f(Math.Clamp(MathF.Abs(travel.X) / 850f, 0, 1), Math.Clamp(travel.Y / 760f, -1, 1));
@@ -85,14 +88,14 @@ public sealed class HeroView : IDisposable
 
     private void Update()
     {
-        var frame = _director.VisualFrame;
+        var frame = Presentation.Frame;
         if (frame.Clip is null)
         {
             _visual.Pose = null;
             _farSide.Pose = null;
             return;
         }
-        var pose = _director.VisualPose;
+        var pose = Presentation.Pose;
         var seconds = (float)Math.Min(frame.PropSeconds, frame.PropClip.Duration);
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear, _capeAirflow);
@@ -150,7 +153,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(_director.Moves.Skeleton, clip, time), mount, WeaponParts.SwordGuard, WeaponParts.SwordTip);
+                var (guard, tip) = Blade(CharacterPose.Sample(Wardrobe.Moves.Skeleton, clip, time), mount, WeaponParts.SwordGuard, WeaponParts.SwordTip);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;
