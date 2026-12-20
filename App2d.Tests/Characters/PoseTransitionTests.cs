@@ -22,7 +22,7 @@ public sealed class PoseTransitionTests
                 Markers = [new(marker, 0)]
             }, 0, mask, weight);
 
-        var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, PersonClips.PersonIdle, 0, overlays:
+        var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, HumanoidClips.Idle, 0, overlays:
         [
             Layer(.2f, "hurt", ClipMarkers.ProfileView),
             Layer(.4f, "focused", ClipMarkers.ProfileView),
@@ -41,12 +41,12 @@ public sealed class PoseTransitionTests
         var pose = CharacterPose.Rest(skeleton);
         var transition = new PoseTransition(skeleton);
 
-        pose.Resample(PersonClips.PersonRun, .18, true, transition: transition);
+        pose.Resample(HumanoidClips.Run, .18, true, transition: transition);
         var before = pose.World.ToArray();
 
         // Starting a transition at dt = 0 leaves the pose where it was rather than popping to the new clip.
         transition.Begin(.1f);
-        pose.Resample(PersonClips.PersonIdle, 0, true, transition: transition);
+        pose.Resample(HumanoidClips.Idle, 0, true, transition: transition);
         Assert.True(transition.IsBlending);
         for (var i = 0; i < skeleton.Count; i++)
         {
@@ -55,8 +55,8 @@ public sealed class PoseTransitionTests
 
         // Half way through, the hand is half way between the two clips while IK keeps every limb segment its exact length.
         transition.Advance(.05f);
-        pose.Resample(PersonClips.PersonIdle, .05, true, transition: transition);
-        var idleMid = CharacterPose.Sample(skeleton, PersonClips.PersonIdle, .05, true);
+        pose.Resample(HumanoidClips.Idle, .05, true, transition: transition);
+        var idleMid = CharacterPose.Sample(skeleton, HumanoidClips.Idle, .05, true);
         const int hand = (int)PersonSkeleton.RightHand;
         const int elbow = (int)PersonSkeleton.RightElbow;
         const int upper = (int)PersonSkeleton.RightUpperArm;
@@ -69,9 +69,9 @@ public sealed class PoseTransitionTests
 
         // Once the duration has passed, the blend is finished and the pose matches the target clip alone.
         transition.Advance(.05f);
-        pose.Resample(PersonClips.PersonIdle, .1, true, transition: transition);
+        pose.Resample(HumanoidClips.Idle, .1, true, transition: transition);
         Assert.False(transition.IsBlending);
-        var settled = CharacterPose.Sample(skeleton, PersonClips.PersonIdle, .1, true);
+        var settled = CharacterPose.Sample(skeleton, HumanoidClips.Idle, .1, true);
         for (var i = 0; i < skeleton.Count; i++)
         {
             AssertClose(settled.World[i].Translation, pose.World[i].Translation);
@@ -85,14 +85,14 @@ public sealed class PoseTransitionTests
         var pose = CharacterPose.Rest(skeleton);
         var transition = new PoseTransition(skeleton);
 
-        // SwordSideCut keys RightShoulder near -5.81 rad (-333 deg, or +27 deg wrapped); Idle keys 0 rad.
-        pose.Resample(HeroClips.SwordSideCut, .0833, transition: transition);
+        // SideSlash keys RightShoulder near -5.81 rad (-333 deg, or +27 deg wrapped); Idle keys 0 rad.
+        pose.Resample(HumanoidClips.SideSlash, .0833, transition: transition);
         var sideCutShoulder = pose.Local[(int)PersonSkeleton.RightShoulder].Rotation;
         Assert.True(sideCutShoulder < -5f);
 
         transition.Begin(.1f);
         transition.Advance(.05f);
-        pose.Resample(PersonClips.PersonIdle, 0, true, transition: transition);
+        pose.Resample(HumanoidClips.Idle, 0, true, transition: transition);
 
         // Half way back to 0 rad should sit near +0.23 rad (+13.5 deg), not spin through -2.9 rad (-166 deg).
         var wrappedMid = Angles.WrapSigned(pose.Local[(int)PersonSkeleton.RightShoulder].Rotation);
@@ -110,23 +110,23 @@ public sealed class PoseTransitionTests
         var skeleton = PersonSkeleton.Skeleton;
         var pose = CharacterPose.Rest(skeleton);
         var transition = new PoseTransition(skeleton);
-        var overlay = new PoseOverlay(PersonClips.BowAttack, .4, PersonSkeleton.UpperBody);
+        var overlay = new PoseOverlay(HumanoidClips.BowDrawAndShoot, .4, PersonSkeleton.UpperBody);
 
         // Running with a bow overlay: start blending the overlay off while continuing to run.
-        pose.Resample(PersonClips.PersonRun, .20, true, [overlay], transition: transition);
+        pose.Resample(HumanoidClips.Run, .20, true, [overlay], transition: transition);
         transition.Begin(.1f);
         transition.Advance(.03f);
-        pose.Resample(PersonClips.PersonRun, .20, true, transition: transition);
+        pose.Resample(HumanoidClips.Run, .20, true, transition: transition);
         var midBlend = pose.World.ToArray();
 
         // The legs never jumped when the upper-body overlay ended, so they match the run pose immediately.
-        var pureRun = CharacterPose.Sample(skeleton, PersonClips.PersonRun, .20, true);
+        var pureRun = CharacterPose.Sample(skeleton, HumanoidClips.Run, .20, true);
         AssertClose(pureRun.World[(int)PersonSkeleton.LeftFoot].Translation, pose.World[(int)PersonSkeleton.LeftFoot].Translation);
         Assert.True(Vector2f.Distance(pureRun.World[(int)PersonSkeleton.LeftHand].Translation, pose.World[(int)PersonSkeleton.LeftHand].Translation) > .05f);
 
-        // Interrupting mid-blend into Jump starts from midBlend at dt = 0 with zero pop.
+        // Interrupting mid-blend into StandingJump starts from midBlend at dt = 0 with zero pop.
         transition.Begin(.1f);
-        pose.Resample(PersonClips.PersonJump, 0, transition: transition);
+        pose.Resample(HumanoidClips.StandingJump, 0, transition: transition);
         for (var i = 0; i < skeleton.Count; i++)
         {
             AssertClose(midBlend[i].Translation, pose.World[i].Translation);

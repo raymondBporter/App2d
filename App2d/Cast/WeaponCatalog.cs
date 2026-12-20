@@ -124,8 +124,8 @@ internal sealed record WeaponRanged(
         new(
             RangedMode.Draw,
             new(size, new(damage), Speed: projectileSpeed, Lifetime: lifetime, Gravity: gravity, Pointed: pointed, Loft: loft),
-            DrawSeconds: drawSeconds ?? PersonClips.BowDraw.Duration,
-            RecoverySeconds: recoverySeconds ?? (PersonClips.BowAttack.Duration - PersonClips.BowDraw.Duration),
+            DrawSeconds: drawSeconds ?? HumanoidClips.BowDraw.Duration,
+            RecoverySeconds: recoverySeconds ?? (HumanoidClips.BowDrawAndShoot.Duration - HumanoidClips.BowDraw.Duration),
             DrawRole: drawRole,
             ShootAction: shootAction,
             WallShootAction: wallShootAction);
@@ -422,7 +422,7 @@ internal static class WeaponCatalog
                 gravity: 2.5f,
                 pointed: true,
                 drawSeconds: 0.48f,
-                recoverySeconds: HeroClips.CrossbowShot.Duration,
+                recoverySeconds: HumanoidClips.CrossbowShot.Duration,
                 drawRole: HeroMoves.CrossbowDraw,
                 shootAction: HeroCombat.CrossbowShot,
                 wallShootAction: HeroCombat.CrossbowWallShot),

@@ -2,14 +2,31 @@ using App2d.Core.Animation;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.QuadrupedSkeleton;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Cast.Clips;
 
-/// <summary>The quadruped animations, for <see cref="Skeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
+/// <summary>Shared four-legged animations, for <see cref="Skeleton"/> and its scaled builds (such as <see cref="Baby"/>). Values are changes from rest, in the standard skeleton's units.</summary>
 public static class QuadrupedClips
 {
+    private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
+    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
     private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
 
-    public static SkeletonClip2D QuadrupedBrake { get; } = new("quadruped-brake", 0.65f)
+    /// <summary>The far front and near hind feet move together through the charge.</summary>
+    private static readonly Track<Vector2f> ChargeOffPair = new(Smooth,
+        new(0f, new(0f, 0f)), new(1f, new(0f, 0f)),
+        new(1.0202f, new(-0.1926f, 0f), Cubic(new(-0.1243f, 0f), new(0.133f, 0f))),
+        new(1.1214f, new(0.196f, 0f), Cubic(new(0.3416f, 0.0894f), new(-0.2436f, 0.2439f))),
+        new(1.2833f, new(-0.2137f, 0f), Cubic(new(-0.2104f, 0f), new(0.1399f, 0f))),
+        new(1.4048f, new(0.2019f, 0f), Cubic(new(0.3236f, 0.1254f), new(-0.2691f, 0.2114f))),
+        new(1.5667f, new(-0.2119f, 0f), Cubic(new(-0.1911f, 0f), new(0.1601f, 0f))),
+        new(1.6881f, new(0.2067f, 0f), Cubic(new(0.3037f, 0.1594f), new(-0.2913f, 0.179f))),
+        new(1.85f, new(-0.2089f, 0f)),
+        new(2.05f, new(0.2f, 0f)), new(2.15f, new(0.1429f, 0f)), new(2.7f, new(0f, 0f)));
+
+    /// <summary>Every foot slides forward in the brake, then settles.</summary>
+    private static readonly Track<Vector2f> BrakeSlide = Track.Of<Vector2f>(new(0f, new(0.15f, 0f)), new(0.3f, new(0.22f, 0f)), new(0.65f, new(0f, 0f)));
+
+    public static SkeletonClip2D Brake { get; } = new("quadruped-brake", 0.65f)
     {
         Joints =
         [
@@ -20,15 +37,71 @@ public static class QuadrupedClips
         ],
         Limbs =
         [
-            new(FarHind, Target: Track.Of<Vector2f>(new(0f, new(0.15f, 0f)), new(0.3f, new(0.22f, 0f)), new(0.65f, new(0f, 0f)))),
-            new(FarFront, Target: Track.Of<Vector2f>(new(0f, new(0.15f, 0f)), new(0.3f, new(0.22f, 0f)), new(0.65f, new(0f, 0f)))),
-            new(NearHind, Target: Track.Of<Vector2f>(new(0f, new(0.15f, 0f)), new(0.3f, new(0.22f, 0f)), new(0.65f, new(0f, 0f)))),
-            new(NearFront, Target: Track.Of<Vector2f>(new(0f, new(0.15f, 0f)), new(0.3f, new(0.22f, 0f)), new(0.65f, new(0f, 0f)))),
+            new(FarHind, Target: BrakeSlide),
+            new(FarFront, Target: BrakeSlide),
+            new(NearHind, Target: BrakeSlide),
+            new(NearFront, Target: BrakeSlide),
         ],
         Markers = [new("stop", 0.3f)],
     };
 
-    public static SkeletonClip2D QuadrupedHeadDown { get; } = new("quadruped-head-down", 0.55f)
+    public static SkeletonClip2D Charge { get; } = new("quadruped-charge", 2.7f)
+    {
+        Joints =
+        [
+            new(Body,
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(0.65f, new(0f, 0.0286f)), new(1f, new(0f, -0.0571f)), new(1.85f, new(0f, -0.0571f)), new(2.15f, new(0.0571f, -0.0857f)), new(2.7f, new(0f, 0f)))),
+            new(Head,
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(1f, new(0f, -0.1286f)), new(1.85f, new(0f, -0.1286f)), new(2.15f, new(0f, -0.0571f)), new(2.7f, new(0f, 0f))),
+                Turn: new(SmoothTurn, new(0f, -0.1f), new(0.65f, -0.2f), new(1f, -0.55f), new(1.85f, -0.55f), new(2.15f, 0.1f), new(2.7f, 0f))),
+            new(Tail,
+                Turn: new(SmoothTurn, new(0f, 0f), new(0.3f, 0.15f), new(0.65f, -0.1f), new(1.85f, -0.1f), new(2.7f, 0f))),
+        ],
+        Limbs =
+        [
+            new(FarHind,
+                Target: new(Smooth,
+                    new(0f, new(0f, 0f)), new(1f, new(0f, 0f)),
+                    new(1.0202f, new(0.1926f, 0.0627f), Cubic(new(0.1069f, 0.203f), new(-0.2359f, 0.137f))),
+                    new(1.1417f, new(-0.2141f, 0f), Cubic(new(-0.2184f, 0f), new(0.1283f, 0f))),
+                    new(1.2631f, new(0.199f, 0f), Cubic(new(0.333f, 0.1076f), new(-0.2566f, 0.2279f))),
+                    new(1.425f, new(-0.213f, 0f), Cubic(new(-0.201f, 0f), new(0.1501f, 0f))),
+                    new(1.5464f, new(0.2044f, 0f), Cubic(new(0.3137f, 0.142f), new(-0.2796f, 0.1957f))),
+                    new(1.7083f, new(-0.2106f, 0f), Cubic(new(-0.1824f, 0f), new(0.1709f, 0f))),
+                    new(1.8298f, new(0.2087f, 0f)),
+                    new(1.85f, new(0.2089f, 0.0319f)), new(2.05f, new(0.2f, 0f)), new(2.15f, new(0.1429f, 0f)), new(2.7f, new(0f, 0f)))),
+            new(FarFront, Target: ChargeOffPair),
+            new(NearHind, Target: ChargeOffPair),
+            new(NearFront,
+                Target: new(Smooth,
+                    new(0f, new(0f, 0f)), new(0.2f, new(0.1714f, 0.1429f)), new(0.4f, new(0.2286f, 0f)), new(0.65f, new(-0.1714f, 0f)), new(1f, new(0f, 0f)),
+                    new(1.0202f, new(0.1926f, 0.0627f), Cubic(new(0.1069f, 0.203f), new(-0.2359f, 0.137f))),
+                    new(1.1417f, new(-0.2141f, 0f), Cubic(new(-0.2184f, 0f), new(0.1283f, 0f))),
+                    new(1.2631f, new(0.199f, 0f), Cubic(new(0.333f, 0.1076f), new(-0.2566f, 0.2279f))),
+                    new(1.425f, new(-0.213f, 0f), Cubic(new(-0.201f, 0f), new(0.1501f, 0f))),
+                    new(1.5464f, new(0.2044f, 0f), Cubic(new(0.3137f, 0.142f), new(-0.2796f, 0.1957f))),
+                    new(1.7083f, new(-0.2106f, 0f), Cubic(new(-0.1824f, 0f), new(0.1709f, 0f))),
+                    new(1.8298f, new(0.2087f, 0f)),
+                    new(1.85f, new(0.2089f, 0.0319f)), new(2.05f, new(0.2f, 0f)), new(2.15f, new(0.1429f, 0f)), new(2.7f, new(0f, 0f)))),
+        ],
+        Contacts = [
+            new(FarHind, 0f, 1f, new(0f, 0f)), new(FarHind, 2.15f, 2.7f, new(0f, 0f)), new(FarFront, 0f, 1f, new(0f, 0f)),
+            new(FarFront, 2.15f, 2.7f, new(0f, 0f)), new(NearHind, 0f, 1f, new(0f, 0f)), new(NearHind, 2.15f, 2.7f, new(0f, 0f)),
+            new(NearFront, 2.15f, 2.7f, new(0f, 0f))],
+        Markers = [new("scrape", 0.4f), new("rush", 1f), new("brake", 1.85f), new("recover", 2.15f)],
+    };
+
+    public static SkeletonClip2D Death { get; } = new("quadruped-death", 0.8f)
+    {
+        Joints =
+        [
+            new(Body,
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(0.32f, new(-0.1143f, -0.5f)), new(0.8f, new(-0.1143f, -0.5f))),
+                Turn: new(SmoothTurn, new(0f, 0f), new(0.32f, 0.12f), new(0.8f, 0.12f))),
+        ],
+    };
+
+    public static SkeletonClip2D HeadDown { get; } = new("quadruped-head-down", 0.55f)
     {
         Joints =
         [
@@ -41,7 +114,17 @@ public static class QuadrupedClips
             new(NearFront, 0f, 0.55f, new(0f, 0f))],
     };
 
-    public static SkeletonClip2D QuadrupedIdle { get; } = new("quadruped-idle", 2f, loop: true)
+    public static SkeletonClip2D Hit { get; } = new("quadruped-hit", 0.3f)
+    {
+        Joints =
+        [
+            new(Body,
+                Move: new(Smooth, new(0f, new(0f, 0f)), new(0.12f, new(-0.1143f, 0f)), new(0.3f, new(0f, 0f))),
+                Turn: new(SmoothTurn, new(0f, 0f), new(0.12f, 0.18f), new(0.3f, 0f))),
+        ],
+    };
+
+    public static SkeletonClip2D Idle { get; } = new("quadruped-idle", 2f, loop: true)
     {
         Joints =
         [
@@ -54,7 +137,7 @@ public static class QuadrupedClips
             new(NearFront, 0f, 2f, new(0f, 0f))],
     };
 
-    public static SkeletonClip2D QuadrupedRecover { get; } = new("quadruped-recover", 1.2f)
+    public static SkeletonClip2D Recover { get; } = new("quadruped-recover", 1.2f)
     {
         Joints =
         [
@@ -68,7 +151,7 @@ public static class QuadrupedClips
             new(NearFront, 0f, 1.2f, new(0f, 0f))],
     };
 
-    public static SkeletonClip2D QuadrupedRun { get; } = new("quadruped-run", 0.65f, loop: true)
+    public static SkeletonClip2D Run { get; } = new("quadruped-run", 0.65f, loop: true)
     {
         Joints =
         [
@@ -105,7 +188,7 @@ public static class QuadrupedClips
         Travel = Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.65f, new(0.7f, 0f))),
     };
 
-    public static SkeletonClip2D QuadrupedRush { get; } = new("quadruped-rush", 0.48f, loop: true)
+    public static SkeletonClip2D Rush { get; } = new("quadruped-rush", 0.48f, loop: true)
     {
         Joints =
         [
@@ -142,7 +225,7 @@ public static class QuadrupedClips
         Travel = Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(0.48f, new(0.7667f, 0f))),
     };
 
-    public static SkeletonClip2D QuadrupedScrape { get; } = new("quadruped-scrape", 1.1f, loop: true)
+    public static SkeletonClip2D Scrape { get; } = new("quadruped-scrape", 1.1f, loop: true)
     {
         Joints =
         [
@@ -159,7 +242,7 @@ public static class QuadrupedClips
         Markers = [new("scrape", 0.45f)],
     };
 
-    public static SkeletonClip2D QuadrupedWalk { get; } = new("quadruped-walk", 1.2f, loop: true)
+    public static SkeletonClip2D Walk { get; } = new("quadruped-walk", 1.2f, loop: true)
     {
         Joints =
         [
@@ -196,5 +279,5 @@ public static class QuadrupedClips
     };
 
     public static ImmutableArray<SkeletonClip2D> All { get; } = [
-        QuadrupedBrake, QuadrupedHeadDown, QuadrupedIdle, QuadrupedRecover, QuadrupedRun, QuadrupedRush, QuadrupedScrape, QuadrupedWalk];
+        Brake, Charge, Death, HeadDown, Hit, Idle, Recover, Run, Rush, Scrape, Walk];
 }

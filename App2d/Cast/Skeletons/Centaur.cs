@@ -1,3 +1,4 @@
+using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
@@ -40,10 +41,12 @@ public static class Centaur
     /// <summary>The rider's hit recoil on a horse that flinches with all four hooves planted.</summary>
     public static SkeletonClip2D Hit { get; } = CreateHit();
 
+    public static SkeletonClip2D Death { get; } = CreateDeath();
+
     private static SkeletonClip2D CreateIdle()
     {
-        var horse = Horse(QuadrupedClips.QuadrupedIdle);
-        var rider = Person(PersonClips.PersonIdle);
+        var horse = Horse(QuadrupedClips.Idle);
+        var rider = Person(HumanoidClips.Idle);
         return new("centaur-idle", horse.Duration, loop: true)
         {
             Joints = [.. horse.Joints, .. rider.Joints.Where(track => Rider.Joints.Contains(track.Joint))],
@@ -54,8 +57,8 @@ public static class Centaur
 
     private static SkeletonClip2D CreateHit()
     {
-        var horse = Horse(QuadrupedClips.QuadrupedIdle);
-        var rider = Person(PersonClips.PersonHit);
+        var horse = Horse(QuadrupedClips.Idle);
+        var rider = Person(HumanoidClips.Hit);
         var body = Graft.Host[QuadrupedSkeleton.Body];
         var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
         return new("centaur-hit", rider.Duration)
@@ -68,6 +71,21 @@ public static class Centaur
             ],
             Limbs = rider.Limbs,
             Contacts = [.. horse.Contacts.Select(contact => contact with { Finish = rider.Duration })],
+            AttachmentStates = rider.AttachmentStates,
+        };
+    }
+
+    private static SkeletonClip2D CreateDeath()
+    {
+        var rider = Person(HumanoidClips.Death);
+        var body = Graft.Host[QuadrupedSkeleton.Body];
+        return new("centaur-collapse", rider.Duration)
+        {
+            Joints = [.. rider.Joints, new(body,
+                Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(.22f, new(0f, .04f)), new(.73f, new(.08f, -.52f))),
+                Turn: Track.Angle(new(0f, 0f), new(.24f, .24f), new(.73f, -.13f)))],
+            Limbs = [.. rider.Limbs],
+            Mounts = rider.Mounts,
             AttachmentStates = rider.AttachmentStates,
         };
     }

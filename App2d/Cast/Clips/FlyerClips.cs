@@ -2,13 +2,12 @@ using App2d.Core.Animation;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.PterosaurSkeleton;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Cast.Clips;
 
-/// <summary>The pterosaur animations, for <see cref="PterosaurSkeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
-public static class PterosaurClips
+/// <summary>Shared flying animations, for <see cref="Skeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
+public static class FlyerClips
 {
-
-    public static SkeletonClip2D PterosaurBrake { get; } = new("pterosaur-brake", 0.32f)
+    public static SkeletonClip2D Brake { get; } = new("flyer-brake", 0.32f)
     {
         Joints =
         [
@@ -23,7 +22,7 @@ public static class PterosaurClips
         Markers = [new("open", 0.16f)],
     };
 
-    public static SkeletonClip2D PterosaurDeath { get; } = new("pterosaur-death", 0.8f)
+    public static SkeletonClip2D Death { get; } = new("flyer-death", 0.8f)
     {
         Joints =
         [
@@ -35,7 +34,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurDive { get; } = new("pterosaur-dive", 0.65f)
+    public static SkeletonClip2D Dive { get; } = new("flyer-dive", 0.65f)
     {
         Joints =
         [
@@ -49,7 +48,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurFold { get; } = new("pterosaur-fold", 0.48f)
+    public static SkeletonClip2D Fold { get; } = new("flyer-fold", 0.48f)
     {
         Joints =
         [
@@ -63,7 +62,7 @@ public static class PterosaurClips
         Markers = [new("screech", 0.2f), new("commit", 0.4f)],
     };
 
-    public static SkeletonClip2D PterosaurHit { get; } = new("pterosaur-hit", 0.45f)
+    public static SkeletonClip2D Hit { get; } = new("flyer-hit", 0.45f)
     {
         Joints =
         [
@@ -75,7 +74,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurHover { get; } = new("pterosaur-hover", 1f, loop: true)
+    public static SkeletonClip2D Hover { get; } = new("flyer-hover", 1f, loop: true)
     {
         Joints =
         [
@@ -88,7 +87,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurLowRecovery { get; } = new("pterosaur-low-recovery", 1f, loop: true)
+    public static SkeletonClip2D LowRecovery { get; } = new("flyer-low-recovery", 1f, loop: true)
     {
         Joints =
         [
@@ -102,7 +101,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurReset { get; } = new("pterosaur-reset", 1.2f)
+    public static SkeletonClip2D Reset { get; } = new("flyer-reset", 1.2f)
     {
         Joints =
         [
@@ -114,7 +113,7 @@ public static class PterosaurClips
         ],
     };
 
-    public static SkeletonClip2D PterosaurSwoop { get; } = new("pterosaur-swoop", 3.65f)
+    public static SkeletonClip2D Swoop { get; } = new("flyer-swoop", 3.65f)
     {
         Joints =
         [
@@ -153,6 +152,5 @@ public static class PterosaurClips
     };
 
     public static ImmutableArray<SkeletonClip2D> All { get; } = [
-        PterosaurBrake, PterosaurDeath, PterosaurDive, PterosaurFold, PterosaurHit, PterosaurHover, PterosaurLowRecovery, PterosaurReset,
-        PterosaurSwoop];
+        Brake, Death, Dive, Fold, Hit, Hover, LowRecovery, Reset, Swoop];
 }

@@ -27,17 +27,17 @@ public sealed class GameResourcesTests : IDisposable
     [Fact]
     public void ClashingCodeAndDiskDefinitionsThrowInsteadOfSilentlyShadowing()
     {
-        var clashPath = Path.Combine(_root, "characters", "clips", "hero", "idle.json");
+        var clashPath = Path.Combine(_root, "characters", "clips", "humanoid", "ready-idle.json");
         AtomicFile.WriteAllText(clashPath, """{"name":"override","duration":1}""");
         using var resources = new GameResources(_root);
 
-        var error = Assert.Throws<InvalidOperationException>(() => resources.Get<SkeletonClip2D>("hero/idle"));
-        Assert.Contains("characters/clips/hero/idle", error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(HeroClips), error.Message, StringComparison.Ordinal);
+        var error = Assert.Throws<InvalidOperationException>(() => resources.Get<SkeletonClip2D>("humanoid/ready-idle"));
+        Assert.Contains("characters/clips/humanoid/ready-idle", error.Message, StringComparison.Ordinal);
+        Assert.Contains(nameof(HumanoidClips), error.Message, StringComparison.Ordinal);
 
         File.Delete(clashPath);
-        var idle = resources.Get<SkeletonClip2D>("hero/idle");
-        Assert.Equal("player-idle", idle.Name);
+        var idle = resources.Get<SkeletonClip2D>("humanoid/ready-idle");
+        Assert.Equal("humanoid-ready-idle", idle.Name);
         Assert.Same(idle, resources.Get<Combatant>("hero").Roles["idle"]);
         Assert.Same(resources.Get<Skeleton2D>("person"), resources.Get<Combatant>("hero").Skeleton);
     }
@@ -46,8 +46,8 @@ public sealed class GameResourcesTests : IDisposable
     public void SharedCatalogResolvesCastMaterialsWeaponsAudioAndTuning()
     {
         var shared = GameResources.Shared;
-        Assert.Same(shared.Get<SkeletonClip2D>("hero/idle"), HeroClips.Idle);
-        Assert.Same(HeroClips.Idle, Roster.Hero.Roles["idle"]);
+        Assert.Same(shared.Get<SkeletonClip2D>("humanoid/ready-idle"), HumanoidClips.ReadyIdle);
+        Assert.Same(HumanoidClips.ReadyIdle, Roster.Hero.Roles["idle"]);
         Assert.Same(shared.Get<EnemyType>("spear-guard"), Roster.SpearGuard);
         Assert.Same(PhysicsMaterial2D.Stone, shared.Get<PhysicsMaterial2D>("stone"));
         Assert.True(shared.Get<SurfaceMaterial>("stone").BlocksBlades);

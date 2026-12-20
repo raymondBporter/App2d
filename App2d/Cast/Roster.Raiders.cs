@@ -111,7 +111,7 @@ public static partial class Roster
 
         var (wornWeapon, carrierPieces, actions, meleeRange, combo, isRanged) =
             Arm(item, graft.Guest, riderScale, RiderClip, riderMask, centaurCharge: true,
-                scrapeTime: (dinoBody ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsScrape) : CentaurRig.Horse(QuadrupedClips.QuadrupedScrape)).Marker("scrape")!.Value);
+                scrapeTime: (dinoBody ? DinoCentaur.Dino(QuadrupedClips.Scrape) : CentaurRig.Horse(QuadrupedClips.Scrape)).Marker("scrape")!.Value);
 
         var worn = ImmutableArray.CreateBuilder<Worn>();
         if (!hasHelmet)
@@ -131,19 +131,19 @@ public static partial class Roster
             {
                 [CharacterAnimator.Idle] = dinoBody ? DinoCentaur.Idle : CentaurRig.Idle,
                 [CharacterAnimator.Walk] = dinoBody
-                    ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsWalk)
-                    : CentaurRig.Horse(QuadrupedClips.QuadrupedWalk),
+                    ? DinoCentaur.Dino(QuadrupedClips.Walk)
+                    : CentaurRig.Horse(QuadrupedClips.Walk),
                 [CharacterAnimator.ChargeWindup] = dinoBody
-                    ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsScrape)
-                    : CentaurRig.Horse(QuadrupedClips.QuadrupedScrape),
+                    ? DinoCentaur.Dino(QuadrupedClips.Scrape)
+                    : CentaurRig.Horse(QuadrupedClips.Scrape),
                 [CharacterAnimator.ChargeRush] = dinoBody
-                    ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsRush)
-                    : CentaurRig.Horse(QuadrupedClips.QuadrupedRush),
+                    ? DinoCentaur.Dino(QuadrupedClips.Rush)
+                    : CentaurRig.Horse(QuadrupedClips.Rush),
                 [CharacterAnimator.ChargeBrake] = dinoBody
-                    ? DinoCentaur.Dino(BabyTriceratopsClips.BabyTriceratopsBrake)
-                    : CentaurRig.Horse(QuadrupedClips.QuadrupedBrake),
+                    ? DinoCentaur.Dino(QuadrupedClips.Brake)
+                    : CentaurRig.Horse(QuadrupedClips.Brake),
                 [CharacterAnimator.Hit] = dinoBody ? DinoCentaur.Hit : CentaurRig.Hit,
-                [CharacterAnimator.Death] = dinoBody ? DinoCentaur.Death : Collapse(),
+                [CharacterAnimator.Death] = dinoBody ? DinoCentaur.Death : CentaurRig.Death,
             },
             Actions = actions,
             Movement = dinoBody
@@ -217,7 +217,7 @@ public static partial class Roster
 
         if (item.IsDrawRanged)
         {
-            var shoot = mapClip(PersonClips.BowAttack);
+            var shoot = mapClip(HumanoidClips.BowDrawAndShoot);
             ImmutableArray<CharacterAction> shootActions =
             [
                 new(CharacterAnimator.Attack, shoot)
@@ -238,7 +238,7 @@ public static partial class Roster
             var held = item.InHand(grip, scale);
             if (held.LaunchPoint is null && item.Part is { } thrownPart)
                 held = held with { LaunchPoint = thrownPart.Bounds().Center * scale };
-            var toss = mapClip(EnemyClips.RockThrowerThrow);
+            var toss = mapClip(HumanoidClips.OverheadThrow);
             var shot = kind == WeaponId.ThrowingSpears
                 ? item.Projectile! with { Speed = 9 }
                 : new Projectile(new(.36f, .36f), new(item.Damage), Gravity: 15, FlightSeconds: .85f) { Part = item.Part };
@@ -285,13 +285,13 @@ public static partial class Roster
                     }
 
                     var actions = ImmutableArray.CreateBuilder<CharacterAction>();
-                    actions.Add(Swing("attack", HeroClips.SwordSideCut, "follow-up"));
-                    actions.Add(Swing("follow-up", HeroClips.SwordBackhand, "forehand"));
-                    actions.Add(Swing("forehand", HeroClips.SwordForehand, "follow-up"));
+                    actions.Add(Swing("attack", HumanoidClips.SideSlash, "follow-up"));
+                    actions.Add(Swing("follow-up", HumanoidClips.BackhandSlash, "forehand"));
+                    actions.Add(Swing("forehand", HumanoidClips.ForehandSlash, "follow-up"));
 
                     if (centaurCharge)
                     {
-                        var chargeSlash = ScaleClip(mapClip(HeroClips.SwordForehand), 6f);
+                        var chargeSlash = ScaleClip(mapClip(HumanoidClips.ForehandSlash), 6f);
                         actions.Add(new(CharacterAnimator.Charge, chargeSlash)
                         {
                             Mask = mask,
@@ -312,7 +312,7 @@ public static partial class Roster
 
             case MeleeStyle.Overhead:
                 {
-                    var raw = kind == WeaponId.WoodenClub ? EnemyClips.ClubCavemanSlam : EnemyClips.HammerSlam;
+                    var raw = kind == WeaponId.WoodenClub ? HumanoidClips.HeavyOverheadSwing : HumanoidClips.OverheadSwing;
                     var slam = ScaleClip(mapClip(raw), 1.45f / item.Speed);
                     var actions = ImmutableArray.CreateBuilder<CharacterAction>();
                     actions.Add(new(CharacterAnimator.Attack, slam)
@@ -328,7 +328,7 @@ public static partial class Roster
 
                     if (centaurCharge)
                     {
-                        var chargeSlam = mapClip(EnemyClips.HammerSlam);
+                        var chargeSlam = mapClip(HumanoidClips.OverheadSwing);
                         actions.Add(new(CharacterAnimator.Charge, chargeSlam)
                         {
                             Mask = mask,
@@ -349,7 +349,7 @@ public static partial class Roster
 
             case MeleeStyle.Bash:
                 {
-                    var bash = ScaleClip(mapClip(EnemyClips.ShieldDefenderBash), 1f / item.Speed);
+                    var bash = ScaleClip(mapClip(HumanoidClips.HeavyShieldBash), 1f / item.Speed);
                     // The shield strikes with the edge its part marks for it; the rest of it is the guard.
                     var edge = item.Part!.Colliders.First(collider => collider.Collision.Overlaps(Layers.AttackRole)).Name;
                     ImmutableArray<CharacterAction> bashActions =
@@ -365,14 +365,14 @@ public static partial class Roster
                     ];
                     return new(worn, carriers.ToImmutable(), bashActions, 1.1f, 1, false)
                     {
-                        Idle = mapClip(EnemyClips.ShieldDefenderIdle),
-                        Walk = mapClip(EnemyClips.ShieldDefenderWalk),
+                        Idle = mapClip(HumanoidClips.GuardIdle),
+                        Walk = mapClip(HumanoidClips.GuardWalk),
                     };
                 }
 
             default:
                 {
-                    var baseThrust = mapClip(EnemyClips.Thrust);
+                    var baseThrust = mapClip(HumanoidClips.Thrust);
                     var jab = mask is not null
                         ? AimThrust(baseThrust, grip, 1f / item.Speed)
                         : ScaleClip(baseThrust, 1f / item.Speed);

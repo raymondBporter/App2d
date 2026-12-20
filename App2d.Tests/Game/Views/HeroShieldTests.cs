@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
@@ -210,7 +211,7 @@ public sealed class HeroShieldTests
             },
             world.Player.Id);
         Step(holdShieldAndSwingSword);
-        Assert.Equal("player-sword-backhand", world.Arsenal.Director.Animator.Frame.PropClip.Name);
+        Assert.Equal(HumanoidClips.BackhandSlash.Name, world.Arsenal.Director.Animator.Frame.PropClip.Name);
         do { Step(holdShield); } while (world.Arsenal.IsMeleeAttackActive);
 
         // Releasing the shield button immediately drops guard and returns the shield to rest.

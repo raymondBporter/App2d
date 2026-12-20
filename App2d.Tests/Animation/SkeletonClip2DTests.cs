@@ -37,9 +37,9 @@ public sealed class SkeletonClip2DTests
     }
 
     [Fact]
-    public void HeroIdleRoundTripsItsPoseContactsAndPerKeyInterpolation()
+    public void ReadyIdleRoundTripsItsPoseContactsAndPerKeyInterpolation()
     {
-        var idle = HeroClips.Idle;
+        var idle = HumanoidClips.ReadyIdle;
         var json = JsonSerializer.Serialize(idle, JsonProfiles.Objects);
         var restored = JsonSerializer.Deserialize<SkeletonClip2D>(json, JsonProfiles.Objects)!;
         Assert.Equal((idle.Name, idle.Duration, idle.Loop), (restored.Name, restored.Duration, restored.Loop));
@@ -279,6 +279,50 @@ public sealed class SkeletonClip2DTests
         // Travel quadruples, and the planted foot's keyed offset halves.
         Assert.Equal(new Vector2f(2, 0), clip.TravelAt(large, 1));
         AssertClose(large.RestWorld[(int)Foot].Translation + new Vector2f(.25f, 0) - new Vector2f(2, 0), goals[(int)Leg].Target.Translation);
+    }
+
+    [Fact]
+    public void QuadrupedBabyScalesMovesLimbTargetsContactsAndTravelByPointSeven()
+    {
+        const float scale = 0.7f;
+        var adult = QuadrupedSkeleton.Skeleton;
+        var baby = QuadrupedSkeleton.Baby;
+
+        foreach (var (clip, times) in new[]
+        {
+            (QuadrupedClips.Walk, new[] { 0f, 0.3f, 0.6f, 0.9f, 1.2f }),
+            (QuadrupedClips.Charge, new[] { 0f, 0.4f, 1f, 1.4f, 1.85f, 2.15f, 2.7f }),
+        })
+        {
+            var adultLocal = new RigidTransform2D[adult.Count];
+            var babyLocal = new RigidTransform2D[baby.Count];
+            var adultLimbs = new LimbSample2D[adult.Limbs.Length];
+            var babyLimbs = new LimbSample2D[baby.Limbs.Length];
+
+            foreach (var time in times)
+            {
+                clip.Sample(adult, time, adultLocal, adultLimbs);
+                clip.Sample(baby, time, babyLocal, babyLimbs);
+
+                AssertClose(clip.TravelAt(adult, time) * scale, clip.TravelAt(baby, time));
+                for (var i = 0; i < adult.Count; i++)
+                {
+                    var adultMove = adultLocal[i].Translation - adult.Joints[i].Rest.Translation;
+                    var babyMove = babyLocal[i].Translation - baby.Joints[i].Rest.Translation;
+                    AssertClose(adultMove * scale, babyMove);
+                    Assert.Equal(adultLocal[i].Rotation - adult.Joints[i].Rest.Rotation, babyLocal[i].Rotation - baby.Joints[i].Rest.Rotation, 5);
+                }
+                for (var i = 0; i < adult.Limbs.Length; i++)
+                {
+                    AssertClose(adultLimbs[i].Move * scale, babyLimbs[i].Move);
+                    Assert.Equal(adultLimbs[i].Planted.HasValue, babyLimbs[i].Planted.HasValue);
+                    if (adultLimbs[i].Planted is { } planted)
+                    {
+                        AssertClose(planted * scale, babyLimbs[i].Planted!.Value);
+                    }
+                }
+            }
+        }
     }
 
     private static void AssertClose(Vector2f expected, Vector2f actual) =>

@@ -160,7 +160,7 @@ public sealed class GameResources : IDisposable
         PersonWizardClothing.Register(this);
         WeaponParts.Register(this);
         FalchionAssets.Register(this);
-        Register("hero/idle", HeroClips.CreateIdle, nameof(HeroClips));
+        Register("humanoid/ready-idle", HumanoidClips.CreateReadyIdle, nameof(HumanoidClips));
         WeaponCatalog.Register(this);
         Roster.RegisterCharacters(this);
 

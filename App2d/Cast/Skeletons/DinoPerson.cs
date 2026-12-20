@@ -56,50 +56,7 @@ public static class DinoPerson
         PersonSkeleton.UpperBody.Limbs,
         [.. PersonSkeleton.UpperBody.Mounts, DinoHeadMount]);
 
-    public static SkeletonClip2D ChargeWindup { get; } = CreateChargeWindup();
-    public static SkeletonClip2D ChargeBrake { get; } = CreateChargeBrake();
     public static SkeletonClip2D HornCharge { get; } = CreateHornCharge();
-
-    private static SkeletonClip2D CreateChargeWindup()
-    {
-        var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
-        return new("dino-person-charge-windup", 0.55f, loop: true)
-        {
-            Joints =
-            [
-                new(PersonSkeleton.Hips, Move: new(smooth,
-                    new(0f, Vector2f.Zero), new(0.25f, new(-0.04f, -0.07f)), new(0.55f, new(-0.03f, -0.05f)))),
-            ],
-            Limbs =
-            [
-                new(PersonSkeleton.RightLeg, Target: new(smooth,
-                    new(0f, Vector2f.Zero), new(0.16f, new(0.1f, 0.08f)), new(0.26f, new(0.14f, 0f)),
-                    new(0.44f, new(-0.14f, 0f)), new(0.55f, Vector2f.Zero))),
-            ],
-            Contacts = [new(PersonSkeleton.LeftLeg, 0f, 0.55f, new(-0.04f, 0f))],
-            Markers = [new("scrape", 0.24f)],
-        };
-    }
-
-    private static SkeletonClip2D CreateChargeBrake()
-    {
-        var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
-        return new("dino-person-charge-brake", 0.5f)
-        {
-            Joints =
-            [
-                new(PersonSkeleton.Hips, Move: new(smooth,
-                    new(0f, new(0f, -0.06f)), new(0.2f, new(0.05f, -0.13f)), new(0.5f, Vector2f.Zero))),
-            ],
-            Limbs =
-            [
-                new(PersonSkeleton.LeftLeg, Target: new(smooth,
-                    new(0f, new(0.14f, 0f)), new(0.22f, new(0.2f, 0f)), new(0.5f, Vector2f.Zero))),
-                new(PersonSkeleton.RightLeg, Target: new(smooth,
-                    new(0f, new(-0.08f, 0f)), new(0.22f, new(-0.04f, 0f)), new(0.5f, Vector2f.Zero))),
-            ],
-        };
-    }
 
     private static SkeletonClip2D CreateHornCharge()
     {

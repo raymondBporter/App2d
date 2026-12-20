@@ -35,10 +35,10 @@ public static partial class Roster
         var archer = item.IsDrawRanged;
         var hand = archer ? PersonSkeleton.BowHand : PersonSkeleton.RightGrip;
         var mount = graft.Guest[hand];
-        var thrust = CentaurRig.Person(EnemyClips.Thrust);
+        var thrust = CentaurRig.Person(HumanoidClips.Thrust);
         var jab = AimThrust(thrust, mount, 1f);
         var chargeThrust = AimThrust(thrust, mount, 2f);
-        var horseScrape = CentaurRig.Horse(QuadrupedClips.QuadrupedScrape);
+        var horseScrape = CentaurRig.Horse(QuadrupedClips.Scrape);
         var riderGear = Attachment.Renumbered(
             [
                 resources.Get<CharacterPart>("armor/plate-cuirass").Bind(PersonSkeleton.BodyArt),
@@ -46,7 +46,7 @@ public static partial class Roster
                 PersonHair.Wild(PersonSkeleton.HeadArt, PersonHair.Brown),
             ],
             graft.Guest, CentaurRig.RiderScale);
-        var bowAttack = CentaurRig.Person(PersonClips.BowAttack);
+        var bowAttack = CentaurRig.Person(HumanoidClips.BowDrawAndShoot);
         var character = new Combatant
         {
             Name = winged ? WingedCentaurKey : archer ? CentaurArcherKey : CentaurKey,
@@ -61,12 +61,12 @@ public static partial class Roster
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = wings?.Beating(CentaurRig.Idle) ?? CentaurRig.Idle,
-                [CharacterAnimator.Walk] = CentaurRig.Horse(QuadrupedClips.QuadrupedWalk),
+                [CharacterAnimator.Walk] = CentaurRig.Horse(QuadrupedClips.Walk),
                 [CharacterAnimator.ChargeWindup] = horseScrape,
-                [CharacterAnimator.ChargeRush] = CentaurRig.Horse(QuadrupedClips.QuadrupedRush),
-                [CharacterAnimator.ChargeBrake] = CentaurRig.Horse(QuadrupedClips.QuadrupedBrake),
+                [CharacterAnimator.ChargeRush] = CentaurRig.Horse(QuadrupedClips.Rush),
+                [CharacterAnimator.ChargeBrake] = CentaurRig.Horse(QuadrupedClips.Brake),
                 [CharacterAnimator.Hit] = CentaurRig.Hit,
-                [CharacterAnimator.Death] = Collapse(),
+                [CharacterAnimator.Death] = CentaurRig.Death,
             },
             Actions = archer ?
             [
@@ -154,19 +154,4 @@ public static partial class Roster
 
     private static Track<T>? ScaleTime<T>(Track<T>? track, float timeScale) => track is null || timeScale == 1f ? track :
         new(track.Rule, [.. track.Keys.Select(key => key with { Time = key.Time * timeScale })]);
-
-    private static SkeletonClip2D Collapse()
-    {
-        var rider = CentaurRig.Person(PersonClips.PersonDeath);
-        var body = CentaurRig.Graft.Host[QuadrupedSkeleton.Body];
-        return new("centaur-collapse", rider.Duration)
-        {
-            Joints = [.. rider.Joints, new(body,
-                Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(.22f, new(0f, .04f)), new(.73f, new(.08f, -.52f))),
-                Turn: Track.Angle(new(0f, 0f), new(.24f, .24f), new(.73f, -.13f)))],
-            Limbs = [.. rider.Limbs],
-            Mounts = rider.Mounts,
-            AttachmentStates = rider.AttachmentStates,
-        };
-    }
 }

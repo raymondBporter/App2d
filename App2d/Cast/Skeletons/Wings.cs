@@ -1,3 +1,4 @@
+using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
@@ -48,7 +49,7 @@ public sealed class Wings
     /// </summary>
     public SkeletonClip2D Beating(SkeletonClip2D clip)
     {
-        var beat = PterosaurClips.PterosaurHover.Renumbered(_graft.Guest);
+        var beat = FlyerClips.Hover.Renumbered(_graft.Guest);
         var beats = Math.Max(1, (int)MathF.Round(clip.Duration / beat.Duration));
         var stretch = clip.Duration / (beats * beat.Duration);
         return new($"{clip.Name}-winged", clip.Duration, clip.Loop)

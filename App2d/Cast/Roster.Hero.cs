@@ -18,29 +18,12 @@ public static partial class Roster
     /// <summary>The player's sword combo, spear thrust, bow and traversal animations.</summary>
     public static Combatant Hero => GameResources.Shared.Get<Combatant>(HeroKey);
 
-    /// <summary>
-    /// Seated on a mount: the idle from the waist up, the hips still, and a leg hanging down each side with the knee a little forward.
-    /// The mount carries the rider, so nothing here touches the ground.
-    /// </summary>
-    private static SkeletonClip2D Ride(SkeletonClip2D idle) => new("hero-ride", idle.Duration, loop: true)
-    {
-        Joints = [.. idle.Joints.Where(track => PersonSkeleton.UpperBody.Joints.Contains(track.Joint))],
-        Limbs =
-        [
-            .. idle.Limbs.Where(track => PersonSkeleton.UpperBody.Limbs.Contains(track.Limb)),
-            new(PersonSkeleton.LeftLeg, Target: Track.Of<Vector2f>(new(0f, new(.14f, .1f)), new(idle.Duration, new(.14f, .1f)))),
-            new(PersonSkeleton.RightLeg, Target: Track.Of<Vector2f>(new(0f, new(.1f, .09f)), new(idle.Duration, new(.1f, .09f)))),
-        ],
-        Mounts = idle.Mounts,
-        AttachmentStates = idle.AttachmentStates,
-    };
-
     private static Combatant CreateHero(GameResources resources)
     {
         var skeleton = resources.Get<Skeleton2D>("person");
-        var idle = resources.Get<SkeletonClip2D>("hero/idle");
+        var idle = resources.Get<SkeletonClip2D>("humanoid/ready-idle");
         var combo = SwordCombo(new(resources.Get<WeaponDefinition>("sword").Damage, Sword: true));
-        var thrust = EnemyClips.Thrust;
+        var thrust = HumanoidClips.Thrust;
         return new Combatant
         {
             Name = HeroKey,
@@ -57,59 +40,59 @@ public static partial class Roster
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 ["idle"] = idle,
-                ["walk"] = PersonClips.PersonWalk,
-                ["run"] = PersonClips.PersonRun,
-                ["jump"] = HeroClips.Jump,
-                ["hit"] = HeroClips.Hit,
-                ["death"] = HeroClips.Death,
-                ["fall"] = HeroClips.Fall,
-                ["land"] = HeroClips.Land,
-                ["dash"] = HeroClips.Dash,
-                ["climb-on"] = HeroClips.ClimbOn,
-                ["climb"] = HeroClips.Climb,
-                ["climb-off"] = HeroClips.ClimbOff,
-                ["wall-grip"] = HeroClips.WallGrip,
-                ["balance-forward"] = HeroClips.BalanceForward,
-                ["balance-backward"] = HeroClips.BalanceBackward,
-                ["celebrate"] = HeroClips.Celebrate,
-                ["sheathe"] = HeroClips.SwordSheathe,
-                ["down-attack"] = HeroClips.SwordDownAttack,
-                ["bow-shot"] = HeroClips.BowShot,
-                ["bow-wall-shot"] = HeroClips.BowWallShot,
-                ["bow-draw"] = PersonClips.BowDraw,
-                ["crossbow-shot"] = HeroClips.CrossbowShot,
-                ["crossbow-wall-shot"] = HeroClips.CrossbowWallShot,
-                ["crossbow-draw"] = PersonClips.CrossbowDraw,
-                ["heal-gather"] = HeroClips.HealGather,
-                ["ride"] = Ride(idle),
+                ["walk"] = HumanoidClips.Walk,
+                ["run"] = HumanoidClips.Run,
+                ["jump"] = HumanoidClips.Jump,
+                ["hit"] = HumanoidClips.StaggerHit,
+                ["death"] = HumanoidClips.HeavyDeath,
+                ["fall"] = HumanoidClips.Fall,
+                ["land"] = HumanoidClips.Land,
+                ["dash"] = HumanoidClips.Dash,
+                ["climb-on"] = HumanoidClips.ClimbOn,
+                ["climb"] = HumanoidClips.Climb,
+                ["climb-off"] = HumanoidClips.ClimbOff,
+                ["wall-grip"] = HumanoidClips.WallGrip,
+                ["balance-forward"] = HumanoidClips.BalanceForward,
+                ["balance-backward"] = HumanoidClips.BalanceBackward,
+                ["celebrate"] = HumanoidClips.Celebrate,
+                ["sheathe"] = HumanoidClips.Sheathe,
+                ["down-attack"] = HumanoidClips.DownSlash,
+                ["bow-shot"] = HumanoidClips.BowShot,
+                ["bow-wall-shot"] = HumanoidClips.BowWallShot,
+                ["bow-draw"] = HumanoidClips.BowDraw,
+                ["crossbow-shot"] = HumanoidClips.CrossbowShot,
+                ["crossbow-wall-shot"] = HumanoidClips.CrossbowWallShot,
+                ["crossbow-draw"] = HumanoidClips.CrossbowDraw,
+                ["heal-gather"] = HumanoidClips.Gather,
+                ["ride"] = HumanoidClips.Ride(idle),
             },
             Actions =
             [
                 .. combo,
                 new(HeroCombat.SpearThrust, thrust) { Hits = [Hit("spear", thrust, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("spear").Damage))], Cues = [Cue("swing", thrust, "strike", "swing")] },
-                new(HeroCombat.Overhead, EnemyClips.HammerSlam)
+                new(HeroCombat.Overhead, HumanoidClips.OverheadSwing)
                 {
-                    Hits = [Hit("head", EnemyClips.HammerSlam, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("hammer").Damage))],
-                    Cues = [Cue("swing", EnemyClips.HammerSlam, "strike", "swing")]
+                    Hits = [Hit("head", HumanoidClips.OverheadSwing, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("hammer").Damage))],
+                    Cues = [Cue("swing", HumanoidClips.OverheadSwing, "strike", "swing")]
                 },
-                new(HeroCombat.ShieldBash, HeroClips.ShieldBash)
+                new(HeroCombat.ShieldBash, HumanoidClips.ShieldBash)
                 {
-                    Hits = [Hit("shield", HeroClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("scavenged-shell").Damage))],
-                    Cues = [Cue("bash", HeroClips.ShieldBash, "strike", "shield-bash")]
+                    Hits = [Hit("shield", HumanoidClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponDefinition>("scavenged-shell").Damage))],
+                    Cues = [Cue("bash", HumanoidClips.ShieldBash, "strike", "shield-bash")]
                 },
-                new(HeroCombat.LeftPunch, HeroClips.LeftPunch) { Hits = [Hit("fist", HeroClips.LeftPunch, "strike", "recover", "left-hand", new(1))] },
-                new(HeroCombat.RightPunch, HeroClips.RightPunch) { Hits = [Hit("fist", HeroClips.RightPunch, "strike", "recover", "right-hand", new(1))] },
-                new(HeroCombat.DownAttack, HeroClips.SwordDownAttack)
+                new(HeroCombat.LeftPunch, HumanoidClips.LeftPunch) { Hits = [Hit("fist", HumanoidClips.LeftPunch, "strike", "recover", "left-hand", new(1))] },
+                new(HeroCombat.RightPunch, HumanoidClips.RightPunch) { Hits = [Hit("fist", HumanoidClips.RightPunch, "strike", "recover", "right-hand", new(1))] },
+                new(HeroCombat.DownAttack, HumanoidClips.DownSlash)
                 {
-                    Cues = [Cue("swing", HeroClips.SwordDownAttack, "strike", "swing")],
-                    Recovery = HeroClips.SwordSheathe
+                    Cues = [Cue("swing", HumanoidClips.DownSlash, "strike", "swing")],
+                    Recovery = HumanoidClips.Sheathe
                 },
-                new(HeroCombat.Shoot, HeroClips.BowShot) { Cues = [Cue("launch", HeroClips.BowShot, "release", "shot")] },
-                new(HeroCombat.CrossbowShot, HeroClips.CrossbowShot) { Cues = [Cue("launch", HeroClips.CrossbowShot, "release", "shot")] },
-                new(HeroCombat.EnergyBlast, HeroClips.EnergyBlast) { Cues = [Cue("launch", HeroClips.EnergyBlast, "release", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
-                new(HeroCombat.WallShot, HeroClips.BowWallShot) { Cues = [Cue("launch", HeroClips.BowWallShot, "release", "shot")] },
-                new(HeroCombat.CrossbowWallShot, HeroClips.CrossbowWallShot) { Cues = [Cue("launch", HeroClips.CrossbowWallShot, "release", "shot")] },
-                new(HeroCombat.Throw, EnemyClips.RockThrowerThrow) { Cues = [Cue("launch", EnemyClips.RockThrowerThrow, "release", "throw")] },
+                new(HeroCombat.Shoot, HumanoidClips.BowShot) { Cues = [Cue("launch", HumanoidClips.BowShot, "release", "shot")] },
+                new(HeroCombat.CrossbowShot, HumanoidClips.CrossbowShot) { Cues = [Cue("launch", HumanoidClips.CrossbowShot, "release", "shot")] },
+                new(HeroCombat.EnergyBlast, HumanoidClips.EnergyBlast) { Cues = [Cue("launch", HumanoidClips.EnergyBlast, "release", "blast")], Projectile = new(new(.44f, .44f), new(3), Speed: 20, Lifetime: 1.2f) },
+                new(HeroCombat.WallShot, HumanoidClips.BowWallShot) { Cues = [Cue("launch", HumanoidClips.BowWallShot, "release", "shot")] },
+                new(HeroCombat.CrossbowWallShot, HumanoidClips.CrossbowWallShot) { Cues = [Cue("launch", HumanoidClips.CrossbowWallShot, "release", "shot")] },
+                new(HeroCombat.Throw, HumanoidClips.OverheadThrow) { Cues = [Cue("launch", HumanoidClips.OverheadThrow, "release", "throw")] },
             ],
             Movement = Rectangle2D.FromSize(.55f, 1.705f, new(0, .8525f)),
             Colliders = PersonLegHurt(),

@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
@@ -93,7 +94,7 @@ public sealed class PoseAllocationTests
     public void ResamplingAPoseChangesItInPlaceAndLeavesACopyAlone()
     {
         var skeleton = PersonSkeleton.Skeleton;
-        var walk = PersonClips.PersonWalk;
+        var walk = HumanoidClips.Walk;
         var pose = CharacterPose.Sample(skeleton, walk, 0).At(new(3, 0), mirror: true);
         var kept = pose.Copy();
         var before = pose.World.ToArray();

@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
@@ -32,9 +33,9 @@ public static partial class Roster
             Body = [.. QuadrupedBodies.Horse.Select(PaintCoat)],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                [CharacterAnimator.Idle] = QuadrupedClips.QuadrupedIdle,
-                [CharacterAnimator.Walk] = QuadrupedClips.QuadrupedWalk,
-                [CharacterAnimator.Run] = QuadrupedClips.QuadrupedRush,
+                [CharacterAnimator.Idle] = QuadrupedClips.Idle,
+                [CharacterAnimator.Walk] = QuadrupedClips.Walk,
+                [CharacterAnimator.Run] = QuadrupedClips.Rush,
             },
             Movement = Rectangle2D.FromSize(1.5f, 1.3f, new(0, .65f)),
         };

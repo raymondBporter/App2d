@@ -474,7 +474,7 @@ public sealed class CharacterTests
     public void APlantedFootStaysWhereItLandedWhileTheBodyMoves()
     {
         var skeleton = PersonSkeleton.Skeleton;
-        var walk = PersonClips.PersonWalk;
+        var walk = HumanoidClips.Walk;
         var contact = walk.Contacts[0];
         var time = (contact.Start + contact.Finish) / 2;
         var foot = (int)skeleton.Limbs[(int)contact.Limb].End;
@@ -501,12 +501,12 @@ public sealed class CharacterTests
         Assert.DoesNotContain(Centaur.Body, piece => piece.Name is "left-leg" or "right-foot");
         Assert.Contains(Centaur.Body, piece => piece.Name == "left-arm");
 
-        var horse = Centaur.Horse(QuadrupedClips.QuadrupedWalk);
+        var horse = Centaur.Horse(QuadrupedClips.Walk);
         var pose = CharacterPose.Sample(Centaur.Skeleton, horse, .3f,
-            overlays: [new(Centaur.Person(EnemyClips.HammerSlam), .9f, Centaur.Rider)]);
+            overlays: [new(Centaur.Person(HumanoidClips.OverheadSwing), .9f, Centaur.Rider)]);
         var chest = (int)graft.Guest[PersonSkeleton.Chest];
         var slam = pose.Local[chest];
-        pose.Resample(horse, .3f, overlays: [new(Centaur.Person(PersonClips.PersonIdle), 0, Centaur.Rider)]);
+        pose.Resample(horse, .3f, overlays: [new(Centaur.Person(HumanoidClips.Idle), 0, Centaur.Rider)]);
         Assert.NotEqual(slam, pose.Local[chest]);
     }
 

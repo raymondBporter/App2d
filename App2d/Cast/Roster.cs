@@ -80,9 +80,9 @@ public static partial class Roster
         };
         return
         [
-            Swing("attack", HeroClips.SwordSideCut, "follow-up", HeroClips.SwordPutAway),
-            Swing("follow-up", HeroClips.SwordBackhand, "forehand", HeroClips.SwordPutAwayBackhand),
-            Swing("forehand", HeroClips.SwordForehand, "follow-up", HeroClips.SwordPutAway),
+            Swing("attack", HumanoidClips.SideSlash, "follow-up", HumanoidClips.SheatheFromForehand),
+            Swing("follow-up", HumanoidClips.BackhandSlash, "forehand", HumanoidClips.SheatheFromBackhand),
+            Swing("forehand", HumanoidClips.ForehandSlash, "follow-up", HumanoidClips.SheatheFromForehand),
         ];
     }
 

@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
@@ -129,31 +130,31 @@ public static partial class Roster
             worn.Add(resources.Get<CharacterPart>(key).Wear(PersonSkeleton.RightFootArt, $"{name}-right"));
         }
 
-        var idle = kit.Idle ?? PersonClips.PersonIdle;
+        var idle = kit.Idle ?? HumanoidClips.Idle;
         var roles = new Dictionary<string, SkeletonClip2D>
         {
             [CharacterAnimator.Idle] = wings?.Beating(idle) ?? idle,
-            [CharacterAnimator.Hit] = PersonClips.PersonHit,
-            [CharacterAnimator.Death] = PersonClips.PersonDeath,
+            [CharacterAnimator.Hit] = HumanoidClips.Hit,
+            [CharacterAnimator.Death] = HumanoidClips.Death,
         };
         if (wings is null)
         {
             roles[CharacterAnimator.Walk] = kit.Walk ?? who.Gait switch
             {
-                Gait.Heavy => PersonClips.PersonHeavyWalk,
-                Gait.Run => PersonClips.PersonRun,
-                _ => PersonClips.PersonWalk,
+                Gait.Heavy => HumanoidClips.HeavyWalk,
+                Gait.Run => HumanoidClips.Run,
+                _ => HumanoidClips.Walk,
             };
-            roles[CharacterAnimator.Run] = PersonClips.PersonRun;
-            roles["jump"] = PersonClips.PersonJump;
+            roles[CharacterAnimator.Run] = HumanoidClips.Run;
+            roles["jump"] = HumanoidClips.StandingJump;
         }
 
         var actions = kit.Actions;
         if (who.DinoHead)
         {
-            roles[CharacterAnimator.ChargeWindup] = DinoPerson.ChargeWindup;
-            roles[CharacterAnimator.ChargeRush] = PersonClips.PersonRun;
-            roles[CharacterAnimator.ChargeBrake] = DinoPerson.ChargeBrake;
+            roles[CharacterAnimator.ChargeWindup] = HumanoidClips.FootScrape;
+            roles[CharacterAnimator.ChargeRush] = HumanoidClips.Run;
+            roles[CharacterAnimator.ChargeBrake] = HumanoidClips.ChargeBrake;
             actions = actions.Add(new(CharacterAnimator.Charge, DinoPerson.HornCharge)
             {
                 Mask = DinoPerson.UpperBody,
@@ -163,7 +164,7 @@ public static partial class Roster
                 Hits = [new("horns", DinoPerson.RushStart, DinoPerson.BrakeStart, "horns", new(4, "heavy"))],
                 Cues =
                 [
-                    new("scrape", DinoPerson.ChargeWindup.Marker("scrape")!.Value, "charge-scrape"),
+                    new("scrape", HumanoidClips.FootScrape.Marker("scrape")!.Value, "charge-scrape"),
                     new("rush", DinoPerson.RushStart, "charge-rush"),
                     new("brake", DinoPerson.BrakeStart, "charge-stop"),
                 ],

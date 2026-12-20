@@ -41,8 +41,8 @@ public static class DinoCentaur
 
     private static SkeletonClip2D CreateIdle()
     {
-        var dino = Dino(BabyTriceratopsClips.BabyTriceratopsIdle);
-        var rider = Person(PersonClips.PersonIdle);
+        var dino = Dino(QuadrupedClips.Idle);
+        var rider = Person(HumanoidClips.Idle);
         return new("dino-centaur-idle", dino.Duration, loop: true)
         {
             Joints = [.. dino.Joints, .. rider.Joints.Where(track => Rider.Joints.Contains(track.Joint))],
@@ -53,8 +53,8 @@ public static class DinoCentaur
 
     private static SkeletonClip2D CreateHit()
     {
-        var dino = Dino(BabyTriceratopsClips.BabyTriceratopsIdle);
-        var rider = Person(PersonClips.PersonHit);
+        var dino = Dino(QuadrupedClips.Idle);
+        var rider = Person(HumanoidClips.Hit);
         var body = Graft.Host[QuadrupedSkeleton.Body];
         var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
         return new("dino-centaur-hit", rider.Duration)
@@ -62,7 +62,7 @@ public static class DinoCentaur
             Joints =
             [
                 new(body, Move: new(smooth,
-                    new(0f, new(-.012f, -.008f)), new(.05f, new(-.032f, -.022f)), new(.3f, default))),
+                    new(0f, new(-.015f, -.01f)), new(.05f, new(-.04f, -.03f)), new(.3f, default))),
                 .. rider.Joints,
             ],
             Limbs = rider.Limbs,
@@ -73,7 +73,7 @@ public static class DinoCentaur
 
     private static SkeletonClip2D CreateDeath()
     {
-        var rider = Person(PersonClips.PersonDeath);
+        var rider = Person(HumanoidClips.Death);
         var body = Graft.Host[QuadrupedSkeleton.Body];
         return new("dino-centaur-collapse", rider.Duration)
         {
@@ -81,7 +81,7 @@ public static class DinoCentaur
             [
                 .. rider.Joints,
                 new(body,
-                    Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(.22f, new(0f, .03f)), new(.73f, new(.06f, -.35f))),
+                    Move: Track.Of<Vector2f>(new(0f, Vector2f.Zero), new(.22f, new(0f, .04f)), new(.73f, new(.08f, -.52f))),
                     Turn: Track.Angle(new(0f, 0f), new(.24f, .2f), new(.73f, -.12f))),
             ],
             Limbs = rider.Limbs,

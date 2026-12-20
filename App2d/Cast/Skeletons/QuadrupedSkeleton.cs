@@ -21,30 +21,36 @@ public static class QuadrupedSkeleton
     /// <summary>The standard quadruped.</summary>
     public static Skeleton2D Skeleton { get; } = Build(1f);
 
-    /// <summary>The baby triceratops: the same joints at seven tenths of the size. It has its own clips.</summary>
+    /// <summary>The baby triceratops: the same joints at seven tenths of the size. Joint moves, limb targets and travel scale with it, so it shares <c>QuadrupedClips</c>.</summary>
     public static Skeleton2D Baby { get; } = Build(0.7f);
 
     private static Skeleton2D Build(float scale) => new(
-        new("body", Skeleton2D.NoParent, new(new Vector2f(-0.25f, 0.92f) * scale)),
-        new("body-up", Body, new(new Vector2f(0f, 0.5f) * scale)),
-        new("head", Body, new(new Vector2f(0.97f, -0.06f) * scale)),
-        new("head-up", Head, new(new Vector2f(0f, 0.5f) * scale)),
-        new("tail", Body, new(new Vector2f(-0.79f, 0.06f) * scale)),
-        new("tail-up", Tail, new(new Vector2f(0f, 0.5f) * scale)),
-        new("far-hind-root", Body, new(new Vector2f(-0.47f, -0.08f) * scale, -1.1723f)) { Layer = 0.16f * scale },
-        new("far-hind-joint", FarHindRoot, new(new Vector2f(0.4123f, 0f) * scale, -0.7694f)),
-        new("far-hind-foot", FarHindJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.9417f)),
-        new("far-front-root", Body, new(new Vector2f(0.63f, -0.08f) * scale, -1.8767f)) { Layer = 0.16f * scale },
-        new("far-front-joint", FarFrontRoot, new(new Vector2f(0.3985f, 0f) * scale, 0.6768f)),
-        new("far-front-foot", FarFrontJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.1999f)),
-        new("near-hind-root", Body, new(new Vector2f(-0.7f, -0.08f) * scale, -1.1723f)) { Layer = -0.12f * scale },
-        new("near-hind-joint", NearHindRoot, new(new Vector2f(0.4123f, 0f) * scale, -0.7694f)),
-        new("near-hind-foot", NearHindJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.9417f)),
-        new("near-front-root", Body, new(new Vector2f(0.4f, -0.08f) * scale, -1.8767f)) { Layer = -0.12f * scale },
-        new("near-front-joint", NearFrontRoot, new(new Vector2f(0.3985f, 0f) * scale, 0.6768f)),
-        new("near-front-foot", NearFrontJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.1999f)))
+        new("body", Skeleton2D.NoParent, new(new Vector2f(-0.25f, 0.92f) * scale)) { MoveScale = scale },
+        new("body-up", Body, new(new Vector2f(0f, 0.5f) * scale)) { MoveScale = scale },
+        new("head", Body, new(new Vector2f(0.97f, -0.06f) * scale)) { MoveScale = scale },
+        new("head-up", Head, new(new Vector2f(0f, 0.5f) * scale)) { MoveScale = scale },
+        new("tail", Body, new(new Vector2f(-0.79f, 0.06f) * scale)) { MoveScale = scale },
+        new("tail-up", Tail, new(new Vector2f(0f, 0.5f) * scale)) { MoveScale = scale },
+        new("far-hind-root", Body, new(new Vector2f(-0.47f, -0.08f) * scale, -1.1723f)) { MoveScale = scale, Layer = 0.16f * scale },
+        new("far-hind-joint", FarHindRoot, new(new Vector2f(0.4123f, 0f) * scale, -0.7694f)) { MoveScale = scale },
+        new("far-hind-foot", FarHindJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.9417f)) { MoveScale = scale },
+        new("far-front-root", Body, new(new Vector2f(0.63f, -0.08f) * scale, -1.8767f)) { MoveScale = scale, Layer = 0.16f * scale },
+        new("far-front-joint", FarFrontRoot, new(new Vector2f(0.3985f, 0f) * scale, 0.6768f)) { MoveScale = scale },
+        new("far-front-foot", FarFrontJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.1999f)) { MoveScale = scale },
+        new("near-hind-root", Body, new(new Vector2f(-0.7f, -0.08f) * scale, -1.1723f)) { MoveScale = scale, Layer = -0.12f * scale },
+        new("near-hind-joint", NearHindRoot, new(new Vector2f(0.4123f, 0f) * scale, -0.7694f)) { MoveScale = scale },
+        new("near-hind-foot", NearHindJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.9417f)) { MoveScale = scale },
+        new("near-front-root", Body, new(new Vector2f(0.4f, -0.08f) * scale, -1.8767f)) { MoveScale = scale, Layer = -0.12f * scale },
+        new("near-front-joint", NearFrontRoot, new(new Vector2f(0.3985f, 0f) * scale, 0.6768f)) { MoveScale = scale },
+        new("near-front-foot", NearFrontJoint, new(new Vector2f(0.3863f, 0f) * scale, 1.1999f)) { MoveScale = scale })
     {
-        Limbs = [new(FarHindFoot, -1), new(FarFrontFoot, 1), new(NearHindFoot, -1), new(NearFrontFoot, 1)],
+        Limbs = [
+            new(FarHindFoot, -1, TargetScale: scale),
+            new(FarFrontFoot, 1, TargetScale: scale),
+            new(NearHindFoot, -1, TargetScale: scale),
+            new(NearFrontFoot, 1, TargetScale: scale),
+        ],
+        TravelScale = scale,
         Mounts = [
             Mount2D.Aimed("head-art", Head, HeadUp), Mount2D.Aimed("body-art", Body, BodyUp), Mount2D.Aimed("tail-to-tail-up", Tail, TailUp),
             Mount2D.Aimed("far-hind-root-to-far-hind-joint", FarHindRoot, FarHindJoint),

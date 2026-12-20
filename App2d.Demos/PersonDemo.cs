@@ -1,3 +1,4 @@
+using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Mathematics.Transforms;
@@ -15,11 +16,11 @@ namespace App2d.Demos;
 /// </summary>
 internal sealed class PersonDemo
 {
-    private static readonly string[] Clips = [.. PersonClips.All.Select(c => c.Name)];
+    private static readonly string[] Clips = [.. HumanoidClips.All.Select(c => c.Name)];
     private static readonly string[] Layers = ["(none)", .. Clips];
 
     private readonly LayeredMesh _mesh = new();
-    private int _clip = Math.Max(0, Array.IndexOf(Clips, "person-walk"));
+    private int _clip = Math.Max(0, Array.IndexOf(Clips, HumanoidClips.Walk.Name));
     private int _layer;
     private float _seconds, _weight = 1, _legs = 1, _torso = 1, _arms = 1, _width = 1, _head = 1;
     private bool _paused;
@@ -62,8 +63,8 @@ internal sealed class PersonDemo
     {
         var canvas = DemoCanvas.Begin(new(0, 1), new(4.6f, 2.6f));
         canvas.DrawGrid();
-        var clip = PersonClips.All[_clip];
-        var over = _layer == 0 ? null : PersonClips.All[_layer - 1];
+        var clip = HumanoidClips.All[_clip];
+        var over = _layer == 0 ? null : HumanoidClips.All[_layer - 1];
         // Every clip repeats here, so one that plays once can be watched again.
         float time = (float)PlaybackClock.SampleTime(_seconds, clip.Duration, PlaybackEndMode.Loop),
             overTime = over is null ? 0 : (float)PlaybackClock.SampleTime(_seconds, over.Duration, PlaybackEndMode.Loop);

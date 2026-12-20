@@ -45,7 +45,7 @@ internal sealed class HeldShield(WeaponId weapon, MountId grip, PartCollider gua
         var arm = left ? PersonSkeleton.LeftArm : PersonSkeleton.RightArm;
         var shoulder = left ? PersonSkeleton.LeftShoulder : PersonSkeleton.RightShoulder;
         var shoulderShift = skeleton.Joints[(int)PersonSkeleton.LeftShoulder].Rest.Translation.X - skeleton.Joints[(int)shoulder].Rest.Translation.X;
-        var idle = EnemyClips.ShieldDefenderIdle;
+        var idle = HumanoidClips.GuardIdle;
         var authored = idle.Limbs.First(track => track.Limb == PersonSkeleton.LeftArm);
         var shiftedTarget = new Track<Vector2f>(authored.Target!.Rule, [.. authored.Target.Keys.Select(k => k with { Value = k.Value + new Vector2f(shoulderShift, 0) })]);
         var stance = new SkeletonClip2D(idle.Name, idle.Duration, idle.Loop)

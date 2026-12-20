@@ -2,15 +2,15 @@ using App2d.Core.Animation;
 using System.Collections.Immutable;
 using static App2d.Cast.Stalker.StalkerSkeleton;
 
-namespace App2d.Cast.Stalker;
+namespace App2d.Cast.Clips;
 
-/// <summary>The stalker animations, for <see cref="StalkerSkeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
-public static class StalkerClips
+/// <summary>Shared three-legged animations, for <see cref="Skeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
+public static class TripodClips
 {
     private static readonly Interpolator<Vector2f, float> Straight = Interpolation.Default<Vector2f, float>();
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
 
-    public static SkeletonClip2D StalkerDeath { get; } = new("stalker-death", 0.9f)
+    public static SkeletonClip2D Death { get; } = new("tripod-death", 0.9f)
     {
         Joints =
         [
@@ -22,7 +22,7 @@ public static class StalkerClips
         Markers = [new("impact", 0.6f)],
     };
 
-    public static SkeletonClip2D StalkerHit { get; } = new("stalker-hit", 0.3f)
+    public static SkeletonClip2D Hit { get; } = new("tripod-hit", 0.3f)
     {
         Joints =
         [
@@ -31,7 +31,7 @@ public static class StalkerClips
         Contacts = [new(Foot0Chain, 0f, 0.3f, new(0f, 0f)), new(Foot1Chain, 0f, 0.3f, new(0f, 0f)), new(Foot2Chain, 0f, 0.3f, new(0f, 0f))],
     };
 
-    public static SkeletonClip2D StalkerIdle { get; } = new("stalker-idle", 1.5f, loop: true)
+    public static SkeletonClip2D Idle { get; } = new("tripod-idle", 1.5f, loop: true)
     {
         Joints =
         [
@@ -40,7 +40,7 @@ public static class StalkerClips
         Contacts = [new(Foot0Chain, 0f, 1.5f, new(0f, 0f)), new(Foot1Chain, 0f, 1.5f, new(0f, 0f)), new(Foot2Chain, 0f, 1.5f, new(0f, 0f))],
     };
 
-    public static SkeletonClip2D StalkerLunge { get; } = new("stalker-lunge", 0.8f)
+    public static SkeletonClip2D Lunge { get; } = new("tripod-lunge", 0.8f)
     {
         Joints =
         [
@@ -53,7 +53,7 @@ public static class StalkerClips
         Markers = [new("windup", 0.05f), new("strike", 0.3f), new("recover", 0.5f)],
     };
 
-    public static SkeletonClip2D StalkerWalk { get; } = new("stalker-walk", 1f, loop: true)
+    public static SkeletonClip2D Walk { get; } = new("tripod-walk", 1f, loop: true)
     {
         Joints =
         [
@@ -76,5 +76,5 @@ public static class StalkerClips
         Travel = Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(1f, new(0.6f, 0f))),
     };
 
-    public static ImmutableArray<SkeletonClip2D> All { get; } = [StalkerDeath, StalkerHit, StalkerIdle, StalkerLunge, StalkerWalk];
+    public static ImmutableArray<SkeletonClip2D> All { get; } = [Death, Hit, Idle, Lunge, Walk];
 }

@@ -25,17 +25,17 @@ public static partial class Roster
             Body = StalkerBody.Body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                ["idle"] = StalkerClips.StalkerIdle,
-                ["walk"] = StalkerClips.StalkerWalk,
-                ["hit"] = StalkerClips.StalkerHit,
-                ["death"] = StalkerClips.StalkerDeath,
+                ["idle"] = TripodClips.Idle,
+                ["walk"] = TripodClips.Walk,
+                ["hit"] = TripodClips.Hit,
+                ["death"] = TripodClips.Death,
             },
             Actions =
             [
-                new("attack", StalkerClips.StalkerLunge)
+                new("attack", TripodClips.Lunge)
                 {
-                    Hits = [Hit("sting", StalkerClips.StalkerLunge, "strike", "recover", "sting", new())],
-                    Cues = [Cue("bite", StalkerClips.StalkerLunge, "strike", "bite")]
+                    Hits = [Hit("sting", TripodClips.Lunge, "strike", "recover", "sting", new())],
+                    Cues = [Cue("bite", TripodClips.Lunge, "strike", "bite")]
                 },
             ],
             Movement = Rectangle2D.FromSize(1, 1.1f, new(0, .55f)),
@@ -59,30 +59,30 @@ public static partial class Roster
             Body = QuadrupedBodies.BabyTriceratops,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                ["idle"] = BabyTriceratopsClips.BabyTriceratopsIdle,
-                ["walk"] = BabyTriceratopsClips.BabyTriceratopsWalk,
-                ["run"] = BabyTriceratopsClips.BabyTriceratopsRun,
-                ["scrape"] = BabyTriceratopsClips.BabyTriceratopsScrape,
-                ["head-down"] = BabyTriceratopsClips.BabyTriceratopsHeadDown,
-                ["rush"] = BabyTriceratopsClips.BabyTriceratopsRush,
-                ["brake"] = BabyTriceratopsClips.BabyTriceratopsBrake,
-                ["recover"] = BabyTriceratopsClips.BabyTriceratopsRecover,
-                ["hit"] = BabyTriceratopsClips.BabyTriceratopsHit,
-                ["death"] = BabyTriceratopsClips.BabyTriceratopsDeath,
+                ["idle"] = QuadrupedClips.Idle,
+                ["walk"] = QuadrupedClips.Walk,
+                ["run"] = QuadrupedClips.Run,
+                ["scrape"] = QuadrupedClips.Scrape,
+                ["head-down"] = QuadrupedClips.HeadDown,
+                ["rush"] = QuadrupedClips.Rush,
+                ["brake"] = QuadrupedClips.Brake,
+                ["recover"] = QuadrupedClips.Recover,
+                ["hit"] = QuadrupedClips.Hit,
+                ["death"] = QuadrupedClips.Death,
             },
             Actions =
             [
-                new("attack", BabyTriceratopsClips.BabyTriceratopsCharge)
+                new("attack", QuadrupedClips.Charge)
                 {
                     Hits =
                     [
-                        Hit("horns", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "brake", "horns", new(3, "hit"))
+                        Hit("horns", QuadrupedClips.Charge, "rush", "brake", "horns", new(3, "hit"))
                     ],
                     Cues =
                     [
-                        Cue("scrape", BabyTriceratopsClips.BabyTriceratopsCharge, "scrape", "charge-scrape"),
-                        Cue("rush", BabyTriceratopsClips.BabyTriceratopsCharge, "rush", "charge-rush"),
-                        Cue("brake", BabyTriceratopsClips.BabyTriceratopsCharge, "brake", "charge-stop")
+                        Cue("scrape", QuadrupedClips.Charge, "scrape", "charge-scrape"),
+                        Cue("rush", QuadrupedClips.Charge, "rush", "charge-rush"),
+                        Cue("brake", QuadrupedClips.Charge, "brake", "charge-stop")
                     ]
                 },
             ],
@@ -118,32 +118,32 @@ public static partial class Roster
             Body = PterosaurBody.Body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                ["idle"] = PterosaurClips.PterosaurHover,
-                ["hover"] = PterosaurClips.PterosaurHover,
-                ["fold"] = PterosaurClips.PterosaurFold,
-                ["dive"] = PterosaurClips.PterosaurDive,
-                ["brake"] = PterosaurClips.PterosaurBrake,
-                ["low-recovery"] = PterosaurClips.PterosaurLowRecovery,
-                ["reset"] = PterosaurClips.PterosaurReset,
-                ["hit"] = PterosaurClips.PterosaurHit,
-                ["death"] = PterosaurClips.PterosaurDeath,
+                ["idle"] = FlyerClips.Hover,
+                ["hover"] = FlyerClips.Hover,
+                ["fold"] = FlyerClips.Fold,
+                ["dive"] = FlyerClips.Dive,
+                ["brake"] = FlyerClips.Brake,
+                ["low-recovery"] = FlyerClips.LowRecovery,
+                ["reset"] = FlyerClips.Reset,
+                ["hit"] = FlyerClips.Hit,
+                ["death"] = FlyerClips.Death,
             },
             Actions =
             [
-                new("attack", PterosaurClips.PterosaurSwoop)
+                new("attack", FlyerClips.Swoop)
                 {
                     Hits =
                     [
-                        Hit("beak", PterosaurClips.PterosaurSwoop, "rush", "brake", "beak", new(2, "hit"))
+                        Hit("beak", FlyerClips.Swoop, "rush", "brake", "beak", new(2, "hit"))
                     ],
                     Cues =
                     [
-                        Cue("screech", PterosaurClips.PterosaurSwoop, "screech", "pterosaur-screech"),
-                        Cue("commit", PterosaurClips.PterosaurSwoop, "commit"),
-                        Cue("rush", PterosaurClips.PterosaurSwoop, "rush", "pterosaur-rush"),
-                        Cue("brake", PterosaurClips.PterosaurSwoop, "brake", "pterosaur-brake"),
-                        Cue("low", PterosaurClips.PterosaurSwoop, "low"),
-                        Cue("reset", PterosaurClips.PterosaurSwoop, "reset", "pterosaur-reset")
+                        Cue("screech", FlyerClips.Swoop, "screech", "pterosaur-screech"),
+                        Cue("commit", FlyerClips.Swoop, "commit"),
+                        Cue("rush", FlyerClips.Swoop, "rush", "pterosaur-rush"),
+                        Cue("brake", FlyerClips.Swoop, "brake", "pterosaur-brake"),
+                        Cue("low", FlyerClips.Swoop, "low"),
+                        Cue("reset", FlyerClips.Swoop, "reset", "pterosaur-reset")
                     ]
                 },
             ],
