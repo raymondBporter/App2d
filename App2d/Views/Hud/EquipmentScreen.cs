@@ -6,6 +6,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.EditorUi;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
 using ImGuiNET;
@@ -21,13 +22,15 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
 {
     internal EquipmentScreen(Wardrobe wardrobe) : this(wardrobe, new GameControls()) { }
 
+    private EquipmentState Equipment => wardrobe.Equipment;
+
     private enum Tab { Gear, Spells }
 
     private readonly record struct Cell(
         int X,
         int Y,
         int Index = 0,
-        WardrobeSlot? Slot = null,
+        EquipmentSlot? Slot = null,
         string? Label = null,
         int? SpellSlot = null,
         SpellId? BookSpell = null)
@@ -62,15 +65,15 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
     private static readonly Color4b Gold = new(239, 204, 137), WrongSlot = new(230, 126, 114);
     private static readonly Color4b DropFill = new(29, 67, 68), DropBorder = new(74, 146, 136);
     private static readonly Color4b TabIdleFill = new(25, 34, 49), TabActiveFill = new(34, 52, 68);
-    private static readonly (WardrobeSlot Slot, string Label)[] LeftSlots =
+    private static readonly (EquipmentSlot Slot, string Label)[] LeftSlots =
     [
-        (WardrobeSlot.Head, "Head"), (WardrobeSlot.Neck, "Neck"), (WardrobeSlot.Body, "Body"),
-        (WardrobeSlot.Legs, "Legs"), (WardrobeSlot.LeftWeapon, "Left weapon"),
+        (EquipmentSlot.Head, "Head"), (EquipmentSlot.Neck, "Neck"), (EquipmentSlot.Body, "Body"),
+        (EquipmentSlot.Legs, "Legs"), (EquipmentSlot.LeftWeapon, "Left weapon"),
     ];
-    private static readonly (WardrobeSlot Slot, string Label)[] RightSlots =
+    private static readonly (EquipmentSlot Slot, string Label)[] RightSlots =
     [
-        (WardrobeSlot.Arms, "Arms"), (WardrobeSlot.Gloves, "Gloves"), (WardrobeSlot.Robe, "Robe"),
-        (WardrobeSlot.Cape, "Cape"), (WardrobeSlot.RightWeapon, "Right weapon"),
+        (EquipmentSlot.Arms, "Arms"), (EquipmentSlot.Gloves, "Gloves"), (EquipmentSlot.Robe, "Robe"),
+        (EquipmentSlot.Cape, "Cape"), (EquipmentSlot.RightWeapon, "Right weapon"),
     ];
     private static readonly Cell[] Cells = [.. LayoutGear()];
     private static readonly Cell[] SpellCells = [.. LayoutSpells()];
@@ -78,8 +81,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
 
     private static IEnumerable<Cell> LayoutGear()
     {
-        for (var i = 0; i < Wardrobe.Columns * Wardrobe.Rows; i++)
-            yield return new(570 + i % Wardrobe.Columns * 74, 144 + i / Wardrobe.Columns * (Cell.InventoryHeight + 4), Index: i);
+        for (var i = 0; i < EquipmentState.Columns * EquipmentState.Rows; i++)
+            yield return new(570 + i % EquipmentState.Columns * 74, 144 + i / EquipmentState.Columns * (Cell.InventoryHeight + 4), Index: i);
         for (var i = 0; i < LeftSlots.Length; i++)
             yield return new(46, 132 + i * 108, Slot: LeftSlots[i].Slot, Label: LeftSlots[i].Label);
         for (var i = 0; i < RightSlots.Length; i++)
@@ -207,7 +210,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         draw.AddLine(At(170, 548).ToVector2(), At(383, 548).ToVector2(), Border.PackedValue, _scale);
 
         Text(draw, At(570, 103), "Inventory", 23, Color4b.White);
-        Text(draw, At(942, 108), $"{wardrobe.Inventory.Count(item => item is not null)} / {wardrobe.Inventory.Count}", 16, Muted);
+        Text(draw, At(942, 108), $"{Equipment.Inventory.Count(item => item is not null)} / {Equipment.Inventory.Count}", 16, Muted);
         foreach (var cell in Cells) DrawCell(draw, cell);
     }
 
@@ -220,7 +223,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         draw.AddRectFilled(At(SpellbookArea.Left, SpellbookArea.Top).ToVector2(), At(SpellbookArea.Right, SpellbookArea.Bottom).ToVector2(), Stage.PackedValue, 10 * _scale);
         var equippedCount = 0;
         for (var i = 0; i < SpellLoadout.SlotCount; i++)
-            if (wardrobe.Spells[i] != SpellId.None) equippedCount++;
+            if (Equipment.Spells[i] != SpellId.None) equippedCount++;
         Text(draw, At(574, 108), "Spellbook", 23, Color4b.White);
         Text(draw, At(952, 113), $"{equippedCount} / {SpellLoadout.SlotCount} active", 15, Muted);
 
@@ -300,7 +303,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             Text(draw, min + new Vector2f(52, 5) * _scale, info.Name, 17, Color4b.White);
             Text(draw, min + new Vector2f(52, 24) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
 
-            var equippedSlot = wardrobe.Spells.IndexOf(bookSpell);
+            var equippedSlot = Equipment.Spells.IndexOf(bookSpell);
             if (equippedSlot >= 0)
             {
                 var pillMin = min + new Vector2f(cell.Width - 82, 10) * _scale;
@@ -418,7 +421,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
     private void Text(ImDrawListPtr draw, Vector2f position, string text, float size, Color4b color) =>
         draw.AddText(ImGui.GetFont(), size * _scale, position.ToVector2(), color.PackedValue, text);
     private WardrobeItem? Item(Cell cell) => cell.Slot is { } slot ? wardrobe.Equipped(slot) : wardrobe.Inventory[cell.Index];
-    private SpellId SpellOf(Cell cell) => cell.SpellSlot is { } slot ? wardrobe.Spells[slot] : cell.BookSpell ?? SpellId.None;
+    private SpellId SpellOf(Cell cell) => cell.SpellSlot is { } slot ? Equipment.Spells[slot] : cell.BookSpell ?? SpellId.None;
 
     private bool DrawCloseButton()
     {
@@ -446,8 +449,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             {
                 var name = SpellCatalog.Get(SpellOf(spellSource)).Name;
                 if (_hovered is { SpellSlot: { } targetSlot })
-                    return wardrobe.Spells[targetSlot] != SpellId.None
-                        ? $"Swap {name} with {SpellCatalog.Get(wardrobe.Spells[targetSlot]).Name} on {controls.SpellBadge(targetSlot)}"
+                    return Equipment.Spells[targetSlot] != SpellId.None
+                        ? $"Swap {name} with {SpellCatalog.Get(Equipment.Spells[targetSlot]).Name} on {controls.SpellBadge(targetSlot)}"
                         : $"Equip {name} on {controls.SpellBadge(targetSlot)}";
                 if (spellSource.SpellSlot is not null && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
                     return $"Clear {name} from {controls.SpellBadge(spellSource.SpellSlot.Value)}";
@@ -456,7 +459,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             if (!_usingGamepad) return $"Selected slot: {controls.SpellBadge(_selectedSpellSlot)}  /  Drag a spell onto a button or double-click to equip.";
             if (OverClose) return "Press A to close equipment.";
             if (_hovered is { SpellSlot: { } slot })
-                return $"{controls.SpellBadge(slot)}  /  {SpellCatalog.Get(wardrobe.Spells[slot]).Name}";
+                return $"{controls.SpellBadge(slot)}  /  {SpellCatalog.Get(Equipment.Spells[slot]).Name}";
             if (_hovered is { BookSpell: { } book })
                 return $"{SpellCatalog.Get(book).Name}  —  {SpellCatalog.Get(book).Description}";
             return $"Selected slot: {controls.SpellBadge(_selectedSpellSlot)}";
@@ -506,7 +509,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         }
         else if (cell.Slot is not null && !(hovered && IsDragging))
         {
-            var empty = cell.Slot is WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon ? "Punch" : "Empty";
+            var empty = cell.Slot is EquipmentSlot.LeftWeapon or EquipmentSlot.RightWeapon ? "Punch" : "Empty";
             Text(draw, min + new Vector2f(10, (cell.Height - 14) / 2) * _scale, empty, 14, Muted);
         }
         if (cell.Label is { } label) Text(draw, min - new Vector2f(0, 18) * _scale, label, 13, Gold);
@@ -568,9 +571,9 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
     {
         var moves = wardrobe.Moves;
         var idle = moves[HeroMoves.Idle];
-        var leftShield = wardrobe.Equipped(WardrobeSlot.LeftWeapon)?.Weapon is { } lw && WeaponCatalog.Get(lw.Kind).IsShield
+        var leftShield = wardrobe.Equipped(EquipmentSlot.LeftWeapon)?.Weapon is { } lw && WeaponCatalog.Get(lw.Kind).IsShield
             ? HeldShield.RestOverlay(PersonSkeleton.LeftGrip) : (PoseOverlay?)null;
-        var rightShield = wardrobe.Equipped(WardrobeSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).IsShield
+        var rightShield = wardrobe.Equipped(EquipmentSlot.RightWeapon)?.Weapon is { } rw && WeaponCatalog.Get(rw.Kind).IsShield
             ? HeldShield.RestOverlay(PersonSkeleton.RightGrip) : (PoseOverlay?)null;
         var pose = (_pose ??= CharacterPose.Rest(moves.Skeleton))
             .Resample(idle, _clock, repeat: true, overlays: [leftShield, rightShield])

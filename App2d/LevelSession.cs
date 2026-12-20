@@ -4,6 +4,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Rendering;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 using App2d.Views.Combat;
@@ -65,11 +66,11 @@ internal sealed class LevelSession : IDisposable
 
         _traversalDebug = new(traversal);
         _level = new(scene, textures, _terrain, World.Level);
-        _hero = new(scene, World.Arsenal.Director);
-        World.Arsenal.EquipWeapons(Wardrobe.Weapons);
-        World.Arsenal.EquipSpells(Wardrobe.Spells);
+        _hero = new(scene, World.Arsenal.Director, Equipment);
+        World.Arsenal.EquipWeapons(Equipment.Weapons);
+        World.Arsenal.EquipSpells(Equipment.Spells);
         _player = World.Player.CaptureState();
-        Wardrobe.Changed += ApplyEquipment;
+        Equipment.LoadoutChanged += ApplyEquipment;
         _worldSounds = new(sounds, () => _player.Position, SoundEffectCues.Falloff);
         _weapons = new(_worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
@@ -92,6 +93,7 @@ internal sealed class LevelSession : IDisposable
     public World World { get; }
     /// <summary>The player as of the latest tick.</summary>
     public PlayerState PlayerState => _player;
+    public EquipmentState Equipment { get; } = EquipmentCatalog.CreateStarting();
     public Wardrobe Wardrobe => _hero.Wardrobe;
     public bool ShowTraversalDebug { get; set; }
     /// <summary>How long a world tick takes to work out, smoothed over about a second of ticks.</summary>
@@ -99,8 +101,8 @@ internal sealed class LevelSession : IDisposable
 
     private void ApplyEquipment()
     {
-        World.Arsenal.EquipWeapons(Wardrobe.Weapons);
-        World.Arsenal.EquipSpells(Wardrobe.Spells);
+        World.Arsenal.EquipWeapons(Equipment.Weapons);
+        World.Arsenal.EquipSpells(Equipment.Spells);
         _player = World.Player.CaptureState();
         _hero.ApplyState(_player);
     }
@@ -358,6 +360,7 @@ internal sealed class LevelSession : IDisposable
 
     public void Dispose()
     {
+        Equipment.LoadoutChanged -= ApplyEquipment;
         EndJumpSound();
         _level.Dispose();
         _enemies.Dispose();

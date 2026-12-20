@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Views.Combat;
 
@@ -29,7 +30,7 @@ public sealed class HeroView : IDisposable
     private Vector2f _capeAirflow;
     private double _clock;
 
-    internal HeroView(Scene2D scene, HeroDirector director)
+    internal HeroView(Scene2D scene, HeroDirector director, EquipmentState? equipment = null)
     {
         _scene = scene;
         _director = director;
@@ -42,7 +43,7 @@ public sealed class HeroView : IDisposable
         scene.Add(_visual, DrawLayers.Hero);
         _farSide = new() { Scale = director.Scale, Extent = _visual.Extent };
         scene.Add(_farSide, DrawLayers.RiderFarSide);
-        Wardrobe = new(director.Moves);
+        Wardrobe = new(director.Moves, equipment);
     }
 
     /// <summary>The hero as last drawn, or null before the first frame. Hitstop may temporarily substitute a delayed pose.</summary>

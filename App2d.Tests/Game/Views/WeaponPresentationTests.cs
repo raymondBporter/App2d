@@ -1,4 +1,3 @@
-using App2d.Core.Audio;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives.Operations;
@@ -82,7 +81,7 @@ public sealed class WeaponPresentationTests
     }
 
     [Fact]
-    public void ArchersUseCatalogArrowsAndKeepTheirAuthoredSizes()
+    public void ArchersShareTheBowArrowAndKeepTheirAttackTuning()
     {
         static CharacterPart ArtFor(Projectile projectile) => GameResources.Shared.Get<ProjectileArt>(projectile.Id.Name).Part;
 
@@ -92,10 +91,15 @@ public sealed class WeaponPresentationTests
         Assert.Same(arrow, ArtFor(Roster.CinderArcher.Character.Action("attack")!.Projectile!));
         Assert.Equal(new Vector2f(.75f, .14f), arrow.Bounds().Size);
 
-        var shortArrow = GameResources.Shared.Get<CharacterPart>("props/centaur-arrow");
-        Assert.Same(shortArrow, ArtFor(Roster.CentaurArcher.Character.Action("attack")!.Projectile!));
-        Assert.Same(shortArrow, ArtFor(Roster.WingedCentaur.Character.Action("attack")!.Projectile!));
-        Assert.Equal(new Vector2f(.72f, .14f), shortArrow.Bounds().Size);
+        foreach (var centaur in new[] { Roster.CentaurArcher, Roster.WingedCentaur })
+        {
+            var shot = centaur.Character.Action("attack")!.Projectile!;
+            Assert.Equal(bow.Id, shot.Id);
+            Assert.Equal(bow.Size, shot.Size);
+            Assert.Same(arrow, ArtFor(shot));
+            Assert.Equal(3, shot.Strike.Damage);
+            Assert.Equal(.68f, shot.FlightSeconds);
+        }
     }
 
     [Fact]
@@ -152,31 +156,5 @@ public sealed class WeaponPresentationTests
         Assert.Equal(weapon.Rules.LaunchOffset * 2, reskinned.InHand(weapon.Rig.RightHand, 2).LaunchPoint);
         var unanchored = weapon.Rules with { LaunchPoint = null };
         Assert.Throws<InvalidDataException>(unanchored.Validate);
-    }
-
-    private sealed class RecordingSink : ISoundEffectSink2D<SoundEffect>
-    {
-        public List<Voice> Voices { get; } = [];
-        public List<(SoundEffect Effect, Vector2f Position)> Played { get; } = [];
-        public void Play(SoundEffect effect) => Played.Add((effect, Vector2f.Zero));
-        public void PlayAt(SoundEffect effect, Vector2f position) => Played.Add((effect, position));
-        public SoundEffectVoice2D BeginAt(SoundEffect effect, Vector2f position, float initialVolumeScale = 1f)
-        {
-            var voice = new Voice();
-            voice.SetPosition(position);
-            Voices.Add(voice);
-            return new SoundEffectVoice2D(voice);
-        }
-    }
-
-    private sealed class Voice : ISoundEffectVoice2D
-    {
-        public bool IsPlaying { get; private set; } = true;
-        public Vector2f Position { get; private set; }
-        public void SetPosition(Vector2f position) => Position = position;
-        public void SetVolumeScale(float volume, float seconds)
-        {
-        }
-        public void Stop(float seconds) => IsPlaying = false;
     }
 }

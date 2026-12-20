@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Characters;
 using App2d.Views.Hero;
@@ -70,17 +71,17 @@ public sealed class EquipmentScreenTests
         Tap();
         Tick(count: 30);
         Tap();
-        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Null(_wardrobe.Equipped(EquipmentSlot.Head));
         Tick(DPadRight);
         Tap();
-        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Neck));
+        Assert.Null(_wardrobe.Equipped(EquipmentSlot.Neck));
         Tap();
-        Assert.Same(collar, _wardrobe.Equipped(WardrobeSlot.Neck));
+        Assert.Same(collar, _wardrobe.Equipped(EquipmentSlot.Neck));
         Assert.Null(_wardrobe.Inventory[1]);
         MoveTo(new(73, 267));
         Tap();
         Tap();
-        Assert.Null(_wardrobe.Equipped(WardrobeSlot.Neck));
+        Assert.Null(_wardrobe.Equipped(EquipmentSlot.Neck));
         Assert.Contains(collar, _wardrobe.Inventory);
     }
 
@@ -90,34 +91,34 @@ public sealed class EquipmentScreenTests
         const int armorRows = 6;
         for (var row = 0; row < armorRows; row++)
         {
-            for (var step = 0; step < Wardrobe.Columns; step++)
+            for (var step = 0; step < EquipmentState.Columns; step++)
             {
-                var col = row % 2 == 0 ? step : Wardrobe.Columns - 1 - step;
-                var cell = row * Wardrobe.Columns + col;
+                var col = row % 2 == 0 ? step : EquipmentState.Columns - 1 - step;
+                var cell = row * EquipmentState.Columns + col;
                 var item = _wardrobe.Inventory[cell];
-                var slot = item?.Slot ?? WardrobeSlot.Head;
+                var slot = item?.Slot ?? EquipmentSlot.Head;
                 var previous = _wardrobe.Equipped(slot);
                 Tick(X);
                 Assert.Same(item ?? previous, _wardrobe.Equipped(slot));
                 Assert.Same(item is null ? null : previous, _wardrobe.Inventory[cell]);
-                if (step < Wardrobe.Columns - 1) Tick(row % 2 == 0 ? DPadRight : DPadLeft);
+                if (step < EquipmentState.Columns - 1) Tick(row % 2 == 0 ? DPadRight : DPadLeft);
             }
             Tick(DPadDown);
         }
-        for (var col = 1; col < Wardrobe.Columns; col++)
+        for (var col = 1; col < EquipmentState.Columns; col++)
         {
             Tick(DPadRight);
             Tick();
         }
         // The armor loop already stepped onto the first non-armor row. Drag from just above the last cell.
-        for (var row = armorRows; row < Wardrobe.Rows - 2; row++)
+        for (var row = armorRows; row < EquipmentState.Rows - 2; row++)
         {
             Tick(DPadDown);
             Tick();
         }
-        var source = _wardrobe.Inventory.Count - Wardrobe.Columns - 1;
+        var source = _wardrobe.Inventory.Count - EquipmentState.Columns - 1;
         var capeCell = Enumerable.Range(0, _wardrobe.Inventory.Count).Single(i => _wardrobe.Inventory[i]?.Id == "cape");
-        if (capeCell != source) Assert.True(_wardrobe.Move(capeCell, source));
+        if (capeCell != source) Assert.True(_wardrobe.Equipment.Move(capeCell, source));
         var cape = _wardrobe.Inventory[source];
         Assert.Equal("cape", cape?.Id);
         Tick(A);
@@ -131,7 +132,7 @@ public sealed class EquipmentScreenTests
     {
         TestArmor.EquipSet(_wardrobe, "plate");
         var helmet = _wardrobe.Inventory[0];
-        var worn = _wardrobe.Equipped(WardrobeSlot.Head);
+        var worn = _wardrobe.Equipped(EquipmentSlot.Head);
         Tap();
         Tick(A, count: 14);
         Assert.True(_screen.IsDragging);
@@ -139,13 +140,13 @@ public sealed class EquipmentScreenTests
         Assert.Same(helmet, _wardrobe.Inventory[0]);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Same(helmet, _wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Same(helmet, _wardrobe.Equipped(EquipmentSlot.Head));
         Assert.Same(worn, _wardrobe.Inventory[0]);
 
         Tick(A);
         MoveTo(new(751, 168), A); // Body armor cannot replace a helmet.
         Tick();
-        Assert.Same(helmet, _wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Same(helmet, _wardrobe.Equipped(EquipmentSlot.Head));
         Assert.Equal("leather-body", _wardrobe.Inventory[2]?.Id);
     }
 
@@ -193,19 +194,19 @@ public sealed class EquipmentScreenTests
         Tick(RightShoulder);
         Tick();
         Assert.True(_screen.IsSpellsTab);
-        Assert.Equal(SpellId.EnergyBolt, _wardrobe.Spells[0]);
+        Assert.Equal(SpellId.EnergyBolt, _wardrobe.Equipment.Spells[0]);
 
         // Cursor starts on active slot 0; pressing X clears it.
         Tick(X);
         Tick();
-        Assert.Equal(SpellId.None, _wardrobe.Spells[0]);
+        Assert.Equal(SpellId.None, _wardrobe.Equipment.Spells[0]);
 
         // Step right onto the Spellbook (first entry is Heal) and press X to equip into empty slot 0.
         Tick(DPadRight);
         Tick();
         Tick(X);
         Tick();
-        Assert.Equal(SpellId.Heal, _wardrobe.Spells[0]);
+        Assert.Equal(SpellId.Heal, _wardrobe.Equipment.Spells[0]);
     }
 
     [Fact]
@@ -213,8 +214,8 @@ public sealed class EquipmentScreenTests
     {
         Tick(RightShoulder);
         Tick();
-        var slot0Before = _wardrobe.Spells[0];
-        var slot1Before = _wardrobe.Spells[1];
+        var slot0Before = _wardrobe.Equipment.Spells[0];
+        var slot1Before = _wardrobe.Equipment.Spells[1];
 
         // Drag active slot 0 down to active slot 1 (y = 152 + 112 + 48 = 312).
         Tick(A);
@@ -222,8 +223,8 @@ public sealed class EquipmentScreenTests
         Assert.True(_screen.IsDragging);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Equal(slot1Before, _wardrobe.Spells[0]);
-        Assert.Equal(slot0Before, _wardrobe.Spells[1]);
+        Assert.Equal(slot1Before, _wardrobe.Equipment.Spells[0]);
+        Assert.Equal(slot0Before, _wardrobe.Equipment.Spells[1]);
 
         // Move to Flamestrike (7th spellbook item, index 6: y = 148 + 6 * 51 + 23 = 477) and drag to slot 0 (center 276, 200).
         MoveTo(new(804, 477));
@@ -232,7 +233,7 @@ public sealed class EquipmentScreenTests
         Assert.True(_screen.IsDragging);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Equal(SpellId.Flamestrike, _wardrobe.Spells[0]);
+        Assert.Equal(SpellId.Flamestrike, _wardrobe.Equipment.Spells[0]);
 
         // Move to Poison (index 7: y = 148 + 7 * 51 + 23 = 528) and drag to slot 1 (center 276, 312).
         MoveTo(new(804, 528));
@@ -241,7 +242,7 @@ public sealed class EquipmentScreenTests
         Assert.True(_screen.IsDragging);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Equal(SpellId.Poison, _wardrobe.Spells[1]);
+        Assert.Equal(SpellId.Poison, _wardrobe.Equipment.Spells[1]);
 
         // Move to MeteorSwarm (index 8: y = 148 + 8 * 51 + 23 = 579) and drag to slot 2 (center 276, 424).
         MoveTo(new(804, 579));
@@ -250,6 +251,6 @@ public sealed class EquipmentScreenTests
         Assert.True(_screen.IsDragging);
         Tick();
         Assert.False(_screen.IsDragging);
-        Assert.Equal(SpellId.MeteorSwarm, _wardrobe.Spells[2]);
+        Assert.Equal(SpellId.MeteorSwarm, _wardrobe.Equipment.Spells[2]);
     }
 }

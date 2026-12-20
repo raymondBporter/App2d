@@ -5,6 +5,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Characters;
 using App2d.Views.Hero;
@@ -43,8 +44,8 @@ public sealed class CharacterActorRenderingTests
             {
                 var helmet = helmets[i];
                 var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), index => wardrobe.Inventory[index] == helmet);
-                Assert.True(wardrobe.Equip(cell));
-                Assert.Same(helmet, wardrobe.Equipped(WardrobeSlot.Head));
+                Assert.True(wardrobe.Equipment.Equip(cell));
+                Assert.Same(helmet, wardrobe.Equipped(EquipmentSlot.Head));
                 wardrobe.Dress(drawn, back, climb, .4f, WeaponId.None);
                 Assert.Contains(drawn, p => p.Name == helmet.Id + "-back");
                 Assert.DoesNotContain(drawn, p => p.Name == PersonFace.Slot);
@@ -77,8 +78,8 @@ public sealed class CharacterActorRenderingTests
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
         using var renderer = new PointCharacterRenderer(graphics.Device);
         var wardrobe = new Wardrobe(new(Roster.Hero));
-        Assert.True(wardrobe.Unequip(WardrobeSlot.LeftWeapon));
-        Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.LeftWeapon));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.RightWeapon));
         var clip = wardrobe.Moves[HeroMoves.Run];
         var time = clip.Duration * .23f;
         var pose = CharacterPose.Sample(wardrobe.Moves.Skeleton, clip, time);
@@ -88,7 +89,7 @@ public sealed class CharacterActorRenderingTests
         {
             for (var i = 0; i < sets.Length; i++)
             {
-                if (sets[i].Head is null) wardrobe.Unequip(WardrobeSlot.Head);
+                if (sets[i].Head is null) wardrobe.Equipment.Unequip(EquipmentSlot.Head);
                 TestArmor.EquipSet(wardrobe, sets[i].Id);
                 wardrobe.Dress(drawn, pose, clip, time, WeaponId.None);
                 scene.Clear();
@@ -134,7 +135,7 @@ public sealed class CharacterActorRenderingTests
             TestArmor.EquipSet(wardrobe, "plate");
             var helmet = Capture();
             var hatCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "wizard-hat");
-            Assert.True(wardrobe.Equip(hatCell));
+            Assert.True(wardrobe.Equipment.Equip(hatCell));
             var hat = Capture();
 
             var helmetTop = Array.FindIndex(helmet, pixel => pixel.A > 0) / width;
@@ -157,7 +158,7 @@ public sealed class CharacterActorRenderingTests
         foreach (var id in new[] { "wizard-hat", "wizard-robe", "cape" })
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
-            Assert.True(wardrobe.Equip(cell));
+            Assert.True(wardrobe.Equipment.Equip(cell));
         }
 
         var clip = wardrobe.Moves[HeroMoves.Run];
@@ -202,11 +203,11 @@ public sealed class CharacterActorRenderingTests
         }
 
         equipment.Toggle(usingGamepad: true);
-        foreach (var (id, slot) in new[] { ("wizard-hat", WardrobeSlot.Head), ("wizard-robe", WardrobeSlot.Robe), ("cape", WardrobeSlot.Cape) })
+        foreach (var (id, slot) in new[] { ("wizard-hat", EquipmentSlot.Head), ("wizard-robe", EquipmentSlot.Robe), ("cape", EquipmentSlot.Cape) })
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), index => wardrobe.Inventory[index]?.Id == id);
-            for (var row = 0; row < cell / Wardrobe.Columns; row++) Pad(GamepadButton2D.DPadDown);
-            for (var column = 0; column < cell % Wardrobe.Columns; column++) Pad(GamepadButton2D.DPadRight);
+            for (var row = 0; row < cell / EquipmentState.Columns; row++) Pad(GamepadButton2D.DPadDown);
+            for (var column = 0; column < cell % EquipmentState.Columns; column++) Pad(GamepadButton2D.DPadRight);
             Pad(GamepadButton2D.X);
             Assert.Equal(id, wardrobe.Equipped(slot)?.Id);
             equipment.Toggle(usingGamepad: true);
@@ -235,7 +236,7 @@ public sealed class CharacterActorRenderingTests
         using (graphics.Device.UseRenderTarget(target, background))
         {
             Draw(HeroMoves.Idle, .4f, 156, default);
-            wardrobe.Unequip(WardrobeSlot.RightWeapon);
+            wardrobe.Equipment.Unequip(EquipmentSlot.RightWeapon);
             Draw(HeroMoves.Run, .23f, 495, new(.52f, 0));
             Draw(HeroMoves.Dash, .35f, 820, new(.97f, 0));
         }
@@ -259,7 +260,7 @@ public sealed class CharacterActorRenderingTests
         Pad(GamepadButton2D.DPadLeft);
         for (var row = 0; row < 3; row++) Pad(GamepadButton2D.DPadDown);
         Pad(GamepadButton2D.X);
-        Assert.Null(wardrobe.Equipped(WardrobeSlot.Cape));
+        Assert.Null(wardrobe.Equipped(EquipmentSlot.Cape));
         Assert.Contains(wardrobe.Inventory, item => item?.Id == "cape");
     }
 

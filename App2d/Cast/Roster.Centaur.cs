@@ -75,10 +75,7 @@ public static partial class Roster
                     Mask = CentaurRig.Rider, BlendIn = .12f, BlendOut = .16f,
                     Cues = [Cue("launch", bowAttack, "release", "shot")],
                     LaunchAnchor = (mount, item.Rules.LaunchOffset * CentaurRig.RiderScale),
-                    Projectile = new(new(.72f, .14f), new(3), Gravity: 5, FlightSeconds: .68f, Pointed: true)
-                    {
-                        Id = ProjectileId.CentaurArrow
-                    }
+                    Projectile = item.Projectile! with { Strike = new(3), FlightSeconds = .68f, Lifetime = 3 }
                 }
             ] :
             [

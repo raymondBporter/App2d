@@ -12,7 +12,7 @@ internal static class TestArmor
         void Equip(string id)
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
-            Assert.True(wardrobe.Equip(cell), id);
+            Assert.True(wardrobe.Equipment.Equip(cell), id);
         }
     }
 }

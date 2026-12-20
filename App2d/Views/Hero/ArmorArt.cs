@@ -2,6 +2,7 @@ using App2d.Cast.Armor;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
+using App2d.Simulation.Equipment;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.PersonSkeleton;
 
@@ -13,7 +14,7 @@ internal static class ArmorArt
     public static WardrobeItem HeadItem(Headgear head)
     {
         var worn = head.Wear();
-        return new(head.Id, head.Name, WardrobeSlot.Head, worn.Pieces, worn.Pieces[0].Visual)
+        return new(head.Id, head.Name, worn.Pieces, worn.Pieces[0].Visual)
         {
             Headgear = head,
             Dress = (drawn, pose, _) => worn.AppendDrawn(drawn, pose),
@@ -22,8 +23,8 @@ internal static class ArmorArt
 
     public static WardrobeItem?[] Row(ArmorSet set)
     {
-        WardrobeItem Item(WardrobeSlot slot, string label, ImmutableArray<Attachment> pieces, RenderGraphic? icon = null) =>
-            new($"{set.Id}-{slot.ToString().ToLowerInvariant()}", $"{set.Name} {label}", slot, pieces, icon ?? pieces[0].Visual);
+        WardrobeItem Item(EquipmentSlot slot, string label, ImmutableArray<Attachment> pieces, RenderGraphic? icon = null) =>
+            new($"{set.Id}-{slot.ToString().ToLowerInvariant()}", $"{set.Name} {label}", pieces, icon ?? pieces[0].Visual);
 
         var shoulder = set.Bind("pauldron", LeftShoulderArt);
         var upper = set.Bind("rerebrace", LeftUpperArmArt);
@@ -47,15 +48,15 @@ internal static class ArmorArt
         return
         [
             set.Head is { } head ? HeadItem(head) : null,
-            Item(WardrobeSlot.Neck, "neck guard", [set.Bind("gorget", NeckArt)]),
-            Item(WardrobeSlot.Body, "body armor", [set.Bind("cuirass", BodyArt)]),
-            Item(WardrobeSlot.Arms, "arms", [
+            Item(EquipmentSlot.Neck, "neck guard", [set.Bind("gorget", NeckArt)]),
+            Item(EquipmentSlot.Body, "body armor", [set.Bind("cuirass", BodyArt)]),
+            Item(EquipmentSlot.Arms, "arms", [
                 shoulder, shoulder with { Mount = RightShoulderArt },
                 upper, upper with { Mount = RightUpperArmArt },
                 lower, lower with { Mount = RightForearmArt },
             ], sleeve),
-            Item(WardrobeSlot.Gloves, "gloves", [glove, glove with { Mount = RightHandArt }]),
-            Item(WardrobeSlot.Legs, "legs", [
+            Item(EquipmentSlot.Gloves, "gloves", [glove, glove with { Mount = RightHandArt }]),
+            Item(EquipmentSlot.Legs, "legs", [
                 hip, thigh, thigh with { Mount = RightThighArt }, shin, shin with { Mount = RightShinArt },
                 .. boot is null ? Array.Empty<Attachment>() : [boot, boot with { Mount = RightFootArt }],
             ], pants),

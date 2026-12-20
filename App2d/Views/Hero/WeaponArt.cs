@@ -36,10 +36,9 @@ internal sealed record WeaponArt(
         {
             RightHandAtSide = rightAtSide
         };
-        var slot = rig.PreferredHand == WeaponHand.Right ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
         // Its icon is what is seen of it put away: the weapon, or what hides it.
         var icon = item.Carrier is { HidesWeapon: true } hidden ? hidden.Part.Visual : item.Icon;
-        return new(item.Id, item.Name, slot, Stowed(stowed), icon) { Weapon = art };
+        return new(item.Id, item.Name, Stowed(stowed), icon) { Weapon = art };
     }
 
     public void AppendDrawn(List<Attachment> drawn, CharacterPose pose, SkeletonClip2D clip, float seconds,

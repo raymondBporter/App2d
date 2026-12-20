@@ -13,6 +13,7 @@ using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Combat;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Views.Hero;
 
@@ -51,19 +52,19 @@ public sealed class CharacterTests
     public void TheHeroStartsWithOnlyWeaponsEquippedAndOneRowPerArmorSet()
     {
         var wardrobe = new Wardrobe(new(Roster.Hero));
-        Assert.Equal(WeaponLoadout.Starting, wardrobe.Weapons);
-        foreach (var slot in Enum.GetValues<WardrobeSlot>())
-            if (slot is not (WardrobeSlot.LeftWeapon or WardrobeSlot.RightWeapon)) Assert.Null(wardrobe.Equipped(slot));
+        Assert.Equal(WeaponLoadout.Starting, wardrobe.Equipment.Weapons);
+        foreach (var slot in Enum.GetValues<EquipmentSlot>())
+            if (slot is not (EquipmentSlot.LeftWeapon or EquipmentSlot.RightWeapon)) Assert.Null(wardrobe.Equipped(slot));
 
-        WardrobeSlot[] slots = [WardrobeSlot.Head, WardrobeSlot.Neck, WardrobeSlot.Body, WardrobeSlot.Arms, WardrobeSlot.Gloves, WardrobeSlot.Legs];
-        Assert.Equal(Wardrobe.Columns, slots.Length);
+        EquipmentSlot[] slots = [EquipmentSlot.Head, EquipmentSlot.Neck, EquipmentSlot.Body, EquipmentSlot.Arms, EquipmentSlot.Gloves, EquipmentSlot.Legs];
+        Assert.Equal(EquipmentState.Columns, slots.Length);
         string[] sets = ["Leather", "Studded leather", "Ringmail", "Chainmail", "Platemail", "Bone"];
         for (var row = 0; row < sets.Length; row++)
         {
             for (var col = 0; col < slots.Length; col++)
             {
-                var entry = wardrobe.Inventory[row * Wardrobe.Columns + col];
-                if (sets[row] == "Ringmail" && slots[col] == WardrobeSlot.Head)
+                var entry = wardrobe.Inventory[row * EquipmentState.Columns + col];
+                if (sets[row] == "Ringmail" && slots[col] == EquipmentSlot.Head)
                 {
                     Assert.Null(entry);
                     continue;
@@ -73,14 +74,14 @@ public sealed class CharacterTests
                 Assert.StartsWith(sets[row] + " ", item.Name);
             }
         }
-        Assert.DoesNotContain(wardrobe.Items, item => item.Slot == WardrobeSlot.Head && item.Id.StartsWith("ringmail", StringComparison.Ordinal));
+        Assert.DoesNotContain(wardrobe.Items, item => item.Slot == EquipmentSlot.Head && item.Id.StartsWith("ringmail", StringComparison.Ordinal));
         string[] headgear = ["leather-cap", "studded-leather-cap", "chainmail-coif", "plate-helmet", "bone-helmet",
             "bascinet", "norse-helmet", "helmet", "close-helmet"];
         Assert.Equal(headgear, wardrobe.Items.Where(item => item.Headgear is not null).Select(item => item.Id));
         Assert.DoesNotContain(wardrobe.Items, item => item.Id is "boot" or "sandal" or "copper-greaves" or "glove-leather" or "glove-steel");
         Assert.Equal(wardrobe.Items.Count, wardrobe.Items.Select(item => item.Id).Distinct().Count());
-        Assert.True(wardrobe.Unequip(WardrobeSlot.LeftWeapon));
-        Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.LeftWeapon));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.RightWeapon));
         Assert.Equal(wardrobe.Items.OrderBy(item => item.Id), wardrobe.Inventory.OfType<WardrobeItem>().OrderBy(item => item.Id));
     }
 
@@ -96,19 +97,19 @@ public sealed class CharacterTests
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         TestArmor.EquipSet(wardrobe, set);
-        void CheckMounts(WardrobeSlot slot, params MountId[] expected)
+        void CheckMounts(EquipmentSlot slot, params MountId[] expected)
         {
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
             Assert.Equal(expected.Order(), item.Worn.Select(piece => piece.Mount).Order());
         }
-        if (set != "ringmail") CheckMounts(WardrobeSlot.Head, PersonSkeleton.HeadArt);
-        CheckMounts(WardrobeSlot.Neck, PersonSkeleton.NeckArt);
-        CheckMounts(WardrobeSlot.Body, PersonSkeleton.BodyArt);
-        CheckMounts(WardrobeSlot.Arms, PersonSkeleton.LeftShoulderArt, PersonSkeleton.RightShoulderArt,
+        if (set != "ringmail") CheckMounts(EquipmentSlot.Head, PersonSkeleton.HeadArt);
+        CheckMounts(EquipmentSlot.Neck, PersonSkeleton.NeckArt);
+        CheckMounts(EquipmentSlot.Body, PersonSkeleton.BodyArt);
+        CheckMounts(EquipmentSlot.Arms, PersonSkeleton.LeftShoulderArt, PersonSkeleton.RightShoulderArt,
             PersonSkeleton.LeftUpperArmArt, PersonSkeleton.RightUpperArmArt, PersonSkeleton.LeftForearmArt, PersonSkeleton.RightForearmArt);
-        CheckMounts(WardrobeSlot.Gloves, PersonSkeleton.LeftHandArt, PersonSkeleton.RightHandArt);
+        CheckMounts(EquipmentSlot.Gloves, PersonSkeleton.LeftHandArt, PersonSkeleton.RightHandArt);
         MountId[] feet = set == "plate" ? [PersonSkeleton.LeftFootArt, PersonSkeleton.RightFootArt] : [];
-        CheckMounts(WardrobeSlot.Legs, [PersonSkeleton.HipsArt, PersonSkeleton.LeftThighArt, PersonSkeleton.RightThighArt,
+        CheckMounts(EquipmentSlot.Legs, [PersonSkeleton.HipsArt, PersonSkeleton.LeftThighArt, PersonSkeleton.RightThighArt,
             PersonSkeleton.LeftShinArt, PersonSkeleton.RightShinArt, .. feet]);
 
         var idle = moves[HeroMoves.Idle];
@@ -118,16 +119,16 @@ public sealed class CharacterTests
         wardrobe.Dress(dressed, pose, idle, .5f, WeaponId.None);
         var mesh = new LayeredMesh();
 
-        foreach (var slot in Enum.GetValues<WardrobeSlot>())
+        foreach (var slot in Enum.GetValues<EquipmentSlot>())
         {
-            if (slot is WardrobeSlot.Robe or WardrobeSlot.Cape || (set == "ringmail" && slot == WardrobeSlot.Head))
+            if (slot is EquipmentSlot.Robe or EquipmentSlot.Cape || (set == "ringmail" && slot == EquipmentSlot.Head))
             {
                 Assert.Null(wardrobe.Equipped(slot));
                 continue;
             }
             var item = Assert.IsType<WardrobeItem>(wardrobe.Equipped(slot));
             var expectedAtIdle = item.Weapon is { } weapon && WeaponCatalog.Get(weapon.Kind).Rig.Presence == WeaponPresence.AlwaysInHand
-                ? (slot == WardrobeSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide).Pieces
+                ? (slot == EquipmentSlot.LeftWeapon ? weapon.LeftHand : weapon.RightHandAtSide).Pieces
                 : item.Worn;
             Assert.All(expectedAtIdle, piece => Assert.Contains(piece, dressed));
 
@@ -138,11 +139,11 @@ public sealed class CharacterTests
             AttachmentPainter.Paint(mesh, pose.Posed, expectedAtIdle);
             Assert.True(mesh.Count > 0, $"{item.Name} has no worn geometry.");
 
-            Assert.True(wardrobe.Unequip(slot));
+            Assert.True(wardrobe.Equipment.Unequip(slot));
             var bareSlot = new List<Attachment>();
             wardrobe.Dress(bareSlot, pose, idle, .5f, WeaponId.None);
             Assert.All(expectedAtIdle, piece => Assert.DoesNotContain(piece, bareSlot));
-            if (slot == WardrobeSlot.Head)
+            if (slot == EquipmentSlot.Head)
             {
                 var head = moves.Hero.Worn.Where(w => w.Mount == PersonSkeleton.HeadArt).SelectMany(w => w.Pieces);
                 Assert.All(head, piece =>
@@ -154,20 +155,20 @@ public sealed class CharacterTests
             }
 
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i] == item);
-            Assert.True(wardrobe.Equip(cell, slot));
+            Assert.True(wardrobe.Equipment.Equip(cell, slot));
             Assert.Same(item, wardrobe.Equipped(slot));
             Assert.Null(wardrobe.Inventory[cell]);
         }
 
-        var previous = wardrobe.Equipped(WardrobeSlot.Legs);
+        var previous = wardrobe.Equipped(EquipmentSlot.Legs);
         var replacement = set == "plate" ? "leather-legs" : "plate-legs";
         var cellToSwap = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == replacement);
-        Assert.False(wardrobe.Equip(cellToSwap, WardrobeSlot.Arms));
-        Assert.True(wardrobe.Equip(cellToSwap, WardrobeSlot.Legs));
+        Assert.False(wardrobe.Equipment.Equip(cellToSwap, EquipmentSlot.Arms));
+        Assert.True(wardrobe.Equipment.Equip(cellToSwap, EquipmentSlot.Legs));
         Assert.Same(previous, wardrobe.Inventory[cellToSwap]);
         wardrobe.Dress(dressed, pose, idle, .5f, WeaponId.None);
         Assert.All(previous!.Worn, piece => Assert.DoesNotContain(piece, dressed));
-        Assert.All(wardrobe.Equipped(WardrobeSlot.Legs)!.Worn, piece => Assert.Contains(piece, dressed));
+        Assert.All(wardrobe.Equipped(EquipmentSlot.Legs)!.Worn, piece => Assert.Contains(piece, dressed));
         Assert.Equal(set != "plate", dressed.Any(piece => piece.Name == "plate-boot"));
     }
 
@@ -200,7 +201,7 @@ public sealed class CharacterTests
         foreach (var id in new[] { "wizard-hat", "wizard-robe", "cape" })
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
-            Assert.True(wardrobe.Equip(cell));
+            Assert.True(wardrobe.Equipment.Equip(cell));
         }
 
         var drawn = new List<Attachment>();
@@ -239,8 +240,8 @@ public sealed class CharacterTests
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         TestArmor.EquipSet(wardrobe, "plate");
-        var helmet = wardrobe.Equipped(WardrobeSlot.Head);
-        var plate = wardrobe.Equipped(WardrobeSlot.Body);
+        var helmet = wardrobe.Equipped(EquipmentSlot.Head);
+        var plate = wardrobe.Equipped(EquipmentSlot.Body);
         var idle = moves[HeroMoves.Idle];
         var pose = CharacterPose.Sample(moves.Skeleton, idle, .5).SetAttachmentState(PersonFace.Slot, PersonFace.Default);
         var mesh = new LayeredMesh();
@@ -250,15 +251,15 @@ public sealed class CharacterTests
         {
             var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
             var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
-            Assert.False(wardrobe.Equip(cell, WardrobeSlot.Body));
-            Assert.True(wardrobe.Equip(cell));
+            Assert.False(wardrobe.Equipment.Equip(cell, EquipmentSlot.Body));
+            Assert.True(wardrobe.Equipment.Equip(cell));
             Assert.Same(item, wardrobe.Equipped(item.Slot));
             mesh.Clear();
             item.Icon.Paint(mesh, Frame3D.Identity);
             Assert.True(mesh.Max.Z - mesh.Min.Z > .05f, $"{item.Name} icon needs real depth.");
         }
         Assert.Contains(helmet, wardrobe.Inventory);
-        Assert.Same(plate, wardrobe.Equipped(WardrobeSlot.Body));
+        Assert.Same(plate, wardrobe.Equipped(EquipmentSlot.Body));
 
         wardrobe.Dress(drawn, pose, idle, .5f, WeaponId.None);
         Assert.All(helmet!.Worn, piece => Assert.DoesNotContain(piece, drawn));
@@ -275,29 +276,29 @@ public sealed class CharacterTests
         Assert.Single(drawn, piece => piece.Name == "cape-cloth").Paint(mesh, pose.Posed, .5f);
         Assert.True(mesh.Min.X < idleHem.X - .3f && mesh.Min.Y > idleHem.Y + .3f);
 
-        Assert.True(wardrobe.Unequip(WardrobeSlot.Robe));
-        Assert.True(wardrobe.Unequip(WardrobeSlot.Cape));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.Robe));
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.Cape));
         var helmetCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i] == helmet);
-        Assert.True(wardrobe.Equip(helmetCell));
+        Assert.True(wardrobe.Equipment.Equip(helmetCell));
         wardrobe.Dress(drawn, pose, idle, .5f, WeaponId.None);
         Assert.DoesNotContain(drawn, piece => piece.Name is "cape-cloth" or "robe-skirt" or "hat-brim");
-        Assert.Same(helmet, wardrobe.Equipped(WardrobeSlot.Head));
-        Assert.Same(plate, wardrobe.Equipped(WardrobeSlot.Body));
+        Assert.Same(helmet, wardrobe.Equipped(EquipmentSlot.Head));
+        Assert.Same(plate, wardrobe.Equipped(EquipmentSlot.Body));
     }
 
     [Fact]
     public void WeaponSlotsSwapAndFillWithoutDuplicatingAnItem()
     {
         var wardrobe = new Wardrobe(new(Roster.Hero));
-        Assert.Equal(WeaponLoadout.Starting, wardrobe.Weapons);
-        Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
-        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Sword), wardrobe.Weapons);
-        Assert.True(wardrobe.Unequip(WardrobeSlot.RightWeapon));
+        Assert.Equal(WeaponLoadout.Starting, wardrobe.Equipment.Weapons);
+        Assert.True(wardrobe.Equipment.SwapEquipped(EquipmentSlot.LeftWeapon, EquipmentSlot.RightWeapon));
+        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Sword), wardrobe.Equipment.Weapons);
+        Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.RightWeapon));
         var spear = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), cell => wardrobe.Inventory[cell]?.Id == "spear");
-        Assert.True(wardrobe.Equip(spear));
-        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Weapons);
-        Assert.False(wardrobe.SwapEquipped(WardrobeSlot.RightWeapon, WardrobeSlot.Head));
-        var carried = wardrobe.Inventory.Concat(Enum.GetValues<WardrobeSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
+        Assert.True(wardrobe.Equipment.Equip(spear));
+        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Equipment.Weapons);
+        Assert.False(wardrobe.Equipment.SwapEquipped(EquipmentSlot.RightWeapon, EquipmentSlot.Head));
+        var carried = wardrobe.Inventory.Concat(Enum.GetValues<EquipmentSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
         Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
     }
 
@@ -308,14 +309,14 @@ public sealed class CharacterTests
     {
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
-        if (shieldOnLeft) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
-        var shieldSlot = shieldOnLeft ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon;
-        var bowSlot = shieldOnLeft ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
+        if (shieldOnLeft) Assert.True(wardrobe.Equipment.SwapEquipped(EquipmentSlot.LeftWeapon, EquipmentSlot.RightWeapon));
+        var shieldSlot = shieldOnLeft ? EquipmentSlot.LeftWeapon : EquipmentSlot.RightWeapon;
+        var bowSlot = shieldOnLeft ? EquipmentSlot.RightWeapon : EquipmentSlot.LeftWeapon;
         var sword = wardrobe.Equipped(bowSlot);
         var shieldItem = Assert.IsType<WardrobeItem>(wardrobe.Equipped(shieldSlot));
         var bowCell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "bow");
 
-        Assert.True(wardrobe.Equip(bowCell, bowSlot));
+        Assert.True(wardrobe.Equipment.Equip(bowCell, bowSlot));
         Assert.Same(sword, wardrobe.Inventory[bowCell]);
         Assert.Same(shieldItem, wardrobe.Equipped(shieldSlot));
         var shield = Assert.IsType<WeaponArt>(wardrobe.Equipped(shieldSlot)?.Weapon);
@@ -354,14 +355,14 @@ public sealed class CharacterTests
     [InlineData(false)]
     public void TheRockBagIsWornWhileEquippedAndARockIsInTheHandOnlyFromTheBagToTheThrow(bool leftHand)
     {
-        var slot = leftHand ? WardrobeSlot.LeftWeapon : WardrobeSlot.RightWeapon;
+        var slot = leftHand ? EquipmentSlot.LeftWeapon : EquipmentSlot.RightWeapon;
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
         var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == "rock-bag");
         var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
         var art = Assert.IsType<WeaponArt>(item.Weapon);
         var bag = item.Worn;
-        var rock = Assert.Single((slot == WardrobeSlot.LeftWeapon ? art.LeftHand : art.RightHand).Pieces);
+        var rock = Assert.Single((slot == EquipmentSlot.LeftWeapon ? art.LeftHand : art.RightHand).Pieces);
         Assert.Equal(["props/rock-thrower-bag"], bag.Select(piece => piece.Name));
         Assert.Same(GameResources.Shared.Get<CharacterPart>("props/rock-thrower-bag").Visual, item.Icon);
         Assert.Equal("rock-bag", rock.Name);
@@ -372,7 +373,7 @@ public sealed class CharacterTests
         wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, idle, .5), idle, .5f, WeaponId.None);
         Assert.All(bag, piece => Assert.DoesNotContain(piece, drawn));
 
-        Assert.True(wardrobe.Equip(cell, slot));
+        Assert.True(wardrobe.Equipment.Equip(cell, slot));
         bool RockInHand(Core.Animation.SkeletonClip2D clip, float seconds, WeaponId gear)
         {
             var heroPose = CharacterPose.Sample(moves.Skeleton, clip, seconds);
@@ -928,7 +929,7 @@ public sealed class CharacterTests
     {
         var moves = new HeroMoves(Roster.Hero);
         var wardrobe = new Wardrobe(moves);
-        var slot = rightHand ? WardrobeSlot.RightWeapon : WardrobeSlot.LeftWeapon;
+        var slot = rightHand ? EquipmentSlot.RightWeapon : EquipmentSlot.LeftWeapon;
         var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == weaponId);
         var item = Assert.IsType<WardrobeItem>(wardrobe.Inventory[cell]);
         var weapon = new WeaponId(weaponId);
@@ -939,7 +940,7 @@ public sealed class CharacterTests
         item.Icon.Paint(iconMesh, Frame3D.Identity);
         Assert.True(iconMesh.Count > 0, $"{weaponId} has no icon geometry.");
 
-        Assert.True(wardrobe.Equip(cell, slot));
+        Assert.True(wardrobe.Equipment.Equip(cell, slot));
         var idle = moves[HeroMoves.Idle];
         var drawn = new List<Attachment>();
         wardrobe.Dress(drawn, CharacterPose.Sample(moves.Skeleton, idle, 0.2), idle, 0.2f, WeaponId.None);

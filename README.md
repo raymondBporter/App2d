@@ -132,7 +132,15 @@ for gameplay and a separate `WeaponDefinition` for presentation. Use `WeaponCata
 `LaunchPoint` to each ranged entry and give its ammunition a `ProjectileId`. To swap an arrow or thrown
 weapon in flight, change the part binding in [ProjectileArt](App2d/Cast/ProjectileArt.cs).
 [ShotViews](App2d/Views/Combat/ShotViews.cs) centers that artwork on the moving collider. Changing the
-artwork leaves the launch point, hitbox and trajectory alone.
+artwork leaves the launch point, hitbox and trajectory alone. The bow and both centaur archers share one arrow.
+
+### Inventory and equipment
+
+[EquipmentCatalog](App2d/Cast/EquipmentCatalog.cs) defines the starting bag layout and hand assignments.
+[EquipmentState](App2d/Simulation/Equipment/EquipmentState.cs) owns each player's items, equipment and spell slots.
+Use its equip, swap and move methods to change the loadout. The level session listens for loadout changes and
+updates the arsenal. Moving an item between bag cells leaves the active loadout alone.
+[Wardrobe](App2d/Views/Hero/Wardrobe.cs) looks up icons and worn attachments by item ID.
 
 ### Changing effects
 
@@ -140,6 +148,12 @@ Edit [AirJumpArt](App2d/Cast/Effects/AirJumpArt.cs) for the cloud and wisps. The
 `TrailTimes` and reuses the same shapes on the next jump. [PoisonArt](App2d/Cast/Effects/PoisonArt.cs) defines the
 cast, impact, aura, tick burst and character tint. Select the artwork for each status in
 [StatusArt](App2d/Cast/Effects/StatusArt.cs). Damage and tick timing stay in the simulation.
+
+For spells, edit the matching [spell artwork](App2d/Cast/Effects/Spells) file for charging, flight or impacts.
+Spell sounds and the healing loop live in
+[SpellAudio](App2d/Views/Audio/SpellAudio.cs). [SpellView](App2d/Views/Hero/SpellView.cs) coordinates
+the [cast, projectile and impact views](App2d/Views/Spells) in draw order. Short-lived effects use
+[TimedEffects](App2d/Views/Effects/TimedEffects.cs) to expire independently.
 
 ### Game resources
 

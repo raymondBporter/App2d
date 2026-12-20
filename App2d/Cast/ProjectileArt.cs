@@ -15,7 +15,6 @@ internal sealed class ProjectileArt(CharacterPart part)
             resources.Register(id.Name, () => new ProjectileArt(resources.Get<CharacterPart>(partKey)), nameof(ProjectileArt));
 
         Bind(ProjectileId.Arrow, "props/arrow");
-        Bind(ProjectileId.CentaurArrow, "props/centaur-arrow");
         Bind(ProjectileId.Bolt, "props/crossbow-bolt");
         Bind(ProjectileId.HeavyBolt, "props/heavy-crossbow-bolt");
         Bind(ProjectileId.Rock, "weapons/throwing-rock");

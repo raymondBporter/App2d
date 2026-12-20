@@ -352,6 +352,7 @@ internal static class WeaponCatalog
     }
 
     public static ImmutableArray<WeaponDefinition> All => AllCached.Value;
+    public static IEnumerable<WeaponId> Kinds => Entries.Select(entry => entry.Kind);
 
     public static bool IsKnown(WeaponId weapon) => GameResources.Shared.IsRegistered<WeaponDefinition>(weapon.Id);
 

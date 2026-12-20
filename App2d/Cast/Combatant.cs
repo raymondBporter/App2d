@@ -158,7 +158,6 @@ public sealed record ActionCue(string Name, float Seconds, string? Sound = null)
 public readonly record struct ProjectileId(string Name)
 {
     public static readonly ProjectileId Arrow = new("arrow");
-    public static readonly ProjectileId CentaurArrow = new("centaur-arrow");
     public static readonly ProjectileId Bolt = new("bolt");
     public static readonly ProjectileId HeavyBolt = new("heavy-bolt");
     public static readonly ProjectileId Rock = new("rock");

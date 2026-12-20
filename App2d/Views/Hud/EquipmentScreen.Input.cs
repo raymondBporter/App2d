@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using ImGuiNET;
 using System.Numerics;
@@ -273,12 +274,12 @@ internal sealed partial class EquipmentScreen
         {
             if (cell.SpellSlot is { } slot)
             {
-                var name = SpellCatalog.Get(wardrobe.Spells[slot]).Name;
-                _message = wardrobe.UnequipSpell(slot) ? $"Cleared {name} from {controls.SpellBadge(slot)}." : "Slot is already empty.";
+                var name = SpellCatalog.Get(Equipment.Spells[slot]).Name;
+                _message = Equipment.UnequipSpell(slot) ? $"Cleared {name} from {controls.SpellBadge(slot)}." : "Slot is already empty.";
             }
             else if (cell.BookSpell is { } spell)
             {
-                var existing = wardrobe.Spells.IndexOf(spell);
+                var existing = Equipment.Spells.IndexOf(spell);
                 if (existing >= 0)
                 {
                     _selectedSpellSlot = existing;
@@ -286,7 +287,7 @@ internal sealed partial class EquipmentScreen
                     return;
                 }
                 var targetSlot = FirstEmptySpellSlot() ?? _selectedSpellSlot;
-                if (wardrobe.EquipSpell(spell, targetSlot))
+                if (Equipment.EquipSpell(spell, targetSlot))
                 {
                     _selectedSpellSlot = targetSlot;
                     _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
@@ -297,15 +298,15 @@ internal sealed partial class EquipmentScreen
 
         if (Item(cell) is not { } item) return;
         if (cell.Slot is { } gearSlot)
-            _message = wardrobe.Unequip(gearSlot) ? $"Returned {item.Name} to inventory." : "Inventory is full.";
-        else if (wardrobe.Equip(cell.Index))
+            _message = Equipment.Unequip(gearSlot) ? $"Returned {item.Name} to inventory." : "Inventory is full.";
+        else if (Equipment.Equip(cell.Index))
             _message = $"Equipped {item.Name}.";
     }
 
     private int? FirstEmptySpellSlot()
     {
         for (var i = 0; i < SpellLoadout.SlotCount; i++)
-            if (wardrobe.Spells[i] == SpellId.None) return i;
+            if (Equipment.Spells[i] == SpellId.None) return i;
         return null;
     }
 
@@ -315,13 +316,13 @@ internal sealed partial class EquipmentScreen
         {
             if (source.SpellSlot is { } fromSlot)
             {
-                if (fromSlot != targetSlot && wardrobe.SwapSpells(fromSlot, targetSlot))
+                if (fromSlot != targetSlot && Equipment.SwapSpells(fromSlot, targetSlot))
                 {
                     _selectedSpellSlot = targetSlot;
                     _message = $"Swapped {controls.SpellBadge(fromSlot)} and {controls.SpellBadge(targetSlot)}.";
                 }
             }
-            else if (source.BookSpell is { } spell && wardrobe.EquipSpell(spell, targetSlot))
+            else if (source.BookSpell is { } spell && Equipment.EquipSpell(spell, targetSlot))
             {
                 _selectedSpellSlot = targetSlot;
                 _message = $"Equipped {SpellCatalog.Get(spell).Name} on {controls.SpellBadge(targetSlot)}.";
@@ -329,23 +330,25 @@ internal sealed partial class EquipmentScreen
         }
         else if (source.SpellSlot is { } from && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
         {
-            var name = SpellCatalog.Get(wardrobe.Spells[from]).Name;
-            if (wardrobe.UnequipSpell(from))
+            var name = SpellCatalog.Get(Equipment.Spells[from]).Name;
+            if (Equipment.UnequipSpell(from))
                 _message = $"Cleared {name} from {controls.SpellBadge(from)}.";
         }
     }
 
+    private EquipmentItem? Gear(Cell cell) => cell.Slot is { } slot ? Equipment.Equipped(slot) : Equipment.Inventory[cell.Index];
+
     // A swap also needs somewhere for the displaced item to go.
     private bool CanDrop(Cell source, Cell target) =>
-        source != target && !source.IsSpellCell && !target.IsSpellCell && Item(source) is { } item &&
+        source != target && !source.IsSpellCell && !target.IsSpellCell && Gear(source) is { } item &&
         (target.Slot is not { } to || item.Fits(to)) &&
-        (source.Slot is not { } from || Item(target) is not { } replacement || replacement.Fits(from));
+        (source.Slot is not { } from || Gear(target) is not { } replacement || replacement.Fits(from));
 
     private void Transfer(Cell source, Cell target)
     {
         var changed = CanDrop(source, target) && (target.Slot is { } slot
-            ? source.Slot is { } from ? wardrobe.SwapEquipped(from, slot) : wardrobe.Equip(source.Index, slot)
-            : source.Slot is { } worn ? wardrobe.Unequip(worn, target.Index) : wardrobe.Move(source.Index, target.Index));
+            ? source.Slot is { } from ? Equipment.SwapEquipped(from, slot) : Equipment.Equip(source.Index, slot)
+            : source.Slot is { } worn ? Equipment.Unequip(worn, target.Index) : Equipment.Move(source.Index, target.Index));
         _message = changed ? "Loadout updated." : "That item doesn't fit there.";
     }
 }

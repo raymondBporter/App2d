@@ -2,6 +2,7 @@ using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Rendering;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Rendering;
 using App2d.Views.Hero;
@@ -540,25 +541,25 @@ public sealed class GameSmokeTests : IDisposable
 
         void FromFirstCellToSpear()
         {
-            for (var row = 0; row < spearCell / Wardrobe.Columns; row++)
+            for (var row = 0; row < spearCell / EquipmentState.Columns; row++)
                 Pad(GamepadButton2D.DPadDown);
-            for (var col = 0; col < spearCell % Wardrobe.Columns; col++)
+            for (var col = 0; col < spearCell % EquipmentState.Columns; col++)
                 Pad(GamepadButton2D.DPadRight);
         }
 
         void DragSpearToArmor()
         {
             SetPad(drag);
-            for (var col = 0; col <= spearCell % Wardrobe.Columns; col++) Pad(GamepadButton2D.DPadLeft, drag);
+            for (var col = 0; col <= spearCell % EquipmentState.Columns; col++) Pad(GamepadButton2D.DPadLeft, drag);
         }
 
         FromFirstCellToSpear();
         DragSpearToArmor();
         SetPad(); // An armor slot rejects the spear. Releasing leaves it in the inventory.
         Assert.Equal(WeaponId.Spear, wardrobe.Inventory[spearCell]?.Weapon?.Kind);
-        for (var col = 0; col <= spearCell % Wardrobe.Columns; col++) Pad(GamepadButton2D.DPadRight);
+        for (var col = 0; col <= spearCell % EquipmentState.Columns; col++) Pad(GamepadButton2D.DPadRight);
         DragSpearToArmor();
-        for (var row = 0; row < Wardrobe.Rows; row++) Pad(GamepadButton2D.DPadDown, drag);
+        for (var row = 0; row < EquipmentState.Rows; row++) Pad(GamepadButton2D.DPadDown, drag);
         Pad(GamepadButton2D.DPadLeft, drag);
         if (_output is not null) target.SavePng(Path.Combine(_output, "07-equipment-drag.png"));
         SetPad();
@@ -566,7 +567,7 @@ public sealed class GameSmokeTests : IDisposable
         SetPad(drag);
         Pad(GamepadButton2D.DPadRight, drag);
         SetPad();
-        Assert.Equal(new WeaponLoadout(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Weapons);
+        Assert.Equal(new WeaponLoadout(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Equipment.Weapons);
         SetPad(drag);
         Pad(GamepadButton2D.DPadLeft, drag);
         SetPad();
@@ -585,9 +586,9 @@ public sealed class GameSmokeTests : IDisposable
         Tap(Keys.F7);
         Pad(GamepadButton2D.DPadLeft);
         Pad(GamepadButton2D.DPadLeft);
-        for (var row = 0; row < Wardrobe.Rows; row++) Pad(GamepadButton2D.DPadDown);
+        for (var row = 0; row < EquipmentState.Rows; row++) Pad(GamepadButton2D.DPadDown);
         Pad(GamepadButton2D.X);
-        Assert.Null(wardrobe.Equipped(WardrobeSlot.LeftWeapon));
+        Assert.Null(wardrobe.Equipped(EquipmentSlot.LeftWeapon));
         CloseEquipmentAndAttack();
         Assert.Equal(HeroCombat.LeftPunch, game.Session.PlayerState.Action.Swing);
 
@@ -606,10 +607,10 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Same(helmet, wardrobe.Inventory[0]);
         MouseClick(firstCell, firstCell);
         MouseClick(firstCell, firstCell);
-        Assert.Same(helmet, wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Same(helmet, wardrobe.Equipped(EquipmentSlot.Head));
         var head = new Point(181, 172);
         MouseClick(head, head, MouseButtons.Right);
-        Assert.Null(wardrobe.Equipped(WardrobeSlot.Head));
+        Assert.Null(wardrobe.Equipped(EquipmentSlot.Head));
         var close = new Point(1085, 58);
         MouseClick(close, close);
         Assert.False(tools.IsPaperDollOpen);

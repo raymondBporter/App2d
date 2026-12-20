@@ -381,8 +381,7 @@ public static class WeaponParts
             return new CharacterPart("props/bolt-quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
-        resources.Register("props/arrow", static () => Arrow("props/arrow", .75f), source);
-        resources.Register("props/centaur-arrow", static () => Arrow("props/centaur-arrow", .72f), source);
+        resources.Register("props/arrow", Arrow, source);
 
         resources.Register("props/crossbow-bolt", () => new CharacterPart("props/crossbow-bolt", RenderGraphic.Group(
             RenderGraphic.Path([new(-0.3625f, 0f), new(0.225f, 0f)], Mat("weapons/bolt-shaft"), name: "crossbow-bolt/shaft"),
@@ -437,10 +436,11 @@ public static class WeaponParts
         }, source);
     }
 
-    private static CharacterPart Arrow(string name, float length)
+    private static CharacterPart Arrow()
     {
+        const float length = .75f;
         var fletching = Paint("#bd8255");
-        return new(name, RenderGraphic.Group(
+        return new("props/arrow", RenderGraphic.Group(
             RenderGraphic.Shape(AxisAlignedRectangle2D.FromSize(length * .72f, .0252f), Paint("#d8d4bd")),
             RenderGraphic.Shape(Triangle2D.Create(new(-length * .5f, 0), new(-length * .22f, 0),
                 new(-length * .43f, .07f)), fletching),

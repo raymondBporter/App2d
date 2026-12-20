@@ -147,9 +147,9 @@ internal sealed partial class PauseMenu
             canvas.Text(name, 45, baseline, _row == row ? Copper : GameUiTheme.Text, .72f, 201);
             var equipped = action switch
             {
-                GameAction.LeftWeapon => WeaponCatalog.Get(wardrobe.Weapons.Left).Name,
-                GameAction.RightWeapon => WeaponCatalog.Get(wardrobe.Weapons.Right).Name,
-                >= GameAction.Spell1 and <= GameAction.Spell4 => SpellCatalog.Get(wardrobe.Spells[action - GameAction.Spell1]).Name,
+                GameAction.LeftWeapon => WeaponCatalog.Get(wardrobe.Equipment.Weapons.Left).Name,
+                GameAction.RightWeapon => WeaponCatalog.Get(wardrobe.Equipment.Weapons.Right).Name,
+                >= GameAction.Spell1 and <= GameAction.Spell4 => SpellCatalog.Get(wardrobe.Equipment.Spells[action - GameAction.Spell1]).Name,
                 _ => null
             };
             if (equipped is not null) canvas.Text(equipped, 254, baseline, Muted, .67f, 190);

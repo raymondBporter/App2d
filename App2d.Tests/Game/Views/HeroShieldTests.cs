@@ -9,6 +9,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
+using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Characters;
 using App2d.Tests.Game.Simulation;
@@ -115,9 +116,9 @@ public sealed class HeroShieldTests
         var wardrobe = view.Wardrobe;
         TestArmor.EquipSet(wardrobe, "plate");
         // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
-        if (left) Assert.True(wardrobe.SwapEquipped(WardrobeSlot.LeftWeapon, WardrobeSlot.RightWeapon));
+        if (left) Assert.True(wardrobe.Equipment.SwapEquipped(EquipmentSlot.LeftWeapon, EquipmentSlot.RightWeapon));
         world.Player.Face(facing);
-        world.Arsenal.EquipWeapons(wardrobe.Weapons);
+        world.Arsenal.EquipWeapons(wardrobe.Equipment.Weapons);
 
         var part = WeaponCatalog.Get(WeaponId.ScavengedShell).Part!;
         var colliders = part.Colliders;
