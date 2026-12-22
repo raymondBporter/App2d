@@ -156,9 +156,16 @@ public sealed class SideScrollerGame : Game2D
     private void Play(LevelData level, bool isOpenedWorld, SavedProgress? progress)
     {
         FinishSaving();
+        // The player has to be told of a failed save, also when the level is replaced before the message was seen.
+        var saveFailed = _session?.ShowsFailedSave == true;
         _editor?.Dispose();
         _session?.Dispose();
         _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls);
+        if (saveFailed)
+        {
+            _session.ShowSaveResult(false, _session.PlayerState.Position);
+        }
+
         PhysicsWorld = _session.World.Physics;
         _hasCheckpoint = _session.World.Respawn.CheckpointId is not null;
         _toolUi.PauseMenuOpen = false;
@@ -398,7 +405,7 @@ public sealed class SideScrollerGame : Game2D
     public override void AdvancePresentation(FrameTime time)
     {
         _musicDirector.Update(_session.Asset.Zones.AsSpan(), _session.PlayerState.Position, time.DeltaSeconds);
-        _session.AdvanceFeedback(time.DeltaSeconds);
+        _session.AdvanceFeedback(_screen == LevelScreen.Playing ? time.DeltaSeconds : 0f);
         if (!_editor.IsActive && !_mapPicker.IsOpen && !_toolUi.IsPaperDollOpen && _screen != LevelScreen.Paused)
         {
             _session.Advance(time.DeltaSeconds);
@@ -516,14 +523,20 @@ public sealed class SideScrollerGame : Game2D
 
     public override void Dispose()
     {
-        FinishSaving();
-        if (_pauseMenu.Dirty) _settingsStore.TrySave(_settings);
-        _worldTools.Dispose();
-        _editor.Dispose();
-        _session.Dispose();
-        _toolUi.Dispose();
-        _music.Dispose();
-        _sounds.Dispose();
-        base.Dispose();
+        try
+        {
+            FinishSaving();
+        }
+        finally
+        {
+            if (_pauseMenu.Dirty) _settingsStore.TrySave(_settings);
+            _worldTools.Dispose();
+            _editor.Dispose();
+            _session.Dispose();
+            _toolUi.Dispose();
+            _music.Dispose();
+            _sounds.Dispose();
+            base.Dispose();
+        }
     }
 }

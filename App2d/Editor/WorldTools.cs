@@ -306,9 +306,10 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         bool isOpenedWorld;
         try
         {
+            // The same world loaded again is the opened one as much as it was. Asked first, because a loaded world would have to be let go again.
+            var folder = Path.GetDirectoryName(path)!;
+            isOpenedWorld = folder == _level?.Root ? _isOpenedWorld : LevelFiles.IsOpenedWorld(folder, levelsFolder);
             level = LevelFiles.Load(path);
-            // The same world loaded again is the opened one as much as it was.
-            isOpenedWorld = level.Root == _level?.Root ? _isOpenedWorld : LevelFiles.IsOpenedWorld(level.Root, levelsFolder);
         }
         // When a changed world does not load again, the game ends, because the editor would write the old tiles over the new ones.
         catch (Exception error) when (IsShown(error) && !result.IsChanged)

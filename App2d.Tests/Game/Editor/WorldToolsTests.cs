@@ -16,14 +16,12 @@ public sealed class SmallWorld : IDisposable
 
     public SmallWorld() => WorldFolder.Write(Folder, WorldGenerator.Create(Seed, LevelFiles.HeroTraversal(), zoneCount: 2));
 
-    public void CopyTo(string folder) => Copy(Folder, folder);
-
-    public static void Copy(string from, string to)
+    public void CopyTo(string folder)
     {
-        Directory.CreateDirectory(to);
-        foreach (var file in Directory.GetFiles(from))
+        Directory.CreateDirectory(folder);
+        foreach (var file in Directory.GetFiles(Folder))
         {
-            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
         }
     }
 
@@ -206,13 +204,14 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Assert.Same(before, level);
     }
 
-    /// <summary>Which world the game opens is asked before the old one goes.</summary>
+    /// <summary>Which world the game opens is asked before the old one goes, and before the new one is loaded, which would end the game here.</summary>
     [Fact]
     public void ALockedNameOfTheOpenedWorldIsShownAndTheWorldStays()
     {
         OpenSmallWorld();
         var before = level;
-        SmallWorld.Copy(folder, Path.Combine(worlds, "world-8"));
+        Directory.CreateDirectory(Path.Combine(worlds, "world-8"));
+        File.WriteAllText(Path.Combine(worlds, "world-8", "world.json"), "{");
         var name = Path.Combine(levels, "open-world.json");
         using (new FileStream(name, FileMode.Open, FileAccess.Read, FileShare.None))
         {
@@ -524,7 +523,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
 
             var watch = Stopwatch.StartNew();
             Assert.Null(tools.Look());
-            Assert.InRange(watch.Elapsed.TotalSeconds, 0, 10);
+            Assert.InRange(watch.Elapsed.TotalSeconds, 0, 4);
             Assert.Equal((true, $"{message} SQLite Error 5: 'database is locked'."), (tools.IsProblem, tools.Message));
         }
 

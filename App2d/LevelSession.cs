@@ -100,6 +100,8 @@ internal sealed class LevelSession : IDisposable
     public bool ShowTraversalDebug { get; set; }
     /// <summary>Whether the screen says that progress was saved, or that it could not be.</summary>
     public bool ShowsSaveResult => _saveFeedbackSeconds > 0f;
+    /// <summary>Whether the screen says that progress could not be saved.</summary>
+    public bool ShowsFailedSave => ShowsSaveResult && !_lastSaveSucceeded;
     /// <summary>How long a world tick takes to work out, smoothed over about a second of ticks.</summary>
     public double TickMilliseconds { get; private set; }
 
@@ -283,7 +285,10 @@ internal sealed class LevelSession : IDisposable
         _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
     }
 
-    /// <summary>Runs every drawn frame, paused or not: timers that belong to the screen rather than the world.</summary>
+    /// <summary>
+    /// Runs every drawn frame, paused or not, for what belongs to the screen rather than the world. The seconds are those in which
+    /// the player could see its messages: none while a menu hides them.
+    /// </summary>
     public void AdvanceFeedback(float deltaSeconds)
     {
         _saveFeedbackSeconds = Math.Max(0f, _saveFeedbackSeconds - deltaSeconds);
