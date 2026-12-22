@@ -128,6 +128,7 @@ internal sealed class TileEditor : IDisposable
     public bool IsActive { get; private set; }
     public EditorMode Mode { get; private set; }
     public TileKind2D SelectedKind { get; private set; }
+    public TileBrush SelectedBrush { get; private set; }
     public byte SelectedTilesetIndex { get; private set; }
     public string SelectedTilesetId => _map.TilesetIds[SelectedTilesetIndex];
     public IReadOnlyList<string> TilesetIds => _map.TilesetIds;
@@ -274,6 +275,8 @@ internal sealed class TileEditor : IDisposable
     }
 
     internal void SelectKind(TileKind2D kind) => SelectedKind = kind;
+
+    internal void SelectBrush(TileBrush brush) => SelectedBrush = brush;
 
     internal void SelectMode(EditorMode mode)
     {
@@ -450,16 +453,17 @@ internal sealed class TileEditor : IDisposable
 
         if ((isPainting || isErasing) && _session.IsStrokeActive && TryGetHoveredTile(out var x, out var y))
         {
-            var tile = isErasing
-                ? new TileCell2D(TileKind2D.Empty, 0)
-                : new TileCell2D(SelectedKind, SelectedTilesetIndex);
+            // The right button paints nothing: an empty tile, or no wall, whichever the brush is.
+            var cell = isErasing
+                ? default
+                : new TileCell2D(SelectedKind, SelectedTilesetIndex, (byte)(SelectedTilesetIndex + 1));
             if (_hasLastPainted)
             {
-                _session.PaintLine(_lastPaintedX, _lastPaintedY, x, y, tile);
+                _session.PaintLine(_lastPaintedX, _lastPaintedY, x, y, cell, SelectedBrush);
             }
             else
             {
-                _session.Paint(x, y, tile);
+                _session.Paint(x, y, cell, SelectedBrush);
             }
 
             _lastPaintedX = x;

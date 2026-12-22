@@ -18,6 +18,19 @@ internal static class TileMenu
 
     public static void Draw(TileEditor editor, TextureCache2D textures, Func<string, nint> textureId)
     {
+        Ui.Section("Paint", () =>
+        {
+            if (ImGui.RadioButton("Tile", editor.SelectedBrush == TileBrush.Tile))
+            {
+                editor.SelectBrush(TileBrush.Tile);
+            }
+
+            ImGui.SameLine();
+            if (ImGui.RadioButton("Back wall", editor.SelectedBrush == TileBrush.BackWall))
+            {
+                editor.SelectBrush(TileBrush.BackWall);
+            }
+        });
         Ui.Section("Tileset", () =>
         {
             if (Ui.Combo("Terrain", editor.SelectedTilesetId, editor.TilesetIds) is { } selected)
@@ -25,6 +38,23 @@ internal static class TileMenu
                 editor.SelectTileset(editor.TilesetIds.ToList().IndexOf(selected));
             }
         });
+        if (editor.SelectedBrush == TileBrush.Tile)
+        {
+            DrawTileTypes(editor, textures, textureId);
+        }
+
+        Ui.Section("Painting", () =>
+        {
+            Ui.Button("Undo tiles [Ctrl+Z]", editor.UndoTiles);
+            Ui.Help("Left drag paints. Right drag erases the tile or the back wall. Middle drag pans. Scroll zooms.");
+            if (editor.TryGetHoveredTile(out var x, out var y))
+            {
+                ImGui.TextUnformatted($"Tile {x}, {y}");
+            }
+        });
+    }
+
+    private static void DrawTileTypes(TileEditor editor, TextureCache2D textures, Func<string, nint> textureId) =>
         Ui.Section("Tile type", () =>
         {
             if (ImGui.BeginTable("tile-types", 3))
@@ -60,16 +90,6 @@ internal static class TileMenu
                 ImGui.EndTable();
             }
         });
-        Ui.Section("Painting", () =>
-        {
-            Ui.Button("Undo tiles [Ctrl+Z]", editor.UndoTiles);
-            Ui.Help("Left drag paints. Right drag erases. Middle drag pans. Scroll zooms.");
-            if (editor.TryGetHoveredTile(out var x, out var y))
-            {
-                ImGui.TextUnformatted($"Tile {x}, {y}");
-            }
-        });
-    }
 
     private static string PreviewPath(TextureCache2D textures, string tileset, TileKind2D kind)
     {

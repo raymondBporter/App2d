@@ -212,6 +212,87 @@ public sealed class ViewportTerrainSource2DTests
         }
     }
 
+    [Fact]
+    public void AFloorUnderABackWallUsesThePlainEdge()
+    {
+        const string tileset = "ink-prehistoric-ground";
+        var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, [tileset]);
+        map.SetTileKind(1, 1, TileKind2D.Solid);
+        map.SetTile(5, 1, new(TileKind2D.Solid, 0));
+        map.SetTile(5, 2, new(TileKind2D.Empty, 0, 1));
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(new Scene2D(), textures, terrain, level);
+
+        var visuals = view.GetTerrainVisuals(terrain.GetChunk(new(0, 0)));
+
+        var surfaces = Path.Combine("environments", "tilesets", tileset, "surfaces");
+        var grassy = textures.Load(Path.Combine(surfaces, "top.png"));
+        var plain = textures.Load(Path.Combine(surfaces, "top-inside.png"));
+        Assert.Equal(map.GridGeometry.GetCellBounds(new(1, 1)).Center.X, Assert.Single(visuals, Uses(grassy)).Position.X);
+        Assert.Equal(map.GridGeometry.GetCellBounds(new(5, 1)).Center.X, Assert.Single(visuals, Uses(plain)).Position.X);
+
+        static Predicate<WorldObject2D> Uses(Texture2D texture) =>
+            visual => visual.Shader is TextureShader2D shader && shader.Texture == texture;
+    }
+
+    [Fact]
+    public void ABackWallHasAnInkEdgeOnlyWhereItFacesTheSky()
+    {
+        // A post on the ground with a block on top: sky left and right of it, none above or below.
+        var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
+        map.SetTileKind(4, 1, TileKind2D.Solid);
+        map.SetTile(4, 2, new(TileKind2D.Empty, 0, 1));
+        map.SetTile(4, 3, new(TileKind2D.Empty, 0, 1));
+        map.SetTileKind(4, 4, TileKind2D.Solid);
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(new Scene2D(), textures, terrain, level);
+
+        var walls = view.GetBackWallVisuals(terrain.GetChunk(new(0, 0)));
+
+        // The wall itself, then a line down each side of both its tiles.
+        Assert.Equal(5, walls.Count);
+        var post = map.GridGeometry.GetCellBounds(new(4, 2));
+        Assert.Equal(2, walls.Count(wall => wall.Position.X < post.Center.X));
+        Assert.Equal(2, walls.Count(wall => wall.Position.X > post.Center.X));
+    }
+
+    [Fact]
+    public void ABackWallIsDrawnBehindTerrainAndDarker()
+    {
+        var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
+        using var graphics = new GraphicsTestContext();
+        var camera = new Camera2D { Position = map.GridGeometry.GetCellBounds(new(4, 4)).Center };
+        using var renderer = new Renderer2D(camera, graphics.Device);
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        var scene = new Scene2D();
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(scene, textures, terrain, level);
+
+        map.SetTile(4, 4, new(TileKind2D.Solid, 0, 1));
+        var fill = CenterPixel();
+        map.SetTile(4, 4, new(TileKind2D.Empty, 0, 1));
+        var wall = CenterPixel();
+
+        Assert.InRange(wall.R - fill.R * 105 / 255, -2, 2);
+        Assert.InRange(wall.G - fill.G * 105 / 255, -2, 2);
+        Assert.InRange(wall.B - fill.B * 120 / 255, -2, 2);
+        Assert.True(fill.R > wall.R + 20, $"The terrain {fill} must cover the wall {wall}.");
+
+        Color4b CenterPixel()
+        {
+            renderer.BeginFrame(128, 128);
+            renderer.Clear(Color4b.Magenta);
+            renderer.Draw(scene);
+            renderer.EndFrame();
+            return graphics.ReadPixels()[64 * 128 + 64];
+        }
+    }
+
     private static List<TerrainChunk> ReadTerrain(TerrainSource source, Rect2f bounds)
     {
         var terrain = new List<TerrainChunk>();

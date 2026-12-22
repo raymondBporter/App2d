@@ -28,10 +28,14 @@ internal enum SpikeTilePart
 
 internal sealed class TerrainTileset
 {
+    /// <summary>What a back wall is multiplied by, so it reads as further away than the ground.</summary>
+    private static readonly Color4b BackWallShade = new(105, 105, 120);
 
     private readonly Texture2D _fill;
     private readonly float _fillPeriod;
     private readonly IShader2D _topShader;
+    private readonly IShader2D _topInsideShader;
+    private readonly IShader2D _backWallTopShader;
     private readonly IShader2D _rightShader;
     private readonly IShader2D _bottomShader;
     private readonly IShader2D _leftShader;
@@ -71,10 +75,15 @@ internal sealed class TerrainTileset
 
         _fill = textures.Load(Path.Combine(relativeRoot, "fill.png"));
         var horizontal = new Vector2f(tileSize, _surfaceThickness);
+        var top = Path.Combine("surfaces", "top.png");
         var vertical = new Vector2f(_surfaceThickness, tileSize);
         var left = ResolveOptional(textures, relativeRoot, Path.Combine("surfaces", "left.png"), Path.Combine("surfaces", "side.png"));
         var right = ResolveOptional(textures, relativeRoot, Path.Combine("surfaces", "right.png"), Path.Combine("surfaces", "side.png"));
-        _topShader = Strip(textures, relativeRoot, Path.Combine("surfaces", "top.png"), horizontal);
+        _topShader = Strip(textures, relativeRoot, top, horizontal);
+        var topInside = ResolveOptional(textures, relativeRoot, Path.Combine("surfaces", "top-inside.png"), top);
+        _topInsideShader = Strip(textures, relativeRoot, topInside, horizontal);
+        // Shaded like the wall, for the concrete whose top picture is more than a line.
+        _backWallTopShader = Strip(textures, relativeRoot, topInside, horizontal, BackWallShade);
         _bottomShader = Strip(textures, relativeRoot, Path.Combine("surfaces", "bottom.png"), horizontal);
         _leftShader = Strip(textures, relativeRoot, left, vertical);
         _rightShader = Strip(textures, relativeRoot, right, vertical);
@@ -122,18 +131,38 @@ internal sealed class TerrainTileset
     /// Fill repeats on a world-anchored grid, so separate fill rectangles line up with each other
     /// whatever their size. The world origin sits on the grid because level origins are tile aligned.
     /// </summary>
-    public WorldObject2D CreateSolidFill(Rect2f bounds) =>
+    public WorldObject2D CreateSolidFill(Rect2f bounds) => CreateFill(bounds, Color4b.White);
+
+    /// <summary>The same fill, shaded: it lines up with the ground around it.</summary>
+    public WorldObject2D CreateBackWall(Rect2f bounds) => CreateFill(bounds, BackWallShade);
+
+    /// <summary>The ink line along one side of a back wall tile.</summary>
+    public WorldObject2D CreateBackWallEdge(Rect2f tileBounds, TileSurface2D side)
+    {
+        var edge = CreateSurface(tileBounds, side, inside: true);
+        if (side == TileSurface2D.Top)
+        {
+            edge.Shader = _backWallTopShader;
+        }
+
+        return edge;
+    }
+
+    private WorldObject2D CreateFill(Rect2f bounds, Color4b color) =>
         CreateVisual(bounds.Size, bounds.Center,
-            new TextureShader2D(_fill, new Vector2f(_fillPeriod), imageOrigin: -bounds.Center));
+            new TextureShader2D(_fill, new Vector2f(_fillPeriod), imageOrigin: -bounds.Center, color: color));
 
     public WorldObject2D CreateLadder(Rect2f tileBounds, bool isTop) =>
         CreateVisual(tileBounds.Size, tileBounds.Center, isTop ? _ladderTopShader : _ladderMiddleShader);
 
-    /// <summary>Grippable walls keep ordinary terrain art; only their side faces show handholds.</summary>
-    public WorldObject2D CreateSurface(Rect2f tileBounds, TileSurface2D surface, bool grippable = false) =>
+    /// <summary>
+    /// Grippable walls keep ordinary terrain art; only their side faces show handholds. A top that is <paramref name="inside"/>,
+    /// with a back wall above it, has no grass.
+    /// </summary>
+    public WorldObject2D CreateSurface(Rect2f tileBounds, TileSurface2D surface, bool grippable = false, bool inside = false) =>
         surface switch
         {
-            TileSurface2D.Top => CreateVisual(new Vector2f(tileBounds.Size.X, _surfaceThickness), new Vector2f(tileBounds.Center.X, tileBounds.Max.Y - _surfaceThickness / 2f), _topShader),
+            TileSurface2D.Top => CreateVisual(new Vector2f(tileBounds.Size.X, _surfaceThickness), new Vector2f(tileBounds.Center.X, tileBounds.Max.Y - _surfaceThickness / 2f), inside ? _topInsideShader : _topShader),
             TileSurface2D.Right => CreateVisual(new Vector2f(_surfaceThickness, tileBounds.Size.Y), new Vector2f(tileBounds.Max.X - _surfaceThickness / 2f, tileBounds.Center.Y), grippable ? _rightGripShader : _rightShader),
             TileSurface2D.Bottom => CreateVisual(new Vector2f(tileBounds.Size.X, _surfaceThickness), new Vector2f(tileBounds.Center.X, tileBounds.Min.Y + _surfaceThickness / 2f), _bottomShader),
             TileSurface2D.Left => CreateVisual(new Vector2f(_surfaceThickness, tileBounds.Size.Y), new Vector2f(tileBounds.Min.X + _surfaceThickness / 2f, tileBounds.Center.Y), grippable ? _leftGripShader : _leftShader),
@@ -197,10 +226,10 @@ internal sealed class TerrainTileset
     }
 
     /// <summary>A clamped strip whose image fills its visual exactly, upright.</summary>
-    private static TextureShader2D Strip(TextureCache2D textures, string relativeRoot, string fileName, Vector2f logicalSize) =>
+    private static TextureShader2D Strip(TextureCache2D textures, string relativeRoot, string fileName, Vector2f logicalSize, Color4b? color = null) =>
         new(textures.Load(Path.Combine(relativeRoot, fileName)), logicalSize,
             Microsoft.Xna.Framework.Graphics.TextureAddressMode.Clamp, Microsoft.Xna.Framework.Graphics.TextureAddressMode.Clamp,
-            imageOrigin: new Vector2f(-logicalSize.X / 2f, logicalSize.Y / 2f));
+            imageOrigin: new Vector2f(-logicalSize.X / 2f, logicalSize.Y / 2f), color: color);
 
     private static string ResolveOptional(TextureCache2D textures, string relativeRoot, string preferred, string fallback) =>
         File.Exists(Path.Combine(textures.ContentRoot, relativeRoot, preferred)) ? preferred : fallback;

@@ -9,6 +9,18 @@ namespace App2d.Tests.Game.Views;
 public sealed class GrassCuttingTests
 {
     [Fact]
+    public void GrassAndTreesNeedOpenSky()
+    {
+        var map = new EditableTileMap2D(16, 16, 32f, 16);
+        map.SetTileKind(4, 4, TileKind2D.Solid);
+        Assert.True(GrassPlacement.HasGrass(map, 4, 4));
+
+        map.SetTile(4, 5, new(TileKind2D.Empty, 0, 1));
+
+        Assert.False(GrassPlacement.HasGrass(map, 4, 4));
+    }
+
+    [Fact]
     public void RoughCutsAreRaggedGrazeSomeTuftsAndStayStableAcrossWindAndRecreation()
     {
         var patch = Patch(640f);

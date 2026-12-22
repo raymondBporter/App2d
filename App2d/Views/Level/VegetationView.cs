@@ -392,21 +392,19 @@ public sealed class VegetationView : IDisposable
     private static VegetationStyle Style(string tileset, float size)
     {
         // Wasteland grass is sparse and dead, and concrete barely grows any; prehistoric grass runs tall.
-        var dry = tileset is "dark-cave" or "ink-wasteland-ground" or "ink-wasteland-wall";
-        var reeds = tileset == "mossy-cavern";
+        var dry = tileset is "ink-wasteland-ground" or "ink-wasteland-wall";
         var lush = tileset.StartsWith("ink-prehistoric-", StringComparison.Ordinal);
         var coverage = tileset switch
         {
             "ink-wasteland-wall" => 0.12f,
             "ink-wasteland-ground" => 0.35f,
-            _ when dry => 0.45f,
             _ when lush => 0.75f,
             _ => 0.6f
         };
         return new(size * 0.25f, size * 0.53f, size * (lush ? 1.1f : 0.9f), size * 0.16f, size * 0.39f,
-            dry ? new(150, 118, 52) : reeds ? new(36, 128, 104) : new(79, 184, 47),
-            dry ? new(206, 176, 92) : reeds ? new(82, 184, 148) : new(108, 203, 66),
-            reeds || lush ? 0.4f : 0.2f, 0.22f, dry || reeds ? 0f : 0.08f,
+            dry ? new(150, 118, 52) : new(79, 184, 47),
+            dry ? new(206, 176, 92) : new(108, 203, 66),
+            lush ? 0.4f : 0.2f, 0.22f, dry ? 0f : 0.08f,
             Coverage: coverage, PatchWidth: size * 6f, SprigChance: 0.35f);
     }
 

@@ -41,6 +41,7 @@ public sealed class LevelView : IDisposable
         _level = level;
         _vegetation = new(terrain);
         AddPass(DrawLayers.Trees, renderer => _vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds));
+        AddPass(DrawLayers.BackWalls, DrawBackWalls);
         AddPass(DrawLayers.Terrain, DrawTerrain);
         AddPass(DrawLayers.BackGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
         AddPass(DrawLayers.FrontGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
@@ -64,6 +65,17 @@ public sealed class LevelView : IDisposable
         var pass = new RenderPass2D(draw);
         _passes.Add(pass);
         _scene.Add(pass, layer);
+    }
+
+    private void DrawBackWalls(Renderer2D renderer)
+    {
+        foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
+        {
+            foreach (var visual in GetBackWallVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))
+            {
+                renderer.Draw(visual);
+            }
+        }
     }
 
     private void DrawTerrain(Renderer2D renderer)
@@ -131,18 +143,22 @@ public sealed class LevelView : IDisposable
         }
     }
 
-    internal List<WorldObject2D> GetTerrainVisuals(TerrainChunk chunk)
+    internal List<WorldObject2D> GetTerrainVisuals(TerrainChunk chunk) => GetChunkView(chunk).Visuals;
+
+    internal List<WorldObject2D> GetBackWallVisuals(TerrainChunk chunk) => GetChunkView(chunk).BackWalls;
+
+    private ChunkView GetChunkView(TerrainChunk chunk)
     {
         if (_chunks.TryGetValue(chunk.Chunk, out var loaded) && loaded.Revision == chunk.Revision)
         {
-            return loaded.Visuals;
+            return loaded;
         }
 
         // Built in a method of its own: the lambda below captures the chunk, and here that would allocate on every call.
-        return BuildTerrainVisuals(chunk);
+        return BuildChunkView(chunk);
     }
 
-    private List<WorldObject2D> BuildTerrainVisuals(TerrainChunk chunk)
+    private ChunkView BuildChunkView(TerrainChunk chunk)
     {
         var catalog = chunk.TilesetIds.Select(id => GetTileset(id, chunk.TileSize)).ToArray();
         var resolver = new TerrainTilesetResolver((x, y) => catalog[chunk.GetTilesetIndex(x, y)]);
@@ -157,8 +173,9 @@ public sealed class LevelView : IDisposable
         }
 
         visuals.AddRange(factory.CreateSurfaceVisuals(chunk.Chunk));
-        _chunks[chunk.Chunk] = new ChunkView(chunk.Revision, visuals);
-        return visuals;
+        var view = new ChunkView(chunk.Revision, factory.CreateBackWalls(chunk.Chunk, catalog), visuals);
+        _chunks[chunk.Chunk] = view;
+        return view;
     }
 
     private TerrainTileset GetTileset(string id, float size)
@@ -185,7 +202,7 @@ public sealed class LevelView : IDisposable
         _goal.Add(pole);
         _goal.Add(flag);
         _goalFlag = flag;
-        _scene.Add(_goal, DrawLayers.Scenery);
+        _scene.Add(_goal, DrawLayers.BackWalls);
     }
 
     public void Dispose()
@@ -214,5 +231,5 @@ public sealed class LevelView : IDisposable
         _chunks.Clear();
     }
 
-    private sealed record ChunkView(long Revision, List<WorldObject2D> Visuals);
+    private sealed record ChunkView(long Revision, List<WorldObject2D> BackWalls, List<WorldObject2D> Visuals);
 }

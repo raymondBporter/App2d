@@ -87,10 +87,11 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
 
         var session = new TileEditSession2D(map);
         session.BeginStroke();
-        session.Paint(3, 3, TileKind2D.Solid);   // a chunk corner: touches (0,0) only for data
-        session.Paint(4, 3, TileKind2D.OneWay);  // adjacent chunk column: (1,0)
-        session.Paint(10, 10, TileKind2D.Spikes); // far chunk: (2,2)
-        session.PaintLine(6, 1, 6, 12, TileKind2D.Ladder);
+        session.Paint(3, 3, new TileCell2D(TileKind2D.Solid, 0), TileBrush.Tile);   // a chunk corner: touches (0,0) only for data
+        session.Paint(4, 3, new TileCell2D(TileKind2D.OneWay, 0), TileBrush.Tile);  // adjacent chunk column: (1,0)
+        session.Paint(10, 10, new TileCell2D(TileKind2D.Spikes, 0), TileBrush.Tile); // far chunk: (2,2)
+        session.PaintLine(12, 2, 12, 5, new TileCell2D(TileKind2D.Empty, 0, 1), TileBrush.BackWall);
+        session.PaintLine(6, 1, 6, 12, new TileCell2D(TileKind2D.Ladder, 0), TileBrush.Tile);
         var chunks = session.EndStroke();
 
         using (var edit = LevelDatabase.Open(path))
@@ -108,6 +109,11 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         {
             Assert.True(loaded.GetTileKind(6, y).IsLadder());
             Assert.False(loaded.IsSolid(6, y));
+        }
+
+        for (var y = 2; y <= 5; y++)
+        {
+            Assert.Equal(new TileCell2D(TileKind2D.Empty, 0, 1), loaded.GetTile(12, y));
         }
     }
 
@@ -131,8 +137,8 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
 
         var session = new TileEditSession2D(map);
         session.BeginStroke();
-        session.Paint(1, 1, TileKind2D.Empty);
-        session.Paint(2, 2, TileKind2D.Empty);
+        session.Paint(1, 1, new TileCell2D(TileKind2D.Empty, 0), TileBrush.Tile);
+        session.Paint(2, 2, new TileCell2D(TileKind2D.Empty, 0), TileBrush.Tile);
         var chunks = session.EndStroke();
 
         using (var edit = LevelDatabase.Open(path))

@@ -14,16 +14,66 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
 
     public List<WorldObject2D> CreateSolidFill(Rect2f bounds)
     {
-        var visuals = new List<WorldObject2D>();
-        var startX = WorldToTileX(bounds.Min.X);
-        var endX = WorldToTileX(bounds.Max.X);
-        var startY = WorldToTileY(bounds.Min.Y);
-        var endY = WorldToTileY(bounds.Max.Y);
-        var activeRuns = new Dictionary<FillRun, int>();
+        var cells = new GridCellRange2D(
+            new(WorldToTileX(bounds.Min.X), WorldToTileY(bounds.Min.Y)),
+            new(WorldToTileX(bounds.Max.X) - 1, WorldToTileY(bounds.Max.Y) - 1));
+        return MergeCells(cells, _tilesets.GetTileset, (tileset, area) => tileset.CreateSolidFill(area));
+    }
 
-        for (var y = startY; y < endY; y++)
+    /// <summary>
+    /// The chunk's back walls, whatever stands in front of them, then the ink lines where they face the sky, so that a post or
+    /// a window frame reads as built and not as a piece cut out of a cave. <paramref name="catalog"/> is in the order of the
+    /// map's tilesets.
+    /// </summary>
+    public List<WorldObject2D> CreateBackWalls(TileChunk2D chunk, IReadOnlyList<TerrainTileset> catalog)
+    {
+        var start = new Vector2i(chunk.X * _tileMap.ChunkSize, chunk.Y * _tileMap.ChunkSize);
+        var cells = new GridCellRange2D(start, new(
+            Math.Min(start.X + _tileMap.ChunkSize, _tileMap.Width) - 1,
+            Math.Min(start.Y + _tileMap.ChunkSize, _tileMap.Height) - 1));
+        var visuals = MergeCells(cells, (x, y) => _tileMap.GetBackWall(x, y) is var wall && wall != 0 ? catalog[wall - 1] : null,
+            (tileset, area) => tileset.CreateBackWall(area));
+        for (var y = cells.Minimum.Y; y <= cells.Maximum.Y; y++)
         {
-            var rowRuns = GetFillRuns(startX, endX, y);
+            for (var x = cells.Minimum.X; x <= cells.Maximum.X; x++)
+            {
+                if (_tileMap.GetBackWall(x, y) is var wall && wall != 0)
+                {
+                    AddBackWallEdges(visuals, catalog[wall - 1], x, y);
+                }
+            }
+        }
+
+        return visuals;
+    }
+
+    private void AddBackWallEdges(List<WorldObject2D> visuals, TerrainTileset tileset, int x, int y)
+    {
+        Add(x, y + 1, TileSurface2D.Top);
+        Add(x + 1, y, TileSurface2D.Right);
+        Add(x, y - 1, TileSurface2D.Bottom);
+        Add(x - 1, y, TileSurface2D.Left);
+
+        void Add(int besideX, int besideY, TileSurface2D side)
+        {
+            // Terrain draws its own edge against the wall.
+            if (!_tileMap.IsSolid(besideX, besideY) && _tileMap.GetBackWall(besideX, besideY) == 0)
+            {
+                visuals.Add(tileset.CreateBackWallEdge(GetTileBounds(x, y), side));
+            }
+        }
+    }
+
+    /// <summary>One visual for each rectangle of cells with the same tileset: equal runs in rows above each other are joined.</summary>
+    private List<WorldObject2D> MergeCells(GridCellRange2D cells, Func<int, int, TerrainTileset?> tilesetAt, Func<TerrainTileset, Rect2f, WorldObject2D> create)
+    {
+        var visuals = new List<WorldObject2D>();
+        var activeRuns = new Dictionary<FillRun, int>();
+        var endY = cells.Maximum.Y + 1;
+
+        for (var y = cells.Minimum.Y; y < endY; y++)
+        {
+            var rowRuns = GetFillRuns(cells.Minimum.X, cells.Maximum.X + 1, y, tilesetAt);
             foreach (var active in activeRuns.ToArray())
             {
                 if (rowRuns.Contains(active.Key))
@@ -31,7 +81,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
                     continue;
                 }
 
-                AddFillVisual(visuals, active.Key, active.Value, y);
+                Add(active.Key, active.Value, y);
                 activeRuns.Remove(active.Key);
             }
 
@@ -43,38 +93,40 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
 
         foreach (var active in activeRuns)
         {
-            AddFillVisual(visuals, active.Key, active.Value, endY);
+            Add(active.Key, active.Value, endY);
         }
 
         return visuals;
+
+        void Add(FillRun run, int startY, int afterY)
+        {
+            var area = new GridCellRange2D(new(run.StartX, startY), new(run.EndX - 1, afterY - 1));
+            visuals.Add(create(run.Tileset, _gridGeometry.GetBounds(area)));
+        }
     }
 
-    private HashSet<FillRun> GetFillRuns(int startX, int endX, int y)
+    private static HashSet<FillRun> GetFillRuns(int startX, int endX, int y, Func<int, int, TerrainTileset?> tilesetAt)
     {
         var runs = new HashSet<FillRun>();
         var runStartX = startX;
         while (runStartX < endX)
         {
-            var tileset = _tilesets.GetTileset(runStartX, y);
+            var tileset = tilesetAt(runStartX, y);
             var runEndX = runStartX + 1;
-            while (runEndX < endX &&
-                   ReferenceEquals(tileset, _tilesets.GetTileset(runEndX, y)))
+            while (runEndX < endX && ReferenceEquals(tileset, tilesetAt(runEndX, y)))
             {
                 runEndX++;
             }
 
-            runs.Add(new FillRun(runStartX, runEndX, tileset));
+            if (tileset is not null)
+            {
+                runs.Add(new FillRun(runStartX, runEndX, tileset));
+            }
+
             runStartX = runEndX;
         }
 
         return runs;
-    }
-
-    private void AddFillVisual(List<WorldObject2D> visuals, FillRun run, int startY, int endY)
-    {
-        var cells = new GridCellRange2D(new(run.StartX, startY), new(run.EndX - 1, endY - 1));
-        var runBounds = _gridGeometry.GetBounds(cells);
-        visuals.Add(run.Tileset.CreateSolidFill(runBounds));
     }
 
     public List<WorldObject2D> CreateSurfaceVisuals(TileChunk2D chunk)
@@ -121,7 +173,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
                 var grippable = kind.IsGrippable();
                 if (surfaces.HasFlag(TileSurface2D.Top))
                 {
-                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Top));
+                    visuals.Add(tileset.CreateSurface(tileBounds, TileSurface2D.Top, inside: _tileMap.GetBackWall(x, y + 1) != 0));
                 }
 
                 if (surfaces.HasFlag(TileSurface2D.Right))

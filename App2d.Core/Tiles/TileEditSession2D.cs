@@ -2,6 +2,13 @@ using App2d.Core.Validation;
 
 namespace App2d.Core.Tiles;
 
+/// <summary>Which half of a cell painting changes: the tile with its tileset, or the back wall behind it.</summary>
+public enum TileBrush
+{
+    Tile,
+    BackWall
+}
+
 /// <summary>
 /// The editable core of the tile painter: strokes, undo, and which chunks a stroke's data
 /// touched. Knows nothing about input, cameras, rendering or storage.
@@ -22,17 +29,10 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     }
 
     /// <summary>
-    /// Paints one tile. Out-of-bounds coordinates and writes that would not change the
-    /// tile are ignored, so a drag over unchanged tiles records nothing to undo.
+    /// Paints the brush's half of one cell as one undoable value and keeps the other half. Out-of-bounds coordinates and
+    /// writes that would not change the cell are ignored, so a drag over unchanged tiles records nothing to undo.
     /// </summary>
-    public void Paint(int x, int y, TileKind2D kind)
-    {
-        var tile = _map.GetTile(x, y);
-        Paint(x, y, new TileCell2D(kind, tile.TilesetIndex, tile.BackWall));
-    }
-
-    /// <summary>Paints one tile's collision type, visual tileset and back wall as one undoable value.</summary>
-    public void Paint(int x, int y, TileCell2D tile)
+    public void Paint(int x, int y, TileCell2D cell, TileBrush brush)
     {
         Ensure.ThrowIf(!IsStrokeActive, "Begin a stroke before painting.");
 
@@ -41,6 +41,11 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
             return;
         }
 
+        Write(x, y, Brushed(_map.GetTile(x, y), cell, brush));
+    }
+
+    private void Write(int x, int y, TileCell2D tile)
+    {
         var before = _map.GetTile(x, y);
         if (before == tile)
         {
@@ -51,13 +56,15 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
         _currentStroke.Add(new TileEdit2D(x, y, before, tile));
     }
 
+    private static TileCell2D Brushed(TileCell2D tile, TileCell2D cell, TileBrush brush) => brush == TileBrush.Tile
+        ? new TileCell2D(cell.Kind, cell.TilesetIndex, tile.BackWall)
+        : new TileCell2D(tile.Kind, tile.TilesetIndex, cell.BackWall);
+
     /// <summary>
     /// Paints every tile on the line between two tile coordinates, so a fast mouse drag
     /// leaves no gaps between sampled positions.
     /// </summary>
-    public void PaintLine(int fromX, int fromY, int toX, int toY, TileKind2D kind) => PaintLine(fromX, fromY, toX, toY, (x, y) => Paint(x, y, kind));
-
-    public void PaintLine(int fromX, int fromY, int toX, int toY, TileCell2D tile) => PaintLine(fromX, fromY, toX, toY, (x, y) => Paint(x, y, tile));
+    public void PaintLine(int fromX, int fromY, int toX, int toY, TileCell2D cell, TileBrush brush) => PaintLine(fromX, fromY, toX, toY, (x, y) => Paint(x, y, cell, brush));
 
     private void PaintLine(int fromX, int fromY, int toX, int toY, Action<int, int> paint)
     {
@@ -96,9 +103,10 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
 
     /// <summary>
     /// Replaces one four-way-connected region of cells that look the same. Non-empty cells match in kind, tileset and back
-    /// wall; empty ones only in their back wall, because their retained tileset is invisible.
+    /// wall; empty ones only in their back wall, because their retained tileset is invisible. The brush says which half of
+    /// each cell in the region is replaced.
     /// </summary>
-    public void FloodFill(int startX, int startY, TileCell2D replacement)
+    public void FloodFill(int startX, int startY, TileCell2D replacement, TileBrush brush)
     {
         Ensure.ThrowIf(!IsStrokeActive, "Begin a stroke before filling.");
         if (startX < 0 || startX >= _map.Width || startY < 0 || startY >= _map.Height)
@@ -107,7 +115,7 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
         }
 
         var target = _map.GetTile(startX, startY);
-        if (FloodCellsMatch(target, replacement))
+        if (FloodCellsMatch(target, Brushed(target, replacement, brush)))
         {
             return;
         }
@@ -137,7 +145,7 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
                 continue;
             }
 
-            Paint(x, y, replacement);
+            Paint(x, y, replacement, brush);
             pending.Enqueue((x - 1, y));
             pending.Enqueue((x + 1, y));
             pending.Enqueue((x, y - 1));
@@ -186,7 +194,7 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
         for (var index = stroke.Length - 1; index >= 0; index--)
         {
             var edit = stroke[index];
-            Paint(edit.X, edit.Y, edit.Before);
+            Write(edit.X, edit.Y, edit.Before);
         }
 
         IsStrokeActive = false;
