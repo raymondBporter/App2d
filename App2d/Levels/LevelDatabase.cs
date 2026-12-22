@@ -2,6 +2,7 @@ using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.WorldGeneration;
 using Microsoft.Data.Sqlite;
+using System.Buffers.Binary;
 using System.Globalization;
 
 namespace App2d.Levels;
@@ -90,6 +91,16 @@ public sealed partial class LevelDatabase : IDisposable
             using var connection = CreateConnection(path, mode);
             SqliteConnection.ClearPool(connection);
         }
+    }
+
+    /// <summary>A number that is another one after every change that was saved in a level file, whoever made it. SQLite counts them in the head of the file.</summary>
+    public static uint ReadChangeCounter(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        file.Position = 24;
+        Span<byte> counter = stackalloc byte[sizeof(uint)];
+        file.ReadExactly(counter);
+        return BinaryPrimitives.ReadUInt32BigEndian(counter);
     }
 
     public void Save(EditableTileMap2D map, ulong sourceSeed)

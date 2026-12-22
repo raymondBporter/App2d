@@ -10,6 +10,9 @@ using System.Runtime.InteropServices;
 
 namespace App2d.WorldGeneration;
 
+/// <summary>The pixels of a picture row by row from the top, each as <see cref="Color.ToArgb"/> has it.</summary>
+internal sealed record WorldPixels(int Width, int Height, int[] Pixels);
+
 /// <summary>
 /// A picture of a whole world with a pixel for each tile, cut into <see cref="Rows"/> stretches that lie below each other. It
 /// needs only a map and its things, so it can be drawn again after a change by hand.
@@ -39,6 +42,18 @@ internal static class WorldPicture
 
     public static void Save(string path, IChunkedTileMap2D map, IReadOnlyList<PlacedThing> things, IEnumerable<FloorSpan> lost)
     {
+        var (width, height, pixels) = Draw(map, things, lost);
+        using var picture = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+        // Otherwise the file says how many dots an inch this computer's screen has.
+        picture.SetResolution(96f, 96f);
+        var bits = picture.LockBits(new(Point.Empty, picture.Size), ImageLockMode.WriteOnly, picture.PixelFormat);
+        Marshal.Copy(pixels, 0, bits.Scan0, pixels.Length);
+        picture.UnlockBits(bits);
+        AtomicFile.Write(path, stream => picture.Save(stream, ImageFormat.Png));
+    }
+
+    public static WorldPixels Draw(IChunkedTileMap2D map, IReadOnlyList<PlacedThing> things, IEnumerable<FloorSpan> lost)
+    {
         Ensure.NotNull(map);
         Ensure.NotNull(things);
         Ensure.NotNull(lost);
@@ -55,7 +70,7 @@ internal static class WorldPicture
             canvas.Fill(floor.X, floor.Y - 1, floor.X + floor.Length - 1, floor.Y + 1, LostFloor);
         }
 
-        canvas.Save(path);
+        return canvas.ToPixels();
     }
 
     /// <summary>The tile at a spot of the picture. Both parts of the spot go from 0 to 1, from the top left.</summary>
@@ -66,19 +81,28 @@ internal static class WorldPicture
         return new(Math.Min((y / mapHeight * columns) + x, mapWidth - 1), mapHeight - 1 - (y % mapHeight));
     }
 
+    /// <summary>Where a place, counted in tiles, is in the picture: the other way round from <see cref="TileAt"/>.</summary>
+    public static Vector2f SpotOf(Vector2f place, int mapWidth, int mapHeight)
+    {
+        var columns = ColumnsPerRow(mapWidth);
+        var row = Math.Clamp((int)(place.X / columns), 0, Rows - 1);
+        return new((place.X - (row * columns)) / columns, (row + 1 - (place.Y / mapHeight)) / Rows);
+    }
+
     private static int ColumnsPerRow(int mapWidth) => (Ensure.Positive(mapWidth) + Rows - 1) / Rows;
 
     private static void DrawTiles(Canvas canvas, IChunkedTileMap2D map)
     {
         Color[] rock = [.. map.TilesetIds.Select(id => Rock.GetValueOrDefault(id, OtherRock))];
-        for (var y = 0; y < map.Height; y++)
+        // The rows at the same time, because somebody waits for the picture.
+        Parallel.For(0, map.Height, y =>
         {
             for (var x = 0; x < map.Width; x++)
             {
                 var kind = map.GetTileKind(x, y);
                 canvas.Fill(x, y, x, y, kind.IsSolid() ? rock[map.GetTilesetIndex(x, y)] : kind.IsOneWay() ? Plank : kind.IsLadder() ? Ladder : kind.IsSpikes() ? Spikes : map.GetBackWall(x, y) != 0 ? BackWall : Sky);
             }
-        }
+        });
     }
 
     /// <summary>Trees stand behind the tiles and the back walls, and the tops of their branches are planks.</summary>
@@ -170,15 +194,6 @@ internal static class WorldPicture
             }
         }
 
-        public void Save(string path)
-        {
-            using var picture = new Bitmap(_columns, Rows * map.Height, PixelFormat.Format32bppArgb);
-            // Otherwise the file says how many dots an inch this computer's screen has.
-            picture.SetResolution(96f, 96f);
-            var bits = picture.LockBits(new(Point.Empty, picture.Size), ImageLockMode.WriteOnly, picture.PixelFormat);
-            Marshal.Copy(_pixels, 0, bits.Scan0, _pixels.Length);
-            picture.UnlockBits(bits);
-            AtomicFile.Write(path, stream => picture.Save(stream, ImageFormat.Png));
-        }
+        public WorldPixels ToPixels() => new(_columns, Rows * map.Height, _pixels);
     }
 }

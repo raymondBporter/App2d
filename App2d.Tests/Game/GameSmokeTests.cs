@@ -1,12 +1,14 @@
 using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
+using App2d.Core.Tiles;
 using App2d.Rendering;
 using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Rendering;
 using App2d.Views.Hero;
 using App2d.Views.Hud;
+using App2d.WorldGeneration;
 using System.Globalization;
 using System.Text;
 
@@ -335,61 +337,17 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheEditorToolWindowsAndRestartRunOverTheLevel()
     {
-        using var graphics = new GraphicsTestContext(width: Width, height: Height);
         var user = new UserDataLocations(_saves);
         var settings = new GameSettings();
         settings.Controls.Bind(GameAction.LeftWeapon, Keys.K);
         settings.Controls.Bind(GameAction.Spell1, GamepadButton2D.DPadDown);
         Assert.True(new SettingsStore(user.Settings).TrySave(settings));
-        using var game = new SideScrollerGame(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = new(user.PlayerSave), Silent = true });
-        using var renderer = new Renderer2D(game.Camera, graphics.Device);
-        using var surface = new FocusedSurface { Size = new(Width, Height) };
-        using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
-        var tools = (ToolUi)game.ToolUi!;
-        tools.Attach(surface);
-        surface.GainFocus();
-        var input = new InputState();
-        game.Camera.SetViewport(Width, Height);
-        game.Initialize();
-        var tick = 0L;
-        var frames = 0L;
+        using var run = new WindowRun(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = new(user.PlayerSave), Silent = true }, Width, Height);
+        var (game, tools, input, surface, target) = (run.Game, run.Tools, run.Input, run.Surface, run.Target);
 
-        void Frames(int count)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                frames++;
-                var time = new FrameTime(1f / 60f, frames / 60.0, frames);
-                tools.BeginFrame(graphics.Device, time);
-                input.SetToolCapture(tools.CaptureKeyboard, tools.CaptureMouse);
-                for (var step = 0; step < 2; step++)
-                {
-                    tick++;
-                    game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
-                    input.EndFrame();
-                }
+        void Frames(int count) => run.Frames(count);
 
-                game.AdvancePresentation(time);
-                using (graphics.Device.UseRenderTarget(target, Color4b.Black))
-                {
-                    renderer.BeginFrame(Width, Height);
-                    game.RenderFrame(renderer, time);
-                    renderer.EndFrame();
-                    tools.Render();
-                }
-            }
-        }
-
-        // A key reaches both the game's input and the tool windows, as it does from the real window.
-        void Tap(Keys key)
-        {
-            surface.Press(key);
-            input.SetKey(key, true);
-            Frames(1);
-            surface.Release(key);
-            input.SetKey(key, false);
-            Frames(1);
-        }
+        void Tap(Keys key) => run.Tap(key);
 
         void SetPad(GamepadButton2D down = default, Vector2f stick = default, int count = 1)
         {
@@ -414,8 +372,6 @@ public sealed class GameSmokeTests : IDisposable
             Tap(Keys.K); // Saved binding stays attached to the hand across gear changes.
         }
 
-        // Dear ImGui holds the keyboard for its first couple of frames, until its empty fallback window goes away.
-        Frames(6);
         var sceneAtStart = game.Scene.Count;
         var firstSession = game.Session;
         Assert.False(tools.CaptureKeyboard, "With no tool window in use the keyboard belongs to the game.");
@@ -587,17 +543,144 @@ public sealed class GameSmokeTests : IDisposable
         Tap(Keys.Enter);
         Frames(30);
         Assert.True(game.Session.World.Tick > 0);
-        tools.ReleaseDevice();
     }
 
-    /// <summary>A control that can be told it has the keyboard, as the game's window does.</summary>
-    private sealed class FocusedSurface : Control
+    /// <summary>The World tab over a small generated world: a click on its picture leads there, and a zone is made again under the open editor.</summary>
+    [Fact]
+    public void TheWorldTabDrawsTravelsAndRerolls()
     {
-        public void GainFocus() => OnGotFocus(EventArgs.Empty);
-        public void Press(Keys key) => OnKeyDown(new(key));
-        public void Release(Keys key) => OnKeyUp(new(key));
-        public void PressMouse(Point at, MouseButtons button) => OnMouseDown(new(button, 1, at.X, at.Y, 0));
-        public void ReleaseMouse(Point at, MouseButtons button) => OnMouseUp(new(button, 1, at.X, at.Y, 0));
+        // Where the buttons are at 1280 x 720. The panel is wider on the World tab.
+        Point world = new(1062, 94), tiles = new(735, 94);
+        using var run = new WindowRun(new GameOptions { Level = WriteSmallWorld(), SaveStore = _store, Silent = true }, Width, Height);
+        var (game, tab, tools) = (run.Game, run.Tools.WorldTab, run.Game.WorldTools);
+        run.Tap(Keys.Enter);
+        run.Tap(Keys.F1);
+        Assert.True(game.Editor.IsActive);
+
+        // A tile in the sky of the first zone, which could be undone.
+        run.Input.Mouse.SetClientPosition(new(500, 100));
+        run.Input.SetMouseButton(MouseButtons.Left, true);
+        run.Frames(1);
+        Assert.True(game.Editor.TryGetHoveredTile(out var x, out var y));
+        run.Input.SetMouseButton(MouseButtons.Left, false);
+        run.Frames(1);
+        Assert.True(Map().IsSolid(x, y));
+
+        run.Click(world);
+        Assert.Equal(EditorMode.World, game.Editor.Mode);
+        var area = tab.PictureArea;
+        Assert.Equal(800f / 3f / 900f, area.Width / area.Height, 0.01f);
+        Save("world-tab-0-idle");
+
+        // Into the rock of the first zone, far from the start.
+        var spot = new Point((int)(area.Left + (area.Width * 0.8f)), (int)(area.Top + (area.Height * 0.2f)));
+        var wanted = WorldPicture.TileAt((spot.X - area.Left) / area.Width, (spot.Y - area.Top) / area.Height, Map().Width, Map().Height);
+        run.Click(spot);
+        Assert.Equal((true, EditorMode.World), (game.Editor.IsActive, game.Editor.Mode));
+        AssertStandsNear(wanted);
+        Assert.Equal(0, tools.Zone);
+        Save("world-tab-1-travelled");
+
+        // The tile is lost, so the tab asks first.
+        run.Click(new(762, (int)area.Bottom + 72));
+        Assert.Null(tools.Busy);
+        Save("world-tab-2-warning");
+        var (session, before) = (game.Session, Cells());
+        var stood = game.Session.World.Player.Position / WorldPlan.TileSize;
+        run.Click(new(762, (int)area.Bottom + 107));
+        Assert.NotNull(tools.Busy);
+        for (var frame = 0; frame < 10_000 && tools.Busy is not null; frame++)
+        {
+            run.Frames(1);
+        }
+
+        Assert.Equal((null, "Zone 1 is new."), (tools.Busy, tools.Message));
+        run.Frames(2);
+        Assert.NotSame(session, game.Session);
+        Assert.Equal((true, EditorMode.World), (game.Editor.IsActive, game.Editor.Mode));
+        AssertStandsNear(new((int)stood.X, (int)stood.Y));
+        Assert.False(Map().IsSolid(x, y));
+        var after = Cells();
+        Assert.NotEqual(before, after);
+        Save("world-tab-3-rerolled");
+
+        // The old tiles do not come back, neither here nor where tiles are undone.
+        run.Tap(Keys.Control | Keys.Z);
+        run.Click(tiles);
+        Assert.Equal(EditorMode.Tiles, game.Editor.Mode);
+        run.Tap(Keys.Control | Keys.Z);
+        Assert.Equal(after, Cells());
+        using (var database = LevelDatabase.OpenRead(game.Session.Asset.Maps[0].DatabasePath))
+        {
+            Assert.Equal(after, Cells(database.Load()));
+        }
+
+        run.Tap(Keys.F1);
+        run.Frames(30);
+        Assert.True(game.Session.World.Player.IsGrounded);
+        Assert.False(File.Exists(_store.Path));
+
+        EditableTileMap2D Map() => game.Session.Asset.Maps[0].TileMap;
+
+        TileCell2D[] Cells(EditableTileMap2D? map = null) => [.. from column in Enumerable.Range(0, Map().Width) from row in Enumerable.Range(0, Map().Height) select (map ?? Map()).GetTile(column, row)];
+
+        void AssertStandsNear(Vector2i tile)
+        {
+            var player = game.Session.World.Player;
+            Assert.True(player.IsGrounded);
+            Assert.InRange(((player.Position / WorldPlan.TileSize) - new Vector2f(tile.X + 0.5f, tile.Y + 0.5f)).Length(), 0f, 40f);
+        }
+
+        void Save(string name)
+        {
+            if (_output is not null)
+            {
+                Directory.CreateDirectory(_output);
+                run.Target.SavePng(Path.Combine(_output, name + ".png"));
+            }
+        }
+    }
+
+    /// <summary>A world that was only tried must not take the place of the progress in the one that the game opens.</summary>
+    [Fact]
+    public void OnlyTheOpenedWorldSavesProgress()
+    {
+        var opened = LevelFiles.OpenedWorld();
+        using var run = new SmokeRun(level: null, _store, _output);
+        run.Step(4);
+        run.Tap(Keys.Enter);
+
+        run.Game.OpenWorld(WriteSmallWorld(), standAt: null);
+        WalkToTheFirstSavePoint();
+        Assert.False(File.Exists(_store.Path));
+
+        // As after "Keep this world", which opens the copy among the levels.
+        run.Game.OpenWorld(Path.Combine(LevelFiles.Root, opened, "world.json"), standAt: null);
+        WalkToTheFirstSavePoint();
+        Assert.Equal(opened, _store.TryLoad()?.Level);
+
+        void WalkToTheFirstSavePoint()
+        {
+            Assert.Equal(LevelScreen.Playing, run.Game.Screen);
+            var world = run.Game.Session.World;
+            Assert.Null(world.Respawn.CheckpointId);
+            run.Input.SetKey(Keys.D, true);
+            for (var tick = 0; tick < 600 && world.Respawn.CheckpointId is null; tick++)
+            {
+                run.Step(1);
+            }
+
+            run.Input.SetKey(Keys.D, false);
+            Assert.NotNull(world.Respawn.CheckpointId);
+        }
+    }
+
+    /// <summary>A generated world of two zones in a folder of its own.</summary>
+    private string WriteSmallWorld()
+    {
+        var folder = Path.Combine(_saves, "world");
+        WorldFolder.Write(folder, WorldGenerator.Create(7, LevelFiles.HeroTraversal(), zoneCount: 2));
+        return Path.Combine(folder, "world.json");
     }
 
     /// <summary>The real game without a window, played tick by tick from scripted keys. Every second tick is followed by a presented frame.</summary>

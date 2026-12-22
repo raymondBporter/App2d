@@ -17,9 +17,9 @@ internal sealed record BuiltZone(ZonePlan Plan, WorldCanvas Canvas, ImmutableArr
 /// <summary>A zone that is drawn but not checked yet, with a site for each place of its layout.</summary>
 internal sealed record ZoneDraft(WorldCanvas Canvas, ZoneLines Lines, ImmutableArray<PlaceSite> Sites);
 
-/// <summary>A world that cannot be made. It says which seed and which spot, because another seed will do.</summary>
+/// <summary>A world that cannot be made. It says which seed and which spot, because another seed will do. Its zones count from 1, as the World tab counts them.</summary>
 public sealed class WorldGenerationException(ulong seed, int zone, Vector2i spot, string reason)
-    : Exception($"World {seed} cannot be made: zone {zone} fails at column {spot.X}, row {spot.Y}. {reason}");
+    : Exception($"World {seed} cannot be made: zone {zone + 1} fails at column {spot.X}, row {spot.Y}. {reason}");
 
 /// <summary>
 /// Builds a zone from its own plan and its two gates, and from nothing else. Every step draws from its own stream, so building
@@ -84,7 +84,7 @@ internal static class ZoneBuilder
     {
         Ensure.NotNull(plan);
         var zonePlan = plan.Zones[Ensure.Index(zone, plan.Zones.Length)];
-        return ZoneLayout.Create(zonePlan, plan.Gates[zone], plan.Gates[zone + 1], WorldSeeds.Stream(zonePlan.GroundSeed, "places"));
+        return ZoneLayout.Create(plan.Seed, zonePlan, plan.Gates[zone], plan.Gates[zone + 1], WorldSeeds.Stream(zonePlan.GroundSeed, "places"));
     }
 
     /// <summary>Draws a zone without looking whether the player can get everywhere. Each place is drawn as its attempt number says.</summary>

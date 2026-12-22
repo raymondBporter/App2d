@@ -23,6 +23,8 @@ namespace App2d;
 internal sealed class LevelSession : IDisposable
 {
     private const float SaveFeedbackSeconds = 1.1f;
+    /// <summary>How long the player needs to stand where it is put, and to be seen there: it blinks when it comes back.</summary>
+    private const int TravelTicks = 6;
     private readonly GameControls _controls;
     private readonly PlayerInput _input;
     private readonly TerrainSource _terrain;
@@ -137,8 +139,23 @@ internal sealed class LevelSession : IDisposable
             ShowTraversalDebug = !ShowTraversalDebug;
         }
 
+        Step(_input.Capture(input));
+    }
+
+    /// <summary>Moves the player somewhere else in the level at once, also while the level is paused. A tenth of a second goes by, in which no key is held.</summary>
+    public void Travel(Vector2f destination)
+    {
+        World.Travel(destination);
+        for (var tick = 0; tick < TravelTicks; tick++)
+        {
+            Step(default(PlayerCommand));
+        }
+    }
+
+    private void Step(PlayerCommand command)
+    {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        World.Step(_input.Capture(input));
+        World.Step(command);
         TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 60;
         _player = World.Player.CaptureState();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);

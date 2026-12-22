@@ -86,12 +86,26 @@ replacing the session.
 Each tick the game calls `World.Step(command)`. What happened in that tick is in `World.Events`; the views read the
 level, the player and the enemies directly and react to those events.
 
-### Adding a level
+### Making, changing and keeping a world
 
-A level is a folder under `Assets/Static/levels` with a `world.json`, its map databases and its objects.
-`world.json` names the level, gives the text of its briefing screen, its camera zoom and backdrop.
-`zones.json` beside it names regions of the level and the tips shown in each.
-Name the folder in `Assets/Static/levels/open-world.json` to make it the world that the game opens. Paint tiles and place things with `F1`.
+The game plays one large world of 12 zones, which a generator makes from a seed. In a Debug build, press `F1` and choose **World** to
+make another one or to change this one. The game waits meanwhile, and `F1` goes back to playing.
+
+- **Make:** type a seed and press **New world**, or press **Next seed** until you like the start. New worlds go to
+  `artifacts/worlds/world-<seed>`, which git ignores. A seed that you used before opens its world as you left it.
+- **Look around:** click a spot on the picture to go there. The white dot is you.
+- **Change by hand:** paint tiles and place things on the other two tabs. Every change is saved at once, and `Ctrl+Z` takes it back.
+- **Make a zone again:** the tab names the zone you are in. **Reroll ground** replaces everything in it. If you changed the zone by hand,
+  it asks first. The map from before stays as `level.before-reroll.db` until the next time. **Reroll enemies** changes no tile and
+  leaves alone what you placed, moved or changed, but one you deleted may come back nearby. `Ctrl+Z` takes back neither.
+- **Check:** **Check world** marks every floor that cannot be reached from the start in red. Use it after changes by hand, or
+  after changing how the hero jumps. It changes nothing.
+- **Keep:** **Keep this world** copies the world to `Assets/Static/levels` and names it in `open-world.json`, so the game opens it from
+  now on. You go on in the copy. It never replaces a folder, and only the world that the game opens saves your progress.
+
+A world is a folder. `world.json` has its name, the text of its briefing screen, its camera zoom and backdrop, and what the generator
+planned. `zones.json` names its zones and the tips shown in each. `level.db` is the map with everything in it, and `picture.png` shows it.
+The generator is in `WorldGeneration`. A new kind of zone is one more entry in [Recipes](App2d/WorldGeneration/Recipes.cs).
 
 ### Adding an enemy
 

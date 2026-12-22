@@ -126,6 +126,11 @@ internal sealed class TileEditor : IDisposable
         ReloadThings(notifyRuntime: false);
     }
     public bool IsActive { get; private set; }
+    /// <summary>
+    /// While the files of the world are being changed, the editor can be neither left nor turned to another tab. It is on the
+    /// World tab then, where nothing is edited: a tile painted now would bring its whole chunk back as it was before.
+    /// </summary>
+    public bool IsLocked { get; set; }
     public EditorMode Mode { get; private set; }
     public TileKind2D SelectedKind { get; private set; }
     public TileBrush SelectedBrush { get; private set; }
@@ -196,9 +201,10 @@ internal sealed class TileEditor : IDisposable
 
     public void Update(InputState input)
     {
-        if (_toggleRequested || input.Keyboard.WasPressed(Keys.F1))
+        var toggle = _toggleRequested || input.Keyboard.WasPressed(Keys.F1);
+        _toggleRequested = false;
+        if (toggle && !IsLocked)
         {
-            _toggleRequested = false;
             IsActive = !IsActive;
             if (IsActive)
             {
@@ -226,6 +232,13 @@ internal sealed class TileEditor : IDisposable
         }
 
         _lastMouseDevice = input.Mouse.PositionDevice;
+        if (Mode == EditorMode.World)
+        {
+            UpdateCamera(input, isPointerOverMenu: IsPointerOverUi);
+            _camera.Position = _cameraFocus;
+            return;
+        }
+
         if (Mode == EditorMode.Things)
         {
             UpdateCamera(input, isPointerOverMenu: IsPointerOverUi);
@@ -278,8 +291,34 @@ internal sealed class TileEditor : IDisposable
 
     internal void SelectBrush(TileBrush brush) => SelectedBrush = brush;
 
+    /// <summary>Takes the free camera somewhere else. Play goes on from there too.</summary>
+    internal void LookAt(Vector2f focus) => _cameraFocus = _savedCameraPosition = _camera.Position = focus;
+
+    /// <summary>
+    /// Goes on where the editor of another world, or of this one before it was loaded again, was left: with its tab and its
+    /// brush. What could be undone there stays behind, because it would bring back tiles of the other map. Without a view it looks
+    /// at the player.
+    /// </summary>
+    internal void TakeOverFrom(TileEditor other, (Vector2f Focus, float Zoom)? view)
+    {
+        IsActive = true;
+        BeginEditingSession();
+        (SelectedKind, SelectedBrush) = (other.SelectedKind, other.SelectedBrush);
+        SelectedTilesetIndex = other.SelectedTilesetIndex < _map.TilesetIds.Count ? other.SelectedTilesetIndex : (byte)0;
+        SelectMode(other.Mode);
+        if (view is { } last)
+        {
+            (_cameraFocus, _camera.Zoom) = last;
+        }
+    }
+
     internal void SelectMode(EditorMode mode)
     {
+        if (IsLocked)
+        {
+            return;
+        }
+
         EndStrokeIfActive();
         CommitThingDrag();
         Mode = mode;

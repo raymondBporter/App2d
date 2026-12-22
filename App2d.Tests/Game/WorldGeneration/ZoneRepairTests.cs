@@ -73,7 +73,19 @@ public sealed class ZoneRepairTests
         var error = Assert.Throws<WorldGenerationException>(() => Build(shelf));
 
         Assert.Equal(8, shelf.Numbers.Distinct().Count());
-        Assert.Matches(@"^World 1 cannot be made: zone 1 fails at column \d+, row \d+\. The place 'shelf' was built 8 times", error.Message);
+        Assert.Matches(@"^World 1 cannot be made: zone 2 fails at column \d+, row \d+\. The place 'shelf' was built 8 times", error.Message);
+    }
+
+    /// <summary>Whether the places fit depends on the seed, so it is something to tell the user and no mistake in the game.</summary>
+    [Fact]
+    public void AZoneWithoutRoomForItsWaysSaysWhichWorldItIsIn()
+    {
+        var plan = WorldPlan.Create(1);
+        var zone = plan.Zones[1] with { Width = 96 };
+
+        var error = Assert.Throws<WorldGenerationException>(() => ZoneLayout.Create(1, zone, plan.Gates[1], plan.Gates[2], new Random(1)));
+
+        Assert.Matches(@"^World 1 cannot be made: zone 2 fails at column \d+, row \d+\. The recipe '[a-z-]+' has no ways up and down that fit into 96 columns", error.Message);
     }
 
     /// <summary>A zone with nothing on its ground but these places.</summary>

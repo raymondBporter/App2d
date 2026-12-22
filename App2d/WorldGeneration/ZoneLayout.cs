@@ -38,11 +38,11 @@ internal sealed record ZoneLayout(ImmutableArray<Site> Sites, ImmutableArray<Cav
     private static readonly Interval<int> BridgeLength = Interval<int>.Create(8, 44);
     private static readonly Interval<int> RouteLength = Interval<int>.Create(10, 24), GroundGap = Interval<int>.Create(8, 28);
 
-    public static ZoneLayout Create(ZonePlan zone, Gate leftGate, Gate rightGate, Random random)
+    public static ZoneLayout Create(ulong seed, ZonePlan zone, Gate leftGate, Gate rightGate, Random random)
     {
         var (first, last) = (zone.Left, zone.Left + zone.Width - 1);
         var choices = Recipes.Require(zone.Recipe).Places.Select(choice => (Place: Place.Require(choice.Place), choice.Weight)).ToArray();
-        var (waysDown, waysUp) = ChooseWays(choices, zone, leftGate, rightGate, random);
+        var (waysDown, waysUp) = ChooseWays(seed, choices, zone, leftGate, rightGate, random);
 
         // The caves beside each way down, the first of them on its left. They reach a gate where a cave crosses it.
         var isOpen = new bool[waysDown.Count + 1];
@@ -144,7 +144,7 @@ internal sealed record ZoneLayout(ImmutableArray<Site> Sites, ImmutableArray<Cav
     /// one for each half. Two ways down are of two kinds. One way up is of the kind that the recipe favours, because a mountain
     /// seldom fits in later, and a mountain range needs one.
     /// </summary>
-    private static (List<Site> Down, List<Site> Up) ChooseWays((Place Place, int Weight)[] choices, ZonePlan zone, Gate leftGate, Gate rightGate, Random random)
+    private static (List<Site> Down, List<Site> Up) ChooseWays(ulong seed, (Place Place, int Weight)[] choices, ZonePlan zone, Gate leftGate, Gate rightGate, Random random)
     {
         const int Tries = 200, Apart = 30;
         var (first, last) = (zone.Left, zone.Left + zone.Width - 1);
@@ -174,7 +174,7 @@ internal sealed record ZoneLayout(ImmutableArray<Site> Sites, ImmutableArray<Cav
             }
         }
 
-        throw new InvalidOperationException($"The recipe '{zone.Recipe}' has no ways up and down that fit into {zone.Width} columns.");
+        throw new WorldGenerationException(seed, zone.Index, new(first, leftGate.Ground), $"The recipe '{zone.Recipe}' has no ways up and down that fit into {zone.Width} columns.");
 
         // A bridge leads from a high gate to the way beside it, so that one stands near.
         Slot? LeftWayUp() => leftGate.High is null

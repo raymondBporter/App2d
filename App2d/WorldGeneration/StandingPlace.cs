@@ -17,6 +17,10 @@ internal static class StandingPlace
     public static Vector2f On(Vector2i floor, Traversal traversal) =>
         new((floor.X + 0.5f) * traversal.TileSize, (floor.Y * traversal.TileSize) + (traversal.PlayerColliderSize.Y / 2f) + traversal.GroundProbeDistance);
 
+    /// <summary>The tile in which a player who is at such a place has its feet.</summary>
+    public static Vector2i FloorAt(Vector2f place, Traversal traversal) =>
+        new((int)MathF.Floor(place.X / traversal.TileSize), (int)MathF.Round((place.Y - (traversal.PlayerColliderSize.Y / 2f) - traversal.GroundProbeDistance) / traversal.TileSize));
+
     /// <summary>The place for the middle of the player that is nearest to a wanted one, in the open and on a floor. Whether the player could walk there is not asked.</summary>
     public static Vector2f Nearest(IChunkedTileMap2D map, IEnumerable<GiantTree> trees, Traversal traversal, Vector2f wanted)
     {

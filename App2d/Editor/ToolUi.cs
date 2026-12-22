@@ -12,7 +12,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace App2d.Editor;
 
 /// <summary>Shared ImGui host for the map palette, thing inspector and debug panel. The editor owns all editing commands.</summary>
-internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameControls controls) : IGameToolUi2D
+internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameControls controls, WorldTab worldTab) : IGameToolUi2D
 {
     private TileEditor editor = null!;
     private EquipmentScreen? _paperDoll;
@@ -34,6 +34,9 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameCont
 
     public DebugPanelUi DebugPanel { get; } = new(debug);
     public ResourceBrowserUi ResourceBrowser { get; } = new();
+    public WorldTab WorldTab => worldTab;
+    /// <summary>How much of the right side of the screen the map editor covered last, in pixels.</summary>
+    public float SidebarWidth { get; private set; }
     public bool CaptureMouse => !PauseMenuOpen && (IsPaperDollOpen || _gui?.WantCaptureMouse == true || (editor.IsActive && editor.IsPointerOverUi));
     public bool CaptureKeyboard => !PauseMenuOpen && (IsPaperDollOpen || _shortcutCaptured || _gui?.WantCaptureKeyboard == true);
     public ImGuiHost Gui => _gui ?? throw new InvalidOperationException("The map UI has not begun a frame.");
@@ -58,6 +61,11 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameCont
         _gui.Begin(time.DeltaSeconds);
         _shortcutCaptured = false;
         editor.IsPointerOverUi = false;
+        if (!editor.IsActive || editor.Mode != EditorMode.World)
+        {
+            worldTab.Close(_gui);
+        }
+
         if (PauseMenuOpen) return;
         if (ImGui.IsKeyPressed(DebugPanelUi.ToggleKey, false))
         {
@@ -78,27 +86,34 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameCont
             return;
         }
 
-        var width = Ui.Sidebar("Map editor", () =>
+        SidebarWidth = Ui.Sidebar("Map editor", () =>
         {
             Ui.Header("Map editor");
             Ui.Button(editor.MapLabel + " [next map]", () => editor.CycleMap(1));
             Ui.Row(
-                () => Ui.Button("Tiles", () => editor.SelectMode(EditorMode.Tiles)),
-                () => Ui.Button("Things", () => editor.SelectMode(EditorMode.Things)),
-                () => Ui.Button("Play [F1]", editor.RequestToggle));
+                () => Ui.Button("Tiles", () => editor.SelectMode(EditorMode.Tiles), !editor.IsLocked),
+                () => Ui.Button("Things", () => editor.SelectMode(EditorMode.Things), !editor.IsLocked),
+#if DEBUG
+                () => Ui.Button("World", () => editor.SelectMode(EditorMode.World), !editor.IsLocked),
+#endif
+                () => Ui.Button("Play [F1]", editor.RequestToggle, !editor.IsLocked));
             ImGui.Separator();
             if (editor.Mode == EditorMode.Tiles)
             {
                 TileMenu.Draw(editor, textures, TextureId);
             }
+            else if (editor.Mode == EditorMode.World)
+            {
+                worldTab.Draw(_device!, Gui);
+            }
             else
             {
                 editor.InspectorView.Draw();
             }
-        }, width: 360);
+        }, width: editor.Mode == EditorMode.World ? 900 : 360);
         var io = ImGui.GetIO();
         var pointer = io.MousePos;
-        var sidebar = new ScreenRectangle2D(io.DisplaySize.X - width, 0f, io.DisplaySize.X, io.DisplaySize.Y);
+        var sidebar = new ScreenRectangle2D(io.DisplaySize.X - SidebarWidth, 0f, io.DisplaySize.X, io.DisplaySize.Y);
         editor.IsPointerOverUi = _gui.WantCaptureMouse || sidebar.Contains(pointer.X, pointer.Y);
         if (ImGui.IsKeyPressed(ImGuiKey.F1, false))
         {
@@ -112,7 +127,7 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameCont
             {
                 editor.UndoTiles();
             }
-            else
+            else if (editor.Mode == EditorMode.Things)
             {
                 editor.UndoThingEdit();
             }
@@ -134,6 +149,7 @@ internal sealed class ToolUi(TextureCache2D textures, DebugPanel debug, GameCont
     public void ReleaseDevice()
     {
         _paperDoll?.ReleaseDevice(_gui);
+        worldTab.Close(_gui);
         _gui?.Dispose();
         _gui = null;
         _platform?.Dispose();

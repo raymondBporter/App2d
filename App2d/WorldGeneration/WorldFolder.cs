@@ -13,7 +13,7 @@ namespace App2d.WorldGeneration;
 /// <summary>Writes a generated world as an ordinary world folder: <c>world.json</c>, <c>zones.json</c>, one map database and a picture.</summary>
 internal static class WorldFolder
 {
-    public const string MapFile = "level.db", PictureFile = "picture.png";
+    public const string ManifestFile = "world.json", MapFile = "level.db", PictureFile = "picture.png";
 
     /// <summary>The keys that the first zones tell the player about, because nothing else in the world does.</summary>
     private static readonly ImmutableArray<(string Hint, string GamepadHint)> KeyHints =
@@ -74,9 +74,12 @@ internal static class WorldFolder
             Briefing = "Caves below, and mountains, treetops and towers above.",
             Generator = plan,
         };
-        AtomicFile.WriteAllText(Path.Combine(folder, "world.json"), JsonSerializer.Serialize(document, JsonProfiles.World));
+        AtomicFile.WriteAllText(Path.Combine(folder, ManifestFile), JsonSerializer.Serialize(document, JsonProfiles.World));
         ZonesFile.Save(Path.Combine(folder, "zones.json"), plan.Zones.Select(ZoneOf));
     }
+
+    public static WorldFile.WorldDocument ReadManifest(string folder) =>
+        Ensure.RequireNotNull(JsonSerializer.Deserialize<WorldFile.WorldDocument>(File.ReadAllText(Path.Combine(folder, ManifestFile)), JsonProfiles.World));
 
     private static Zone ZoneOf(ZonePlan zone)
     {

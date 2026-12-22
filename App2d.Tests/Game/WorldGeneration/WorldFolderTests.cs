@@ -222,6 +222,11 @@ public sealed class WorldFolderTests : IDisposable
         Assert.Equal(new Vector2i(2400, 149), WorldPicture.TileAt(0.5f, 0.5f, 4800, 300));
         Assert.Equal(new Vector2i(0, 299), WorldPicture.TileAt(0f, 0f, 4800, 300));
         Assert.Equal(new Vector2i(4799, 0), WorldPicture.TileAt(1f, 1f, 4800, 300));
+        foreach (var tile in new Vector2i[] { new(0, 299), new(1599, 0), new(1600, 150), new(4799, 0) })
+        {
+            var spot = WorldPicture.SpotOf(new(tile.X + 0.5f, tile.Y + 0.5f), 4800, 300);
+            Assert.Equal(tile, WorldPicture.TileAt(spot.X, spot.Y, 4800, 300));
+        }
 
         // Rock in every seventh tile, on a map whose width is not a multiple of the rows.
         var map = new EditableTileMap2D(100, 40, Tile, WorldPlan.ChunkSize);

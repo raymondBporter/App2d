@@ -130,11 +130,11 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         var before = Bytes();
 
         var error = Assert.Throws<WorldGenerationException>(() => ZoneReroll.Ground(_folder, plan with { Gates = plan.Gates.SetItem(Between + 1, gate with { Ground = 290, High = null }) }, Between, Hero));
-        Assert.Contains($"zone {Between} ", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"zone {Between + 1} ", error.Message, StringComparison.Ordinal);
         Assert.Equal(before, Bytes());
 
         error = Assert.Throws<WorldGenerationException>(() => ZoneReroll.Enemies(_folder, plan, Between, Hero));
-        Assert.Contains($"zone {Between} ", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"zone {Between + 1} ", error.Message, StringComparison.Ordinal);
         Assert.Equal(before, Bytes());
 
         // The plan of another world would put the zone into other columns.

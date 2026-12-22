@@ -15,7 +15,8 @@ internal static class TileEditorView
 {
     public static void DrawWorldDebug(Renderer2D renderer, TileEditor editor)
     {
-        if (!editor.IsActive)
+        // The World tab is for looking at the world, and nothing is edited there.
+        if (!editor.IsActive || editor.Mode == EditorMode.World)
         {
             return;
         }

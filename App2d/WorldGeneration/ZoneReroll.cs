@@ -17,8 +17,7 @@ namespace App2d.WorldGeneration;
 internal static class ZoneReroll
 {
     /// <summary>The map before the last reroll of ground, and its copy while a reroll is being saved.</summary>
-    private const string BackupFile = "level.before-reroll.db", CopyFile = "level.next.before-reroll.db";
-    private const string ManifestFile = "world.json";
+    public const string BackupFile = "level" + BackupSuffix, CopyFile = "level.next" + BackupSuffix, BackupSuffix = ".before-reroll.db";
 
     /// <summary>New ground, and with it everything that stands on it. What was changed by hand in the zone is lost, so the map as it was before stays beside the new one.</summary>
     public static WorldPlan Ground(string folder, WorldPlan plan, int zone, Traversal traversal)
@@ -70,19 +69,16 @@ internal static class ZoneReroll
                 $"The plan has other zones than the map in '{folder}'.", nameof(plan));
         }
 
-        Ensure.ThrowIfNot(ReadManifest(folder).Generator is { } current && current.Zones.SequenceEqual(plan.Zones), $"The plan is not the one that world.json in '{folder}' has now.", nameof(plan));
+        Ensure.ThrowIfNot(WorldFolder.ReadManifest(folder).Generator is { } current && current.Zones.SequenceEqual(plan.Zones), $"The plan is not the one that world.json in '{folder}' has now.", nameof(plan));
         return LevelDatabase.Open(path);
     }
-
-    private static WorldFile.WorldDocument ReadManifest(string folder) =>
-        Ensure.RequireNotNull(JsonSerializer.Deserialize<WorldFile.WorldDocument>(File.ReadAllText(Path.Combine(folder, ManifestFile)), JsonProfiles.World));
 
     private static void Save(string folder, WorldPlan plan, LevelDatabase database, EditableTileMap2D map, Action replace)
     {
         // Only the plan in it changes: the name and the briefing may have been written by hand, perhaps just now. A file that cannot be read stops the reroll here, before anything is written.
-        var document = ReadManifest(folder);
+        var document = WorldFolder.ReadManifest(folder);
         replace();
-        AtomicFile.WriteAllText(Path.Combine(folder, ManifestFile), JsonSerializer.Serialize(document with { Generator = plan }, JsonProfiles.World));
+        AtomicFile.WriteAllText(Path.Combine(folder, WorldFolder.ManifestFile), JsonSerializer.Serialize(document with { Generator = plan }, JsonProfiles.World));
         WorldPicture.Save(Path.Combine(folder, WorldFolder.PictureFile), map, database.LoadPositionThings(), []);
     }
 
