@@ -125,6 +125,24 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
     }
 
     [Fact]
+    public void RockHangsOnlyFromRock()
+    {
+        // A passage that is open above its roof on the right, as where another one leaves it.
+        const int Floor = 10, Roof = 30, Width = 80, Open = 40;
+        var canvas = new WorldCanvas(0, Width);
+        canvas.Rock(0, 0, Width - 1, 60, 1);
+        canvas.Hollow(0, Floor, Width - 1, Roof - 1, 2);
+        canvas.Hollow(Open, Roof, Width - 1, Roof + 4, 2);
+        var site = new PlaceSite(canvas, new(0, 1, 2), new Random(1), new(0, new int[Width], new int[Width]), 0, Width, shape: 0);
+
+        CaveTools.HangRock(site, 0, [.. Enumerable.Repeat(Roof, Width)], share: 1f);
+
+        var hanging = Enumerable.Range(0, Width).Where(x => canvas.Kind(x, Roof - 1).IsSolid()).ToArray();
+        Assert.NotEmpty(hanging);
+        Assert.All(hanging, x => Assert.InRange(x, 0, Open - 1));
+    }
+
+    [Fact]
     public void DeepLoopsComeInAtLeastThreeShapes() =>
         Assert.True(zones.All.SelectMany(zone => zone.Places).Where(place => place.Id == "deep-loop").Select(place => place.Shape).Distinct().Count() >= 3);
 

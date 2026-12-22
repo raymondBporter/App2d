@@ -40,7 +40,7 @@ internal static class CaveTools
                 }
 
                 var hangs = Math.Min(drop, open - Room);
-                if (hangs > 0 && !IsOverSpikes(site, left + column, roofs[column] - 1))
+                if (hangs > 0 && site.Canvas.Kind(left + column, roofs[column]).IsSolid() && !IsOverSpikes(site, left + column, roofs[column] - 1))
                 {
                     site.Canvas.Rock(left + column, roofs[column] - hangs, left + column, roofs[column] - 1, site.Tiles.Wall);
                 }
