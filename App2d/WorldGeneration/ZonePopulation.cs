@@ -93,7 +93,14 @@ internal static class ZonePopulation
         foreach (var anchor in anchors)
         {
             var (size, side, group) = (random.Next(1, LargestGroup + 1), random.Next(2) == 0 ? -1 : 1, new List<Vector2f>());
-            while (group.Count < size && TryAdd(anchor + new Vector2i(side * group.Count * GroupSpacing, 0), group)) { }
+            for (var i = 0; i < size; i++)
+            {
+                if (!TryAdd(anchor + new Vector2i(side * i * GroupSpacing, 0), group))
+                {
+                    break;
+                }
+            }
+
             groups.Add(group);
         }
 
@@ -101,7 +108,13 @@ internal static class ZonePopulation
         groups.RemoveAll(group => group.Count is 0 or LargestGroup);
         foreach (var anchor in anchors)
         {
-            _ = groups.Exists(group => group.Count < LargestGroup && TryAdd(anchor, group));
+            foreach (var group in groups)
+            {
+                if (group.Count < LargestGroup && TryAdd(anchor, group))
+                {
+                    break;
+                }
+            }
         }
 
         return enemies.ToImmutable();
