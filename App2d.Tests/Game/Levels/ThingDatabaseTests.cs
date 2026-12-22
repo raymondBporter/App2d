@@ -221,6 +221,7 @@ public sealed class ThingDatabase2DTests : IDisposable
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
+            // LevelDatabase.ReleaseFile lets go of connections in this mode and in ReadOnly, and of no others.
             Mode = SqliteOpenMode.ReadWriteCreate
         }.ToString());
         connection.Open();

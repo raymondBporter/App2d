@@ -169,7 +169,7 @@ public sealed class SavingProgressTests : IDisposable
             if (Interlocked.Increment(ref _started) == 1)
             {
                 _begun.Set();
-                _letGo.Wait();
+                Assert.True(_letGo.Wait(Patience), "Nobody let go of the disk: the game stands still for it where it should not, or the test failed before.");
             }
 
             if (Error is not null)

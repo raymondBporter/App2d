@@ -36,7 +36,7 @@ public sealed class ManySeedsTests9To12
     public void AWorldKeepsToTheRules(ulong seed) => ManySeedsTests.Check(seed);
 }
 
-/// <summary>As many worlds as one asks for, to be sure after the generator has changed. It takes about five seconds for each.</summary>
+/// <summary>As many worlds as one asks for, to be sure after the generator has changed. It takes 12 to 14 seconds for each at lowered priority.</summary>
 public sealed class SeedRangeTests
 {
     [SeedRangeFact]
