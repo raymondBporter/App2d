@@ -58,6 +58,20 @@ public sealed class WorldCanvasTests
     }
 
     [Fact]
+    public void OnlyRockCanHaveHandholds()
+    {
+        var canvas = new WorldCanvas(320, 64);
+        canvas.Rock(320, 0, 383, 20, 2);
+        canvas.Hollow(330, 5, 340, 9, 3);
+
+        canvas.Grip(329, 5, 9);
+
+        Assert.Equal(TileKind2D.Solid | TileKind2D.Grippable, canvas.Kind(329, 9));
+        Assert.Equal((byte)2, canvas.Tileset(329, 9));
+        Assert.Throws<ArgumentException>(() => canvas.Grip(340, 8, 10));
+    }
+
+    [Fact]
     public void TheReachGridSeesHandholdsAndTreeBranches()
     {
         var canvas = new WorldCanvas(320, 320);

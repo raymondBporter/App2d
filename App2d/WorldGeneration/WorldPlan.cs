@@ -17,8 +17,12 @@ public sealed record ZonePlan(int Index, string Recipe, string Name, string Them
 /// </summary>
 public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, ImmutableArray<Gate> Gates)
 {
+    /// <summary>The size of a tile in world units.</summary>
+    public const float TileSize = 32f;
+    /// <summary>How many tiles wide and high a chunk of the map is.</summary>
+    public const int ChunkSize = 32;
     public const int Height = 300, TilesPerZone = 400, DefaultZoneCount = 12, GroundBase = 130;
-    private const int ChunkTiles = 32, MinimumZoneChunks = 10, MaximumZoneChunks = 15;
+    private const int MinimumZoneChunks = 10, MaximumZoneChunks = 15;
     private const int GroundWander = 12, MinimumCaveDepth = 25, MaximumCaveDepth = 45, MinimumHighRise = 35, MaximumHighRise = 58;
 
     public int Width => Zones.Sum(zone => zone.Width);
@@ -42,8 +46,8 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
         foreach (var (index, zone) in Zones.Index())
         {
             Ensure.ThrowIf(zone.Index != index || zone.Left != left, $"Zone {index} does not follow the zone before it.", nameof(Zones));
-            Ensure.ThrowIf(zone.Width % ChunkTiles != 0, $"Zone {index} does not end on a chunk border.", nameof(Zones));
-            Ensure.InRange(zone.Width, MinimumZoneChunks * ChunkTiles, MaximumZoneChunks * ChunkTiles);
+            Ensure.ThrowIf(zone.Width % ChunkSize != 0, $"Zone {index} does not end on a chunk border.", nameof(Zones));
+            Ensure.InRange(zone.Width, MinimumZoneChunks * ChunkSize, MaximumZoneChunks * ChunkSize);
             Ensure.ThrowIfNot(Recipes.Require(zone.Recipe).Tiles.ContainsKey(zone.Theme), $"Zone {index} has no tiles for the theme '{zone.Theme}'.", nameof(Zones));
             left += zone.Width;
         }
@@ -67,7 +71,7 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
         }
 
         // One chunk at a time goes to or from some zone until the world is as wide as it has to be.
-        var excess = chunks.Sum() - (zoneCount * TilesPerZone / ChunkTiles);
+        var excess = chunks.Sum() - (zoneCount * TilesPerZone / ChunkSize);
         while (excess != 0)
         {
             var i = random.Next(zoneCount);
@@ -79,7 +83,7 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
             }
         }
 
-        return [.. chunks.Select(count => count * ChunkTiles)];
+        return [.. chunks.Select(count => count * ChunkSize)];
     }
 
     private static ImmutableArray<ZonePlan> CreateZones(ulong seed, ImmutableArray<int> widths)

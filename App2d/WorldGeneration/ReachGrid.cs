@@ -33,7 +33,7 @@ internal sealed class ReachGrid(int left, int width, int height)
     public int Height { get; } = height;
 
     /// <summary>The game makes its collision boxes chunk by chunk, so a wall is cut wherever a chunk ends.</summary>
-    public int ChunkSize { get; private init; } = 32;
+    public int ChunkSize { get; private init; } = WorldPlan.ChunkSize;
 
     /// <summary>The branches, which seldom end where a tile does. A cell is a plank where one reaches its middle half, enough to carry the player.</summary>
     public IReadOnlyList<ReachBranch> Branches => _branches;

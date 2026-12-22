@@ -12,6 +12,26 @@ internal static class WorldSeeds
 
     public static ulong Derive(ulong seed, string step, int index = 0) => Mix(Mix(Mix(seed) ^ Hash(step)) + (ulong)Ensure.NonNegative(index));
 
+    /// <summary>Numbers from -1 to 1 that drift smoothly, with a new high or low every <paramref name="length"/> or so.</summary>
+    public static float[] Waves(Random random, int count, float length)
+    {
+        Ensure.Positive(length);
+        var turns = new float[(int)(count / length) + 2];
+        for (var i = 0; i < turns.Length; i++)
+        {
+            turns[i] = random.NextFloat(-1f, 1f);
+        }
+
+        var waves = new float[count];
+        for (var i = 0; i < count; i++)
+        {
+            var (turn, share) = ((int)(i / length), (i / length) % 1f);
+            waves[i] = float.Lerp(turns[turn], turns[turn + 1], share * share * (3f - (2f * share)));
+        }
+
+        return waves;
+    }
+
     /// <summary>FNV-1a over the characters of a step's name.</summary>
     private static ulong Hash(string step)
     {

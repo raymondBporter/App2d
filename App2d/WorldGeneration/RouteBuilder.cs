@@ -1,0 +1,126 @@
+using App2d.Core.Validation;
+using App2d.WorldGeneration.Places;
+
+namespace App2d.WorldGeneration;
+
+/// <summary>
+/// Digs passages. A route joins two doorways and ends exactly at both, so no place has to aim at another. The places dig with
+/// the same tools, which know how high a step and how low a roof may be.
+/// </summary>
+internal static class RouteBuilder
+{
+    /// <summary>The highest step, in tiles, that is comfortable in both directions.</summary>
+    public const int HighestStep = 3;
+    /// <summary>The lowest passage that does not feel like a crawl. The player is a little over two tiles high.</summary>
+    public const int LowestRoof = 5;
+    private const int ShortestRoute = 8;
+    /// <summary>How many columns before a step the roof has to rise, so that a jump onto it has room.</summary>
+    private const int Headway = 3;
+
+    /// <summary>Joins two doorways that face each other: a stepped tunnel, or a climb over planks where that would be too steep.</summary>
+    public static void Join(WorldCanvas canvas, Doorway from, Doorway to, ZoneTiles tiles, Random random)
+    {
+        var (left, right) = from.Floor.X <= to.Floor.X ? (from, to) : (to, from);
+        Ensure.ThrowIf(left.Level != RouteLevel.Cave || right.Level != RouteLevel.Cave, "Only two caves can be joined by digging.");
+        Ensure.ThrowIf(left.Direction != 1 || right.Direction != -1, $"The doorways at {left.Floor} and {right.Floor} do not face each other.");
+        var (start, end) = (left.Floor, right.Floor);
+        var count = end.X - start.X + 1;
+        Ensure.GreaterThanOrEqual(count, ShortestRoute);
+        if (CanStep(end.Y - start.Y, count, HighestStep, 3))
+        {
+            var waves = WorldSeeds.Waves(random, count, 17f);
+            var floors = Steps(random, start.Y, end.Y, count, i => float.Lerp(start.Y, end.Y, i / (count - 1f)) + (2.5f * waves[i]), HighestStep, Interval<int>.Create(3, 8));
+            Dig(canvas, start.X, floors, Roofs(random, count, 5f, 7f), tiles.Back);
+            return;
+        }
+
+        // Both floors go straight on to a shaft in the middle.
+        var width = Math.Min(count - 4, random.Next(5, 8));
+        var shaft = start.X + ((count - width) / 2);
+        var (low, high) = (Math.Min(start.Y, end.Y), Math.Max(start.Y, end.Y));
+        canvas.Hollow(start.X, start.Y, shaft - 1, start.Y + LowestRoof, tiles.Back);
+        canvas.Hollow(shaft + width, end.Y, end.X, end.Y + LowestRoof, tiles.Back);
+        canvas.Hollow(shaft, low, shaft + width - 1, high + LowestRoof, tiles.Back);
+        PlankSteps(canvas, shaft, shaft + width - 1, low, high, tiles.Ground, random.Next(2) == 0);
+        canvas.Planks(shaft, shaft + width - 1, high - 1, tiles.Ground);
+    }
+
+    /// <summary>Whether a floor can rise or fall by so much over some columns.</summary>
+    public static bool CanStep(int rise, int count, int highestStep, int shortestRun) => Math.Abs(rise) <= highestStep * ((count / shortestRun) - 1);
+
+    /// <summary>
+    /// The rows of a floor, column by column, from one row to another. It follows the wanted height as well as its steps allow,
+    /// and stays level for a run of columns after each of them.
+    /// </summary>
+    public static int[] Steps(Random random, int from, int to, int count, Func<int, float> wanted, int highestStep, Interval<int> run)
+    {
+        Ensure.ThrowIfNot(CanStep(to - from, count, highestStep, run.Min), $"A floor cannot get from row {from} to {to} in {count} columns.");
+        var rows = new int[count];
+        var (row, column) = (from, 0);
+        while (true)
+        {
+            var next = column + random.Next(run.Min, run.Max + 1);
+            // As late as this, the next step must leave enough columns for the others.
+            while (next > column + run.Min && (next > count - run.Min || !CanStep(Math.Max(0, Math.Abs(to - row) - highestStep), count - next, highestStep, run.Min)))
+            {
+                next--;
+            }
+
+            if (next > count - run.Min)
+            {
+                Array.Fill(rows, row, column, count - column);
+                return rows;
+            }
+
+            Array.Fill(rows, row, column, next - column);
+            var slack = highestStep * (((count - next) / run.Min) - 1);
+            var step = Math.Clamp((int)MathF.Round(wanted(next)) - row, -highestStep, highestStep);
+            row += Math.Clamp(step, to - row - slack, to - row + slack);
+            column = next;
+        }
+    }
+
+    /// <summary>Roof heights above the floor that drift between two values.</summary>
+    public static int[] Roofs(Random random, int count, float lowest, float highest)
+    {
+        var (slow, fast) = (WorldSeeds.Waves(random, count, 9f), WorldSeeds.Waves(random, count, 2.5f));
+        return [.. slow.Zip(fast, (a, b) => (int)MathF.Round(float.Lerp(lowest, highest, Realf.Clamp01(0.5f + (0.6f * a) + (0.25f * b)))))];
+    }
+
+    /// <summary>Digs a passage with a floor row and a roof height for each column. Before a step up the roof rises in time.</summary>
+    public static void Dig(WorldCanvas canvas, int left, ReadOnlySpan<int> floors, ReadOnlySpan<int> heights, byte? backWall)
+    {
+        for (var i = 0; i < floors.Length; i++)
+        {
+            canvas.Hollow(left + i, floors[i], left + i, RoofAt(floors, heights, i) - 1, backWall);
+        }
+    }
+
+    /// <summary>The first row of rock above a passage.</summary>
+    public static int RoofAt(ReadOnlySpan<int> floors, ReadOnlySpan<int> heights, int column)
+    {
+        var roof = floors[column] + Math.Max(LowestRoof, heights[column]);
+        for (var i = Math.Max(0, column - Headway); i <= Math.Min(floors.Length - 1, column + Headway); i++)
+        {
+            roof = Math.Max(roof, floors[i] + LowestRoof);
+        }
+
+        return roof;
+    }
+
+    /// <summary>
+    /// Puts planks between two floors of an open space, at one side and the other in turn, each at most three above the last.
+    /// The upper floor itself is left to the caller.
+    /// </summary>
+    public static void PlankSteps(WorldCanvas canvas, int left, int right, int low, int high, byte tileset, bool startsLeft)
+    {
+        var count = (high - low + HighestStep - 1) / HighestStep;
+        var length = Math.Min(right - left + 1, ((right - left + 1) / 2) + 1);
+        for (var i = 1; i < count; i++)
+        {
+            var row = low + ((high - low) * i / count) - 1;
+            var from = (i % 2 == 1) == startsLeft ? left : right - length + 1;
+            canvas.Planks(from, from + length - 1, row, tileset);
+        }
+    }
+}

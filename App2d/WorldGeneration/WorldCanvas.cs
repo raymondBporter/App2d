@@ -10,7 +10,6 @@ namespace App2d.WorldGeneration;
 /// </summary>
 internal sealed class WorldCanvas(int left, int width)
 {
-    private const float TileSize = 32f;
     private readonly Cell[] _cells = new Cell[Ensure.Positive(width) * WorldPlan.Height];
 
     public TileKind2D Kind(int x, int y) => At(x, y).Kind;
@@ -30,8 +29,12 @@ internal sealed class WorldCanvas(int left, int width)
 
     public void Spikes(int left, int right, int row, byte tileset) => Draw(left, row, right, row, cell => new(TileKind2D.Spikes, tileset, cell.BackWall));
 
-    /// <summary>Makes a wall with handholds, of the tileset the cells already have.</summary>
-    public void Grip(int x, int bottom, int top) => Draw(x, bottom, x, top, cell => new(TileKind2D.Solid | TileKind2D.Grippable, cell.Tileset, null));
+    /// <summary>Gives handholds to rock that is there already.</summary>
+    public void Grip(int x, int bottom, int top) => Draw(x, bottom, x, top, cell =>
+    {
+        Ensure.ThrowIfNot(cell.Kind.IsSolid(), $"Column {x} is not rock from row {bottom} to {top}, so it cannot have handholds.", nameof(x));
+        return cell with { Kind = TileKind2D.Solid | TileKind2D.Grippable };
+    });
 
     /// <summary>The zone as a reach check sees it, with the branches of the trees that stand in it.</summary>
     public ReachGrid ToReachGrid(IEnumerable<GiantTree> trees)
@@ -45,7 +48,7 @@ internal sealed class WorldCanvas(int left, int width)
             }
         }
 
-        grid.AddTrees(trees, Vector2f.Zero, TileSize);
+        grid.AddTrees(trees, Vector2f.Zero, WorldPlan.TileSize);
         return grid;
     }
 

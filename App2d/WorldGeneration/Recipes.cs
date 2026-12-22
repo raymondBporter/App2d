@@ -40,7 +40,7 @@ internal static class Recipes
             Prehistoric, TilesFor(Prehistoric), 0.5f,
             [
                 new("terraces", 3), new("rock-arch", 2), new("spike-pit", 2), new("cave-mouth", 2), new("burrow", 3),
-                new("tunnel", 2), new("cavern", 1), new("shaft", 1), new("deep-loop", 1),
+                new("tunnel", 2), new("cavern", 1), new("shaft", 1), new("deep-loop", 2),
             ],
             [
                 Easy("stalker-pest"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"),
@@ -51,7 +51,7 @@ internal static class Recipes
             null, TilesFor(Prehistoric, Medieval, Wasteland), 0.9f,
             [
                 new("terraces", 4), new("rock-arch", 3), new("spike-pit", 1), new("cave-mouth", 2), new("tunnel", 3),
-                new("cavern", 2), new("shaft", 2), new("deep-loop", 1),
+                new("cavern", 2), new("shaft", 2), new("deep-loop", 2),
             ],
             [
                 Easy("stalker-pest"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"),
@@ -62,7 +62,7 @@ internal static class Recipes
             Medieval, TilesFor(Medieval), 0.3f,
             [
                 new("terraces", 2), new("rock-arch", 1), new("spike-pit", 2), new("small-ruin", 4), new("cave-mouth", 1),
-                new("tunnel", 2), new("cavern", 1), new("shaft", 2), new("deep-loop", 1),
+                new("tunnel", 2), new("cavern", 1), new("shaft", 2), new("deep-loop", 2),
             ],
             [
                 Easy("spear-guard"), Easy("cinder-gunner"), Easy("rock-thrower"), Easy("stalker-pest"),
@@ -73,7 +73,7 @@ internal static class Recipes
             Wasteland, TilesFor(Wasteland), 0.6f,
             [
                 new("terraces", 2), new("spike-pit", 3), new("small-ruin", 3), new("cave-mouth", 1), new("tunnel", 3),
-                new("cavern", 1), new("shaft", 3), new("burrow", 1), new("deep-loop", 1),
+                new("cavern", 1), new("shaft", 3), new("burrow", 1), new("deep-loop", 2),
             ],
             [
                 Easy("stalker-pest"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
