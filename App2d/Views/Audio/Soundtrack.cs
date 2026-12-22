@@ -8,7 +8,7 @@ namespace App2d.Views.Audio;
 
 public readonly record struct MusicSelection(string Piece, string Mood);
 
-/// <summary>Presentation policy binds reusable world IDs to music, without adding audio to zone geometry.</summary>
+/// <summary>Presentation policy binds zone themes to music, without adding audio to zone geometry.</summary>
 public sealed class Soundtrack
 {
     public ImmutableDictionary<string, MusicCue2D> Cues { get; }
@@ -28,7 +28,7 @@ public sealed class Soundtrack
         }
     }
 
-    public MusicSelection ForZone(Zone? zone) => zone is not null && Zones.TryGetValue(zone.Id, out var selection) ? selection : Default;
+    public MusicSelection ForZone(Zone? zone) => zone is not null && Zones.TryGetValue(zone.Theme, out var selection) ? selection : Default;
 
     public void Validate(MusicSelection selection)
     {
@@ -39,7 +39,7 @@ public sealed class Soundtrack
         }
     }
 
-    /// <summary>Loads <c>soundtrack.json</c> and its cues. Its zone table is keyed by zone id; a level's zone without an entry plays the default.</summary>
+    /// <summary>Loads <c>soundtrack.json</c> and its cues. Its zone table is keyed by theme; a zone whose theme has no entry plays the default.</summary>
     public static Soundtrack Load(string root)
     {
         var file = JsonSerializer.Deserialize<SoundtrackFile>(File.ReadAllText(Path.Combine(root, "soundtrack.json")), JsonProfiles.StrictCamelCase)

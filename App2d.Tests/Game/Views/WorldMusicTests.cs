@@ -1,5 +1,6 @@
 using App2d.Core.Audio;
 using App2d.Core.Geometry.Primitives;
+using App2d.Levels;
 using App2d.Simulation.Level;
 using App2d.Views.Audio;
 
@@ -14,8 +15,8 @@ public sealed class WorldMusicTests
     public void RepeatedShortBoundaryVisitsNeverAccumulateIntoAMusicChange(string change)
     {
         Zone[] content = [
-            new("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10))),
-            new("b", "B", Rect2f.Create(new(10, 0), new(20, 10)))];
+            new("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10))) { Theme = "a" },
+            new("b", "B", Rect2f.Create(new(10, 0), new(20, 10))) { Theme = "b" }];
         var initial = new MusicSelection("orchestra", "explore");
         var target = change == "mood" ? new MusicSelection("orchestra", "combat") : new("rock", "drive");
         var soundtrack = new Soundtrack(
@@ -75,7 +76,7 @@ public sealed class WorldMusicTests
     public void ZoneDwellAvoidsBoundaryChatterAndFallbackAndOverridesWork()
     {
         var a = new Zone("a", "A", Rect2f.Create(Vector2f.Zero, new(10, 10)));
-        var b = new Zone("b", "B", Rect2f.Create(new(10, 0), new(20, 10)));
+        var b = new Zone("b", "B", Rect2f.Create(new(10, 0), new(20, 10))) { Theme = "b" };
         Zone[] content = [a, b];
         var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
             new("orchestra", "explore"), new Dictionary<string, MusicSelection> { ["b"] = new("rock", "drive") });
@@ -108,6 +109,27 @@ public sealed class WorldMusicTests
         director.Update(content, new(1, 1), 0);
         director.Update(content, new(1, 1), 1);
         Assert.Equal(new("orchestra", "explore"), selected[^1]);
+    }
+
+    [Fact]
+    public void MusicFollowsTheZonesThemeNotItsId()
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllText(path, """
+            {"version":1,"zones":[
+                {"id":"zone-1","name":"A","theme":"medieval","minX":0,"minY":0,"maxX":10,"maxY":10},
+                {"id":"zone-2","name":"B","theme":"medieval","minX":10,"minY":0,"maxX":20,"maxY":10},
+                {"id":"medieval","name":"C","minX":20,"minY":0,"maxX":30,"maxY":10}]}
+            """);
+        var content = ZonesFile.Load(path);
+        File.Delete(path);
+        var theme = new MusicSelection("rock", "drive");
+        var soundtrack = new Soundtrack(new Dictionary<string, MusicCue2D> { ["orchestra"] = MusicStreamTests.Cue(), ["rock"] = MusicStreamTests.Cue() },
+            new("orchestra", "explore"), new Dictionary<string, MusicSelection> { ["medieval"] = theme });
+
+        Assert.Equal(theme, soundtrack.ForZone(content[0]));
+        Assert.Equal(theme, soundtrack.ForZone(content[1]));
+        Assert.Equal(soundtrack.Default, soundtrack.ForZone(content[2]));
     }
 
     [Theory]

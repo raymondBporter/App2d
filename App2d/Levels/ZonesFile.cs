@@ -38,6 +38,7 @@ public static class ZonesFile
 
                 var zone = new Zone(entry.Id, entry.Name, Rect2f.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority)
                 {
+                    Theme = entry.Theme ?? "",
                     Objective = entry.Objective ?? "",
                     Hint = entry.Hint ?? "",
                     GamepadHint = entry.GamepadHint ?? entry.Hint ?? "",
@@ -64,6 +65,7 @@ public static class ZonesFile
         [property: JsonRequired] float MinX, [property: JsonRequired] float MinY,
         [property: JsonRequired] float MaxX, [property: JsonRequired] float MaxY, int Priority)
     {
+        public string? Theme { get; init; }
         public string? Objective { get; init; }
         public string? Hint { get; init; }
         public string? GamepadHint { get; init; }

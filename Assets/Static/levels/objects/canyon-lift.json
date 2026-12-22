@@ -1,0 +1,55 @@
+{
+  "format": "app2d-object",
+  "version": 1,
+  "id": "canyon-lift",
+  "name": "Canyon lift",
+  "shapes": [
+    {
+      "shape": {
+        "kind": "rectangle",
+        "min": {
+          "x": -48,
+          "y": -8
+        },
+        "max": {
+          "x": 48,
+          "y": 8
+        }
+      },
+      "fill": "#d4923a"
+    }
+  ],
+  "physics": {
+    "motionType": "Kinematic",
+    "mass": 1,
+    "momentOfInertia": 1,
+    "freezeRotation": true,
+    "gravityScale": 1,
+    "friction": 0,
+    "restitution": 0,
+    "transfersContactMotion": true
+  },
+  "surface": {
+    "oneWayNormal": {
+      "x": 0,
+      "y": 1
+    },
+    "oneWaySlop": 2
+  },
+  "motion": {
+    "curve": {
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "x": 0,
+        "y": 320
+      }
+    },
+    "durationSeconds": 3.200000047683716,
+    "endMode": "ping-pong",
+    "ease": "smooth"
+  }
+}
