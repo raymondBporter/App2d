@@ -173,6 +173,11 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
             return site;
         }).ToArray();
 
+        // On top of both cliffs, and on the decks that go on from them, the player stands upright.
+        const int Top = 11, Headroom = 4;
+        Assert.All(sites, site => Assert.All(Enumerable.Range(0, Top), i => Assert.All(Enumerable.Range(0, Headroom), row =>
+            Assert.False(canvas.Kind(site.Left + i, leftCliff + row).IsSolid() || canvas.Kind(site.Right - i, rightCliff + row).IsSolid()))));
+
         var check = new ReachCheck(LevelFiles.HeroTraversal(), canvas.ToReachGrid([]));
         Assert.All(sites.Chunk(Attempts), attempts => Assert.Contains(attempts, site =>
         {

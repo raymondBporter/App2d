@@ -134,8 +134,10 @@ internal sealed class Mountain : Place
         /// <summary>The lowest top that leaves enough rock over the tunnel, also where the ground below rises.</summary>
         public int LowestTop(int x)
         {
-            int[] floors = [.. Enumerable.Range(x - 3, 7).Select(column => Site.GroundAt(Math.Clamp(column, Left, Right)))];
-            return RouteBuilder.RoofAt(floors, new int[floors.Length], 3) + 2;
+            // The roof of the tunnel in the columns beside this one counts too, or the rock over it would meet only at corners
+            // where the ground is steep.
+            int[] floors = [.. Enumerable.Range(x - 4, 9).Select(column => Site.GroundAt(Math.Clamp(column, Left, Right)))];
+            return Enumerable.Range(3, 3).Max(column => RouteBuilder.RoofAt(floors, new int[floors.Length], column)) + 2;
         }
 
         /// <summary>Draws the rock from the left slope to the right one. A row of 0 between them leaves the ground open to the sky.</summary>
@@ -374,8 +376,11 @@ internal sealed class Mountain : Place
     /// <summary>Leads from a gallery out onto the top of a table. The climb outside may then end where the gallery opens.</summary>
     private static void OpenTop(Massif rock, Gallery highest, int left, int width, int top)
     {
+        // Between the shaft and an open end of the gallery stays enough rock to look like the top of a mountain.
+        const int Roof = 12;
         var crown = new Passage(left, top, [.. Enumerable.Range(left, width).Select(rock.TopAt)]);
-        if (!AddShaft(rock, crown, Math.Max(left, highest.Left) + 2, Math.Min(crown.Right, highest.Right) - 2, isOpen: true))
+        var (from, to) = (highest.Left + (highest.AtLeft == End.Rock ? 0 : Roof), highest.Right - (highest.AtRight == End.Rock ? 0 : Roof));
+        if (!AddShaft(rock, crown, Math.Max(left, from) + 2, Math.Min(crown.Right, to) - 2, isOpen: true))
         {
             return;
         }
@@ -444,8 +449,11 @@ internal sealed class Mountain : Place
             }
         }
 
-        // A gallery that goes right through a half is worth more than one that ends in the rock.
-        var chosen = galleries.Where(gallery => gallery.HasRoom).ToArray();
+        // A gallery that goes right through a half is worth more than one that ends in the rock. Near the top it would leave only
+        // a small cap in the air.
+        const int LeastCap = 60, Opening = 6;
+        int CapOf(Gallery gallery) => Enumerable.Range(gallery.Left, gallery.Right - gallery.Left + 1).Sum(x => rock.TopAt(x) - gallery.Row - Opening);
+        var chosen = galleries.Where(gallery => gallery.HasRoom && (!gallery.GoesThrough || CapOf(gallery) >= LeastCap)).ToArray();
         site.Random.Shuffle(chosen);
         Dig(rock, chosen.OrderByDescending(gallery => gallery.GoesThrough).Take(site.Between(1, 3)));
 
@@ -787,6 +795,7 @@ internal sealed class Mountain : Place
     /// <summary>The ground route: low at its mouths, with a hall or two in the middle, and shelves of planks. No spikes stand in it.</summary>
     private static void DigTunnel(Massif rock, int left, int right, int highest)
     {
+        // A shelf cuts a niche into the roof, which must not come near the outside.
         const int Hall = 60, Shelter = 12;
         var (site, count) = (rock.Site, right - left + 1);
         int[] floors = [.. Enumerable.Range(left, count).Select(site.GroundAt)];
@@ -806,7 +815,7 @@ internal sealed class Mountain : Place
         }
 
         RouteBuilder.Dig(site.Canvas, left, floors, heights, site.Tiles.Back);
-        var inside = Enumerable.Range(0, count).Where(i => rock.TopAt(left + i) >= floors[i] + Shelter).ToArray();
+        var inside = Enumerable.Range(0, count).Where(i => rock.Surface(left + i) >= floors[i] + Shelter).ToArray();
         CaveTools.FurnishFloor(site, left + inside[0], floors.AsSpan(inside[0]..(inside[^1] + 1)), 0f, 0.5f);
         CaveTools.HangRock(site, left, [.. Enumerable.Range(0, count).Select(i => RouteBuilder.RoofAt(floors, heights, i))], 0.2f);
         rock.Passages.Add(new(left, 0, floors));
@@ -818,7 +827,8 @@ internal sealed class Mountain : Place
         const int Cover = 3, Hall = 36, WindowHeight = 3;
         var (site, left, row, count) = (rock.Site, gallery.Left, gallery.Row, gallery.Right - gallery.Left + 1);
         var (waves, high) = (WorldSeeds.Waves(site.Random, count, 11f), site.Between(9, 14));
-        var floors = RouteBuilder.Steps(site.Random, row, row, count, i => row + (1.6f * waves[i]), 2, Interval<int>.Create(4, 9));
+        // The outside is at least MouthCliff above the row. A floor much higher would leave too little rock over the passage.
+        var floors = RouteBuilder.Steps(site.Random, row, row, count, i => row + MathF.Min(1f, 1.6f * waves[i]), 2, Interval<int>.Create(4, 9));
         var heights = RouteBuilder.Roofs(site.Random, count, 5f, 6f);
         var (from, to) = (gallery.AtLeft == End.Mouth ? Entrance : 0, count - 1 - (gallery.AtRight == End.Mouth ? Entrance : 0));
         var halls = Math.Max(1, (to - from + 1) / Hall);

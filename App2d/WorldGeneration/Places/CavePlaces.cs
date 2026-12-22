@@ -71,13 +71,14 @@ internal static class CaveTools
     public static int[] ArchedRoofs(PlaceSite site, int[] floors, int top)
     {
         var (count, rough) = (floors.Length, WorldSeeds.Waves(site.Random, floors.Length, 6f));
-        var sides = Math.Min(floors[0], floors[^1]) + RouteBuilder.LowestRoof;
         var (roofs, lowest) = (new int[count], new int[count]);
         for (var i = 0; i < count; i++)
         {
             var across = ((2f * i) / (count - 1f)) - 1f;
             var arch = MathF.Pow(1f - (across * across), 0.45f);
-            var roof = (int)MathF.Round(float.Lerp(sides, top, arch) + (1.6f * rough[i]));
+            // One side may be much higher than the other, and the roof is over both.
+            var lowestRoof = float.Lerp(floors[0], floors[^1], i / (count - 1f)) + RouteBuilder.LowestRoof;
+            var roof = (int)MathF.Round(float.Lerp(lowestRoof, top, arch) + (1.6f * rough[i]));
             roofs[i] = Math.Max(Math.Min(roof, top), RouteBuilder.RoofAt(floors, lowest, i));
         }
 
@@ -226,19 +227,21 @@ internal sealed class CaveMouth : Place
         RouteBuilder.Steps(site.Random, from, to, count, i => float.Lerp(from, to, i / (count - 1f)), RouteBuilder.HighestStep, Interval<int>.Create(3, 4));
 
     /// <summary>
-    /// Digs the first slope. It lies open to the sky until enough rock is left above it for a roof. From there back, planks carry
-    /// the ground route over the cut, up to the last steps, which are low enough to jump from.
+    /// Digs the first slope. It lies open to the sky until enough rock is left above it for a roof, and from there on it has one.
+    /// Before that, planks carry the ground route over the cut, up to the last steps, which are low enough to jump from.
     /// </summary>
     private static void OpenSlope(PlaceSite site, int ground, int[] floors, bool fromLeft)
     {
         var (canvas, tiles, heights) = (site.Canvas, site.Tiles, RouteBuilder.Roofs(site.Random, floors.Length, 5f, 7f));
+        var isInside = false;
         for (var i = 0; i < floors.Length; i++)
         {
             var (x, _) = Columns(site, i, i, fromLeft);
             var (floor, roof) = (floors[i], RouteBuilder.RoofAt(floors, heights, i));
-            if (roof <= ground - Roof)
+            isInside |= roof <= ground - Roof;
+            if (isInside)
             {
-                canvas.Hollow(x, floor, x, roof - 1, tiles.Back);
+                canvas.Hollow(x, floor, x, Math.Min(roof, ground - Roof) - 1, tiles.Back);
             }
             else if (floor >= ground - RouteBuilder.HighestStep)
             {
@@ -391,29 +394,34 @@ internal sealed class Cavern : Place
         }
     }
 
+    /// <summary>
+    /// A ledge begins one column inside the wall, right below the roof there, so that it is part of the rock. Planks go on from
+    /// it, or begin at the wall where a ledge has no room.
+    /// </summary>
     private static void AddLevel(PlaceSite site, int[] floors, int wall, int end, int row)
     {
         var (canvas, tiles, direction) = (site.Canvas, site.Tiles, Math.Sign(end - wall));
         var length = Math.Abs(end - wall) + 1;
         var ledge = Math.Min(site.Between(4, 10), length - Overlap);
-        var pillar = ledge + site.Between(7, 12);
+        var isRock = wall - direction >= 0 && wall - direction < floors.Length;
         for (var i = 0; i < length; i++)
         {
             var column = wall + (i * direction);
             var x = site.Left + column;
-            var isPillar = i >= pillar && i < pillar + 3 && pillar + 3 <= length - Overlap;
 
             // Rock needs room below it for the floor, also where that is about to step up. Planks do not.
-            if ((i < ledge || isPillar) && CaveTools.Highest(floors, column - 3, column + 3) <= row - LevelHeight)
-            {
-                canvas.Rock(x, row - (i < ledge - 1 && !isPillar ? 2 : 1), x, row - 1, tiles.Wall);
-            }
-            else
+            isRock &= i < ledge && CaveTools.Highest(floors, column - 3, column + 3) <= row - LevelHeight;
+            if (!isRock)
             {
                 canvas.Planks(x, x, row - 1, tiles.Ground);
+                continue;
             }
 
-            pillar += i == pillar + 3 ? site.Between(10, 15) : 0;
+            canvas.Rock(x, row - (i < ledge - 1 ? 2 : 1), x, row - 1, tiles.Wall);
+            if (i == 0)
+            {
+                canvas.Rock(x - direction, row - 1, x - direction, row - 1, tiles.Wall);
+            }
         }
 
         var step = site.Left + end - (direction * site.Between(1, Overlap - 5));
@@ -544,7 +552,9 @@ internal sealed class DeepLoop : Place
             RouteBuilder.Steps(site.Random, start, end, length, i => float.Lerp(start, end, i / (length - 1f)), RouteBuilder.HighestStep, Interval<int>.Create(2, 5));
         int[] heights = [.. RouteBuilder.Roofs(site.Random, down, 5f, 6f), .. RouteBuilder.Roofs(site.Random, middle, 7f, 11f), .. RouteBuilder.Roofs(site.Random, up, 5f, 6f)];
         RouteBuilder.Dig(canvas, site.Left, lower, heights, tiles.Back);
-        CaveTools.HangRock(site, site.Left, [.. Enumerable.Range(0, count).Select(i => RouteBuilder.RoofAt(lower, heights, i))], 0.25f);
+        int[] roofs = [.. Enumerable.Range(0, count).Select(i => RouteBuilder.RoofAt(lower, heights, i))];
+        ClearTips(site, upper, roofs);
+        CaveTools.HangRock(site, site.Left, roofs, 0.25f);
         if (middle >= 12 && site.Chance(0.6f))
         {
             AddShaft(site, upper, lower, down + site.Between(2, middle - 9), isLadder: false);
@@ -554,30 +564,66 @@ internal sealed class DeepLoop : Place
         site.AddCaveDoorways(from, to);
     }
 
+    /// <summary>
+    /// Where the two passages part, the rock between them begins thin. What of it does not hang together with the core goes, from
+    /// the roof of the lower one to the floor of the upper one.
+    /// </summary>
+    private static void ClearTips(PlaceSite site, int[] upper, int[] roofs)
+    {
+        var middle = site.Width / 2;
+        foreach (var direction in new[] { -1, 1 })
+        {
+            var isCore = true;
+            for (var i = middle; i >= 0 && i < upper.Length; i += direction)
+            {
+                // Rock in this column has to touch the rock in the one before it with a whole side.
+                isCore &= roofs[i] < Math.Min(upper[i], upper[i - direction]) && roofs[i - direction] < upper[i];
+                if (!isCore && roofs[i] < upper[i])
+                {
+                    site.Canvas.Hollow(site.Left + i, roofs[i], site.Left + i, upper[i] - 1, site.Tiles.Back);
+                }
+            }
+        }
+    }
+
     private static void BuildGalleries(PlaceSite site, int top, int bottom)
     {
+        // The two shafts from one gallery to the next stand so far apart that the rock between them is a floor and not a lump.
+        const int WidestShaft = 7, Between = 12;
         var count = Math.Clamp((top - bottom) / 9, 2, 4);
         var above = Gallery(site, 0, top);
         site.AddCaveDoorways(above[0], above[^1]);
         for (var i = 1; i <= count; i++)
         {
-            var below = Gallery(site, site.Between(2, site.Width / 6), top - ((top - bottom) * i / count));
+            var below = Gallery(site, site.Between(2, site.Width / 6), top - ((top - bottom) * i / count), above);
             var ladderAtLeft = site.Chance(0.5f);
-            AddShaft(site, above, below, FirstOpen(above, below) + site.Between(1, site.Width / 5), ladderAtLeft);
-            AddShaft(site, above, below, LastOpen(above, below) - 6 - site.Between(1, site.Width / 5), !ladderAtLeft);
+            var (first, last) = (FirstOpen(above, below), LastOpen(above, below));
+            var farthest = Math.Min(site.Width / 5, (last - first + 1 - (2 * WidestShaft) - Between) / 2);
+            AddShaft(site, above, below, first + site.Between(1, farthest), ladderAtLeft);
+            AddShaft(site, above, below, last - WidestShaft + 1 - site.Between(1, farthest), !ladderAtLeft);
             CaveTools.Bridge(site, site.Left + FirstOpen(above, above), above.AsSpan(FirstOpen(above, above)..(LastOpen(above, above) + 1)));
             above = below;
         }
     }
 
-    /// <summary>One gallery, as its floor in each column of the place, or 0 where it does not reach.</summary>
-    private static int[] Gallery(PlaceSite site, int inset, int row)
+    /// <summary>
+    /// One gallery, as its floor in each column of the place, or 0 where it does not reach. Below another one it leaves that a
+    /// floor of rock.
+    /// </summary>
+    private static int[] Gallery(PlaceSite site, int inset, int row, int[]? above = null)
     {
+        const int Thickness = 2;
         var (left, right) = (inset, site.Width - 1 - (inset == 0 ? 0 : site.Between(2, site.Width / 6)));
         var count = right - left + 1;
         var waves = WorldSeeds.Waves(site.Random, count, 11f);
         var floors = RouteBuilder.Steps(site.Random, row, row, count, i => row + (1.4f * waves[i]), 1, Interval<int>.Create(4, 9));
-        RouteBuilder.Dig(site.Canvas, site.Left + left, floors, RouteBuilder.Roofs(site.Random, count, 5f, 6f), site.Tiles.Back);
+        var heights = RouteBuilder.Roofs(site.Random, count, 5f, 6f);
+        for (var i = 0; above is not null && i < count; i++)
+        {
+            heights[i] = above[left + i] > 0 ? Math.Min(heights[i], above[left + i] - Thickness - floors[i]) : heights[i];
+        }
+
+        RouteBuilder.Dig(site.Canvas, site.Left + left, floors, heights, site.Tiles.Back);
         var all = new int[site.Width];
         floors.CopyTo(all, left);
         return all;
