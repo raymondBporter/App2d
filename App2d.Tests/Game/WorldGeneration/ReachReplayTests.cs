@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
 using App2d.WorldGeneration;
@@ -6,7 +7,7 @@ using App2d.WorldGeneration;
 namespace App2d.Tests.Game.WorldGeneration;
 
 /// <summary>Plays the moves of a reach check with the real player in a real world. Where the two differ, the check is wrong.</summary>
-public sealed class ReachReplayTests
+public sealed class ReachReplayTests(GeneratedZones zones) : IClassFixture<GeneratedZones>
 {
     private const float Tile = 32f;
     private const int LongestFlight = 600;
@@ -23,6 +24,28 @@ public sealed class ReachReplayTests
 
         Assert.Equal(200, jumps.Length);
         var wrong = jumps.Where(jump => !LandsOn(world, check, jump)).ToArray();
+        Assert.True(wrong.Length == 0, string.Join('\n', wrong));
+    }
+
+    [Fact]
+    public void TwoHundredJumpsInAGeneratedZoneLandWhereTheCheckSaid()
+    {
+        var withTrees = zones.Worlds[0].Where(zone => zone.Trees.Length >= 3).ToArray();
+        Assert.NotEmpty(withTrees);
+        AssertJumpsLand(zones.Worlds[0][1], 200);
+        AssertJumpsLand(withTrees[0], 100);
+    }
+
+    private static void AssertJumpsLand(BuiltZone zone, int count)
+    {
+        var map = new EditableTileMap2D(zone.Plan.Left + zone.Plan.Width, WorldPlan.Height, Tile, WorldPlan.ChunkSize);
+        map.Fill((x, y) => x < zone.Plan.Left ? TileKind2D.Solid : zone.Canvas.Kind(x, y));
+        var start = new Vector2f((zone.Plan.Left + 2.5f) * Tile, (zone.Ground[2] + 2f) * Tile);
+        using var world = new World(new WorldSetup(Hero, map, [new(1, ThingKind.PlayerSpawn, null, true, start)]) { GiantTrees = [.. zone.Trees.Select(ZoneBuilder.TreeAt)] });
+
+        var jumps = EvenlyChosen([.. zone.Check.Moves.Where(move => move.Kind == ReachMoveKind.Jump && zone.Reach.IsReached(move.From.X, move.From.Y))], count);
+
+        var wrong = jumps.Where(jump => !LandsOn(world, zone.Check, jump)).ToArray();
         Assert.True(wrong.Length == 0, string.Join('\n', wrong));
     }
 
@@ -139,8 +162,19 @@ public sealed class ReachReplayTests
     private static void PlaceAt(World world, int column, int row, bool hangs)
     {
         var halfHeight = Hero.PlayerColliderSize.Y / 2f;
-        // On a ladder the player climbs no higher than with its middle at the top.
-        var feet = hangs ? MathF.Min(row * Tile, (ReachCourse.LadderTop * Tile) - halfHeight) : row * Tile;
+        var feet = row * Tile;
+        if (hangs)
+        {
+            // On a ladder the player climbs no higher than with its middle at the top.
+            var top = row;
+            while (world.Setup.TileMap.GetTileKind(column, top).IsLadder())
+            {
+                top++;
+            }
+
+            feet = MathF.Min(feet, (top * Tile) - halfHeight);
+        }
+
         world.Player.Reset(new((column + 0.5f) * Tile, feet + halfHeight));
         for (var tick = 0; tick < 10; tick++)
         {

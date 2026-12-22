@@ -9,8 +9,8 @@ namespace App2d.Tests.Game.WorldGeneration;
 /// </summary>
 internal static class ReachCourse
 {
-    /// <summary>Where the ladder of the long course stands, and the row above its highest rung.</summary>
-    public const int LadderColumn = 177, LadderTop = 13;
+    /// <summary>Where the ladder of the long course stands.</summary>
+    public const int LadderColumn = 177;
 
     public static EditableTileMap2D Map(params string[] rows)
     {
@@ -51,7 +51,7 @@ internal static class ReachCourse
             ( >= 126 and <= 133, 12) or ( >= 136 and <= 143, 13 or 17) => TileKind2D.OneWay,
             ( >= 146 and <= 155, >= 13 and <= 15) => TileKind2D.Solid,
             ( >= 158 and <= 163, 7) => TileKind2D.Spikes,
-            (LadderColumn, < LadderTop) => TileKind2D.Ladder,
+            (LadderColumn, < 13) => TileKind2D.Ladder,
             _ => TileKind2D.Empty,
         });
         return map;

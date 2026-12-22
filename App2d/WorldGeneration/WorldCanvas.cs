@@ -29,6 +29,15 @@ internal sealed class WorldCanvas(int left, int width)
 
     public void Spikes(int left, int right, int row, byte tileset) => Draw(left, row, right, row, cell => new(TileKind2D.Spikes, tileset, cell.BackWall));
 
+    /// <summary>Stands a post behind everything, from a row down to the first rock or inside.</summary>
+    public void Post(int x, int top, byte tileset)
+    {
+        for (var y = top; y >= 0 && !Kind(x, y).IsSolid() && BackWall(x, y) is null; y--)
+        {
+            At(x, y) = At(x, y) with { BackWall = tileset };
+        }
+    }
+
     /// <summary>Gives handholds to rock that is there already.</summary>
     public void Grip(int x, int bottom, int top) => Draw(x, bottom, x, top, cell =>
     {

@@ -41,6 +41,7 @@ internal static class Recipes
             [
                 new("terraces", 3), new("rock-arch", 2), new("spike-pit", 2), new("cave-mouth", 2), new("burrow", 3),
                 new("tunnel", 2), new("cavern", 1), new("shaft", 1), new("deep-loop", 2),
+                new("giant-tree", 7), new("mountain", 1), new("castle-tower", 1),
             ],
             [
                 Easy("stalker-pest"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"),
@@ -52,6 +53,7 @@ internal static class Recipes
             [
                 new("terraces", 4), new("rock-arch", 3), new("spike-pit", 1), new("cave-mouth", 2), new("tunnel", 3),
                 new("cavern", 2), new("shaft", 2), new("deep-loop", 2),
+                new("mountain", 7), new("castle-tower", 1), new("giant-tree", 1),
             ],
             [
                 Easy("stalker-pest"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"),
@@ -63,6 +65,7 @@ internal static class Recipes
             [
                 new("terraces", 2), new("rock-arch", 1), new("spike-pit", 2), new("small-ruin", 4), new("cave-mouth", 1),
                 new("tunnel", 2), new("cavern", 1), new("shaft", 2), new("deep-loop", 2),
+                new("castle-tower", 7), new("giant-tree", 1), new("mountain", 1),
             ],
             [
                 Easy("spear-guard"), Easy("cinder-gunner"), Easy("rock-thrower"), Easy("stalker-pest"),
@@ -74,6 +77,7 @@ internal static class Recipes
             [
                 new("terraces", 2), new("spike-pit", 3), new("small-ruin", 3), new("cave-mouth", 1), new("tunnel", 3),
                 new("cavern", 1), new("shaft", 3), new("burrow", 1), new("deep-loop", 2),
+                new("ruined-building", 7), new("castle-tower", 1), new("mountain", 1),
             ],
             [
                 Easy("stalker-pest"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),

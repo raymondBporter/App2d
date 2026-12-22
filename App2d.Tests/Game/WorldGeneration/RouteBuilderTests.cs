@@ -40,6 +40,37 @@ public sealed class RouteBuilderTests
         }
     }
 
+    [Fact]
+    public void ABridgeIsRightHoweverSteepItIs()
+    {
+        // As above, but in the open air, where nothing ever checks a route again.
+        const int Room = 70, Low = 20, Apart = 95;
+        var random = new Random(5);
+        for (var round = 0; round < 3; round++)
+        {
+            var canvas = new WorldCanvas(0, Room * 12);
+            canvas.Rock(0, 0, (Room * 12) - 1, 0, 1);
+            var bridges = Enumerable.Range(0, 12 * 3).Select(index =>
+            {
+                var (row, column) = Math.DivRem(index, 12);
+                var (width, rise) = (random.Next(8, 61), random.Next(-45, 46));
+                var (x, y) = ((column * Room) + 2, Low + (row * Apart) + Math.Max(0, -rise));
+                return (From: new Doorway(new(x, y), 1, RouteLevel.High), To: new Doorway(new(x + width - 1, y + rise), -1, RouteLevel.High));
+            }).ToArray();
+            foreach (var (from, to) in bridges)
+            {
+                RouteBuilder.Join(canvas, from, to, Tiles, random);
+            }
+
+            var check = new ReachCheck(LevelFiles.HeroTraversal(), canvas.ToReachGrid([]));
+            Assert.All(bridges, bridge =>
+            {
+                Assert.Contains(bridge.To.Floor, WithStepsOfThree(check, bridge.From.Floor));
+                Assert.Contains(bridge.From.Floor, WithStepsOfThree(check, bridge.To.Floor));
+            });
+        }
+    }
+
     /// <summary>Two doorways that face each other, somewhere in one part of the block, the left or the right one first.</summary>
     private static (Doorway From, Doorway To) CreateDoorways(Random random, int band)
     {

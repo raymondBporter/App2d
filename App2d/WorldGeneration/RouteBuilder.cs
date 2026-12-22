@@ -1,11 +1,12 @@
+using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.WorldGeneration.Places;
 
 namespace App2d.WorldGeneration;
 
 /// <summary>
-/// Digs passages. A route joins two doorways and ends exactly at both, so no place has to aim at another. The places dig with
-/// the same tools, which know how high a step and how low a roof may be.
+/// Digs passages and builds bridges. A route joins two doorways and ends exactly at both, so no place has to aim at another. The
+/// places use the same tools, which know how high a step and how low a roof may be.
 /// </summary>
 internal static class RouteBuilder
 {
@@ -16,16 +17,26 @@ internal static class RouteBuilder
     private const int ShortestRoute = 8;
     /// <summary>How many columns before a step the roof has to rise, so that a jump onto it has room.</summary>
     private const int Headway = 3;
+    /// <summary>A bridge has a post in each column that this divides, so the posts stay in step where one bridge goes on into the next.</summary>
+    private const int PostGap = 12;
 
-    /// <summary>Joins two doorways that face each other: a stepped tunnel, or a climb over planks where that would be too steep.</summary>
+    /// <summary>
+    /// Joins two doorways that face each other: a stepped tunnel or a bridge, or a climb over planks where that would be too steep.
+    /// </summary>
     public static void Join(WorldCanvas canvas, Doorway from, Doorway to, ZoneTiles tiles, Random random)
     {
         var (left, right) = from.Floor.X <= to.Floor.X ? (from, to) : (to, from);
-        Ensure.ThrowIf(left.Level != RouteLevel.Cave || right.Level != RouteLevel.Cave, "Only two caves can be joined by digging.");
+        Ensure.ThrowIf(left.Level != right.Level || left.Level == RouteLevel.Ground, "Only two caves or two high places can be joined.");
         Ensure.ThrowIf(left.Direction != 1 || right.Direction != -1, $"The doorways at {left.Floor} and {right.Floor} do not face each other.");
         var (start, end) = (left.Floor, right.Floor);
         var count = end.X - start.X + 1;
         Ensure.GreaterThanOrEqual(count, ShortestRoute);
+        if (left.Level == RouteLevel.High)
+        {
+            Bridge(canvas, start, end, tiles, random);
+            return;
+        }
+
         if (CanStep(end.Y - start.Y, count, HighestStep, 3))
         {
             var waves = WorldSeeds.Waves(random, count, 17f);
@@ -43,6 +54,58 @@ internal static class RouteBuilder
         canvas.Hollow(shaft, low, shaft + width - 1, high + LowestRoof, tiles.Back);
         PlankSteps(canvas, shaft, shaft + width - 1, low, high, tiles.Ground, random.Next(2) == 0);
         canvas.Planks(shaft, shaft + width - 1, high - 1, tiles.Ground);
+    }
+
+    /// <summary>Planks from one floor to another, as level as the distance allows and with some slack in the middle.</summary>
+    private static void Bridge(WorldCanvas canvas, Vector2i start, Vector2i end, ZoneTiles tiles, Random random)
+    {
+        var (count, rise) = (end.X - start.X + 1, end.Y - start.Y);
+        foreach (var (step, run) in new[] { (1, Interval<int>.Create(4, 9)), (2, Interval<int>.Create(3, 7)), (HighestStep, Interval<int>.Create(3, 5)) })
+        {
+            if (CanStep(rise, count, step, run.Min))
+            {
+                var slack = Math.Min(3f, count / 14f);
+                Planks(canvas, start.X, Steps(random, start.Y, end.Y, count, i => float.Lerp(start.Y, end.Y, i / (count - 1f)) - (slack * MathF.Sin(MathF.PI * i / count)), step, run), tiles);
+                return;
+            }
+        }
+
+        // Too steep: both ends go straight on to a scaffold in the middle.
+        var width = Math.Min(count - 4, random.Next(5, 8));
+        var scaffold = start.X + ((count - width) / 2);
+        var (low, high) = (Math.Min(start.Y, end.Y), Math.Max(start.Y, end.Y));
+        Planks(canvas, start.X, [.. Enumerable.Repeat(start.Y, scaffold - start.X)], tiles);
+        Planks(canvas, scaffold + width, [.. Enumerable.Repeat(end.Y, end.X - scaffold - width + 1)], tiles);
+        PlankSteps(canvas, scaffold, scaffold + width - 1, low, high, tiles.Ground, random.Next(2) == 0);
+        canvas.Planks(scaffold, scaffold + width - 1, low - 1, tiles.Ground);
+        canvas.Planks(scaffold, scaffold + width - 1, high - 1, tiles.Ground);
+        foreach (var x in new[] { scaffold, scaffold + width - 1 })
+        {
+            canvas.Rock(x, high - 1, x, high - 1, tiles.Wall);
+            canvas.Post(x, high - 2, tiles.Back);
+        }
+    }
+
+    /// <summary>Lays planks under a floor that is given column by column, on posts that reach down to whatever is below.</summary>
+    public static void Planks(WorldCanvas canvas, int left, ReadOnlySpan<int> floors, ZoneTiles tiles)
+    {
+        for (var i = 0; i < floors.Length; i++)
+        {
+            var (x, row) = (left + i, floors[i] - 1);
+            if (canvas.Kind(x, row).IsSolid())
+            {
+                continue;
+            }
+
+            if (x % PostGap != 0)
+            {
+                canvas.Planks(x, x, row, tiles.Ground);
+                continue;
+            }
+
+            canvas.Rock(x, row, x, row, tiles.Wall);
+            canvas.Post(x, row - 1, tiles.Back);
+        }
     }
 
     /// <summary>Whether a floor can rise or fall by so much over some columns.</summary>

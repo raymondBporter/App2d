@@ -17,6 +17,8 @@ public sealed class GeneratedZones
 
     internal static WorldPlan Plan(int world) => WorldPlan.Create((ulong)world + 1);
 
+    internal static IEnumerable<int> Columns(BuiltZone zone) => Enumerable.Range(zone.Plan.Left, zone.Plan.Width);
+
     private static ImmutableArray<ImmutableArray<BuiltZone>> BuildAll()
     {
         var hero = LevelFiles.HeroTraversal();
@@ -57,7 +59,7 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
 
     [Fact]
     public void EveryGroundTileHasAWayDownWithin250() =>
-        Assert.All(zones.All, zone => Assert.All(Columns(zone), x => Assert.Contains(zone.Ways, way => way.Direction == -1 && Math.Abs(way.X - x) <= 250)));
+        Assert.All(zones.All, zone => Assert.All(GeneratedZones.Columns(zone), x => Assert.Contains(zone.Ways, way => way.Direction == -1 && Math.Abs(way.X - x) <= 250)));
 
     [Fact]
     public void AWayDownLeadsToFortyTilesOfFloorTwentyBelow() =>
@@ -95,7 +97,7 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
     public void CavesHaveABackWallAndOpenGroundHasNone() => Assert.All(zones.All, zone =>
     {
         var canvas = zone.Canvas;
-        foreach (var x in Columns(zone))
+        foreach (var x in GeneratedZones.Columns(zone))
         {
             var ground = zone.Ground[x - zone.Plan.Left];
             for (var y = 0; y <= ground - 20; y++)
@@ -103,8 +105,8 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
                 Assert.True(canvas.Kind(x, y).IsSolid() || canvas.BackWall(x, y) is not null, $"No back wall at {x}, {y}.");
             }
 
-            // A ruin is an inside too, also where its roof has a hole.
-            var isInside = zone.Places.Any(place => place.Id == "small-ruin" && x >= place.Left && x < place.Left + place.Width);
+            // A building is an inside too, also where its roof has a hole.
+            var isInside = zone.Places.Any(place => place.Id is "small-ruin" or "castle-tower" or "ruined-building" && x >= place.Left && x < place.Left + place.Width);
             if (!isInside && !Enumerable.Range(ground, WorldPlan.Height - ground).Any(y => canvas.Kind(x, y).IsSolid()))
             {
                 Assert.Null(canvas.BackWall(x, ground));
@@ -123,8 +125,33 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
         Assert.Equal(Cells(alone.Plan, zones.Worlds[2][5].Canvas), Cells(alone.Plan, alone.Canvas));
     }
 
-    [Fact]
-    public void ADeepHallBetweenCliffsOfVeryDifferentHeightsIsBuilt() => Assert.Contains(ZoneBuilder.Build(WorldPlan.Create(354), 11, LevelFiles.HeroTraversal()).Places, place => place is { Id: "deep-loop", Shape: 2 });
+    [Theory]
+    [InlineData(103, 120)]
+    [InlineData(120, 103)]
+    public void ADeepHallBetweenCliffsOfVeryDifferentHeightsIsBuilt(int leftCliff, int rightCliff)
+    {
+        // Zones have cliffs up to 17 rows apart. Halls of four widths stand beside each other in one block of rock, three of each,
+        // because a hall that does not work at once is built again.
+        const int Ground = 150, Widths = 4, Attempts = 3, Halls = Widths * Attempts, Room = 130;
+        var hall = Place.Require("deep-loop");
+        var canvas = new WorldCanvas(0, Halls * Room);
+        canvas.Rock(0, 0, (Halls * Room) - 1, WorldPlan.Height - 1, 1);
+        var sites = Enumerable.Range(0, Halls).Select(index =>
+        {
+            var width = hall.Width.Min + (index / Attempts * (hall.Width.Max - hall.Width.Min) / (Widths - 1));
+            var cave = Enumerable.Range(0, width).Select(i => leftCliff + ((rightCliff - leftCliff) * i / (width - 1))).ToArray();
+            var site = new PlaceSite(canvas, new(0, 1, 2), new Random(index), new((index * Room) + 5, [.. Enumerable.Repeat(Ground, width)], cave), (index * Room) + 5, width, shape: 2);
+            hall.Build(site);
+            return site;
+        }).ToArray();
+
+        var check = new ReachCheck(LevelFiles.HeroTraversal(), canvas.ToReachGrid([]));
+        Assert.All(sites.Chunk(Attempts), attempts => Assert.Contains(attempts, site =>
+        {
+            var reach = check.From(new(site.Left, leftCliff));
+            return reach.IsReached(site.Right, rightCliff) && !reach.LostFloors.Any(floor => floor.X >= site.Left && floor.X <= site.Right && floor.Y < Ground);
+        }));
+    }
 
     [Fact]
     public void BuildingOnePlaceAgainChangesNoOther() =>
@@ -147,10 +174,10 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
             attempts[index] = 0;
 
             // A place on the ground may change its own columns down to where it digs, and a cave or a way down all of them.
-            // The ground is level where a place stands, so the column beside it tells how high it was.
+            // The ground at the sides of a place stays as it was, and only a mountain stands on ground that is not level.
             var left = plan.Zones[zone].Left;
-            var isAbove = site.Place.IsOnGround && site.Place.WayDirection == 0;
-            var own = isAbove ? draft.Lines.Ground[site.Left - 1 - left] - (site.Place.Id == "burrow" ? Burrow : Pit) : 0;
+            var own = !site.Place.IsOnGround || site.Place.WayDirection == -1 ? 0
+                : Enumerable.Range(site.Left - 1 - left, site.Place.Id == "mountain" ? site.Width : 1).Min(column => draft.Lines.Ground[column]) - (site.Place.Id == "burrow" ? Burrow : Pit);
             for (var cell = 0; cell < before.Length; cell++)
             {
                 var (column, y) = Math.DivRem(cell, WorldPlan.Height);
@@ -166,8 +193,6 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
         return changes;
     }
 
-    private static IEnumerable<int> Columns(BuiltZone zone) => Enumerable.Range(zone.Plan.Left, zone.Plan.Width);
-
     /// <summary>The first and last column that are not the rock at an end of the world.</summary>
     private static (int First, int Last) OpenColumns(BuiltZone zone)
     {
@@ -176,7 +201,7 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
     }
 
     private static int ReachedFloorTiles(BuiltZone zone, int left, int right, int belowGroundBy) =>
-        Columns(zone).Where(x => x >= left && x <= right).Sum(x => Enumerable.Range(0, zone.Ground[x - zone.Plan.Left] - belowGroundBy + 1).Count(y => zone.Check.CanStand(x, y) && zone.Reach.IsReached(x, y)));
+        GeneratedZones.Columns(zone).Where(x => x >= left && x <= right).Sum(x => Enumerable.Range(0, zone.Ground[x - zone.Plan.Left] - belowGroundBy + 1).Count(y => zone.Check.CanStand(x, y) && zone.Reach.IsReached(x, y)));
 
     private static (TileKind2D, byte, byte?)[] Cells(ZonePlan zone, WorldCanvas canvas) =>
         [.. Enumerable.Range(zone.Left, zone.Width).SelectMany(x => Enumerable.Range(0, WorldPlan.Height).Select(y => (canvas.Kind(x, y), canvas.Tileset(x, y), canvas.BackWall(x, y))))];

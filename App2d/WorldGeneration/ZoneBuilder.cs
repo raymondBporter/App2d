@@ -36,9 +36,11 @@ internal static class ZoneBuilder
     /// <summary>How far below the ground the caves are, away from the gates.</summary>
     private const int NearestCave = 28, FarthestCave = 42;
 
-    public static BuiltZone Build(WorldPlan plan, int zone, Traversal traversal)
+    public static BuiltZone Build(WorldPlan plan, int zone, Traversal traversal) => Build(plan, zone, CreateLayout(plan, zone), traversal);
+
+    /// <summary>Builds a zone with the places that a layout names, whatever its recipe is.</summary>
+    public static BuiltZone Build(WorldPlan plan, int zone, ZoneLayout layout, Traversal traversal)
     {
-        var layout = CreateLayout(plan, zone);
         var zonePlan = plan.Zones[zone];
         var tiles = Recipes.Require(zonePlan.Recipe).Tiles[zonePlan.Theme];
         var attempts = new int[layout.Sites.Length];
@@ -93,12 +95,14 @@ internal static class ZoneBuilder
         var lines = CreateLines(zonePlan, leftGate, rightGate, layout, isLast);
         var canvas = new WorldCanvas(zonePlan.Left, zonePlan.Width);
         FillGround(canvas, zonePlan, lines, tiles, isLast);
-        var sites = BuildPlaces(canvas, zonePlan, lines, tiles, layout, attempts);
+        var sites = BuildPlaces(canvas, zonePlan, lines, tiles, layout, CreateDecks(zonePlan, leftGate, rightGate, lines, layout), attempts);
         JoinCaves(canvas, zonePlan, leftGate, rightGate, tiles, layout, sites);
+        BuildBridges(canvas, zonePlan, leftGate, rightGate, tiles, layout, sites);
         return new(canvas, lines, [.. sites]);
     }
 
-    private static GiantTree TreeAt(Vector2i root) => GiantTree.At(new((root.X + 0.5f) * WorldPlan.TileSize, root.Y * WorldPlan.TileSize));
+    /// <summary>The tree that a zone has at a root tile. Its shape follows from the position, so nothing else turns the tile into one.</summary>
+    public static GiantTree TreeAt(Vector2i root) => GiantTree.At(new((root.X + 0.5f) * WorldPlan.TileSize, root.Y * WorldPlan.TileSize));
 
     /// <summary>The ground from gate to gate, level where a place stands on it, and the row that the caves follow below it.</summary>
     private static ZoneLines CreateLines(ZonePlan zone, Gate leftGate, Gate rightGate, ZoneLayout layout, bool isLast)
@@ -117,7 +121,7 @@ internal static class ZoneBuilder
         (int Left, int Right)[] flats =
         [
             (0, GateFlat + (zone.Index == 0 ? ZoneLayout.EndWall : 0)),
-            .. layout.Sites.Where(site => site.Place.IsOnGround).OrderBy(site => site.Left).Select(site => (site.Left - zone.Left - SiteMargin, site.Right - zone.Left + SiteMargin)),
+            .. layout.Sites.Where(site => site.Place.IsOnGround).OrderBy(site => site.Left).SelectMany(LevelColumns).Select(level => (level.Left - zone.Left, level.Right - zone.Left)),
             (zone.Width - 1 - GateFlat - (isLast ? ZoneLayout.EndWall : 0), zone.Width - 1),
         ];
         int CountAfter(int flat) => flats[flat + 1].Left - flats[flat].Right + 1;
@@ -148,6 +152,10 @@ internal static class ZoneBuilder
             RouteBuilder.Steps(random, level, next, count, column => Wanted(from + column), StepAfter(i), run).CopyTo(ground, from);
             level = next;
         }
+
+        static (int Left, int Right)[] LevelColumns(Site site) => site.Place.LevelEnds is { } ends
+            ? [(site.Left - SiteMargin, site.Left + ends - 1), (site.Right - ends + 1, site.Right + SiteMargin)]
+            : [(site.Left - SiteMargin, site.Right + SiteMargin)];
 
         random = WorldSeeds.Stream(zone.GroundSeed, "cave line");
         var (start, end) = (leftGate.Cave ?? leftGate.Ground - random.Next(NearestCave, FarthestCave), rightGate.Cave ?? rightGate.Ground - random.Next(NearestCave, FarthestCave));
@@ -180,13 +188,37 @@ internal static class ZoneBuilder
         }
     }
 
+    /// <summary>The rows in which bridges reach the places above the ground. Each follows the one before it, or the gate, as far as its place allows.</summary>
+    private static Deck[] CreateDecks(ZonePlan zone, Gate leftGate, Gate rightGate, ZoneLines lines, ZoneLayout layout)
+    {
+        var random = WorldSeeds.Stream(zone.GroundSeed, "decks");
+        var decks = new Deck[layout.Sites.Length];
+        foreach (var (index, site) in layout.Sites.Index().Where(site => site.Item.Place.Level == PlaceLevel.Up).OrderBy(site => site.Item.Left))
+        {
+            var before = Find(bridge => bridge.To == index);
+            var after = Find(bridge => bridge.From == index);
+            var (ground, rises) = (lines.Ground.AsSpan(site.Left - lines.Left, site.Width).ToArray().Max(), site.Place.DeckRise(site.Width));
+            var near = after is { To: null } ? rightGate.High : before is { From: { } place } ? decks[place].Row : before is not null ? leftGate.High : null;
+            var rise = near - ground + random.Next(-4, 5) ?? random.Next(rises.Min, rises.Max + 1);
+            decks[index] = new(ground + rises.Clamp(rise), before is not null, after is not null);
+        }
+
+        return decks;
+
+        Bridge? Find(Func<Bridge, bool> isIt)
+        {
+            var found = layout.Bridges.Where(isIt).ToArray();
+            return found.Length > 0 ? found[0] : null;
+        }
+    }
+
     /// <summary>What stands on the ground comes first, because the caves keep away from the ground above them.</summary>
-    private static PlaceSite[] BuildPlaces(WorldCanvas canvas, ZonePlan zone, ZoneLines lines, ZoneTiles tiles, ZoneLayout layout, int[] attempts)
+    private static PlaceSite[] BuildPlaces(WorldCanvas canvas, ZonePlan zone, ZoneLines lines, ZoneTiles tiles, ZoneLayout layout, Deck[] decks, int[] attempts)
     {
         var sites = new PlaceSite[layout.Sites.Length];
         foreach (var (index, site) in layout.Sites.Index().OrderByDescending(site => site.Item.Place.IsOnGround))
         {
-            sites[index] = new(canvas, tiles, WorldSeeds.Stream(zone.GroundSeed, "place", index, attempts[index]), lines, site.Left, site.Width, site.Shape);
+            sites[index] = new(canvas, tiles, WorldSeeds.Stream(zone.GroundSeed, "place", index, attempts[index]), lines, site.Left, site.Width, site.Shape, decks[index]);
             site.Place.Build(sites[index]);
         }
 
@@ -220,5 +252,18 @@ internal static class ZoneBuilder
         }
 
         static Doorway DoorwayOf(PlaceSite site, int direction) => site.Doorways.Single(doorway => doorway.Level == RouteLevel.Cave && doorway.Direction == direction);
+    }
+
+    /// <summary>They come last, so that their posts stand on whatever is below.</summary>
+    private static void BuildBridges(WorldCanvas canvas, ZonePlan zone, Gate leftGate, Gate rightGate, ZoneTiles tiles, ZoneLayout layout, PlaceSite[] sites)
+    {
+        foreach (var (index, bridge) in layout.Bridges.Index())
+        {
+            var from = bridge.From is { } left ? DoorwayOf(sites[left], 1) : new(new(zone.Left, leftGate.High!.Value), 1, RouteLevel.High);
+            var to = bridge.To is { } right ? DoorwayOf(sites[right], -1) : new(new(zone.Left + zone.Width - 1, rightGate.High!.Value), -1, RouteLevel.High);
+            RouteBuilder.Join(canvas, from, to, tiles, WorldSeeds.Stream(zone.GroundSeed, "bridge", index));
+        }
+
+        static Doorway DoorwayOf(PlaceSite site, int direction) => site.Doorways.Single(doorway => doorway.Level == RouteLevel.High && doorway.Direction == direction);
     }
 }
