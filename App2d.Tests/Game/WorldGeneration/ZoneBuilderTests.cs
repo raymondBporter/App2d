@@ -104,6 +104,27 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
     });
 
     [Fact]
+    public void EveryPostCarriesItsHeadAndStandsOnSomething()
+    {
+        var posts = zones.All.SelectMany(zone => zone.Canvas.Posts.Select(post => (zone, post))).ToArray();
+        Assert.NotEmpty(posts);
+        Assert.Empty(posts.Where(item => !item.zone.Canvas.Kind(item.post.X, item.post.Y + 1).IsSolid())
+            .Select(item => $"The post at {item.post} has no head."));
+        Assert.Empty(posts.Where(item => !Stands(item.zone.Canvas, item.post)).Select(item => $"The post at {item.post} ends in the air."));
+
+        static bool Stands(WorldCanvas canvas, Vector2i post)
+        {
+            var y = post.Y;
+            while (y >= 0 && !canvas.Kind(post.X, y).IsSolid() && canvas.BackWall(post.X, y) is not null)
+            {
+                y--;
+            }
+
+            return y < 0 || canvas.Kind(post.X, y).IsSolid();
+        }
+    }
+
+    [Fact]
     public void DeepLoopsComeInAtLeastThreeShapes() =>
         Assert.True(zones.All.SelectMany(zone => zone.Places).Where(place => place.Id == "deep-loop").Select(place => place.Shape).Distinct().Count() >= 3);
 

@@ -12,6 +12,11 @@ internal sealed class WorldCanvas(int left, int width)
 {
     private readonly Cell[] _cells = new Cell[Ensure.Positive(width) * WorldPlan.Height];
 
+    private readonly List<Vector2i> _posts = [];
+
+    /// <summary>The top cell of each post that was stood here, for the rule that every post carries something.</summary>
+    public IReadOnlyList<Vector2i> Posts => _posts;
+
     public TileKind2D Kind(int x, int y) => At(x, y).Kind;
 
     public byte Tileset(int x, int y) => At(x, y).Tileset;
@@ -32,6 +37,7 @@ internal sealed class WorldCanvas(int left, int width)
     /// <summary>Stands a post behind everything, from a row down to the first rock or inside.</summary>
     public void Post(int x, int top, byte tileset)
     {
+        _posts.Add(new(x, top));
         for (var y = top; y >= 0 && !Kind(x, y).IsSolid() && BackWall(x, y) is null; y--)
         {
             At(x, y) = At(x, y) with { BackWall = tileset };

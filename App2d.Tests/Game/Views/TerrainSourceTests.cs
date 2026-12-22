@@ -212,10 +212,15 @@ public sealed class ViewportTerrainSource2DTests
         }
     }
 
-    [Fact]
-    public void AFloorUnderABackWallUsesThePlainEdge()
+    [Theory]
+    [InlineData("ink-medieval-ground")]
+    [InlineData("ink-medieval-wall")]
+    [InlineData("ink-prehistoric-ground")]
+    [InlineData("ink-prehistoric-wall")]
+    [InlineData("ink-wasteland-ground")]
+    [InlineData("ink-wasteland-wall")]
+    public void AFloorUnderABackWallUsesThePlainEdge(string tileset)
     {
-        const string tileset = "ink-prehistoric-ground";
         var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, [tileset]);
         map.SetTileKind(1, 1, TileKind2D.Solid);
         map.SetTile(5, 1, new(TileKind2D.Solid, 0));
@@ -240,12 +245,20 @@ public sealed class ViewportTerrainSource2DTests
     [Fact]
     public void ABackWallHasAnInkEdgeOnlyWhereItFacesTheSky()
     {
-        // A post on the ground with a block on top: sky left and right of it, none above or below.
-        var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
-        map.SetTileKind(4, 1, TileKind2D.Solid);
-        map.SetTile(4, 2, new(TileKind2D.Empty, 0, 1));
-        map.SetTile(4, 3, new(TileKind2D.Empty, 0, 1));
-        map.SetTileKind(4, 4, TileKind2D.Solid);
+        // A wall with a window in it, framed by terrain: only the window shows sky, and it is inked on all four sides.
+        const string tileset = "ink-prehistoric-ground";
+        var map = new EditableTileMap2D(8, 8, 32f, 8, Vector2f.Zero, [tileset]);
+        for (var y = 1; y <= 5; y++)
+        {
+            for (var x = 1; x <= 5; x++)
+            {
+                if (x is 1 or 5 || y is 1 or 5)
+                    map.SetTileKind(x, y, TileKind2D.Solid);
+                else if (x != 3 || y != 3)
+                    map.SetTile(x, y, new(TileKind2D.Empty, 0, 1));
+            }
+        }
+
         using var textures = new TextureCache2D(TestAssetPath.Root);
         using var terrain = new TerrainSource(map);
         using var level = TestLevels.Create(map);
@@ -253,11 +266,49 @@ public sealed class ViewportTerrainSource2DTests
 
         var walls = view.GetBackWallVisuals(terrain.GetChunk(new(0, 0)));
 
-        // The wall itself, then a line down each side of both its tiles.
-        Assert.Equal(5, walls.Count);
-        var post = map.GridGeometry.GetCellBounds(new(4, 2));
-        Assert.Equal(2, walls.Count(wall => wall.Position.X < post.Center.X));
-        Assert.Equal(2, walls.Count(wall => wall.Position.X > post.Center.X));
+        // The lines are 12 high or wide, at the side of their tile that is towards the window.
+        var lines = walls.Where(wall => wall.LocalBounds.Size.X < 32f || wall.LocalBounds.Size.Y < 32f).ToArray();
+        Assert.Equal(4, lines.Length);
+        AssertLine(3, 2, new(0, 10), "top-inside.png");
+        AssertLine(3, 4, new(0, -10), "bottom.png");
+        AssertLine(2, 3, new(10, 0), "right.png");
+        AssertLine(4, 3, new(-10, 0), "left.png");
+
+        void AssertLine(int x, int y, Vector2f offset, string picture)
+        {
+            var texture = textures.Load(Path.Combine("environments", "tilesets", tileset, "surfaces", picture));
+            var line = Assert.Single(lines, wall => wall.Position == map.GridGeometry.GetCellBounds(new(x, y)).Center + offset);
+            Assert.Same(texture, Assert.IsType<TextureShader2D>(line.Shader).Texture);
+        }
+    }
+
+    [Fact]
+    public void ABackWallPaintedAtAChunkEdgeRedrawsTheNeighbourChunk()
+    {
+        const string tileset = "ink-prehistoric-ground";
+        var map = new EditableTileMap2D(16, 16, 32f, 8, Vector2f.Zero, [tileset]);
+        // In the first chunk: a floor in its top row, and a wall in its right column with sky beside it.
+        map.SetTileKind(2, 7, TileKind2D.Solid);
+        map.SetTile(7, 3, new(TileKind2D.Empty, 0, 1));
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(new Scene2D(), textures, terrain, level);
+        var plain = textures.Load(Path.Combine("environments", "tilesets", tileset, "surfaces", "top-inside.png"));
+        var right = textures.Load(Path.Combine("environments", "tilesets", tileset, "surfaces", "right.png"));
+        bool Draws(List<WorldObject2D> visuals, Texture2D texture) => visuals.Any(visual => visual.Shader is TextureShader2D shader && shader.Texture == texture);
+
+        var before = terrain.GetChunk(new(0, 0));
+        Assert.False(Draws(view.GetTerrainVisuals(before), plain));
+        Assert.True(Draws(view.GetBackWallVisuals(before), right));
+
+        // Both in other chunks: above the floor, and beside the wall.
+        map.SetTile(2, 8, new(TileKind2D.Empty, 0, 1));
+        map.SetTile(8, 3, new(TileKind2D.Empty, 0, 1));
+
+        var after = terrain.GetChunk(new(0, 0));
+        Assert.True(Draws(view.GetTerrainVisuals(after), plain));
+        Assert.False(Draws(view.GetBackWallVisuals(after), right));
     }
 
     [Fact]

@@ -74,7 +74,14 @@ internal sealed class Mountain : Place
     private sealed record Slope(int[] Rows, List<(int Column, Ledge Ledge)> Cliffs);
 
     /// <summary>A wall with a floor below it and one on top of it. Outward (-1 is left) is where the climb goes up before it.</summary>
-    private readonly record struct Cliff(int X, int Low, int High, int Outward);
+    private readonly record struct Cliff(int X, int Low, int High, int Outward)
+    {
+        /// <summary>The first of the columns in which the climb before the wall goes up.</summary>
+        public int ClimbLeft => Outward < 0 ? X - ClimbWidth : X + 1;
+
+        /// <summary>Whether that climb goes through the deck of a floor in this column.</summary>
+        public bool ClimbsThrough(int x, int floor) => x >= ClimbLeft && x < ClimbLeft + ClimbWidth && floor > Low && floor <= High;
+    }
 
     /// <summary>How a gallery ends: in the rock, at a window beside it, or open.</summary>
     private enum End { Rock, Window, Mouth }
@@ -926,7 +933,7 @@ internal sealed class Mountain : Place
     /// <summary>The climb before a wall. Planks make a balcony of a shelf that a gallery opens on. A bare wall may have handholds as well.</summary>
     private static void ClimbCliff(Massif rock, Cliff cliff)
     {
-        var (site, left, low, high) = (rock.Site, cliff.Outward < 0 ? cliff.X - ClimbWidth : cliff.X + 1, cliff.Low, cliff.High);
+        var (site, left, low, high) = (rock.Site, cliff.ClimbLeft, cliff.Low, cliff.High);
         int[] below = [.. Enumerable.Range(left, ClimbWidth).Select(x => Math.Max(low, rock.TopAt(x)))];
         Climb(rock, left, below, [.. Enumerable.Repeat(high, ClimbWidth)], 0.35f, startsLeft: cliff.Outward < 0);
         if (site.Canvas.Kind(left + (ClimbWidth / 2), high - 2).IsLadder() || rock.Mouths.Exists(mouth => mouth.Row == high && Math.Abs(mouth.X - cliff.X) <= ClimbWidth))
@@ -950,7 +957,10 @@ internal sealed class Mountain : Place
         }
     }
 
-    /// <summary>Planks from the sides of the place to where the bridges' row meets the mountain. Low over a slope they have no post, or its head would be in the way.</summary>
+    /// <summary>
+    /// Planks from the sides of the place to where the bridges' row meets the mountain. Low over a slope, and where a climb
+    /// comes up through them, they have no post, or its head would be in the way.
+    /// </summary>
     private static void AddDecks(Massif rock)
     {
         const int Headroom = 8;
@@ -959,10 +969,16 @@ internal sealed class Mountain : Place
         {
             var length = Enumerable.Range(0, site.Width).First(i => site.Canvas.Kind(side < 0 ? site.Left + i : site.Right - i, row - 1).IsSolid());
             var left = side < 0 ? site.Left : site.Right - length + 1;
-            RouteBuilder.Planks(site.Canvas, left, [.. Enumerable.Repeat(row, length)], site.Tiles);
-            foreach (var x in Enumerable.Range(left, length).Where(x => row - rock.TopAt(x) < Headroom))
+            foreach (var x in Enumerable.Range(left, length))
             {
-                site.Canvas.Planks(x, x, row - 1, site.Tiles.Ground);
+                if (row - rock.TopAt(x) < Headroom || rock.Cliffs.Exists(cliff => cliff.ClimbsThrough(x, row)))
+                {
+                    site.Canvas.Planks(x, x, row - 1, site.Tiles.Ground);
+                }
+                else
+                {
+                    RouteBuilder.Planks(site.Canvas, x, [row], site.Tiles);
+                }
             }
         }
     }
