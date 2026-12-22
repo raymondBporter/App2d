@@ -99,33 +99,33 @@ public sealed class MusicPerformanceTests(ITestOutputHelper output)
         using var mixer = new MusicMixer2D(new Dictionary<string, MusicCue2D> { ["a"] = cue },
             c => new(c, [new BlockingStem(entered, release), new MusicStreamTests.FakeStem(16384, static _ => 0)]));
         mixer.Select("a", "explore");
-        var render = Task.Run(() => mixer.Read(new float[2048]));
+        // On a thread of its own. Tests that generate worlds keep the thread pool busy, and a task may wait there for seconds.
+        var render = Task.Factory.StartNew(() => mixer.Read(new float[2048]), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try
         {
-            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)), "Audio read never entered the decoder.");
-            var control = Task.Run(() =>
-            {
-                mixer.Select("a", "combat");
-                mixer.Volume = .25f;
-            });
-            await control.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.False(render.IsCompleted); // Controls completed while decoding remained blocked.
+            Assert.True(entered.Wait(BlockingStem.Patience), "Audio read never entered the decoder.");
+            // Controls that wait for the decoder come back only when it has lost its patience, and then the read has failed.
+            mixer.Select("a", "combat");
+            mixer.Volume = .25f;
+            Assert.False(render.IsCompleted);
         }
         finally
         {
             release.Set();
-            await render.WaitAsync(TimeSpan.FromSeconds(5));
+            await render;
         }
     }
 
     private sealed class BlockingStem(ManualResetEventSlim entered, ManualResetEventSlim release) : IMusicStem2D
     {
+        public static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
+
         public int Read(float[] buffer, int offset, int count)
         {
             entered.Set();
-            if (!release.Wait(TimeSpan.FromSeconds(15)))
+            if (!release.Wait(Patience))
             {
-                throw new TimeoutException("Test decoder was never released.");
+                throw new TimeoutException("The decoder was never released: something waits for it.");
             }
 
             buffer.AsSpan(offset, count).Clear();

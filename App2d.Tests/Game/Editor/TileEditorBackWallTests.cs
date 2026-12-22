@@ -1,7 +1,6 @@
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
-using Microsoft.Data.Sqlite;
 
 namespace App2d.Tests.Game.Editor;
 
@@ -65,9 +64,5 @@ public sealed class TileEditorBackWallTests : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => SmokeLevel.Delete(_root);
 }

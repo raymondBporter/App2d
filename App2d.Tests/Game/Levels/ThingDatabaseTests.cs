@@ -175,7 +175,7 @@ public sealed class ThingDatabase2DTests : IDisposable
     /// <summary>Closes pooled connections first: SQLite keeps the file open, and the bytes must be read after every write has landed.</summary>
     private static byte[] ReadBytes(string path)
     {
-        SqliteConnection.ClearAllPools();
+        LevelDatabase.ReleaseFile(path);
         return File.ReadAllBytes(path);
     }
 
@@ -221,31 +221,11 @@ public sealed class ThingDatabase2DTests : IDisposable
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Mode = SqliteOpenMode.ReadWrite
+            Mode = SqliteOpenMode.ReadWriteCreate
         }.ToString());
         connection.Open();
         return connection;
     }
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        if (!Directory.Exists(_directory))
-        {
-            return;
-        }
-
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                Directory.Delete(_directory, recursive: true);
-                return;
-            }
-            catch (IOException) when (attempt < 10)
-            {
-                Thread.Sleep(20);
-            }
-        }
-    }
+    public void Dispose() => SmokeLevel.Delete(_directory);
 }

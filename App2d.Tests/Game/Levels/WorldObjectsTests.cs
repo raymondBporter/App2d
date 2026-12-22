@@ -145,19 +145,5 @@ public sealed class WorldObjectsTests : IDisposable
         return WorldFile.Load(path);
     }
 
-    public void Dispose()
-    {
-        // The directory is created by this fixture; close its SQLite pools before removing it.
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        foreach (var mode in new[] { Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly, Microsoft.Data.Sqlite.SqliteOpenMode.ReadWriteCreate })
-        {
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
-            {
-                DataSource = Path.Combine(_root, "map.db"),
-                Mode = mode
-            }.ToString());
-            Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
-        }
-        Directory.Delete(_root, true);
-    }
+    public void Dispose() => SmokeLevel.Delete(_root);
 }
