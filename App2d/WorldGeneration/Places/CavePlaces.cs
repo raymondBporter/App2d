@@ -153,8 +153,8 @@ internal static class CaveTools
         return Enumerable.Range(first, Math.Min(floors.Length - 1, to) - first + 1).Max(i => floors[i]);
     }
 
-    /// <summary>The highest row that a roof may reach: enough rock has to stay below the ground for a pit in it.</summary>
-    public static int HighestRoof(PlaceSite site) => Enumerable.Range(site.Left, site.Width).Min(site.GroundAt) - 6;
+    /// <summary>The highest row that a roof may reach, with some rock left between it and whatever stands above.</summary>
+    public static int HighestRoof(PlaceSite site) => Enumerable.Range(site.Left, site.Width).Min(site.LowestGroundAt) - 6;
 }
 
 /// <summary>
@@ -513,7 +513,7 @@ internal sealed class DeepLoop : Place
     public override void Build(PlaceSite site)
     {
         var (from, to) = (site.CaveAt(site.Left), site.CaveAt(site.Right));
-        var depth = site.GroundAt(site.Left + (site.Width / 2)) - site.Between(45, 60);
+        var depth = site.LowestGroundAt(site.Left + (site.Width / 2)) - site.Between(45, 60);
         var bottom = Math.Max(Math.Min(depth, Math.Min(from, to) - 16), Math.Max(from, to) - 34);
         switch (site.Shape)
         {
@@ -664,7 +664,8 @@ internal sealed class DeepLoop : Place
 
             var wanted = (int)MathF.Round(float.Lerp(row, to.Y, Math.Min(1f, 8f / room))) + site.Between(-2, 2);
             var reach = RouteBuilder.HighestStep * (((room - length) / 12) + 1);
-            row = Math.Clamp(wanted, Math.Max(row - RouteBuilder.HighestStep, to.Y - reach), Math.Min(row + RouteBuilder.HighestStep, to.Y + reach));
+            // The step counts most. Between cliffs too far apart in height the last gap stays too high, and the way is over the floor.
+            row = Math.Clamp(Math.Clamp(wanted, to.Y - reach, to.Y + reach), row - RouteBuilder.HighestStep, row + RouteBuilder.HighestStep);
             AddIsland(site, floors, x, row, length);
             x += length + site.Between(3, 4);
         }

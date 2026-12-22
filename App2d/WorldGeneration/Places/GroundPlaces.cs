@@ -91,7 +91,8 @@ internal sealed class RockArch : Place
 /// <summary>A gap in the ground with spikes at its bottom. Whoever falls in finds a step at either side.</summary>
 internal sealed class SpikePit : Place
 {
-    private const int Depth = 3, Margin = 3;
+    public const int Depth = 3;
+    private const int Margin = 3;
 
     public override string Id => "spike-pit";
     public override PlaceLevel Level => PlaceLevel.Ground;

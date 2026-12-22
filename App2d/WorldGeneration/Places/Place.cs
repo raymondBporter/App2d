@@ -69,8 +69,11 @@ internal sealed class PlaceSite(WorldCanvas canvas, ZoneTiles tiles, Random rand
     public IReadOnlyList<Vector2i> Trees => _trees;
     public IReadOnlyList<Vector2i> Lifts => _lifts;
 
-    /// <summary>The row in which the player walks along the ground.</summary>
+    /// <summary>The row in which the player walks along the ground. Other places may change it in their columns, so a cave below them asks for the lowest ground.</summary>
     public int GroundAt(int x) => lines.Ground[x - lines.Left];
+
+    /// <summary>How low the ground can be, whatever stands on it.</summary>
+    public int LowestGroundAt(int x) => lines.LowestGround[x - lines.Left];
 
     /// <summary>The row that the caves of the zone follow, between the caves at its gates. It is always well below the ground.</summary>
     public int CaveAt(int x) => lines.Cave[x - lines.Left];
@@ -114,4 +117,8 @@ internal sealed class PlaceSite(WorldCanvas canvas, ZoneTiles tiles, Random rand
 }
 
 /// <summary>The rows that a zone's ground and its caves follow, from its left border on.</summary>
-internal sealed record ZoneLines(int Left, int[] Ground, int[] Cave);
+internal sealed record ZoneLines(int Left, int[] Ground, int[] Cave)
+{
+    /// <summary>The ground before any place changed it, less the deepest pit. Caves go by it, so they stay the same when a place above them is built again.</summary>
+    public ImmutableArray<int> LowestGround { get; } = [.. Ground.Select(row => row - SpikePit.Depth)];
+}

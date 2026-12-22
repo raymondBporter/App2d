@@ -117,7 +117,54 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
         Assert.True(zones.All.SelectMany(zone => zone.Places).Where(place => place.Id == "deep-loop").Select(place => place.Shape).Distinct().Count() >= 3);
 
     [Fact]
-    public void AZoneIsTheSameWhenBuiltAlone() => Assert.Equal(Cells(zones.Worlds[2][5]), Cells(ZoneBuilder.Build(GeneratedZones.Plan(2), 5, LevelFiles.HeroTraversal())));
+    public void AZoneIsTheSameWhenBuiltAlone()
+    {
+        var alone = ZoneBuilder.Build(GeneratedZones.Plan(2), 5, LevelFiles.HeroTraversal());
+        Assert.Equal(Cells(alone.Plan, zones.Worlds[2][5].Canvas), Cells(alone.Plan, alone.Canvas));
+    }
+
+    [Fact]
+    public void ADeepHallBetweenCliffsOfVeryDifferentHeightsIsBuilt() => Assert.Contains(ZoneBuilder.Build(WorldPlan.Create(354), 11, LevelFiles.HeroTraversal()).Places, place => place is { Id: "deep-loop", Shape: 2 });
+
+    [Fact]
+    public void BuildingOnePlaceAgainChangesNoOther() =>
+        Assert.Empty(Enumerable.Range(0, 4 * WorldPlan.DefaultZoneCount).AsParallel().SelectMany(index => ChangesToOthers(GeneratedZones.Plan(index / WorldPlan.DefaultZoneCount), index % WorldPlan.DefaultZoneCount)));
+
+    /// <summary>Builds each place of a zone again, and tells of the first cell that changes where another place may be.</summary>
+    private static List<string> ChangesToOthers(WorldPlan plan, int zone)
+    {
+        // The deepest that places on the ground dig.
+        const int Burrow = 15, Pit = 3;
+        var changes = new List<string>();
+        var layout = ZoneBuilder.CreateLayout(plan, zone);
+        var attempts = new int[layout.Sites.Length];
+        var draft = ZoneBuilder.Draw(plan, zone, layout, attempts);
+        var before = Cells(plan.Zones[zone], draft.Canvas);
+        foreach (var (index, site) in layout.Sites.Index())
+        {
+            attempts[index] = 1;
+            var after = Cells(plan.Zones[zone], ZoneBuilder.Draw(plan, zone, layout, attempts).Canvas);
+            attempts[index] = 0;
+
+            // A place on the ground may change its own columns down to where it digs, and a cave or a way down all of them.
+            // The ground is level where a place stands, so the column beside it tells how high it was.
+            var left = plan.Zones[zone].Left;
+            var isAbove = site.Place.IsOnGround && site.Place.WayDirection == 0;
+            var own = isAbove ? draft.Lines.Ground[site.Left - 1 - left] - (site.Place.Id == "burrow" ? Burrow : Pit) : 0;
+            for (var cell = 0; cell < before.Length; cell++)
+            {
+                var (column, y) = Math.DivRem(cell, WorldPlan.Height);
+                var isOwn = left + column >= site.Left && left + column <= site.Right && y >= own;
+                if (!isOwn && before[cell] != after[cell])
+                {
+                    changes.Add($"World {plan.Seed}, zone {zone}: building {site.Place.Id} at {site.Left - left} again changes {column}, {y}.");
+                    break;
+                }
+            }
+        }
+
+        return changes;
+    }
 
     private static IEnumerable<int> Columns(BuiltZone zone) => Enumerable.Range(zone.Plan.Left, zone.Plan.Width);
 
@@ -131,6 +178,6 @@ public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<Gener
     private static int ReachedFloorTiles(BuiltZone zone, int left, int right, int belowGroundBy) =>
         Columns(zone).Where(x => x >= left && x <= right).Sum(x => Enumerable.Range(0, zone.Ground[x - zone.Plan.Left] - belowGroundBy + 1).Count(y => zone.Check.CanStand(x, y) && zone.Reach.IsReached(x, y)));
 
-    private static (TileKind2D, byte, byte?)[] Cells(BuiltZone zone) =>
-        [.. Columns(zone).SelectMany(x => Enumerable.Range(0, WorldPlan.Height).Select(y => (zone.Canvas.Kind(x, y), zone.Canvas.Tileset(x, y), zone.Canvas.BackWall(x, y))))];
+    private static (TileKind2D, byte, byte?)[] Cells(ZonePlan zone, WorldCanvas canvas) =>
+        [.. Enumerable.Range(zone.Left, zone.Width).SelectMany(x => Enumerable.Range(0, WorldPlan.Height).Select(y => (canvas.Kind(x, y), canvas.Tileset(x, y), canvas.BackWall(x, y))))];
 }

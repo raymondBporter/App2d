@@ -14,6 +14,9 @@ internal readonly record struct BuiltPlace(string Id, PlaceLevel Level, int Shap
 /// </summary>
 internal sealed record BuiltZone(ZonePlan Plan, WorldCanvas Canvas, ImmutableArray<int> Ground, ImmutableArray<BuiltPlace> Places, ImmutableArray<Way> Ways, ImmutableArray<Vector2i> Trees, ImmutableArray<Vector2i> Lifts, ImmutableArray<int> RepairLadders, ReachCheck Check, ReachResult Reach);
 
+/// <summary>A zone that is drawn but not checked yet, with a site for each place of its layout.</summary>
+internal sealed record ZoneDraft(WorldCanvas Canvas, ZoneLines Lines, ImmutableArray<PlaceSite> Sites);
+
 /// <summary>A world that cannot be made. It says which seed and which spot, because another seed will do.</summary>
 public sealed class WorldGenerationException(ulong seed, int zone, Vector2i spot, string reason)
     : Exception($"World {seed} cannot be made: zone {zone} fails at column {spot.X}, row {spot.Y}. {reason}");
@@ -35,22 +38,15 @@ internal static class ZoneBuilder
 
     public static BuiltZone Build(WorldPlan plan, int zone, Traversal traversal)
     {
-        Ensure.NotNull(plan);
-        var zonePlan = plan.Zones[Ensure.Index(zone, plan.Zones.Length)];
-        var (leftGate, rightGate, isLast) = (plan.Gates[zone], plan.Gates[zone + 1], zone == plan.Zones.Length - 1);
-        var layout = ZoneLayout.Create(zonePlan, leftGate, rightGate, WorldSeeds.Stream(zonePlan.GroundSeed, "places"));
+        var layout = CreateLayout(plan, zone);
+        var zonePlan = plan.Zones[zone];
         var tiles = Recipes.Require(zonePlan.Recipe).Tiles[zonePlan.Theme];
         var attempts = new int[layout.Sites.Length];
         while (true)
         {
-            var lines = CreateLines(zonePlan, leftGate, rightGate, layout, isLast);
-            var canvas = new WorldCanvas(zonePlan.Left, zonePlan.Width);
-            FillGround(canvas, zonePlan, lines, tiles, isLast);
-            var sites = BuildPlaces(canvas, zonePlan, lines, tiles, layout, attempts);
-            JoinCaves(canvas, zonePlan, leftGate, rightGate, tiles, layout, sites);
-
+            var (canvas, lines, sites) = Draw(plan, zone, layout, attempts);
             ImmutableArray<Vector2i> trees = [.. sites.SelectMany(site => site.Trees)];
-            var start = new Vector2i(zonePlan.Left + (zone == 0 ? ZoneLayout.EndWall : 0), leftGate.Ground);
+            var start = new Vector2i(zonePlan.Left + (zone == 0 ? ZoneLayout.EndWall : 0), plan.Gates[zone].Ground);
             var ladders = ImmutableArray.CreateBuilder<int>();
             while (true)
             {
@@ -80,6 +76,26 @@ internal static class ZoneBuilder
                 break;
             }
         }
+    }
+
+    public static ZoneLayout CreateLayout(WorldPlan plan, int zone)
+    {
+        Ensure.NotNull(plan);
+        var zonePlan = plan.Zones[Ensure.Index(zone, plan.Zones.Length)];
+        return ZoneLayout.Create(zonePlan, plan.Gates[zone], plan.Gates[zone + 1], WorldSeeds.Stream(zonePlan.GroundSeed, "places"));
+    }
+
+    /// <summary>Draws a zone without looking whether the player can get everywhere. Each place is drawn as its attempt number says.</summary>
+    public static ZoneDraft Draw(WorldPlan plan, int zone, ZoneLayout layout, int[] attempts)
+    {
+        var (zonePlan, leftGate, rightGate, isLast) = (plan.Zones[zone], plan.Gates[zone], plan.Gates[zone + 1], zone == plan.Zones.Length - 1);
+        var tiles = Recipes.Require(zonePlan.Recipe).Tiles[zonePlan.Theme];
+        var lines = CreateLines(zonePlan, leftGate, rightGate, layout, isLast);
+        var canvas = new WorldCanvas(zonePlan.Left, zonePlan.Width);
+        FillGround(canvas, zonePlan, lines, tiles, isLast);
+        var sites = BuildPlaces(canvas, zonePlan, lines, tiles, layout, attempts);
+        JoinCaves(canvas, zonePlan, leftGate, rightGate, tiles, layout, sites);
+        return new(canvas, lines, [.. sites]);
     }
 
     private static GiantTree TreeAt(Vector2i root) => GiantTree.At(new((root.X + 0.5f) * WorldPlan.TileSize, root.Y * WorldPlan.TileSize));
