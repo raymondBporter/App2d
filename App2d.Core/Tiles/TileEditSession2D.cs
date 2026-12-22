@@ -31,6 +31,8 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     /// <summary>
     /// Paints the brush's half of one cell as one undoable value and keeps the other half. Out-of-bounds coordinates and
     /// writes that would not change the cell are ignored, so a drag over unchanged tiles records nothing to undo.
+    /// Rock without a wall behind it that gives way to something else takes the wall from beside it: a cave goes on where one
+    /// digs, instead of showing the sky.
     /// </summary>
     public void Paint(int x, int y, TileCell2D cell, TileBrush brush)
     {
@@ -41,7 +43,28 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
             return;
         }
 
-        Write(x, y, Brushed(_map.GetTile(x, y), cell, brush));
+        var before = _map.GetTile(x, y);
+        var tile = Brushed(before, cell, brush);
+        if (before.Kind.IsSolid() && !tile.Kind.IsSolid() && !tile.HasBackWall)
+        {
+            tile = new(tile.Kind, tile.TilesetIndex, BackWallBeside(x, y));
+        }
+
+        Write(x, y, tile);
+    }
+
+    /// <summary>The wall behind the first of the four neighbours through which one can be seen, or 0.</summary>
+    private byte BackWallBeside(int x, int y)
+    {
+        foreach (var (nextX, nextY) in new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) })
+        {
+            if (_map.GetTile(nextX, nextY) is { HasBackWall: true } next && !next.Kind.IsSolid())
+            {
+                return next.BackWall;
+            }
+        }
+
+        return 0;
     }
 
     private void Write(int x, int y, TileCell2D tile)

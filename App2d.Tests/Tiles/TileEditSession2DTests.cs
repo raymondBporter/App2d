@@ -292,6 +292,92 @@ public sealed class TileEditSession2DTests
         Assert.Equal(before, map.GetTile(4, 4));
     }
 
+    /// <summary>The generator gives rock no wall, so a hole dug beside a cave or a room would show the sky.</summary>
+    [Theory]
+    [InlineData(TileKind2D.Empty, -1, 0)]
+    [InlineData(TileKind2D.Empty, 1, 0)]
+    [InlineData(TileKind2D.Empty, 0, -1)]
+    [InlineData(TileKind2D.Empty, 0, 1)]
+    [InlineData(TileKind2D.Ladder, 1, 0)]
+    [InlineData(TileKind2D.OneWay, 0, 1)]
+    public void RockReplacedBesideAnInsideTakesTheWallFromThere(TileKind2D kind, int insideX, int insideY)
+    {
+        var rock = new TileCell2D(TileKind2D.Solid, 1);
+        var map = WithCell(rock);
+        // Rock may have a wall too, but nobody sees that one.
+        foreach (var (x, y) in new[] { (3, 4), (5, 4), (4, 3), (4, 5) })
+        {
+            map.SetTile(x, y, new(TileKind2D.Solid, 1, 1));
+        }
+
+        map.SetTile(4 + insideX, 4 + insideY, new(TileKind2D.Empty, 0, 3));
+        var session = new TileEditSession2D(map);
+
+        Paint(session, new(kind, 2), TileBrush.Tile);
+
+        Assert.Equal(new TileCell2D(kind, 2, 3), map.GetTile(4, 4));
+        session.Undo();
+        Assert.Equal(rock, map.GetTile(4, 4));
+    }
+
+    [Fact]
+    public void AStrokeDigsOnWithTheWallBehindIt()
+    {
+        var map = new EditableTileMap2D(6, 1, 32f, 3, tilesetIds: ["cave", "moss"]);
+        map.SetTile(0, 0, new(TileKind2D.Empty, 0, 2));
+        for (var x = 1; x < 6; x++)
+        {
+            map.SetTile(x, 0, new(TileKind2D.Solid, 1));
+        }
+
+        var session = new TileEditSession2D(map);
+        session.BeginStroke();
+        session.PaintLine(1, 0, 4, 0, default, TileBrush.Tile);
+        session.EndStroke();
+
+        Assert.All(Enumerable.Range(1, 4), x => Assert.Equal(new TileCell2D(TileKind2D.Empty, 0, 2), map.GetTile(x, 0)));
+        Assert.Equal(new TileCell2D(TileKind2D.Solid, 1), map.GetTile(5, 0));
+        session.Undo();
+        Assert.All(Enumerable.Range(1, 5), x => Assert.Equal(new TileCell2D(TileKind2D.Solid, 1), map.GetTile(x, 0)));
+    }
+
+    [Fact]
+    public void RockTakenAwayUnderTheOpenSkyShowsTheSky()
+    {
+        var map = WithCell(new(TileKind2D.Solid, 1));
+        map.SetTile(4, 3, new(TileKind2D.Solid, 1, 3));
+
+        Paint(new TileEditSession2D(map), default, TileBrush.Tile);
+
+        Assert.Equal(default, map.GetTile(4, 4));
+    }
+
+    /// <summary>Only rock hides what is behind it. A plank in the mouth of a cave stays in the open.</summary>
+    [Fact]
+    public void ATileThatWasSeenThroughTakesNoWallFromBesideIt()
+    {
+        var map = WithCell(default);
+        map.SetTile(3, 4, new(TileKind2D.Empty, 0, 3));
+
+        Paint(new TileEditSession2D(map), new(TileKind2D.OneWay, 1), TileBrush.Tile);
+
+        Assert.Equal(new TileCell2D(TileKind2D.OneWay, 1), map.GetTile(4, 4));
+    }
+
+    [Fact]
+    public void AWallThatWasTakenFromBesideCanBeTakenAwayAgain()
+    {
+        var map = WithCell(new(TileKind2D.Solid, 1));
+        map.SetTile(3, 4, new(TileKind2D.Empty, 0, 3));
+        var session = new TileEditSession2D(map);
+        Paint(session, default, TileBrush.Tile);
+        Assert.Equal(3, map.GetBackWall(4, 4));
+
+        Paint(session, default, TileBrush.BackWall);
+
+        Assert.Equal(default, map.GetTile(4, 4));
+    }
+
     [Fact]
     public void FloodFillingABackWallKeepsEveryTile()
     {
