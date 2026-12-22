@@ -7,6 +7,8 @@ using App2d.Core.Objects;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.Simulation.Level;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 
 namespace App2d.Editor;
@@ -39,7 +41,7 @@ internal sealed class TileEditor : IDisposable
     private bool _hasLastPainted;
     private readonly List<ThingDefinition> _thingDefinitions = [];
     private readonly List<PlacedThing> _positionThings = [];
-    private Stack<(Action<LevelDatabase> Apply, bool TouchesObjects)> _thingUndo = [];
+    private Stack<(Action<LevelDatabase> Apply, bool ChangesWorld)> _thingUndo = [];
     private bool _isPlacingThing;
     private PlacedThing? _positionDragOriginal;
     private Vector2f _positionDragStart;
@@ -67,7 +69,7 @@ internal sealed class TileEditor : IDisposable
 
     private IReadOnlyList<MapData> _maps = [];
     private readonly Dictionary<int, TileEditSession2D> _mapSessions = [];
-    private readonly Dictionary<int, Stack<(Action<LevelDatabase> Apply, bool TouchesObjects)>> _mapThingUndo = [];
+    private readonly Dictionary<int, Stack<(Action<LevelDatabase> Apply, bool ChangesWorld)>> _mapThingUndo = [];
     public int SelectedMapIndex { get; private set; }
     public string MapLabel => _maps.Count == 0 ? "Tile editor" : $"{_maps[SelectedMapIndex].ZoneId} / {_maps[SelectedMapIndex].Name}";
     public int MapCount => _maps.Count;
@@ -160,8 +162,8 @@ internal sealed class TileEditor : IDisposable
     public bool IsPlacingThing => _isPlacingThing;
     public bool CanUndoThingEdit => _thingUndo.Count > 0;
 
-    /// <summary>Raised after an object definition or placement changes, with the current map's placements.</summary>
-    public event Action<IReadOnlyList<ObjectPlacement2D>>? ObjectsChanged;
+    /// <summary>Raised after an object or giant tree changes, with the current map's object placements and trees.</summary>
+    public event Action<IReadOnlyList<ObjectPlacement2D>, ImmutableArray<GiantTree>>? PlacementsChanged;
 
     /// <summary>The asset an object definition names, when a world is configured and the file loads.</summary>
     public bool TryGetObjectAsset(string? assetPath, [NotNullWhen(true)] out ObjectAsset2D? asset)
@@ -302,7 +304,6 @@ internal sealed class TileEditor : IDisposable
     {
         Ensure.NotNull(properties);
         var descriptor = ThingTypes.Require(typeKey);
-        Ensure.ThrowIf(descriptor.WorldKind is null && !descriptor.IsObject, $"Thing type '{typeKey}' is not position-only.");
         if (descriptor.IsObject && !string.IsNullOrWhiteSpace(asset))
         {
             RequireLoadableAsset(asset);
@@ -314,7 +315,7 @@ internal sealed class TileEditor : IDisposable
             : database.CreateThingDefinition(typeKey, properties.Name, asset);
         SelectedDefinitionId = saved.DefinitionId;
         SelectedThingId = null;
-        ReloadThings(notifyRuntime: descriptor.IsObject);
+        ReloadThings(notifyRuntime: descriptor.ChangesWorld);
     }
 
     /// <summary>An object definition is written only once its asset loads, so a bad file never leaves the map unloadable.</summary>
@@ -354,11 +355,11 @@ internal sealed class TileEditor : IDisposable
             Y = properties.PositionY,
             Rotation = properties is PlacedObjectProperties draft ? draft.Rotation : old.Rotation
         };
-        var touchesObjects = ThingTypes.Require(old.TypeKey).IsObject;
+        var changesWorld = ThingTypes.Require(old.TypeKey).ChangesWorld;
         RequireDatabase().UpdatePositionThing(updated);
-        _thingUndo.Push((database => database.UpdatePositionThing(old), touchesObjects));
+        _thingUndo.Push((database => database.UpdatePositionThing(old), changesWorld));
         SelectedThingId = thingId;
-        ReloadThings(notifyRuntime: touchesObjects);
+        ReloadThings(notifyRuntime: changesWorld);
     }
 
     internal void DeleteSelectedThing()
@@ -368,11 +369,11 @@ internal sealed class TileEditor : IDisposable
             return;
         }
 
-        var touchesObjects = ThingTypes.Require(positionThing.TypeKey).IsObject;
+        var changesWorld = ThingTypes.Require(positionThing.TypeKey).ChangesWorld;
         var deleted = RequireDatabase().DeletePositionThing(positionThing.ThingId);
-        _thingUndo.Push((database => database.RestorePositionThing(deleted), touchesObjects));
+        _thingUndo.Push((database => database.RestorePositionThing(deleted), changesWorld));
         SelectedThingId = null;
-        ReloadThings(notifyRuntime: touchesObjects);
+        ReloadThings(notifyRuntime: changesWorld);
     }
 
     internal bool TryGetPositionPlacementPreview(out ThingDefinition definition, out Vector2f position)
@@ -380,12 +381,6 @@ internal sealed class TileEditor : IDisposable
         definition = null!;
         position = default;
         if (!IsActive || Mode != EditorMode.Things || !_isPlacingThing || SelectedDefinition is not { } selected)
-        {
-            return false;
-        }
-
-        var descriptor = ThingTypes.Require(selected.TypeKey);
-        if (descriptor.WorldKind is null && !descriptor.IsObject)
         {
             return false;
         }
@@ -528,11 +523,11 @@ internal sealed class TileEditor : IDisposable
             Enabled: true,
             position.X,
             position.Y));
-        var touchesObjects = ThingTypes.Require(definition.TypeKey).IsObject;
-        _thingUndo.Push((database => database.DeletePositionThing(created.ThingId), touchesObjects));
+        var changesWorld = ThingTypes.Require(definition.TypeKey).ChangesWorld;
+        _thingUndo.Push((database => database.DeletePositionThing(created.ThingId), changesWorld));
         SelectedThingId = created.ThingId;
         _isPlacingThing = false;
-        ReloadThings(notifyRuntime: touchesObjects);
+        ReloadThings(notifyRuntime: changesWorld);
     }
 
     private void BeginThingSelectionOrDrag()
@@ -607,10 +602,10 @@ internal sealed class TileEditor : IDisposable
             return;
         }
 
-        var touchesObjects = ThingTypes.Require(moved.TypeKey).IsObject;
+        var changesWorld = ThingTypes.Require(moved.TypeKey).ChangesWorld;
         RequireDatabase().UpdatePositionThing(moved);
-        _thingUndo.Push((database => database.UpdatePositionThing(original), touchesObjects));
-        ReloadThings(notifyRuntime: touchesObjects);
+        _thingUndo.Push((database => database.UpdatePositionThing(original), changesWorld));
+        ReloadThings(notifyRuntime: changesWorld);
     }
 
     internal void UndoThingEdit()
@@ -621,10 +616,10 @@ internal sealed class TileEditor : IDisposable
             return;
         }
 
-        var (apply, touchesObjects) = _thingUndo.Pop();
+        var (apply, changesWorld) = _thingUndo.Pop();
         apply(RequireDatabase());
         SelectedThingId = null;
-        ReloadThings(notifyRuntime: touchesObjects);
+        ReloadThings(notifyRuntime: changesWorld);
     }
 
     private Vector2f SnapToGrid(Vector2f world) => GridGeometry.SnapToNearestCorner(world);
@@ -640,11 +635,12 @@ internal sealed class TileEditor : IDisposable
         }
 
         _positionThings.Clear();
-        _positionThings.AddRange(database.LoadPositionThings().Where(thing =>
+        _positionThings.AddRange(database.LoadPositionThings());
+        foreach (var thing in _positionThings)
         {
-            var descriptor = ThingTypes.Require(thing.TypeKey);
-            return descriptor.WorldKind is not null || descriptor.IsObject;
-        }));
+            _ = ThingTypes.Require(thing.TypeKey);
+        }
+
         RebuildObjectPlacements();
         if (SelectedDefinitionId is { } definitionId && _thingDefinitions.All(item => item.DefinitionId != definitionId))
         {
@@ -659,7 +655,7 @@ internal sealed class TileEditor : IDisposable
         InspectorView.RefreshFromEditor();
         if (notifyRuntime)
         {
-            ObjectsChanged?.Invoke([.. _objectPlacements]);
+            PlacementsChanged?.Invoke([.. _objectPlacements], ThingTypes.ToGiantTrees(_positionThings));
         }
     }
 

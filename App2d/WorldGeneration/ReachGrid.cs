@@ -62,7 +62,7 @@ internal sealed class ReachGrid(int left, int width, int height)
         {
             var from = (branch.Bounds.Min - map.Origin) / map.TileSize;
             var to = (branch.Bounds.Max - map.Origin) / map.TileSize;
-            grid.AddBranch(new(from.X, to.X, (int)MathF.Round(to.Y) - 1));
+            grid.AddBranch(new(from.X, to.X, (int)to.Y - 1));
         }
 
         return grid;

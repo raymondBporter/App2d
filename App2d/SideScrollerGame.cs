@@ -153,10 +153,13 @@ public sealed class SideScrollerGame : Game2D
         // Only editor mode opens a writable database handle.
         _editor = new(level.Maps[0].TileMap, () => LevelDatabase.Open(level.Maps[0].DatabasePath), Camera);
         _editor.ConfigureMaps(level.Maps, level.Root);
-        _editor.ObjectsChanged += objects =>
+        _editor.PlacementsChanged += (objects, trees) =>
         {
-            level.Maps[_editor.SelectedMapIndex].Objects = objects;
+            var map = level.Maps[_editor.SelectedMapIndex];
+            map.Objects = objects;
+            map.GiantTrees = trees;
             _session.World.Level.ReloadObjects(level.Objects);
+            _session.World.Level.ReloadGiantTrees(level.GiantTrees);
         };
         _mapPicker = new(level.Maps);
         _toolUi.Show(_editor, _session.Wardrobe);
@@ -456,13 +459,7 @@ public sealed class SideScrollerGame : Game2D
             {
                 StartLevel(_levelIndex, null);
                 return $"Restarted {Info.Name}.";
-            }, "Reload the level from its files and start it from the beginning.")
-            .Button("Reload giant trees", () =>
-            {
-                var trees = _session.Asset.LoadGiantTrees();
-                _session.World.Level.ReloadGiantTrees(trees);
-                return $"Loaded {trees.Length} giant trees with {trees.Sum(tree => tree.Branches.Length)} branch platforms.";
-            }, "Reload giant-trees.json: positions and dimensions are in tiles; ranges are [min, max].");
+            }, "Reload the level from its files and start it from the beginning.");
     }
 
     /// <summary>The collision overlay by what a collider is for: what hits in red, a guard in blue, where something can be hurt in amber, bodies and terrain in green.</summary>

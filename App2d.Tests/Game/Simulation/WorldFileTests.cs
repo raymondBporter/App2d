@@ -33,7 +33,6 @@ public sealed class WorldFileTests : IDisposable
         Assert.Equal("level.db", Path.GetFileName(world.Maps[0].DatabasePath));
         Assert.Contains(world.Maps.Single(m => m.Id == "sandbox-a").PositionThings, t => t.TypeKey == "rock-thrower");
         Assert.Contains(world.Maps[0].PositionThings, t => t.Enabled && t.TypeKey == "player-spawn");
-        Assert.NotEmpty(world.GiantTrees);
         Assert.Equal(4, world.Maps.Count);
         Assert.Equal(4, world.Maps.Select(m => m.Identity).Distinct().Count());
         Assert.Equal("player-spawn", world.PositionThings.First(t => t.Enabled).TypeKey);

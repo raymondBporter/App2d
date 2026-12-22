@@ -25,7 +25,7 @@ public sealed class ObjectEditorTests : IDisposable
         using var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(map.DatabasePath), camera);
         editor.ConfigureMaps([map], _root);
         var notified = new List<IReadOnlyList<ObjectPlacement2D>>();
-        editor.ObjectsChanged += objects => notified.Add(objects);
+        editor.PlacementsChanged += (objects, _) => notified.Add(objects);
         var input = new InputState();
         input.Mouse.SetClientPosition(new(400, 300));
         input.SetKey(Keys.F1, true);
@@ -194,7 +194,7 @@ public sealed class ObjectEditorTests : IDisposable
         var editor = new TileEditor(map.TileMap, () => LevelDatabase.Open(loaded.DatabasePath), camera ?? new Camera2D { Position = new(128, 128) });
         editor.ConfigureMaps([map], _root);
         var changes = new List<IReadOnlyList<ObjectPlacement2D>>();
-        editor.ObjectsChanged += objects => changes.Add(objects);
+        editor.PlacementsChanged += (objects, _) => changes.Add(objects);
         notified = changes;
         input = new InputState();
         input.Mouse.SetClientPosition(new(400, 300));

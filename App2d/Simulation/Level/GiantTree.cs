@@ -39,11 +39,23 @@ public sealed record GiantTreeSettings
 public readonly record struct GiantTreeBranch(Rect2f Bounds, int Side);
 
 /// <summary>
-/// Immutable seeded level geometry. Simulation and rendering share these exact branch tops;
+/// Immutable seeded level geometry, with branch tops on tile lines. Simulation and rendering share these exact tops;
 /// decorative randomness never changes the platforms. The trunk is background scenery.
 /// </summary>
 public sealed class GiantTree
 {
+    private const float TileSize = 32f;
+
+    /// <summary>The tree that stands at a place. Its sizes and limbs follow from the position alone, so a tree can be saved as just that.</summary>
+    public static GiantTree At(Vector2f root)
+    {
+        // Scattered, because Random's first values step evenly with evenly spaced seeds.
+        var place = (ulong)BitConverter.SingleToUInt32Bits(root.X) << 32 | BitConverter.SingleToUInt32Bits(root.Y);
+        var random = new Random((int)(unchecked(place * 0x9E3779B97F4A7C15) >> 32));
+        var settings = new GiantTreeSettings { Height = random.Next(44, 63) * TileSize, TrunkWidth = random.Next(5, 9) * TileSize };
+        return new(root, settings, random.Next());
+    }
+
     public GiantTree(Vector2f root, GiantTreeSettings settings, int seed)
     {
         Ensure.Finite(root);
@@ -89,8 +101,9 @@ public sealed class GiantTree
         {
             var startX = root.X + direction * settings.TrunkWidth * 0.15f;
             var endX = root.X + direction * (settings.TrunkWidth * 0.5f + Sample(settings.BranchLength, random));
-            branches.Add(new(Rect2f.Create(new(Math.Min(startX, endX), root.Y + y - settings.BranchThickness),
-                new(Math.Max(startX, endX), root.Y + y)), direction));
+            var top = MathF.Floor((root.Y + y) / TileSize + 0.5f) * TileSize;
+            branches.Add(new(Rect2f.Create(new(Math.Min(startX, endX), top - settings.BranchThickness),
+                new(Math.Max(startX, endX), top)), direction));
         }
     }
 

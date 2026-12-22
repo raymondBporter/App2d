@@ -49,6 +49,25 @@ public sealed class GiantTree2DTests
     }
 
     [Fact]
+    public void ATreesShapeComesFromWhereItStands()
+    {
+        var tree = GiantTree.At(new(3200, 4160));
+        Assert.Equal([.. tree.Branches], [.. GiantTree.At(new(3200, 4160)).Branches]);
+        Assert.NotEqual([.. tree.Branches], [.. GiantTree.At(new(3264, 4160)).Branches]);
+    }
+
+    [Fact]
+    public void EveryBranchTopLiesOnATileLine() =>
+        Assert.All(TreesAtManyPlaces(), tree => Assert.All(tree.Branches, branch => Assert.Equal(0f, branch.Bounds.Top % 32f)));
+
+    [Fact]
+    public void ATreeReachesTheHighStretch() =>
+        Assert.All(TreesAtManyPlaces(), tree => Assert.InRange(tree.Branches.Max(b => b.Bounds.Top) - tree.Root.Y, 35 * 32, 58 * 32));
+
+    /// <summary>Forty trees, most of them rooted between tile lines.</summary>
+    private static IEnumerable<GiantTree> TreesAtManyPlaces() => Enumerable.Range(0, 40).Select(index => GiantTree.At(new(index * 416f - 4000f, index * 72f - 600f)));
+
+    [Fact]
     public void InvalidAndUnboundedGenerationInputsAreRejectedBeforeGrowing()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new GiantTree(new(float.NaN, 0), new(), 1));

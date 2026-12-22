@@ -38,6 +38,8 @@ public sealed class MapData
     public required IReadOnlyList<PlacedThing> PositionThings { get; init; }
     /// <summary>The map's object things as placements, ids already world-wide.</summary>
     public required IReadOnlyList<ObjectPlacement2D> Objects { get; set; }
+    /// <summary>The trees the map's giant tree things grow into.</summary>
+    public required ImmutableArray<GiantTree> GiantTrees { get; set; }
 
     // Stable across manifest reordering; namespace zero preserves existing save-point IDs.
     public long WorldThingId(long localId)
@@ -79,14 +81,8 @@ public sealed class LevelData(IReadOnlyList<MapData> maps, ImmutableArray<Zone> 
     /// <summary>Every map's object things as placements, in map order.</summary>
     public IReadOnlyList<ObjectPlacement2D> Objects => [.. Maps.SelectMany(m => m.Objects)];
 
-    public ImmutableArray<GiantTree> GiantTrees => LoadGiantTrees();
-
-    public ImmutableArray<GiantTree> LoadGiantTrees() =>
-    [
-        .. Maps
-        .Where(m => Path.GetFileName(m.DatabasePath) == "level.db")
-        .SelectMany(m => GiantTreeFile.Load(Path.Combine(Path.GetDirectoryName(m.DatabasePath)!, "giant-trees.json"), m.TileMap))
-    ];
+    /// <summary>Every map's giant trees, in map order.</summary>
+    public ImmutableArray<GiantTree> GiantTrees => [.. Maps.SelectMany(m => m.GiantTrees)];
 
     public WorldTileMap2D TileMap { get; } = new WorldTileMap2D(maps.Select(m => m.TileMap));
     public IReadOnlyList<PlacedThing> PositionThings => [.. Maps.SelectMany(m => m.PositionThings.Select(t => t with { ThingId = m.WorldThingId(t.ThingId) }))];
@@ -202,6 +198,7 @@ public static class WorldFile
     {
         var root = worldRoot ?? Path.GetDirectoryName(Path.GetFullPath(path))!;
         using var database = LevelDatabase.OpenRead(path);
+        var things = database.LoadPositionThings();
         var result = new MapData
         {
             Id = id,
@@ -210,8 +207,9 @@ public static class WorldFile
             Identity = identity,
             DatabasePath = path,
             TileMap = database.Load(),
-            PositionThings = database.LoadPositionThings(),
-            Objects = []
+            PositionThings = things,
+            Objects = [],
+            GiantTrees = ThingTypes.ToGiantTrees(things)
         };
         foreach (var thing in result.PositionThings)
         {
