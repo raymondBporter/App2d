@@ -73,11 +73,14 @@ public sealed class PhysicsWorld2D
     public bool RemoveBody(RigidBody2D body)
     {
         Ensure.NotNull(body);
-        if (!_bodies.Remove(body))
+        // From the end, where the terrain that comes and goes is. Before it is every enemy of the world, asleep or not.
+        var index = _bodies.LastIndexOf(body);
+        if (index < 0)
         {
             return false;
         }
 
+        _bodies.RemoveAt(index);
         CollisionSystem.RemoveCollider(body.Collider);
         _lastContacts.RemoveAll(c => ReferenceEquals(c.First, body) || ReferenceEquals(c.Second, body));
         BodyRemoved?.Invoke(body);

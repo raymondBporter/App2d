@@ -98,11 +98,14 @@ public sealed class CollisionSystem2D(IBroadPhase2D<Collider2D> staticBroadPhase
     public bool RemoveCollider(Collider2D collider)
     {
         RequireOwned(collider);
-        if (!_colliders.Remove(collider))
+        // From the end, where the terrain that comes and goes is. Before it are the colliders of every enemy of the world, which are thousands.
+        var index = _colliders.LastIndexOf(collider);
+        if (index < 0)
         {
             return false;
         }
 
+        _colliders.RemoveAt(index);
         if (collider.Mobility == ColliderMobility2D.Dynamic)
         {
             _dynamicColliders.Remove(collider);

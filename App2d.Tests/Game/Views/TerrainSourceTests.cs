@@ -360,6 +360,7 @@ public sealed class ViewportTerrainSource2DTests
         var plants = view.Vegetation;
         var bounds = map.WorldBounds;
         var screens = (int)MathF.Ceiling(bounds.Width / 1280f);
+        var pictures = 0;
 
         // Out along the middle of the world and back again.
         for (var step = 0; step <= screens * 2; step++)
@@ -377,6 +378,10 @@ public sealed class ViewportTerrainSource2DTests
             Assert.InRange(terrain.CachedChunkCount, 1, limit);
             Assert.InRange(view.CachedChunkCount, 1, limit);
             Assert.InRange(plants.CachedChunkCount, 1, limit);
+
+            // The first frame reads the pictures of every tileset, and from then on nothing waits for the disk.
+            pictures = step == 0 ? textures.Count : pictures;
+            Assert.InRange(textures.Count, 1, pictures);
         }
     }
 

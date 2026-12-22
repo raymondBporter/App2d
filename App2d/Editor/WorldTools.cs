@@ -12,8 +12,11 @@ namespace App2d.Editor;
 /// </summary>
 /// <param name="worldsFolder">Where new worlds are made.</param>
 /// <param name="levelsFolder">Where a world is kept, and where <c>open-world.json</c> is.</param>
-/// <param name="open">Puts a loaded world in place of the open one, with the player near a place or at its start, and calls <see cref="Show"/>.</param>
-internal sealed class WorldTools(string worldsFolder, string levelsFolder, Traversal traversal, Action<LevelData, Vector2f?> open) : IDisposable
+/// <param name="open">
+/// Puts a loaded world in place of the open one, with the player near a place or at its start, and calls <see cref="Show"/>. It is
+/// told whether this is the world that the game opens.
+/// </param>
+internal sealed class WorldTools(string worldsFolder, string levelsFolder, Traversal traversal, Action<LevelData, bool, Vector2f?> open) : IDisposable
 {
     private LevelData? _level;
     private Func<Vector2f> _playerPosition = static () => default;
@@ -31,6 +34,8 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
     {
         /// <summary>The <c>world.json</c> of the world to open.</summary>
         public string? Opens { get; init; }
+        /// <summary>What to say as well, but not before that world is loaded.</summary>
+        public string OnceLoaded { get; init; } = "";
         /// <summary>The player stays where it is, because it is the same world.</summary>
         public bool StaysInPlace { get; init; }
         /// <summary>The files of the world that is open were changed. It has to be loaded again before anybody edits it.</summary>
@@ -94,7 +99,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
     public bool IsChangedByHand(int zone) => zone < _changedByHand.Length && _changedByHand[zone];
 
     /// <summary>Points the tools at the world now being played.</summary>
-    public void Show(LevelData level, Func<Vector2f> playerPosition)
+    public void Show(LevelData level, bool isOpenedWorld, Func<Vector2f> playerPosition)
     {
         // A seed that is typed in while the same world is loaded again stays.
         if (level.Plan is { } plan && level.Root != _level?.Root)
@@ -102,15 +107,15 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
             SeedText = plan.Seed.ToString(CultureInfo.InvariantCulture);
         }
 
-        (_level, _playerPosition) = (level, playerPosition);
-        _isOpenedWorld = LevelFiles.IsOpenedWorld(level.Root, levelsFolder);
+        (_level, _isOpenedWorld, _playerPosition) = (level, isOpenedWorld, playerPosition);
         LostFloors = [];
         PictureVersion++;
     }
 
     /// <summary>
     /// Looks how the world is now: its picture, and which zones were changed by hand. The editor has saved everything by the time
-    /// it shows the tab. When the file cannot be used, the message says why, and nobody knows which zones were changed.
+    /// it shows the tab. When the file cannot be used, the message says why, and nobody knows which zones were changed. The game
+    /// stands still meanwhile, so a file that another program has locked is not waited for as long as the work beside the game may.
     /// </summary>
     public WorldPixels? Look()
     {
@@ -118,7 +123,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         (_whyNotSeen, _changedByHand) = (null, []);
         try
         {
-            using var database = LevelDatabase.OpenRead(map.DatabasePath);
+            using var database = LevelDatabase.OpenRead(map.DatabasePath, secondsToWait: 1);
             _changedByHand = [.. database.LoadGeneratedZones().Select(zone => zone.ChangedByHand)];
             return WorldPicture.Draw(map.TileMap, database.LoadPositionThings(), LostFloors);
         }
@@ -261,7 +266,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         Start("Opening your world", () =>
         {
             var name = LevelFiles.OpenedWorld(levelsFolder);
-            return new($"This is {name}, the world that the game opens.") { Opens = ManifestOf(Path.Combine(levelsFolder, name)) };
+            return new("") { Opens = ManifestOf(Path.Combine(levelsFolder, name)), OnceLoaded = $"This is {name}, the world that the game opens." };
         });
     }
 
@@ -298,19 +303,23 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         }
 
         LevelData level;
+        bool isOpenedWorld;
         try
         {
             level = LevelFiles.Load(path);
+            // The same world loaded again is the opened one as much as it was.
+            isOpenedWorld = level.Root == _level?.Root ? _isOpenedWorld : LevelFiles.IsOpenedWorld(level.Root, levelsFolder);
         }
         // When a changed world does not load again, the game ends, because the editor would write the old tiles over the new ones.
         catch (Exception error) when (IsShown(error) && !result.IsChanged)
         {
-            (_message, _isProblem) = ($"{result.Message} {error.Message}", true);
+            (_message, _isProblem) = ($"{result.Message} {error.Message}".TrimStart(), true);
             return;
         }
 
+        _message += result.OnceLoaded;
         // An error from here on is not shown: the world that was open is gone, and there is nothing to go on with.
-        open(level, result.StaysInPlace ? PlayerPosition : null);
+        open(level, isOpenedWorld, result.StaysInPlace ? PlayerPosition : null);
     }
 
     /// <summary>Waits for work that is still writing.</summary>

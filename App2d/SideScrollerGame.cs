@@ -51,6 +51,9 @@ public sealed class SideScrollerGame : Game2D
     private readonly SaveStore _saveStore;
     /// <summary>Whether progress in what is played is saved. It is in the opened world, but not in a single level that is played instead.</summary>
     private bool _savesProgress;
+    /// <summary>The write of the last save. The disk may take longer than a frame, so the game goes on meanwhile.</summary>
+    private Task<bool>? _saving;
+    private Vector2f _savedAt;
     private LevelSession _session = null!;
     private TileEditor _editor = null!;
     private MapPicker _mapPicker = null!;
@@ -86,6 +89,8 @@ public sealed class SideScrollerGame : Game2D
     internal LevelScreen Screen => _screen;
     internal TileEditor Editor => _editor;
     internal WorldTools WorldTools => _worldTools;
+    /// <summary>Whether progress is still being written.</summary>
+    internal bool IsSaving => _saving is { IsCompleted: false };
     private LevelInfo Info => _session.Asset.Info;
     public override IGameToolUi2D? ToolUi => _toolUi;
     public override bool ExitOnEscape => false;
@@ -109,7 +114,8 @@ public sealed class SideScrollerGame : Game2D
     {
         // It saves what it still has before the files are read.
         _editor?.Dispose();
-        Play(LevelFiles.Load(_level), progress);
+        var level = LevelFiles.Load(_level);
+        Play(level, LevelFiles.IsOpenedWorld(level.Root, LevelFiles.Root), progress);
         _screen = LevelScreen.Briefing;
         _session.Paused = true;
     }
@@ -118,16 +124,16 @@ public sealed class SideScrollerGame : Game2D
     /// Plays a world that the World tab made, changed or kept: at its start, or with the player near where it was. The editor
     /// stays as it was left, because the next click is often on the same button. Only the opened world saves progress.
     /// </summary>
-    internal void OpenWorld(LevelData level, Vector2f? standAt)
+    internal void OpenWorld(LevelData level, bool isOpenedWorld, Vector2f? standAt)
     {
         if (level.Root != _session.Asset.Root)
         {
-            _savesProgress = LevelFiles.IsOpenedWorld(level.Root, LevelFiles.Root);
-            _level = _savesProgress ? LevelFiles.OpenedWorld() : Path.Combine(level.Root, WorldFolder.ManifestFile);
+            _savesProgress = isOpenedWorld;
+            _level = isOpenedWorld ? Path.GetFileName(level.Root) : Path.Combine(level.Root, WorldFolder.ManifestFile);
         }
 
         var (editor, focusFromPlayer, zoom) = (_editor, _editor.CameraFocus - _session.PlayerState.Position, Camera.Zoom);
-        Play(level, null);
+        Play(level, isOpenedWorld, null);
         _screen = LevelScreen.Playing;
         StandNear(standAt ?? _session.PlayerState.Position);
         if (editor.IsActive)
@@ -147,8 +153,9 @@ public sealed class SideScrollerGame : Game2D
     private void StandNear(Vector2f wanted) => _session.Travel(StandingPlace.Nearest(_session.Asset.TileMap, _session.Asset.GiantTrees, _session.World.Setup.Traversal, wanted));
 
     /// <summary>Replaces the session that was being played, and points everything that lasts longer at the new one.</summary>
-    private void Play(LevelData level, SavedProgress? progress)
+    private void Play(LevelData level, bool isOpenedWorld, SavedProgress? progress)
     {
+        FinishSaving();
         _editor?.Dispose();
         _session?.Dispose();
         _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls);
@@ -183,13 +190,18 @@ public sealed class SideScrollerGame : Game2D
         };
         _mapPicker = new(level.Maps);
         _toolUi.Show(_editor, _session.Wardrobe);
-        _worldTools.Show(level, () => _session.PlayerState.Position);
+        _worldTools.Show(level, isOpenedWorld, () => _session.PlayerState.Position);
         _musicDirector.Update(level.Zones.AsSpan(), _session.PlayerState.Position, 0f);
     }
 
     public override void Update(FrameTime time, InputState input)
     {
         _isControllerConnected = input.Gamepad.IsConnected;
+        if (_saving is { IsCompleted: true })
+        {
+            FinishSaving();
+        }
+
         _worldTools.Update();
         _editor.IsLocked = _worldTools.Busy is not null;
         if (_screen == LevelScreen.Paused)
@@ -233,8 +245,26 @@ public sealed class SideScrollerGame : Game2D
             var occurrence = events[i];
             if (_savesProgress && occurrence is CheckpointActivated checkpoint)
             {
-                _session.ShowSaveResult(_saveStore.TrySave(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints)), checkpoint.Position);
+                StartSaving(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints), checkpoint.Position);
             }
+        }
+    }
+
+    private void StartSaving(PlayerSave save, Vector2f position)
+    {
+        // One after the other, so that the last one stays.
+        FinishSaving();
+        _savedAt = position;
+        _saving = Task.Run(() => _saveStore.TrySave(save));
+    }
+
+    /// <summary>Shows how the last save went, and waits for it if it is still being written.</summary>
+    private void FinishSaving()
+    {
+        if (_saving is { } saving)
+        {
+            _saving = null;
+            _session.ShowSaveResult(saving.GetAwaiter().GetResult(), _savedAt);
         }
     }
 
@@ -486,6 +516,7 @@ public sealed class SideScrollerGame : Game2D
 
     public override void Dispose()
     {
+        FinishSaving();
         if (_pauseMenu.Dirty) _settingsStore.TrySave(_settings);
         _worldTools.Dispose();
         _editor.Dispose();

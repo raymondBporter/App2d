@@ -1,6 +1,7 @@
 using App2d.Core.Tiles;
 using App2d.WorldGeneration;
 using Microsoft.Data.Sqlite;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -15,12 +16,14 @@ public sealed class SmallWorld : IDisposable
 
     public SmallWorld() => WorldFolder.Write(Folder, WorldGenerator.Create(Seed, LevelFiles.HeroTraversal(), zoneCount: 2));
 
-    public void CopyTo(string folder)
+    public void CopyTo(string folder) => Copy(Folder, folder);
+
+    public static void Copy(string from, string to)
     {
-        Directory.CreateDirectory(folder);
-        foreach (var file in Directory.GetFiles(Folder))
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.GetFiles(from))
         {
-            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
         }
     }
 
@@ -187,6 +190,47 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Assert.Equal((Path.Combine(kept, "world.json"), null), (opened, stoodAt));
         Assert.Equal((false, "This is world-7, the world that the game opens."), (tools.IsProblem, tools.Message));
         Assert.False(tools.CanGoBack);
+    }
+
+    /// <summary>The game opens world-1, and there is no such folder.</summary>
+    [Fact]
+    public void AWayBackThatFailsDoesNotSayThatTheWorldIsOpen()
+    {
+        OpenSmallWorld();
+        var before = level;
+        tools.BackToYourWorld();
+        Finish();
+        Assert.True(tools.IsProblem);
+        Assert.StartsWith("Could not find a part of the path ", tools.Message, StringComparison.Ordinal);
+        Assert.Contains(Path.Combine(levels, "world-1", "world.json"), tools.Message, StringComparison.Ordinal);
+        Assert.Same(before, level);
+    }
+
+    /// <summary>Which world the game opens is asked before the old one goes.</summary>
+    [Fact]
+    public void ALockedNameOfTheOpenedWorldIsShownAndTheWorldStays()
+    {
+        OpenSmallWorld();
+        var before = level;
+        SmallWorld.Copy(folder, Path.Combine(worlds, "world-8"));
+        var name = Path.Combine(levels, "open-world.json");
+        using (new FileStream(name, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            tools.NextSeed();
+            Finish();
+            Assert.True(tools.IsProblem);
+            Assert.StartsWith("World 8 was made before. ", tools.Message, StringComparison.Ordinal);
+            Assert.Contains(name, tools.Message, StringComparison.Ordinal);
+            Assert.Same(before, level);
+
+            // The same world made anew is as much or as little the opened one as it was.
+            tools.RerollEnemies(0);
+            Finish();
+        }
+
+        Assert.Equal((false, "Zone 1 has new enemies."), (tools.IsProblem, tools.Message));
+        Assert.NotSame(before, level);
+        Assert.True(tools.CanKeep);
     }
 
     [Fact]
@@ -462,6 +506,32 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Assert.Equal((false, message), (tools.IsProblem, tools.Message));
     }
 
+    /// <summary>The game stands still while the tab looks, so it does not wait the half minute that the work beside the game may.</summary>
+    [Theory]
+    [InlineData("BEGIN EXCLUSIVE;")]
+    // With a change that is not finished there is a second file beside the map, and the game looks at that first.
+    [InlineData("BEGIN EXCLUSIVE; UPDATE meta SET value = value;")]
+    public void ATabWhoseMapIsLockedSaysSoSoon(string byAnotherProgram)
+    {
+        OpenSmallWorld();
+        var message = tools.Message;
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(folder, "level.db"), Pooling = false }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = byAnotherProgram;
+            command.ExecuteNonQuery();
+
+            var watch = Stopwatch.StartNew();
+            Assert.Null(tools.Look());
+            Assert.InRange(watch.Elapsed.TotalSeconds, 0, 10);
+            Assert.Equal((true, $"{message} SQLite Error 5: 'database is locked'."), (tools.IsProblem, tools.Message));
+        }
+
+        Assert.NotNull(tools.Look());
+        Assert.Equal((false, message), (tools.IsProblem, tools.Message));
+    }
+
     [Theory]
     [InlineData("world.json", typeof(JsonException))]
     [InlineData("level.db", typeof(SqliteException))]
@@ -474,7 +544,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Assert.Throws(error, Finish);
     }
 
-    private void Open(LevelData next, Vector2f? standAt)
+    private void Open(LevelData next, bool isOpenedWorld, Vector2f? standAt)
     {
         (opened, stoodAt) = (Path.Combine(next.Root, "world.json"), standAt);
         if (failsToOpen)
@@ -484,7 +554,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
 
         level?.Dispose();
         level = next;
-        tools.Show(level, () => player);
+        tools.Show(level, isOpenedWorld, () => player);
     }
 
     private void OpenSmallWorld()

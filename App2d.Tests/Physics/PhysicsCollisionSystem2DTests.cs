@@ -24,6 +24,24 @@ public sealed class PhysicsCollisionSystem2DTests
         Assert.Empty(collision.Colliders);
     }
 
+    /// <summary>Contacts are worked out in this order, so it is part of what makes a simulation come out the same.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void RemovingABodyLeavesTheOthersInOrder(int removed)
+    {
+        var physics = new PhysicsWorld2D(new CollisionSystem2D());
+        RigidBody2D[] bodies = [.. Enumerable.Range(0, 3).Select(_ => physics.AddBody(Circle2D.Create(5f), BodyMotionType2D.Static))];
+        RigidBody2D[] left = [.. bodies.Where((_, index) => index != removed)];
+
+        Assert.True(physics.RemoveBody(bodies[removed]));
+        Assert.Equal(left, physics.Bodies);
+        Assert.Equal(left.Select(body => body.Collider), physics.CollisionSystem.Colliders);
+        Assert.False(physics.RemoveBody(bodies[removed]));
+        Assert.Equal(left, physics.Bodies);
+    }
+
     [Fact]
     public void ASimulationIsTheSameStepForStepWhicheverBroadPhasesHoldItsColliders()
     {

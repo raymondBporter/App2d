@@ -14,6 +14,8 @@ namespace App2d.Levels;
 public sealed partial class LevelDatabase : IDisposable
 {
     public const int CurrentFormatVersion = 4;
+    /// <summary>How long to wait for another program that has locked the file.</summary>
+    private const int DefaultSecondsToWait = 30;
     private const string GroundRerollsKey = "ground_rerolls";
 
     private readonly SqliteConnection _connection;
@@ -25,7 +27,9 @@ public sealed partial class LevelDatabase : IDisposable
     public int ChunkRowCount => (int)ReadScalarLong("SELECT COUNT(*) FROM chunks;");
 
     /// <summary>Opens a current level for editing, or creates the current schema in an empty database.</summary>
-    public static LevelDatabase Open(string path)
+    public static LevelDatabase Open(string path) => Open(path, DefaultSecondsToWait);
+
+    private static LevelDatabase Open(string path, int secondsToWait)
     {
         Ensure.NotNullOrWhiteSpace(path);
         var directory = Path.GetDirectoryName(Path.GetFullPath(path));
@@ -35,6 +39,7 @@ public sealed partial class LevelDatabase : IDisposable
         }
 
         var connection = CreateConnection(path, SqliteOpenMode.ReadWriteCreate);
+        connection.DefaultTimeout = secondsToWait;
         connection.Open();
 
         try
@@ -56,17 +61,18 @@ public sealed partial class LevelDatabase : IDisposable
     /// read-write and running DDL bumps SQLite's file change counter, which dirties
     /// the committed level asset in git on every game launch.
     /// </summary>
-    public static LevelDatabase OpenRead(string path)
+    public static LevelDatabase OpenRead(string path, int secondsToWait = DefaultSecondsToWait)
     {
         Ensure.NotNullOrWhiteSpace(path);
         Ensure.ThrowIf(!File.Exists(path), $"The level file '{path}' does not exist.");
         if (File.Exists(path + "-journal"))
         {
             // A game that stopped in the middle of a change leaves this. SQLite takes the change back, but not for one who only reads.
-            Open(path).Dispose();
+            Open(path, secondsToWait).Dispose();
         }
 
         var connection = CreateConnection(path, SqliteOpenMode.ReadOnly);
+        connection.DefaultTimeout = secondsToWait;
         connection.Open();
 
         try

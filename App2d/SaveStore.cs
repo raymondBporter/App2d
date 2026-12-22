@@ -8,11 +8,16 @@ namespace App2d;
 
 public sealed class SaveStore
 {
+    private readonly Action<string, string> _write;
 
-    public SaveStore(string path)
+    public SaveStore(string path) : this(path, AtomicFile.WriteAllText) { }
+
+    /// <param name="write">Puts a text in the file at a path.</param>
+    internal SaveStore(string path, Action<string, string> write)
     {
         Ensure.NotNullOrWhiteSpace(path);
         Path = System.IO.Path.GetFullPath(path);
+        _write = write;
     }
 
     public string Path { get; }
@@ -42,7 +47,7 @@ public sealed class SaveStore
         Ensure.NotNull(save);
         try
         {
-            AtomicFile.WriteAllText(Path, JsonSerializer.Serialize(save, JsonProfiles.CamelCaseInsensitive));
+            _write(Path, JsonSerializer.Serialize(save, JsonProfiles.CamelCaseInsensitive));
             return true;
         }
         catch (Exception exception) when (IsRecoverableFileException(exception))

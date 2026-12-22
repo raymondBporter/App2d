@@ -1,5 +1,6 @@
 using App2d.Core;
 using App2d.Core.Input;
+using App2d.Core.IO;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Rendering;
@@ -208,6 +209,7 @@ public sealed class GameSmokeTests : IDisposable
         }
 
         run.Input.SetKey(Keys.D, false);
+        WaitForSave(run);
         run.Step(30);
         Assert.Equal(new PlayerSave(LevelFiles.OpenedWorld(), world.Respawn.CheckpointId!.Value, world.Respawn.HitPoints), _store.TryLoad());
         run.Capture("opened-2-save-point");
@@ -724,23 +726,38 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Null(run.Game.WorldTools.Busy);
     }
 
-    /// <summary>A world that was only tried must not take the place of the progress in the one that the game opens.</summary>
+    /// <summary>
+    /// A world that was only tried must not take the place of the progress in the one that the game opens. And the disk may take
+    /// longer than a frame: the player runs on meanwhile.
+    /// </summary>
     [Fact]
-    public void OnlyTheOpenedWorldSavesProgress()
+    public void OnlyTheOpenedWorldSavesProgressAndNobodyWaitsForTheDisk()
     {
         var opened = LevelFiles.OpenedWorld();
-        using var run = new SmokeRun(level: null, _store, _output);
+        using var disk = new ManualResetEventSlim();
+        var store = new SaveStore(_store.Path, (path, text) =>
+        {
+            Assert.True(disk.Wait(TimeSpan.FromSeconds(10)), "The game waited for the disk.");
+            AtomicFile.WriteAllText(path, text);
+        });
+        using var run = new SmokeRun(level: null, store, _output);
         run.Step(4);
         run.Tap(Keys.Enter);
 
-        run.Game.OpenWorld(LevelFiles.Load(WriteSmallWorld()), standAt: null);
+        run.Game.OpenWorld(LevelFiles.Load(WriteSmallWorld()), isOpenedWorld: false, standAt: null);
         WalkToTheFirstSavePoint();
-        Assert.False(File.Exists(_store.Path));
+        Assert.False(run.Game.IsSaving);
         Assert.False(run.Game.Session.ShowsSaveResult, "Nothing was saved, so nothing may say so.");
 
         // As after "Keep this world", which opens the copy among the levels.
-        run.Game.OpenWorld(LevelFiles.Load(opened), standAt: null);
+        run.Game.OpenWorld(LevelFiles.Load(opened), isOpenedWorld: true, standAt: null);
         WalkToTheFirstSavePoint();
+        run.Step(10);
+        Assert.True(run.Game.IsSaving);
+        Assert.False(run.Game.Session.ShowsSaveResult, "It is not saved yet.");
+        disk.Set();
+        WaitForSave(run);
+        run.Step(1);
         Assert.Equal(opened, _store.TryLoad()?.Level);
         Assert.True(run.Game.Session.ShowsSaveResult);
 
@@ -759,6 +776,9 @@ public sealed class GameSmokeTests : IDisposable
             Assert.NotNull(world.Respawn.CheckpointId);
         }
     }
+
+    /// <summary>The game stands still meanwhile, so that every run has the same ticks. It says that it has saved in the next one.</summary>
+    private static void WaitForSave(SmokeRun run) => Assert.True(SpinWait.SpinUntil(() => !run.Game.IsSaving, TimeSpan.FromSeconds(10)));
 
     /// <summary>A generated world of two zones in a folder of its own.</summary>
     private string WriteSmallWorld()
