@@ -68,6 +68,19 @@ public sealed class RouteBuilderTests
         }
     }
 
+    [Fact]
+    public void ABridgeHasNoPostRightBesideItsEnds()
+    {
+        // Posts stand in every twelfth column, and here two of those would touch the towers at the ends.
+        const int Row = 40;
+        var canvas = new WorldCanvas(0, 72);
+
+        RouteBuilder.Join(canvas, new(new(12, Row), 1, RouteLevel.High), new(new(60, Row), -1, RouteLevel.High), Tiles, new Random(1));
+
+        Assert.Equal([24, 36, 48], canvas.Posts.Select(post => post.X));
+        Assert.True(canvas.Kind(12, Row - 1).IsOneWay() && canvas.Kind(60, Row - 1).IsOneWay());
+    }
+
     /// <summary>A bridge from one floor to another on its right can be walked both ways, without a way round beside it or below it.</summary>
     internal static void AssertCanBeWalked(ReachCheck check, Vector2i left, Vector2i right)
     {
