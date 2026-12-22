@@ -1,6 +1,9 @@
 using App2d.Core;
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Input;
+using App2d.Core.Tiles;
 using App2d.Views.Hud;
+using App2d.Views.Level;
 
 namespace App2d.Tests.Game;
 
@@ -64,6 +67,35 @@ public sealed class GameTickAllocationTests : IDisposable
         // The rest must not: code that allocated as a matter of course would do it in every one.
         Assert.True(quietTicks >= ticks * .85, $"Only {quietTicks} of {ticks} ticks allocated nothing.");
         Assert.True(quietFrames >= frames * .85, $"Only {quietFrames} of {frames} presented frames allocated nothing.");
+    }
+
+    [Fact]
+    public void LettingGoOfChunksAllocatesNothing()
+    {
+        var map = new EditableTileMap2D(640, 96, 32f, 32);
+        using var terrain = new TerrainSource(map);
+        using var vegetation = new VegetationView(terrain);
+
+        // Walking to the right and jumping back, so that chunks are dropped on the way; the first round only warms up.
+        long allocated = 0;
+        for (var round = 0; round < 2; round++)
+        {
+            for (var x = 0; x < 640 * 32; x += 1024)
+            {
+                terrain.GetChunk(new(x / 1024, 0));
+                vegetation.GetTrees(new(x / 1024, 0));
+                var visible = Rect2f.Create(new(x, 0), new(x + 1000, 700));
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                terrain.KeepNear(visible);
+                terrain.KeepNear(visible);
+                if (round == 1)
+                    allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+        }
+
+        Assert.Equal(0, allocated);
+        Assert.InRange(terrain.CachedChunkCount, 1, 5);
+        Assert.InRange(vegetation.CachedChunkCount, 1, 5);
     }
 
     public void Dispose() => SmokeLevel.Delete(_saves);

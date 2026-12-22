@@ -344,6 +344,123 @@ public sealed class ViewportTerrainSource2DTests
         }
     }
 
+    [Fact]
+    public void CrossingTheWorldKeepsCachesBounded()
+    {
+        using var opened = LevelFiles.Load(LevelFiles.OpenedWorld());
+        var map = opened.TileMap;
+        using var graphics = new GraphicsTestContext(width: 1280, height: 720);
+        var camera = new Camera2D();
+        using var renderer = new Renderer2D(camera, graphics.Device);
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        var scene = new Scene2D();
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(scene, textures, terrain, level);
+        var plants = view.Vegetation;
+        var bounds = map.WorldBounds;
+        var screens = (int)MathF.Ceiling(bounds.Width / 1280f);
+
+        // Out along the middle of the world and back again.
+        for (var step = 0; step <= screens * 2; step++)
+        {
+            var screen = step <= screens ? step : screens * 2 - step;
+            camera.Position = new(Math.Min(bounds.Left + 640f + screen * 1280f, bounds.Right - 640f), bounds.Center.Y);
+            renderer.BeginFrame(1280, 720);
+            renderer.Draw(scene);
+            renderer.EndFrame();
+
+            var visible = terrain.QueryChunks(renderer.View.VisibleWorldBounds);
+            var columns = Math.Min(visible.Maximum.X + 4, map.ChunkColumns - 1) - Math.Max(visible.Minimum.X - 4, 0) + 1;
+            var rows = Math.Min(visible.Maximum.Y + 4, map.ChunkRows - 1) - Math.Max(visible.Minimum.Y - 4, 0) + 1;
+            var limit = columns * rows;
+            Assert.InRange(terrain.CachedChunkCount, 1, limit);
+            Assert.InRange(view.CachedChunkCount, 1, limit);
+            Assert.InRange(plants.CachedChunkCount, 1, limit);
+        }
+    }
+
+    [Fact]
+    public void AChunkSeenAgainLooksTheSame()
+    {
+        var map = new EditableTileMap2D(200, 32, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
+        map.Fill((x, y) => y < 4 ? TileKind2D.Solid : TileKind2D.Empty);
+        for (var x = 9; x <= 11; x++)
+            map.SetTile(x, 5, new(TileKind2D.Empty, 0, 1));
+
+        using var graphics = new GraphicsTestContext(width: 512, height: 512);
+        var home = new Vector2f(256, 256);
+        var camera = new Camera2D { Position = home };
+        using var renderer = new Renderer2D(camera, graphics.Device);
+        using var textures = new TextureCache2D(TestAssetPath.Root);
+        using var terrain = new TerrainSource(map);
+        var scene = new Scene2D();
+        using var level = TestLevels.Create(map);
+        using var view = new LevelView(scene, textures, terrain, level);
+        var chunk = new TileChunk2D(0, 0);
+
+        var uncut = Render();
+        level.CutGrass(Rect2f.Create(new(64, 128), new(256, 160)));
+        view.Sync();
+        // Long enough for nothing to be left in the air: what was cut off is not part of the chunk.
+        for (var i = 0; i < 600; i++)
+            view.Advance(1f / 60f);
+
+        var before = Render();
+        Assert.NotEqual(uncut, before);
+        var snapshot = terrain.GetChunk(chunk);
+        var visuals = Describe(view.GetTerrainVisuals(snapshot));
+        var walls = Describe(view.GetBackWallVisuals(terrain.GetChunk(new(1, 0))));
+        var trees = view.Vegetation.GetTrees(chunk).Select(tree => tree.Bounds).ToArray();
+        Assert.NotEmpty(trees);
+        Assert.NotEmpty(walls);
+
+        camera.Position = new(6000, 256);
+        Render();
+        camera.Position = home;
+        var after = Render();
+
+        Assert.NotSame(snapshot, terrain.GetChunk(chunk));
+        Assert.Equal(before, after);
+        Assert.Equal(visuals, Describe(view.GetTerrainVisuals(terrain.GetChunk(chunk))));
+        Assert.Equal(walls, Describe(view.GetBackWallVisuals(terrain.GetChunk(new(1, 0)))));
+        Assert.Equal(trees, view.Vegetation.GetTrees(chunk).Select(tree => tree.Bounds));
+
+        // The wind stands where it stood when the picture was taken, as no time passes between frames.
+        Color4b[] Render()
+        {
+            renderer.BeginFrame(512, 512);
+            renderer.Clear(Color4b.Magenta);
+            renderer.Draw(scene);
+            renderer.EndFrame();
+            return graphics.ReadPixels();
+        }
+
+        static (Vector2f, Rect2f, Texture2D)[] Describe(List<WorldObject2D> visuals) =>
+            [.. visuals.Select(visual => (visual.Position, visual.LocalBounds, Assert.IsType<TextureShader2D>(visual.Shader).Texture))];
+    }
+
+    [Fact]
+    public void DroppingAChunkLeavesItsNeighboursTreesAlone()
+    {
+        var map = new EditableTileMap2D(200, 32, 32f, 8, Vector2f.Zero, ["ink-prehistoric-ground"]);
+        using var terrain = new TerrainSource(map);
+        using var vegetation = new VegetationView(terrain);
+        var dropped = new List<TileChunk2D>();
+        terrain.ChunkDropped += dropped.Add;
+        terrain.KeepNear(Rect2f.Create(new(10, 10), new(20, 20)));
+        var trees = vegetation.GetTrees(new(1, 0));
+        vegetation.GetTrees(new(0, 0));
+
+        // One chunk is 256 wide, so this is in chunk 5: chunk 0 is now five away, and chunk 1 four.
+        terrain.KeepNear(Rect2f.Create(new(1290, 10), new(1300, 20)));
+
+        Assert.Contains(new TileChunk2D(0, 0), dropped);
+        Assert.DoesNotContain(new TileChunk2D(1, 0), dropped);
+        Assert.Equal(1, vegetation.CachedChunkCount);
+        Assert.Same(trees, vegetation.GetTrees(new(1, 0)));
+    }
+
     private static List<TerrainChunk> ReadTerrain(TerrainSource source, Rect2f bounds)
     {
         var terrain = new List<TerrainChunk>();

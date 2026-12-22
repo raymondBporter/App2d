@@ -35,12 +35,13 @@ public sealed class LevelView : IDisposable
         _terrain = terrain;
         _level = level;
         _vegetation = new(terrain);
-        AddPass(DrawLayers.Trees, renderer => _vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds));
+        AddPass(DrawLayers.Trees, DrawTrees);
         AddPass(DrawLayers.BackWalls, DrawBackWalls);
         AddPass(DrawLayers.Terrain, DrawTerrain);
         AddPass(DrawLayers.BackGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
         AddPass(DrawLayers.FrontGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
         _terrain.ChunkChanged += InvalidateTerrain;
+        _terrain.ChunkDropped += InvalidateTerrain;
         Sync();
         foreach (var point in level.SavePoints)
         {
@@ -50,11 +51,21 @@ public sealed class LevelView : IDisposable
         Sync();
     }
 
+    internal VegetationView Vegetation => _vegetation;
+    public int CachedChunkCount => _chunks.Count;
+
     private void AddPass(int layer, Action<Renderer2D> draw)
     {
         var pass = new RenderPass2D(draw);
         _passes.Add(pass);
         _scene.Add(pass, layer);
+    }
+
+    /// <summary>The level's first pass of a frame, so it also lets go of what the camera has left far behind.</summary>
+    private void DrawTrees(Renderer2D renderer)
+    {
+        _terrain.KeepNear(renderer.View.VisibleWorldBounds);
+        _vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds);
     }
 
     private void DrawBackWalls(Renderer2D renderer)
@@ -200,6 +211,7 @@ public sealed class LevelView : IDisposable
         _passes.Clear();
         _vegetation.Dispose();
         _terrain.ChunkChanged -= InvalidateTerrain;
+        _terrain.ChunkDropped -= InvalidateTerrain;
         _chunks.Clear();
     }
 

@@ -23,6 +23,7 @@ public sealed class VegetationView : IDisposable
     private readonly Dictionary<TileChunk2D, Chunk> _chunks = [];
     private readonly List<GrassClipping> _clippings = [];
     internal int ClippingCount => _clippings.Count;
+    public int CachedChunkCount => _chunks.Count;
     private ImmutableHashSet<GrassCell>? _cuts;
     private ImmutableArray<TerrainChunk> _terrain;
     private double _time;
@@ -35,6 +36,7 @@ public sealed class VegetationView : IDisposable
     {
         _terrainSource = terrainSource;
         _terrainSource?.ChunkChanged += InvalidateChunk;
+        _terrainSource?.ChunkDropped += DropChunk;
     }
 
     private IChunkedTileMap2D? TerrainMap => _terrainSource?.Map ?? (_terrain.IsDefaultOrEmpty ? null : _terrain[0]);
@@ -343,6 +345,8 @@ public sealed class VegetationView : IDisposable
         return chunk;
     }
 
+    private void DropChunk(TileChunk2D chunk) => _chunks.Remove(chunk);
+
     private void InvalidateChunk(TileChunk2D changed)
     {
         _chunks.Remove(changed);
@@ -363,6 +367,7 @@ public sealed class VegetationView : IDisposable
     public void Dispose()
     {
         _terrainSource?.ChunkChanged -= InvalidateChunk;
+        _terrainSource?.ChunkDropped -= DropChunk;
         _chunks.Clear();
         _clippings.Clear();
     }
