@@ -97,7 +97,8 @@ make another one or to change this one. The game waits meanwhile, and `F1` goes 
 - **Look around:** click a spot on the picture to go there. The white dot is you.
 - **Change by hand:** paint tiles and place things on the other two tabs. Every change is saved at once, and `Ctrl+Z` takes it back.
 - **Make a zone again:** the tab names the zone you are in. **Reroll ground** replaces everything in it. If you changed the zone by hand,
-  it asks first. The map from before stays as `level.before-reroll.db` until the next time. **Reroll enemies** changes no tile and
+  it asks first, and keeps the map from before as `level.before-reroll.db` until you reroll such a zone again. A zone that you did not
+  change leaves no copy, so however often you reroll, that file has what you made last. **Reroll enemies** changes no tile and
   leaves alone what you placed, moved or changed, but one you deleted may come back nearby. **Reroll all enemies** does the same in
   every zone, and first names the zones that you changed by hand. `Ctrl+Z` takes none of this back.
 - **Check:** **Check world** marks every floor that cannot be reached from the start in red. Use it after changes by hand, or

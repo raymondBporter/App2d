@@ -157,7 +157,7 @@ Zone 3 of 12: Giant forest          changed by hand
 
 - **New world** and **Next seed** write to `artifacts/worlds/world-<seed>`, which git ignores, and drop you at its start. If that folder already exists it is opened, never overwritten.
 - **Keep this world** copies the folder to `Assets/Static/levels/world-<seed>` and makes it the world the game opens. It never replaces an existing folder. If the name is taken, it adds a number.
-- **Reroll ground** rebuilds one zone: its tiles, trees, save points and enemies. If the zone was changed by hand, the button first says those changes will be lost. It saves one backup copy of the database first.
+- **Reroll ground** rebuilds one zone: its tiles, trees, save points and enemies. If the zone was changed by hand, the button first says those changes will be lost, and the database as it was is kept as one backup copy. A zone that nobody changed leaves no copy, so the backup always has the last work by hand that was given up.
 - **Reroll enemies** changes no tiles. It replaces only enemies the generator placed. An enemy you placed, moved or changed is yours and stays. One you deleted may be replaced by a new one nearby, and the button says so if the zone was changed by hand.
 - After a reroll the world reloads and you stand where you were, or on the nearest floor.
 - **Check world** runs the reach check from the start, over the whole world as it is now, and marks unreachable floors in red on the picture. Use it after editing by hand or changing the jumps. It reports only. It never edits your world.

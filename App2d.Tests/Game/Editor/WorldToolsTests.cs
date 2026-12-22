@@ -404,6 +404,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
     public void AFileErrorAfterTheZoneWasSavedSaysWhereTheOldOneIs(string locked, string old)
     {
         OpenSmallWorld();
+        Paint(folder, (10, Sky, Rock));
         tools.RerollGround(0);
         Finish();
         Paint(folder, (20, Sky, Rock));
@@ -417,16 +418,37 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         }
 
         Assert.True(tools.IsProblem);
-        Assert.Contains("Zone 1 was replaced all the same.", tools.Message, StringComparison.Ordinal);
-        Assert.Contains($"The old one is in {old} until the next ground reroll replaces that file.", tools.Message, StringComparison.Ordinal);
+        Assert.EndsWith($" Zone 1 was replaced all the same. The old one is in {old} until the next reroll of ground that you changed by hand.", tools.Message, StringComparison.Ordinal);
         Assert.Equal(before, MapOf(old));
         Assert.Equal((Path.Combine(folder, "world.json"), player), (opened, stoodAt));
         Assert.False(level!.Maps[0].TileMap.IsSolid(20, Sky));
 
-        // Nobody has to start the game again before the next one.
+        // Nobody has to start the game again before the next one. It loses nothing that was made by hand, so the old zone stays.
         tools.RerollGround(0);
         Finish();
         Assert.Equal((false, "Zone 1 is new."), (tools.IsProblem, tools.Message));
+        Assert.Equal(before, MapOf("level.before-reroll.db"));
+        Assert.False(File.Exists(Path.Combine(folder, "level.next.before-reroll.db")));
+    }
+
+    /// <summary>There is a copy, but of another reroll. The one that was made now left none.</summary>
+    [Fact]
+    public void AFileErrorAfterAZoneThatNobodyChangedWasSavedNamesNoCopy()
+    {
+        OpenSmallWorld();
+        Paint(folder, (20, Sky, Rock));
+        tools.RerollGround(0);
+        Finish();
+        Assert.True(File.Exists(Path.Combine(folder, "level.before-reroll.db")));
+
+        using (new FileStream(Path.Combine(folder, "picture.png"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            tools.RerollGround(1);
+            Finish();
+        }
+
+        Assert.True(tools.IsProblem);
+        Assert.EndsWith(" Zone 2 was replaced all the same.", tools.Message, StringComparison.Ordinal);
     }
 
     [Fact]

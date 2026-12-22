@@ -86,8 +86,10 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
     [Fact]
     public void RerollingGroundSavesOneBackupAndClearsTheMark()
     {
-        var first = ZoneReroll.Ground(_folder, Read().Plan, Between, Hero);
-        var (x, end) = (first.Zones[Between].Left, first.Zones[Between].Left + first.Zones[Between].Width);
+        var untouched = Read().Plan;
+        var (x, end) = (untouched.Zones[Between].Left, untouched.Zones[Between].Left + untouched.Zones[Between].Width);
+        Paint((x + 9, Sky, Rock));
+        var first = ZoneReroll.Ground(_folder, untouched, Between, Hero);
         Paint((x + 5, Sky, Rock));
         var mine = Place("save-point", (x + 5.5f) * Tile, (Sky + 1) * Tile);
         var before = Read();
@@ -95,7 +97,7 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         // Somebody looked into the first backup. The connection pool keeps it open, and yet it has to give way.
         using (var backup = LevelDatabase.OpenRead(PathOf("level.before-reroll.db")))
         {
-            Assert.False(backup.LoadGeneratedZones()[Between].ChangedByHand);
+            Assert.True(backup.Load().IsSolid(x + 9, Sky));
         }
 
         ZoneReroll.Ground(_folder, first, Between, Hero);
@@ -118,12 +120,43 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         Assert.NotEqual(Cells(before.Map, x, end), Cells(after.Map, x, end));
     }
 
+    /// <summary>One rerolls until one likes the zone, and only then knows that nothing is better than what one had made.</summary>
+    [Fact]
+    public void TheBackupHoldsTheLastWorkByHandHoweverOftenOneRerolls()
+    {
+        var plan = Read().Plan;
+        var x = plan.Zones[Between].Left + 5;
+        Paint((x, Sky, Rock));
+        plan = ZoneReroll.Ground(_folder, plan, Between, Hero);
+        var backup = Bytes()["level.before-reroll.db"];
+        AssertBackupHas(x);
+
+        plan = ZoneReroll.Ground(_folder, plan, Between, Hero);
+        plan = ZoneReroll.Ground(_folder, plan, 0, Hero);
+        ZoneReroll.Enemies(_folder, plan, Between, Hero);
+
+        Assert.Equal(backup, Bytes()["level.before-reroll.db"]);
+        Assert.False(Read().Map.IsSolid(x, Sky));
+    }
+
+    [Fact]
+    public void RerollingGroundThatNobodyChangedLeavesNoBackup()
+    {
+        var plan = Read().Plan;
+        // A change in another zone is not lost, so it needs none either.
+        Paint((plan.Zones[0].Left + 5, Sky, Rock));
+
+        ZoneReroll.Ground(_folder, plan, Between, Hero);
+
+        Assert.Equal(["level.db", "picture.png", "world.json", "zones.json"], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).Order());
+        Assert.True(Read().Map.IsSolid(plan.Zones[0].Left + 5, Sky));
+    }
+
     [Fact]
     public void AFailedRerollChangesNoFile()
     {
-        var plan = Read().Plan;
         // With a backup from before, because that must stay too.
-        plan = ZoneReroll.Ground(_folder, plan, 0, Hero);
+        var plan = RerollWithBackup();
         var (zone, gate) = (plan.Zones[Between], plan.Gates[Between + 1]);
         // Somebody closed both ends of the zone with rock.
         Paint([.. Enumerable.Range(0, WorldPlan.Height).SelectMany(y => new[] { (zone.Left, y, Rock), (zone.Left + zone.Width - 1, y, Rock) })]);
@@ -149,13 +182,20 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         Assert.Equal(before, Bytes());
     }
 
-    /// <summary>The backup may be all that is left of what was made by hand in another zone.</summary>
+    /// <summary>The backup may be all that is left of what was made by hand in another zone. A reroll of a changed zone has made a copy by then, and it goes again.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ARerollThatFailsWhileItWritesKeepsTheBackup(bool onlyAtTheEnd)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ARerollThatFailsWhileItWritesKeepsTheBackup(bool isChanged, bool onlyAtTheEnd)
     {
-        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        var plan = RerollWithBackup();
+        if (isChanged)
+        {
+            Paint((plan.Zones[Between].Left, Sky, Rock));
+        }
+
         RefuseToDelete(onlyAtTheEnd);
         var before = Bytes();
 
@@ -164,40 +204,48 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         Assert.Equal(before, Bytes());
     }
 
-    /// <summary>The game may stop when the new map is saved, and the copy of the old one is not yet the backup.</summary>
-    [Fact]
-    public void TheCopyOfARerollThatWasSavedBecomesTheBackup()
+    /// <summary>
+    /// The game may stop when the new map is saved, and the copy of the old one is not yet the backup. The next reroll puts this
+    /// in order first, also when it needs no copy itself, and also when it then fails.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCopyOfARerollThatWasSavedBecomesTheBackup(bool nextOneFails)
     {
-        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        var plan = RerollWithBackup();
         var backup = Bytes()["level.before-reroll.db"];
         Paint((plan.Zones[Between].Left, Sky, Rock));
         plan = ZoneReroll.Ground(_folder, plan, Between, Hero);
         var replaced = Bytes()["level.before-reroll.db"];
         File.Move(PathOf("level.before-reroll.db"), PathOf("level.next.before-reroll.db"));
         File.WriteAllBytes(PathOf("level.before-reroll.db"), Convert.FromHexString(backup));
-        RefuseToDelete();
+        Assert.NotEqual(backup, replaced);
 
-        // The next reroll fails, and yet it puts this in order first.
-        Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Last, Hero));
+        RerollUntouched(plan, nextOneFails);
 
         Assert.Equal(replaced, Bytes()["level.before-reroll.db"]);
         Assert.False(File.Exists(PathOf("level.next.before-reroll.db")));
     }
 
-    /// <summary>The game may also stop before the new map is saved. The copy is then of no use, and may be cut off.</summary>
+    /// <summary>
+    /// The game may also stop before the new map is saved. The copy is then of no use, and may be cut off. The next reroll changes
+    /// the count of rerolls in the map, so the copy has to go before that, or it would pass for one of a reroll that was saved.
+    /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheCopyOfARerollThatWasNotSavedDoesNotReplaceTheBackup(bool isCutOff)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void TheCopyOfARerollThatWasNotSavedDoesNotReplaceTheBackup(bool isCutOff, bool nextOneFails)
     {
-        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        var plan = RerollWithBackup();
         var files = Bytes();
         File.WriteAllBytes(PathOf("level.next.before-reroll.db"), isCutOff ? [] : Convert.FromHexString(files["level.db"]));
         // What the user does afterwards makes the map another one than the copy.
         Paint((plan.Zones[Between].Left, Sky, Rock));
-        RefuseToDelete();
 
-        Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Between, Hero));
+        RerollUntouched(plan, nextOneFails);
 
         Assert.Equal(files["level.before-reroll.db"], Bytes()["level.before-reroll.db"]);
         Assert.False(File.Exists(PathOf("level.next.before-reroll.db")));
@@ -216,11 +264,12 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         Assert.Equal(before, Bytes());
     }
 
-    /// <summary>The game may stop between the map and <c>world.json</c>.</summary>
+    /// <summary>The game may stop between the map and <c>world.json</c>. What was made by hand is in the backup then, and stays there.</summary>
     [Fact]
     public void AMapThatIsNewerThanItsPlanLoadsAndCanBeRerolled()
     {
         var (old, manifest) = (Read(), File.ReadAllBytes(PathOf("world.json")));
+        Paint((old.Plan.Zones[Between].Left, Sky, Rock));
         ZoneReroll.Ground(_folder, old.Plan, Between, Hero);
         var rerolled = Read();
         File.WriteAllBytes(PathOf("world.json"), manifest);
@@ -233,6 +282,7 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         var again = Read();
         AssertSame(rerolled.Plan, again.Plan);
         Assert.Equal(Cells(rerolled.Map, 0, rerolled.Map.Width), Cells(again.Map, 0, again.Map.Width));
+        AssertBackupHas(old.Plan.Zones[Between].Left);
     }
 
     [Fact]
@@ -391,6 +441,37 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
     {
         using var database = OpenMap();
         return database.CreatePositionThing(new(database.LoadThingDefinitions().First(definition => definition.TypeKey == typeKey).DefinitionId, null, true, x, y));
+    }
+
+    /// <summary>Rerolls the first zone after a change by hand, so that there is a backup.</summary>
+    private WorldPlan RerollWithBackup()
+    {
+        var plan = Read().Plan;
+        Paint((plan.Zones[0].Left, Sky, Rock));
+        plan = ZoneReroll.Ground(_folder, plan, 0, Hero);
+        AssertBackupHas(plan.Zones[0].Left);
+        return plan;
+    }
+
+    /// <summary>Rerolls the last zone, which nobody has changed, so that the reroll makes no copy.</summary>
+    private void RerollUntouched(WorldPlan plan, bool fails)
+    {
+        Assert.False(Read().Zones[Last].ChangedByHand);
+        if (fails)
+        {
+            RefuseToDelete();
+            Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Last, Hero));
+        }
+        else
+        {
+            ZoneReroll.Ground(_folder, plan, Last, Hero);
+        }
+    }
+
+    private void AssertBackupHas(int columnOfRock)
+    {
+        using var backup = LevelDatabase.OpenRead(PathOf("level.before-reroll.db"));
+        Assert.True(backup.Load().IsSolid(columnOfRock, Sky));
     }
 
     /// <summary>Makes the map refuse a reroll when a part of it is written already, or only when all of it is and the transaction ends.</summary>

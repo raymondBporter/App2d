@@ -172,20 +172,25 @@ public sealed partial class LevelDatabase : IDisposable
 
     /// <summary>
     /// What a reroll of a zone's ground writes: the zone's chunks of the map, and these things for all that stood in the zone,
-    /// which then counts as unchanged. The file as it was before goes to <paramref name="backupPath"/>, over the one from last
-    /// time, which may be all that is left of somebody's work. So it is copied to <paramref name="copyPath"/>, and only a reroll
-    /// that is saved makes the copy the backup.
+    /// which then counts as unchanged. If somebody had changed the zone, the file as it was before goes to <paramref name="backupPath"/>.
+    /// The one that is there from last time may be all that is left of somebody's work. So a zone that nobody changed leaves it
+    /// alone, and any other is copied to <paramref name="copyPath"/> first, and only a reroll that is saved makes the copy the backup.
     /// </summary>
     internal void ReplaceZone(int zone, EditableTileMap2D map, IEnumerable<GeneratedThing> things, string copyPath, string backupPath)
     {
         Ensure.NotNull(map);
+        // Also when this reroll makes no copy: it changes the count that tells whether one that is left over was of use.
         SettleCopy(copyPath, backupPath);
         try
         {
             // The transaction locks other writers out first. A change between the copy and the lock would be in neither file.
             using var transaction = _connection.BeginTransaction();
-            var (_, first, last, _) = RequireZone(zone);
-            CopyTo(copyPath);
+            var (_, first, last, isChangedByHand) = RequireZone(zone);
+            if (isChangedByHand)
+            {
+                CopyTo(copyPath);
+            }
+
             WriteMeta(GroundRerollsKey, (ReadGroundRerolls(_connection) ?? 0) + 1);
             var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
             for (var cx = first / map.ChunkSize; cx <= last / map.ChunkSize; cx++)

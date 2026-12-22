@@ -16,10 +16,13 @@ namespace App2d.WorldGeneration;
 /// </summary>
 internal static class ZoneReroll
 {
-    /// <summary>The map before the last reroll of ground, and its copy while a reroll is being saved.</summary>
+    /// <summary>The map before the last reroll of ground that was changed by hand, and its copy while such a reroll is being saved.</summary>
     public const string BackupFile = "level" + BackupSuffix, CopyFile = "level.next" + BackupSuffix, BackupSuffix = ".before-reroll.db";
 
-    /// <summary>New ground, and with it everything that stands on it. What was changed by hand in the zone is lost, so the map as it was before stays beside the new one.</summary>
+    /// <summary>
+    /// New ground, and with it everything that stands on it. What was changed by hand in the zone is lost. So the map from before
+    /// stays beside the new one, until work by hand is lost again. A zone that nobody changed leaves no copy.
+    /// </summary>
     public static WorldPlan Ground(string folder, WorldPlan plan, int zone, Traversal traversal)
     {
         using var database = OpenMap(folder, plan);

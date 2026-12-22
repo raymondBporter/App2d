@@ -165,14 +165,33 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         }
     }
 
-    public void RerollGround(int zone) => Reroll($"Making zone {zone + 1} again", $"Zone {zone + 1} is new.",
-        (folder, plan) => ZoneReroll.Ground(folder, plan, zone, traversal),
-        folder =>
-        {
-            // When the last step of the reroll fails, the old map is still under the name of the copy.
-            var old = File.Exists(Path.Combine(folder, ZoneReroll.CopyFile)) ? ZoneReroll.CopyFile : ZoneReroll.BackupFile;
-            return $"Zone {zone + 1} was replaced all the same. The old one is in {old} until the next ground reroll replaces that file.";
-        });
+    public void RerollGround(int zone)
+    {
+        var isCopied = false;
+        Reroll($"Making zone {zone + 1} again", $"Zone {zone + 1} is new.",
+            (folder, plan) =>
+            {
+                // Only a zone that was changed leaves a copy, and afterwards nothing says any more that it was.
+                using (var database = LevelDatabase.OpenRead(MapOf(folder)))
+                {
+                    isCopied = database.LoadGeneratedZones()[zone].ChangedByHand;
+                }
+
+                ZoneReroll.Ground(folder, plan, zone, traversal);
+            },
+            folder =>
+            {
+                var replaced = $"Zone {zone + 1} was replaced all the same.";
+                if (!isCopied)
+                {
+                    return replaced;
+                }
+
+                // When the last step of the reroll fails, the old map is still under the name of the copy.
+                var old = File.Exists(Path.Combine(folder, ZoneReroll.CopyFile)) ? ZoneReroll.CopyFile : ZoneReroll.BackupFile;
+                return $"{replaced} The old one is in {old} until the next reroll of ground that you changed by hand.";
+            });
+    }
 
     public void RerollEnemies(int zone) => Reroll($"Placing new enemies in zone {zone + 1}", $"Zone {zone + 1} has new enemies.",
         (folder, plan) => ZoneReroll.Enemies(folder, plan, zone, traversal),
@@ -384,7 +403,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
 
     private static string ManifestOf(string folder) => Path.Combine(folder, WorldFolder.ManifestFile);
 
-    /// <summary>The map from before the last reroll stays behind, with the world that is left as it is.</summary>
+    /// <summary>The map from before a reroll stays behind, with the world that is left as it is.</summary>
     private static void Copy(string folder, string destination)
     {
         foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(file => !file.Contains(ZoneReroll.BackupSuffix, StringComparison.Ordinal)))
