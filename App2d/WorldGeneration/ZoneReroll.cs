@@ -16,7 +16,9 @@ namespace App2d.WorldGeneration;
 /// </summary>
 internal static class ZoneReroll
 {
-    private const string BackupFile = "level.before-reroll.db";
+    /// <summary>The map before the last reroll of ground, and its copy while a reroll is being saved.</summary>
+    private const string BackupFile = "level.before-reroll.db", CopyFile = "level.next.before-reroll.db";
+    private const string ManifestFile = "world.json";
 
     /// <summary>New ground, and with it everything that stands on it. What was changed by hand in the zone is lost, so the map as it was before stays beside the new one.</summary>
     public static WorldPlan Ground(string folder, WorldPlan plan, int zone, Traversal traversal)
@@ -29,7 +31,7 @@ internal static class ZoneReroll
         var map = database.Load();
         Ensure.ThrowIfNot(map.TilesetIds.SequenceEqual(Recipes.Tilesets), $"The map in '{folder}' has other tilesets than the generator.", nameof(folder));
         WorldGenerator.Copy(built, map);
-        Save(folder, rerolled, database, map, () => database.ReplaceZone(zone, map, WithOneStart(things, built, database, traversal), Path.Combine(folder, BackupFile)));
+        Save(folder, rerolled, database, map, () => database.ReplaceZone(zone, map, WithOneStart(things, built, database, traversal), Path.Combine(folder, CopyFile), Path.Combine(folder, BackupFile)));
         return rerolled;
     }
 
@@ -54,7 +56,10 @@ internal static class ZoneReroll
 
     private static bool IsEnemy(PlacedThing thing) => ThingTypes.Require(thing.TypeKey).Enemy is not null;
 
-    /// <summary>Opens the map if it is the one that the plan is about. With another plan, a zone would be drawn over parts of its neighbours.</summary>
+    /// <summary>
+    /// Opens the map if the plan is the one of its world. With other zones, one would be drawn over parts of its neighbours. With
+    /// seeds from before a reroll, those would be saved again, and nobody could tell any more what made the zone that is there.
+    /// </summary>
     private static LevelDatabase OpenMap(string folder, WorldPlan plan)
     {
         Ensure.NotNull(plan);
@@ -65,16 +70,19 @@ internal static class ZoneReroll
                 $"The plan has other zones than the map in '{folder}'.", nameof(plan));
         }
 
+        Ensure.ThrowIfNot(ReadManifest(folder).Generator is { } current && current.Zones.SequenceEqual(plan.Zones), $"The plan is not the one that world.json in '{folder}' has now.", nameof(plan));
         return LevelDatabase.Open(path);
     }
 
+    private static WorldFile.WorldDocument ReadManifest(string folder) =>
+        Ensure.RequireNotNull(JsonSerializer.Deserialize<WorldFile.WorldDocument>(File.ReadAllText(Path.Combine(folder, ManifestFile)), JsonProfiles.World));
+
     private static void Save(string folder, WorldPlan plan, LevelDatabase database, EditableTileMap2D map, Action replace)
     {
-        // Only the plan in it changes: the name and the briefing may have been written by hand. A file that cannot be read stops the reroll here, before anything is written.
-        var manifest = Path.Combine(folder, "world.json");
-        var document = Ensure.RequireNotNull(JsonSerializer.Deserialize<WorldFile.WorldDocument>(File.ReadAllText(manifest), JsonProfiles.World));
+        // Only the plan in it changes: the name and the briefing may have been written by hand, perhaps just now. A file that cannot be read stops the reroll here, before anything is written.
+        var document = ReadManifest(folder);
         replace();
-        AtomicFile.WriteAllText(manifest, JsonSerializer.Serialize(document with { Generator = plan }, JsonProfiles.World));
+        AtomicFile.WriteAllText(Path.Combine(folder, ManifestFile), JsonSerializer.Serialize(document with { Generator = plan }, JsonProfiles.World));
         WorldPicture.Save(Path.Combine(folder, WorldFolder.PictureFile), map, database.LoadPositionThings(), []);
     }
 

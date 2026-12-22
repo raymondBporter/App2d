@@ -13,6 +13,7 @@ namespace App2d.Levels;
 public sealed partial class LevelDatabase : IDisposable
 {
     public const int CurrentFormatVersion = 4;
+    private const string GroundRerollsKey = "ground_rerolls";
 
     private readonly SqliteConnection _connection;
 
@@ -154,33 +155,53 @@ public sealed partial class LevelDatabase : IDisposable
 
     /// <summary>
     /// What a reroll of a zone's ground writes: the zone's chunks of the map, and these things for all that stood in the zone,
-    /// which then counts as unchanged. The file as it was before goes to <paramref name="backupPath"/>, over the one from last time.
+    /// which then counts as unchanged. The file as it was before goes to <paramref name="backupPath"/>, over the one from last
+    /// time, which may be all that is left of somebody's work. So it is copied to <paramref name="copyPath"/>, and only a reroll
+    /// that is saved makes the copy the backup.
     /// </summary>
-    internal void ReplaceZone(int zone, EditableTileMap2D map, IEnumerable<GeneratedThing> things, string backupPath)
+    internal void ReplaceZone(int zone, EditableTileMap2D map, IEnumerable<GeneratedThing> things, string copyPath, string backupPath)
     {
         Ensure.NotNull(map);
-        // The transaction locks other writers out first. A change between the copy and the lock would be in neither file.
-        using var transaction = _connection.BeginTransaction();
-        var (_, first, last, _) = RequireZone(zone);
-        BackUp(backupPath);
-        var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
-        for (var cx = first / map.ChunkSize; cx <= last / map.ChunkSize; cx++)
+        SettleCopy(copyPath, backupPath);
+        try
         {
-            for (var cy = 0; cy < map.ChunkRows; cy++)
+            // The transaction locks other writers out first. A change between the copy and the lock would be in neither file.
+            using var transaction = _connection.BeginTransaction();
+            var (_, first, last, _) = RequireZone(zone);
+            CopyTo(copyPath);
+            WriteMeta(GroundRerollsKey, (ReadGroundRerolls(_connection) ?? 0) + 1);
+            var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
+            for (var cx = first / map.ChunkSize; cx <= last / map.ChunkSize; cx++)
             {
-                WriteChunk(map, new(cx, cy), buffer);
+                for (var cy = 0; cy < map.ChunkRows; cy++)
+                {
+                    WriteChunk(map, new(cx, cy), buffer);
+                }
             }
-        }
 
-        ReplaceThingsOf(zone, static _ => true, things);
-        using (var unmark = _connection.CreateCommand())
+            ReplaceThingsOf(zone, static _ => true, things);
+            using (var unmark = _connection.CreateCommand())
+            {
+                unmark.CommandText = "UPDATE generated_zones SET changed = 0 WHERE zone_index = $zone;";
+                unmark.Parameters.AddWithValue("$zone", zone);
+                unmark.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+        catch
         {
-            unmark.CommandText = "UPDATE generated_zones SET changed = 0 WHERE zone_index = $zone;";
-            unmark.Parameters.AddWithValue("$zone", zone);
-            unmark.ExecuteNonQuery();
+            // Cleanup must not hide why the reroll failed. What stays behind is settled by the next one.
+            try
+            {
+                SettleCopy(copyPath, backupPath);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or SqliteException) { }
+
+            throw;
         }
 
-        transaction.Commit();
+        SettleCopy(copyPath, backupPath);
     }
 
     public EditableTileMap2D Load()
@@ -290,14 +311,63 @@ public sealed partial class LevelDatabase : IDisposable
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Copies the file as it is without the open transaction, which SQLite does only from another connection. Nothing keeps the copy open afterwards.</summary>
-    private void BackUp(string path)
+    /// <summary>
+    /// Makes the copy from before a reroll the backup if the reroll was saved. Otherwise the map still has all that is in the
+    /// copy, or the game stopped while it was made, and it goes. The map itself tells, because the count changes with it.
+    /// </summary>
+    private void SettleCopy(string copyPath, string backupPath)
     {
-        using var source = CreateConnection(_connection.DataSource, SqliteOpenMode.ReadOnly);
-        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
-        source.Open();
-        copy.Open();
+        if (!File.Exists(copyPath))
+        {
+            return;
+        }
+
+        bool isSaved;
+        using (var copy = OpenUnpooled(copyPath, SqliteOpenMode.ReadWrite))
+        {
+            isSaved = ReadGroundRerolls(copy) is { } rerolls && rerolls != ReadGroundRerolls(_connection);
+        }
+
+        if (isSaved)
+        {
+            ReleaseFile(backupPath);
+            File.Move(copyPath, backupPath, overwrite: true);
+        }
+        else
+        {
+            File.Delete(copyPath);
+        }
+    }
+
+    /// <summary>How often the ground of a zone was made again in a level file, or null when the file is empty.</summary>
+    private static int? ReadGroundRerolls(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE name = 'meta';";
+        if (Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+        {
+            return null;
+        }
+
+        command.CommandText = "SELECT value FROM meta WHERE key = $key;";
+        command.Parameters.AddWithValue("$key", GroundRerollsKey);
+        return command.ExecuteScalar() is string count ? int.Parse(count, CultureInfo.InvariantCulture) : 0;
+    }
+
+    /// <summary>Copies the file as it is without the open transaction, which SQLite does only from another connection.</summary>
+    private void CopyTo(string path)
+    {
+        using var source = OpenUnpooled(_connection.DataSource, SqliteOpenMode.ReadOnly);
+        using var copy = OpenUnpooled(path, SqliteOpenMode.ReadWriteCreate);
         source.BackupDatabase(copy);
+    }
+
+    /// <summary>Opens a file that nothing may hold open afterwards, because it will be moved or deleted.</summary>
+    private static SqliteConnection OpenUnpooled(string path, SqliteOpenMode mode)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = mode, Pooling = false }.ToString());
+        connection.Open();
+        return connection;
     }
 
     public void Dispose() => _connection.Dispose();

@@ -32,7 +32,8 @@ internal static class StandingPlace
             var (nearest, distance) = (Vector2f.Zero, float.PositiveInfinity);
             for (var x = left; x <= right; x++)
             {
-                for (var y = 1; y < map.Height; y++)
+                // The grid is open above the map, but the player's head belongs inside.
+                for (var y = 1; y + traversal.StandingPassageTiles <= map.Height; y++)
                 {
                     if (!IsPlace(grid, x, y, traversal.StandingPassageTiles))
                     {

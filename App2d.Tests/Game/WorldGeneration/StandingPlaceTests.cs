@@ -56,6 +56,8 @@ public sealed class StandingPlaceTests(GeneratedZones zones) : IClassFixture<Gen
         });
     }
 
+    private static int RowOf(Vector2f place) => (int)MathF.Floor((place.Y - (Hero.PlayerColliderSize.Y / 2f)) / Tile);
+
     [Fact]
     public void ItIsTheNearestPlace()
     {
@@ -88,8 +90,24 @@ public sealed class StandingPlaceTests(GeneratedZones zones) : IClassFixture<Gen
         // In the crown the branches are all there is.
         var top = branches[^1].Bounds;
         Assert.InRange(RowOf(StandingPlace.Nearest(map, [tree], Hero, new(top.Center.X, top.Top))), 40, 90);
+    }
 
-        static int RowOf(Vector2f place) => (int)MathF.Floor((place.Y - (Hero.PlayerColliderSize.Y / 2f)) / Tile);
+    [Fact]
+    public void ThePlayersHeadStaysInsideTheMap()
+    {
+        const int Height = 40;
+        Assert.Equal(3, Hero.StandingPassageTiles);
+        // The body needs three rows, and there are only two above the first of these floors.
+        Assert.Equal(10, RowAbove(Height - 3));
+        Assert.Equal(Height - 3, RowAbove(Height - 4));
+
+        // The row in which the player stands who wants to be on a floor in the sky, high above the ground.
+        static int RowAbove(int floor)
+        {
+            var map = new EditableTileMap2D(64, Height, Tile, WorldPlan.ChunkSize);
+            map.Fill((_, y) => y < 10 || y == floor ? TileKind2D.Solid : TileKind2D.Empty);
+            return RowOf(StandingPlace.Nearest(map, [], Hero, new Vector2f(32f, floor + 1) * Tile));
+        }
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using App2d.Core.Tiles;
 using App2d.Simulation.Player;
 using App2d.WorldGeneration;
 using App2d.WorldGeneration.Places;
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -43,14 +44,21 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
 
     private readonly string _folder = world.Copy();
 
-    [Fact]
-    public void RerollingGroundChangesNothingOutsideTheZone()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(Between)]
+    [InlineData(Last)]
+    public void RerollingGroundChangesNothingOutsideTheZone(int index)
     {
-        var zone = Read().Plan.Zones[Between];
+        var start = Read();
+        var (zone, width) = (start.Plan.Zones[index], start.Map.Width);
         var end = zone.Left + zone.Width;
-        // Right beside both borders something is changed by hand. What stands on a border belongs to the zone on its right.
-        Paint((zone.Left - 1, Sky, Rock), (end, Sky, Rock));
-        var (inside, outside) = (Place("save-point", zone.Left * Tile, Sky * Tile), Place("save-point", end * Tile, Sky * Tile));
+        // Right beside its borders something is changed by hand. What stands on a border belongs to the zone on its right.
+        int[] beside = [.. new[] { zone.Left - 1, end }.Where(x => x >= 0 && x < width)];
+        Paint([.. beside.Select(x => (x, Sky, Rock))]);
+        var inside = Place("save-point", zone.Left * Tile, Sky * Tile);
+        // What stands outside the world is in no zone, not even in the first or the last one.
+        PlacedThing[] outside = [Place("save-point", -1f, Sky * Tile), Place("save-point", (width * Tile) + 1f, Sky * Tile), .. beside.Select(x => Place("save-point", x * Tile, Sky * Tile))];
         var manifest = JsonNode.Parse(File.ReadAllText(PathOf("world.json")))!;
         manifest["briefing"] = "My own words.";
         manifest["zoom"] = 1.5;
@@ -58,10 +66,10 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         File.WriteAllText(PathOf("zones.json"), File.ReadAllText(PathOf("zones.json")).Replace(zone.Name, "My own name", StringComparison.Ordinal));
         var (before, regions) = (Read(), File.ReadAllBytes(PathOf("zones.json")));
 
-        var plan = ZoneReroll.Ground(_folder, before.Plan, Between, Hero);
+        var plan = ZoneReroll.Ground(_folder, before.Plan, index, Hero);
 
         var after = Read();
-        AssertSame(before.Plan with { Zones = before.Plan.Zones.SetItem(Between, zone with { GroundSeed = WorldSeeds.Derive(zone.GroundSeed, "reroll"), EnemySeed = WorldSeeds.Derive(zone.EnemySeed, "reroll") }) }, after.Plan);
+        AssertSame(before.Plan with { Zones = before.Plan.Zones.SetItem(index, zone with { GroundSeed = WorldSeeds.Derive(zone.GroundSeed, "reroll"), EnemySeed = WorldSeeds.Derive(zone.EnemySeed, "reroll") }) }, after.Plan);
         AssertSame(plan, after.Plan);
         Assert.Equal((before.Info, "My own words."), (after.Info, after.Info.Briefing));
         Assert.Equal(regions, File.ReadAllBytes(PathOf("zones.json")));
@@ -70,9 +78,9 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         Assert.Equal(Cells(before.Map, end, before.Map.Width), Cells(after.Map, end, after.Map.Width));
         Assert.NotEqual(Cells(before.Map, zone.Left, end), Cells(after.Map, zone.Left, end));
         Assert.Equal(before.Things.Where(thing => !IsIn(zone, thing)), after.Things.Where(thing => !IsIn(zone, thing)));
-        Assert.Contains(outside, after.Things);
+        Assert.All(outside, thing => Assert.Contains(thing, after.Things));
         Assert.DoesNotContain(after.Things, thing => thing.ThingId == inside.ThingId);
-        Assert.Equal([false, true, false, true], after.Zones.Select(item => item.ChangedByHand));
+        Assert.Equal(after.Zones.Select(item => Math.Abs(item.Index - index) == 1), after.Zones.Select(item => item.ChangedByHand));
     }
 
     [Fact]
@@ -84,6 +92,11 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         var mine = Place("save-point", (x + 5.5f) * Tile, (Sky + 1) * Tile);
         var before = Read();
         Assert.True(before.Zones[Between].ChangedByHand);
+        // Somebody looked into the first backup. The connection pool keeps it open, and yet it has to give way.
+        using (var backup = LevelDatabase.OpenRead(PathOf("level.before-reroll.db")))
+        {
+            Assert.False(backup.LoadGeneratedZones()[Between].ChangedByHand);
+        }
 
         ZoneReroll.Ground(_folder, first, Between, Hero);
 
@@ -133,6 +146,73 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         File.WriteAllText(PathOf("world.json"), "{");
         before = Bytes();
         Assert.Throws<JsonException>(() => ZoneReroll.Ground(_folder, plan, Between, Hero));
+        Assert.Equal(before, Bytes());
+    }
+
+    /// <summary>The backup may be all that is left of what was made by hand in another zone.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARerollThatFailsWhileItWritesKeepsTheBackup(bool onlyAtTheEnd)
+    {
+        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        RefuseToDelete(onlyAtTheEnd);
+        var before = Bytes();
+
+        Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Between, Hero));
+
+        Assert.Equal(before, Bytes());
+    }
+
+    /// <summary>The game may stop when the new map is saved, and the copy of the old one is not yet the backup.</summary>
+    [Fact]
+    public void TheCopyOfARerollThatWasSavedBecomesTheBackup()
+    {
+        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        var backup = Bytes()["level.before-reroll.db"];
+        Paint((plan.Zones[Between].Left, Sky, Rock));
+        plan = ZoneReroll.Ground(_folder, plan, Between, Hero);
+        var replaced = Bytes()["level.before-reroll.db"];
+        File.Move(PathOf("level.before-reroll.db"), PathOf("level.next.before-reroll.db"));
+        File.WriteAllBytes(PathOf("level.before-reroll.db"), Convert.FromHexString(backup));
+        RefuseToDelete();
+
+        // The next reroll fails, and yet it puts this in order first.
+        Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Last, Hero));
+
+        Assert.Equal(replaced, Bytes()["level.before-reroll.db"]);
+        Assert.False(File.Exists(PathOf("level.next.before-reroll.db")));
+    }
+
+    /// <summary>The game may also stop before the new map is saved. The copy is then of no use, and may be cut off.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCopyOfARerollThatWasNotSavedDoesNotReplaceTheBackup(bool isCutOff)
+    {
+        var plan = ZoneReroll.Ground(_folder, Read().Plan, 0, Hero);
+        var files = Bytes();
+        File.WriteAllBytes(PathOf("level.next.before-reroll.db"), isCutOff ? [] : Convert.FromHexString(files["level.db"]));
+        // What the user does afterwards makes the map another one than the copy.
+        Paint((plan.Zones[Between].Left, Sky, Rock));
+        RefuseToDelete();
+
+        Assert.Throws<SqliteException>(() => ZoneReroll.Ground(_folder, plan, Between, Hero));
+
+        Assert.Equal(files["level.before-reroll.db"], Bytes()["level.before-reroll.db"]);
+        Assert.False(File.Exists(PathOf("level.next.before-reroll.db")));
+    }
+
+    [Fact]
+    public void AnOutdatedPlanIsRefused()
+    {
+        var outdated = Read().Plan;
+        ZoneReroll.Ground(_folder, outdated, 0, Hero);
+        var before = Bytes();
+
+        // Saving it would say that zone 0 still has its first seeds.
+        Assert.Contains("world.json", Assert.ThrowsAny<ArgumentException>(() => ZoneReroll.Ground(_folder, outdated, Between, Hero)).Message, StringComparison.Ordinal);
+        Assert.Contains("world.json", Assert.ThrowsAny<ArgumentException>(() => ZoneReroll.Enemies(_folder, outdated, Between, Hero)).Message, StringComparison.Ordinal);
         Assert.Equal(before, Bytes());
     }
 
@@ -311,6 +391,21 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
     {
         using var database = OpenMap();
         return database.CreatePositionThing(new(database.LoadThingDefinitions().First(definition => definition.TypeKey == typeKey).DefinitionId, null, true, x, y));
+    }
+
+    /// <summary>Makes the map refuse a reroll when a part of it is written already, or only when all of it is and the transaction ends.</summary>
+    private void RefuseToDelete(bool onlyAtTheEnd = false)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = PathOf("level.db"), Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = onlyAtTheEnd
+            ? """
+              CREATE TABLE refused(thing_id INTEGER REFERENCES things(thing_id) DEFERRABLE INITIALLY DEFERRED);
+              CREATE TRIGGER refuse AFTER DELETE ON things BEGIN INSERT INTO refused VALUES(-1); END;
+              """
+            : "CREATE TRIGGER refuse BEFORE DELETE ON things BEGIN SELECT RAISE(ABORT, 'refused'); END;";
+        command.ExecuteNonQuery();
     }
 
     private sealed record Contents(WorldPlan Plan, LevelInfo Info, EditableTileMap2D Map, IReadOnlyList<PlacedThing> Things, IReadOnlyList<GeneratedZone> Zones);
