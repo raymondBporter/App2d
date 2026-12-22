@@ -174,11 +174,14 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
         Assert.True(shapesSeen["ruined-building"].Count >= 3);
     }
 
-    [Fact]
-    public void NoWallOfAFallenBuildingHangsInTheAir() => Assert.All(Enumerable.Range(0, 100), seed =>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void NoWallAndNoBraceOfARuinedBuildingHangsInTheAir(int shape) => Assert.All(Enumerable.Range(0, 100), seed =>
     {
         const int Ground = 100, Width = 34;
-        var canvas = BuildAlone("ruined-building", [.. Enumerable.Repeat(Ground, Width)], shape: 1, new(Ground + 30, seed % 2 == 0, seed % 3 == 0), seed).Canvas;
+        var canvas = BuildAlone("ruined-building", [.. Enumerable.Repeat(Ground, Width)], shape, new(Ground + 30, seed % 2 == 0, seed % 3 == 0), seed).Canvas;
 
         // Everything that is not sky is joined to the ground, cell by cell.
         var joined = new HashSet<Vector2i> { new(0, 0) };
@@ -196,7 +199,7 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
 
         Assert.All(from x in Enumerable.Range(0, Width) from y in Enumerable.Range(0, WorldPlan.Height) select new Vector2i(x, y), cell => Assert.True(!IsBuilt(cell) || joined.Contains(cell)));
 
-        bool IsBuilt(Vector2i cell) => cell.X is >= 0 and < Width && cell.Y is >= 0 and < WorldPlan.Height && (canvas.Kind(cell.X, cell.Y).IsSolid() || canvas.BackWall(cell.X, cell.Y) is not null);
+        bool IsBuilt(Vector2i cell) => cell.X is >= 0 and < Width && cell.Y is >= 0 and < WorldPlan.Height && canvas.IsWall(cell.X, cell.Y);
     });
 
     [Fact]

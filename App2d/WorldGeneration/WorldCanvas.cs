@@ -23,6 +23,9 @@ internal sealed class WorldCanvas(int left, int width)
 
     public byte? BackWall(int x, int y) => At(x, y).BackWall;
 
+    /// <summary>Whether there is rock, or a wall or a post behind the player.</summary>
+    public bool IsWall(int x, int y) => Kind(x, y).IsSolid() || BackWall(x, y) is not null;
+
     public void Rock(int left, int bottom, int right, int top, byte tileset) => Draw(left, bottom, right, top, _ => new(TileKind2D.Solid, tileset, null));
 
     /// <summary>Empties cells. A back wall makes them an inside; without one the sky shows.</summary>

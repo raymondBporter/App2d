@@ -400,17 +400,15 @@ internal sealed class RuinedBuilding : Place
         }
     }
 
-    /// <summary>A diagonal between two floors, behind the player.</summary>
+    /// <summary>A diagonal between two floors, behind the player: one beam, so each column of it goes on to the row of the next.</summary>
     private static void AddBrace(PlaceSite site, int left, int right, int bottom, int top)
     {
         var rises = site.Chance(0.5f);
+        int RowAt(int x) => bottom + ((top - bottom) * (rises ? x - left : right - x) / (right - left));
         for (var x = left; x <= right; x++)
         {
-            var y = bottom + ((top - bottom) * (rises ? x - left : right - x) / (right - left));
-            if (site.Canvas.Kind(x, y) == TileKind2D.Empty)
-            {
-                site.Canvas.Hollow(x, y, x, y, site.Tiles.Back);
-            }
+            var (row, next) = (RowAt(x), RowAt(Math.Min(x + 1, right)));
+            site.Canvas.Hollow(x, Math.Min(row, next), x, Math.Max(row, next), site.Tiles.Back);
         }
     }
 
@@ -468,7 +466,7 @@ internal sealed class RuinedBuilding : Place
         DropLoosePieces(site, ground, roof);
     }
 
-    /// <summary>Takes away the walls that the broken edge and the windows have cut off from the rest. Planks stay, because the player may need them.</summary>
+    /// <summary>Takes away the walls that the broken edge and the windows have cut off from the rest.</summary>
     private static void DropLoosePieces(PlaceSite site, int ground, int roof)
     {
         var canvas = site.Canvas;
@@ -476,7 +474,7 @@ internal sealed class RuinedBuilding : Place
         var open = new Stack<Vector2i>(Enumerable.Range(site.Left, site.Width).Select(x => new Vector2i(x, ground)));
         while (open.TryPop(out var cell))
         {
-            if (cell.X >= site.Left && cell.X <= site.Right && cell.Y >= ground && cell.Y < roof && IsWall(cell.X, cell.Y) && joined.Add(cell))
+            if (cell.X >= site.Left && cell.X <= site.Right && cell.Y >= ground && cell.Y < roof && canvas.IsWall(cell.X, cell.Y) && joined.Add(cell))
             {
                 open.Push(new(cell.X - 1, cell.Y));
                 open.Push(new(cell.X + 1, cell.Y));
@@ -489,19 +487,12 @@ internal sealed class RuinedBuilding : Place
         {
             for (var y = ground; y < roof; y++)
             {
-                if (IsWall(x, y) && !joined.Contains(new(x, y)))
+                if (canvas.IsWall(x, y) && !joined.Contains(new(x, y)))
                 {
-                    var hasPlanks = canvas.Kind(x, y).IsOneWay();
                     canvas.Hollow(x, y, x, y, null);
-                    if (hasPlanks)
-                    {
-                        canvas.Planks(x, x, y, site.Tiles.Ground);
-                    }
                 }
             }
         }
-
-        bool IsWall(int x, int y) => canvas.Kind(x, y).IsSolid() || canvas.BackWall(x, y) is not null;
     }
 
     private static void BuildTwoBlocks(PlaceSite site, int ground, int roof)
