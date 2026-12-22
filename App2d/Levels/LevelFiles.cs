@@ -33,8 +33,6 @@ internal static class LevelFiles
     }
 
     /// <summary>Makes a folder of the levels the world that the game opens.</summary>
-    public static void SetOpenedWorld(string name) => SetOpenedWorld(name, Root);
-
     public static void SetOpenedWorld(string name, string levelsFolder)
     {
         Ensure.NotNullOrWhiteSpace(name);

@@ -98,6 +98,8 @@ internal sealed class LevelSession : IDisposable
     public EquipmentState Equipment { get; } = EquipmentCatalog.CreateStarting();
     public Wardrobe Wardrobe => _hero.Wardrobe;
     public bool ShowTraversalDebug { get; set; }
+    /// <summary>Whether the screen says that progress was saved, or that it could not be.</summary>
+    public bool ShowsSaveResult => _saveFeedbackSeconds > 0f;
     /// <summary>How long a world tick takes to work out, smoothed over about a second of ticks.</summary>
     public double TickMilliseconds { get; private set; }
 
@@ -322,7 +324,7 @@ internal sealed class LevelSession : IDisposable
 
     private void DrawSaveFeedback(Renderer2D renderer)
     {
-        if (_saveFeedbackSeconds > 0f)
+        if (ShowsSaveResult)
         {
             var progress = 1f - _saveFeedbackSeconds / SaveFeedbackSeconds;
             var alpha = (int)Math.Clamp(230f * (1f - progress), 0f, 230f);
@@ -341,7 +343,7 @@ internal sealed class LevelSession : IDisposable
     public void DrawHud(Renderer2D renderer)
     {
         PlayerHud.Draw(renderer, _player, _controls);
-        if (_saveFeedbackSeconds > 0f)
+        if (ShowsSaveResult)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));
         }

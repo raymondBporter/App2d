@@ -1,6 +1,8 @@
 using App2d.Core.Tiles;
 using App2d.WorldGeneration;
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace App2d.Tests.Game.Editor;
 
@@ -40,6 +42,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
     private LevelData? level;
     private string? opened;
     private Vector2f? stoodAt;
+    private bool failsToOpen;
 
     public WorldToolsTests(SmallWorld world)
     {
@@ -99,6 +102,8 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Finish();
         Assert.Equal(before, Bytes(made));
         Assert.Equal(Path.Combine(made, "world.json"), opened);
+        // A kept world may have the same name, so it says which folder this is.
+        Assert.Equal($"World 5 was made before. It is as you left it in {made}.", tools.Message);
         Assert.True(level.Maps[0].TileMap.IsSolid(20, Sky));
     }
 
@@ -162,6 +167,75 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
     }
 
     [Fact]
+    public void ThereIsAWayBackToTheWorldThatTheGameOpens()
+    {
+        OpenSmallWorld();
+        tools.KeepWorld();
+        Finish();
+        var kept = Path.Combine(levels, "world-7");
+        Assert.False(tools.CanGoBack);
+        tools.BackToYourWorld();
+        Assert.Null(tools.Busy);
+
+        // The older copy has the same seed.
+        OpenSmallWorld();
+        Assert.Equal(folder, level!.Root);
+        Assert.True(tools.CanGoBack);
+        tools.BackToYourWorld();
+        Assert.Equal("Opening your world", tools.Busy);
+        Finish();
+        Assert.Equal((Path.Combine(kept, "world.json"), null), (opened, stoodAt));
+        Assert.Equal((false, "This is world-7, the world that the game opens."), (tools.IsProblem, tools.Message));
+        Assert.False(tools.CanGoBack);
+    }
+
+    [Fact]
+    public void ACopyThatCannotBeNamedSaysWhereItIs()
+    {
+        OpenSmallWorld();
+        opened = null;
+        // It can be read, but not replaced.
+        using (new FileStream(Path.Combine(levels, "open-world.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            tools.KeepWorld();
+            Finish();
+        }
+
+        var copy = Path.Combine(levels, "world-7");
+        Assert.True(tools.IsProblem);
+        Assert.StartsWith($"The world was copied to {copy}, but the game does not open it yet. ", tools.Message, StringComparison.Ordinal);
+        Assert.Equal(Bytes(folder), Bytes(copy));
+        Assert.Equal("world-1", LevelFiles.OpenedWorld(levels));
+        Assert.Null(opened);
+    }
+
+    [Fact]
+    public void WhatWasDoneIsStillSaidWhenTheWorldDoesNotOpen()
+    {
+        OpenSmallWorld();
+        var before = level;
+        File.Delete(Path.Combine(folder, "world.json"));
+        opened = null;
+        tools.KeepWorld();
+        Finish();
+        Assert.True(tools.IsProblem);
+        Assert.StartsWith("Kept as world-7. The game opens it from now on. ", tools.Message, StringComparison.Ordinal);
+        Assert.Contains(Path.Combine(levels, "world-7", "world.json"), tools.Message, StringComparison.Ordinal);
+        Assert.Same(before, level);
+    }
+
+    /// <summary>The old world is gone by then, so there is nothing to go back to.</summary>
+    [Fact]
+    public void AnErrorAfterTheOldWorldIsGoneEndsTheGame()
+    {
+        OpenSmallWorld();
+        failsToOpen = true;
+        tools.SeedText = "7";
+        tools.NewWorld();
+        Assert.Throws<IOException>(Finish);
+    }
+
+    [Fact]
     public void AGeneratorErrorIsShownAndTheWorldStays()
     {
         OpenSmallWorld();
@@ -199,7 +273,7 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Assert.Equal((true, "2 floors cannot be reached. They are red on the picture."), (tools.IsProblem, tools.Message));
         Assert.Equal([new(100, Sky + 1, 6), new(400, Sky + 1, 8)], tools.LostFloors.ToArray());
         Assert.NotEqual(version, tools.PictureVersion);
-        Assert.Contains(WorldPicture.LostFloor.ToArgb(), tools.Look().Pixels);
+        Assert.Contains(WorldPicture.LostFloor.ToArgb(), tools.Look()!.Pixels);
         Assert.Equal(before, Bytes(folder));
         Assert.Null(opened);
     }
@@ -251,9 +325,34 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
         Finish();
         Assert.True(tools.IsProblem);
         Assert.Contains("zone 2", tools.Message, StringComparison.Ordinal);
+        Assert.EndsWith(" Zone 1 has new enemies, the others do not.", tools.Message, StringComparison.Ordinal);
         Assert.Equal((Path.Combine(folder, "world.json"), player), (opened, stoodAt));
         Assert.NotEqual(plan.Zones[0].EnemySeed, level.Plan!.Zones[0].EnemySeed);
         Assert.Equal(plan.Zones[1], level.Plan.Zones[1]);
+    }
+
+    /// <summary>Here the zone that fails has new enemies too, because the picture is written after the map.</summary>
+    [Fact]
+    public void AFileErrorWhileAllEnemiesAreReplacedSaysWhichZonesHaveNewOnes()
+    {
+        OpenSmallWorld();
+        var before = EnemiesByZone();
+        using (new FileStream(Path.Combine(folder, "picture.png"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            tools.RerollAllEnemies();
+            Finish();
+        }
+
+        Assert.True(tools.IsProblem);
+        Assert.EndsWith(" Zone 1 has new enemies, the others do not.", tools.Message, StringComparison.Ordinal);
+        var after = EnemiesByZone();
+        Assert.NotEqual(before[0], after[0]);
+        Assert.Equal(before[1], after[1]);
+        Assert.Equal(Path.Combine(folder, "world.json"), opened);
+
+        Vector2f[][] EnemiesByZone() => [.. level!.Plan!.Zones.Select(zone => level.PositionThings
+            .Where(thing => ThingTypes.Require(thing.TypeKey).Enemy is not null && thing.X >= zone.Left * Tile && thing.X < (zone.Left + zone.Width) * Tile)
+            .Select(thing => new Vector2f(thing.X, thing.Y)).ToArray())];
     }
 
     [Theory]
@@ -307,19 +406,84 @@ public sealed class WorldToolsTests : IClassFixture<SmallWorld>, IDisposable
     }
 
     [Fact]
-    public void BadDataStillEndsTheGame()
+    public void AMapThatCannotBeWrittenIsShownAndTheWorldStays()
     {
         OpenSmallWorld();
-        File.WriteAllText(Path.Combine(folder, "world.json"), "{");
+        var before = Bytes(folder);
+        var map = Path.Combine(folder, "level.db");
+        opened = null;
+        File.SetAttributes(map, FileAttributes.ReadOnly);
         tools.RerollGround(1);
-        Assert.Throws<JsonException>(Finish);
+        Finish();
+        File.SetAttributes(map, FileAttributes.Normal);
+
+        Assert.True(tools.IsProblem);
+        Assert.Contains("readonly", tools.Message, StringComparison.Ordinal);
+        Assert.Equal(before, Bytes(folder));
+        Assert.Null(opened);
     }
 
-    private void Open(string path, Vector2f? standAt)
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(6, true)]
+    [InlineData(8, true)]
+    [InlineData(10, true)]
+    [InlineData(13, true)]
+    [InlineData(14, true)]
+    [InlineData(1, false)]
+    [InlineData(11, false)]
+    [InlineData(19, false)]
+    [InlineData(26, false)]
+    public void OnlyTroubleWithTheFileOfADatabaseIsShown(int code, bool isShown) => Assert.Equal(isShown, WorldTools.IsShown(new SqliteException("", code)));
+
+    [Theory]
+    [InlineData(new[] { 5 }, "You changed zone 6 by hand.")]
+    [InlineData(new[] { 2, 5 }, "You changed zones 3 and 6 by hand.")]
+    [InlineData(new[] { 2, 5, 8 }, "You changed zones 3, 6 and 9 by hand.")]
+    public void TheQuestionBeforeAllEnemiesNamesTheZones(int[] zones, string expected) =>
+        Assert.Equal(expected + " Enemies you placed stay. Ones you deleted may come back nearby.", WorldTab.AskAboutAllEnemies(zones));
+
+    [Fact]
+    public void ATabWhoseMapCannotBeReadShowsWhyAndTriesAgain()
     {
-        (opened, stoodAt) = (path, standAt);
+        OpenSmallWorld();
+        var message = tools.Message;
+        LevelDatabase.ReleaseFile(Path.Combine(folder, "level.db"));
+        using (new FileStream(Path.Combine(folder, "level.db"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(tools.Look());
+            Assert.Null(tools.Look());
+            Assert.True(tools.IsProblem);
+            // What the last work said is not lost, and the error is there once.
+            Assert.Matches($"^{Regex.Escape(message)} SQLite Error 14: [^:]+$", tools.Message);
+        }
+
+        Assert.NotNull(tools.Look());
+        Assert.Equal((false, message), (tools.IsProblem, tools.Message));
+    }
+
+    [Theory]
+    [InlineData("world.json", typeof(JsonException))]
+    [InlineData("level.db", typeof(SqliteException))]
+    public void BadDataStillEndsTheGame(string file, Type error)
+    {
+        OpenSmallWorld();
+        LevelDatabase.ReleaseFile(Path.Combine(folder, "level.db"));
+        File.WriteAllText(Path.Combine(folder, file), "{" + new string(' ', 5000));
+        tools.RerollGround(1);
+        Assert.Throws(error, Finish);
+    }
+
+    private void Open(LevelData next, Vector2f? standAt)
+    {
+        (opened, stoodAt) = (Path.Combine(next.Root, "world.json"), standAt);
+        if (failsToOpen)
+        {
+            throw new IOException("The old world is gone.");
+        }
+
         level?.Dispose();
-        level = LevelFiles.Load(path);
+        level = next;
         tools.Show(level, () => player);
     }
 

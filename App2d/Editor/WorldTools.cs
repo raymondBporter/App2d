@@ -1,5 +1,6 @@
 using App2d.Simulation.Player;
 using App2d.WorldGeneration;
+using Microsoft.Data.Sqlite;
 using System.Collections.Immutable;
 using System.Globalization;
 
@@ -11,8 +12,8 @@ namespace App2d.Editor;
 /// </summary>
 /// <param name="worldsFolder">Where new worlds are made.</param>
 /// <param name="levelsFolder">Where a world is kept, and where <c>open-world.json</c> is.</param>
-/// <param name="open">Opens the world of a <c>world.json</c>, with the player near a place or at its start, and calls <see cref="Show"/>.</param>
-internal sealed class WorldTools(string worldsFolder, string levelsFolder, Traversal traversal, Action<string, Vector2f?> open) : IDisposable
+/// <param name="open">Puts a loaded world in place of the open one, with the player near a place or at its start, and calls <see cref="Show"/>.</param>
+internal sealed class WorldTools(string worldsFolder, string levelsFolder, Traversal traversal, Action<LevelData, Vector2f?> open) : IDisposable
 {
     private LevelData? _level;
     private Func<Vector2f> _playerPosition = static () => default;
@@ -20,11 +21,15 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
     private ImmutableArray<bool> _changedByHand = [];
     private Task<Result>? _work;
     private volatile string? _busy;
+    private string _message = "";
+    private bool _isProblem;
+    private string? _whyNotSeen;
     private volatile bool _isDisposed;
 
     /// <summary>What came out of some work: what to say, and what to open or to mark.</summary>
     private sealed record Result(string Message, bool IsProblem = false)
     {
+        /// <summary>The <c>world.json</c> of the world to open.</summary>
         public string? Opens { get; init; }
         /// <summary>The player stays where it is, because it is the same world.</summary>
         public bool StaysInPlace { get; init; }
@@ -44,9 +49,9 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
     /// <summary>What is being done, or null.</summary>
     public string? Busy => _busy;
 
-    /// <summary>What came out of the last work, or why it failed.</summary>
-    public string Message { get; private set; } = "";
-    public bool IsProblem { get; private set; }
+    /// <summary>What came out of the last work, or why it failed, and why the world could not be looked at.</summary>
+    public string Message => _whyNotSeen is null ? _message : $"{_message} {_whyNotSeen}".TrimStart();
+    public bool IsProblem => _isProblem || _whyNotSeen is not null;
 
     /// <summary>The floors that the last check found out of reach. They stay marked while they are mended one by one, until the next check.</summary>
     public ImmutableArray<FloorSpan> LostFloors { get; private set; } = [];
@@ -82,6 +87,9 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
     /// <summary>Whether there is a world to keep, and it is not the one that the game opens already.</summary>
     public bool CanKeep => _level?.Plan is not null && !_isOpenedWorld;
 
+    /// <summary>Whether another world is open than the one that the game opens.</summary>
+    public bool CanGoBack => _level is not null && !_isOpenedWorld;
+
     /// <summary>As of the last <see cref="Look"/>.</summary>
     public bool IsChangedByHand(int zone) => zone < _changedByHand.Length && _changedByHand[zone];
 
@@ -100,13 +108,25 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         PictureVersion++;
     }
 
-    /// <summary>Looks how the world is now: its picture, and which zones were changed by hand. The editor has saved everything by the time it shows the tab.</summary>
-    public WorldPixels Look()
+    /// <summary>
+    /// Looks how the world is now: its picture, and which zones were changed by hand. The editor has saved everything by the time
+    /// it shows the tab. When the file cannot be used, the message says why, and nobody knows which zones were changed.
+    /// </summary>
+    public WorldPixels? Look()
     {
         var map = RequireLevel().Maps[0];
-        using var database = LevelDatabase.OpenRead(map.DatabasePath);
-        _changedByHand = [.. database.LoadGeneratedZones().Select(zone => zone.ChangedByHand)];
-        return WorldPicture.Draw(map.TileMap, database.LoadPositionThings(), LostFloors);
+        (_whyNotSeen, _changedByHand) = (null, []);
+        try
+        {
+            using var database = LevelDatabase.OpenRead(map.DatabasePath);
+            _changedByHand = [.. database.LoadGeneratedZones().Select(zone => zone.ChangedByHand)];
+            return WorldPicture.Draw(map.TileMap, database.LoadPositionThings(), LostFloors);
+        }
+        catch (Exception error) when (IsShown(error))
+        {
+            _whyNotSeen = error.Message;
+            return null;
+        }
     }
 
     /// <summary>Makes the world of the seed and opens it. One that was made before is opened as it is.</summary>
@@ -120,7 +140,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         var folder = Path.Combine(worldsFolder, $"world-{seed}");
         if (Directory.Exists(folder))
         {
-            Start($"Opening world {seed}", () => new($"World {seed} was made before. It is as you left it.") { Opens = ManifestOf(folder) });
+            Start($"Opening world {seed}", () => new($"World {seed} was made before. It is as you left it in {folder}.") { Opens = ManifestOf(folder) });
             return;
         }
 
@@ -153,16 +173,30 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         (folder, plan) => ZoneReroll.Enemies(folder, plan, zone, traversal),
         _ => $"Zone {zone + 1} has new enemies all the same.");
 
-    public void RerollAllEnemies() => Reroll("Placing new enemies", "Every zone has new enemies.",
-        (folder, plan) =>
-        {
-            for (var zone = 0; zone < plan.Zones.Length && !_isDisposed; zone++)
+    public void RerollAllEnemies()
+    {
+        var (count, replaced, counter) = (0, 0, 0u);
+        Reroll("Placing new enemies", "Every zone has new enemies.",
+            (folder, plan) =>
             {
-                _busy = $"Placing new enemies in zone {zone + 1} of {plan.Zones.Length}";
-                plan = ZoneReroll.Enemies(folder, plan, zone, traversal);
-            }
-        },
-        _ => "The zones before that have new enemies.");
+                count = plan.Zones.Length;
+                for (var zone = 0; zone < count && !_isDisposed; zone++)
+                {
+                    _busy = $"Placing new enemies in zone {zone + 1} of {count}";
+                    counter = LevelDatabase.ReadChangeCounter(MapOf(folder));
+                    plan = ZoneReroll.Enemies(folder, plan, zone, traversal);
+                    replaced++;
+                }
+            },
+            folder =>
+            {
+                // The zone that failed has new enemies too, if it was a file after the map that could not be written.
+                replaced += LevelDatabase.ReadChangeCounter(MapOf(folder)) == counter ? 0 : 1;
+                return replaced == count ? "Every zone has new enemies all the same."
+                    : replaced == 1 ? "Zone 1 has new enemies, the others do not."
+                    : $"Zones 1 to {replaced} have new enemies, the others do not.";
+            });
+    }
 
     /// <summary>Looks for floors that the player cannot reach from the start of the world, and changes nothing.</summary>
     public void CheckWorld()
@@ -203,8 +237,31 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
 
             var kept = Path.Combine(levelsFolder, name);
             WorldFolder.Write(kept, partial => Copy(folder, partial));
-            LevelFiles.SetOpenedWorld(name, levelsFolder);
+            try
+            {
+                LevelFiles.SetOpenedWorld(name, levelsFolder);
+            }
+            catch (Exception error) when (IsShown(error))
+            {
+                return new($"The world was copied to {kept}, but the game does not open it yet. {error.Message}", IsProblem: true);
+            }
+
             return new($"Kept as {name}. The game opens it from now on.") { Opens = ManifestOf(kept), StaysInPlace = true };
+        });
+    }
+
+    /// <summary>Opens the world that the game opens, at its start, after others were tried.</summary>
+    public void BackToYourWorld()
+    {
+        if (!CanGoBack)
+        {
+            return;
+        }
+
+        Start("Opening your world", () =>
+        {
+            var name = LevelFiles.OpenedWorld(levelsFolder);
+            return new($"This is {name}, the world that the game opens.") { Opens = ManifestOf(Path.Combine(levelsFolder, name)) };
         });
     }
 
@@ -217,27 +274,43 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         }
 
         (_work, _busy) = (null, null);
-        Result? result = null;
+        Result result;
         try
         {
             result = work.GetAwaiter().GetResult();
-            (Message, IsProblem) = (result.Message, result.IsProblem);
-            if (result.LostFloors is { } lost)
-            {
-                LostFloors = lost;
-                PictureVersion++;
-            }
+        }
+        catch (Exception error) when (IsShown(error))
+        {
+            (_message, _isProblem) = (error.Message, true);
+            return;
+        }
 
-            if (result.Opens is { } path)
-            {
-                open(path, result.StaysInPlace ? PlayerPosition : null);
-            }
+        (_message, _isProblem) = (result.Message, result.IsProblem);
+        if (result.LostFloors is { } lost)
+        {
+            LostFloors = lost;
+            PictureVersion++;
+        }
+
+        if (result.Opens is not { } path)
+        {
+            return;
+        }
+
+        LevelData level;
+        try
+        {
+            level = LevelFiles.Load(path);
         }
         // When a changed world does not load again, the game ends, because the editor would write the old tiles over the new ones.
-        catch (Exception error) when (IsShown(error) && result is not { IsChanged: true })
+        catch (Exception error) when (IsShown(error) && !result.IsChanged)
         {
-            (Message, IsProblem) = (error.Message, true);
+            (_message, _isProblem) = ($"{result.Message} {error.Message}", true);
+            return;
         }
+
+        // An error from here on is not shown: the world that was open is gone, and there is nothing to go on with.
+        open(level, result.StaysInPlace ? PlayerPosition : null);
     }
 
     /// <summary>Waits for work that is still writing.</summary>
@@ -250,8 +323,11 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         }
     }
 
-    /// <summary>What another seed, or a disk with room on it, puts right. Everything else is a mistake in the game or in its files.</summary>
-    private static bool IsShown(Exception error) => error is WorldGenerationException or IOException or UnauthorizedAccessException;
+    /// <summary>
+    /// What another seed, a disk with room on it or a file that nobody holds puts right. Of SQLite's errors that is a database that
+    /// is busy, locked, read-only, cannot be read, is full or cannot be opened. Everything else is a mistake in the game or in its files.
+    /// </summary>
+    internal static bool IsShown(Exception error) => error is WorldGenerationException or IOException or UnauthorizedAccessException or SqliteException { SqliteErrorCode: 5 or 6 or 8 or 10 or 13 or 14 };
 
     private void Reroll(string busy, string done, Action<string, WorldPlan> reroll, Func<string, string> whatIsSaved)
     {
@@ -262,7 +338,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
 
         Start(busy, () =>
         {
-            var map = Path.Combine(folder, WorldFolder.MapFile);
+            var map = MapOf(folder);
             var before = LevelDatabase.ReadChangeCounter(map);
             var again = new Result(done) { Opens = ManifestOf(folder), StaysInPlace = true, IsChanged = true };
             try
@@ -286,13 +362,15 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
             return;
         }
 
-        (_busy, Message, IsProblem) = (busy, "", false);
+        (_busy, _message, _isProblem) = (busy, "", false);
         _work = Task.Run(work);
     }
 
     private LevelData RequireLevel() => _level ?? throw new InvalidOperationException("Show a world first.");
 
     private bool TryReadSeed(out ulong seed) => ulong.TryParse(SeedText, NumberStyles.None, CultureInfo.InvariantCulture, out seed);
+
+    private static string MapOf(string folder) => Path.Combine(folder, WorldFolder.MapFile);
 
     private static string ManifestOf(string folder) => Path.Combine(folder, WorldFolder.ManifestFile);
 

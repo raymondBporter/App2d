@@ -115,17 +115,15 @@ public sealed class SideScrollerGame : Game2D
     }
 
     /// <summary>
-    /// Opens a world that the World tab made, changed or kept: at its start, or with the player near where it was. The editor
+    /// Plays a world that the World tab made, changed or kept: at its start, or with the player near where it was. The editor
     /// stays as it was left, because the next click is often on the same button. Only the opened world saves progress.
     /// </summary>
-    internal void OpenWorld(string path, Vector2f? standAt)
+    internal void OpenWorld(LevelData level, Vector2f? standAt)
     {
-        // When it cannot be loaded, the world that is open goes on.
-        var level = LevelFiles.Load(path);
         if (level.Root != _session.Asset.Root)
         {
             _savesProgress = LevelFiles.IsOpenedWorld(level.Root, LevelFiles.Root);
-            _level = _savesProgress ? LevelFiles.OpenedWorld() : path;
+            _level = _savesProgress ? LevelFiles.OpenedWorld() : Path.Combine(level.Root, WorldFolder.ManifestFile);
         }
 
         var (editor, focusFromPlayer, zoom) = (_editor, _editor.CameraFocus - _session.PlayerState.Position, Camera.Zoom);
@@ -233,10 +231,9 @@ public sealed class SideScrollerGame : Game2D
         for (var i = 0; i < events.Count; i++)
         {
             var occurrence = events[i];
-            if (occurrence is CheckpointActivated checkpoint)
+            if (_savesProgress && occurrence is CheckpointActivated checkpoint)
             {
-                var saved = !_savesProgress || _saveStore.TrySave(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints));
-                _session.ShowSaveResult(saved, checkpoint.Position);
+                _session.ShowSaveResult(_saveStore.TrySave(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints)), checkpoint.Position);
             }
         }
     }

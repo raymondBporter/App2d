@@ -23,6 +23,8 @@ namespace App2d.Tests.Game;
 public sealed class GameSmokeTests : IDisposable
 {
     private const int Width = 1280, Height = 720;
+    /// <summary>Two tabs of the map editor. Its panel is wider on the World tab.</summary>
+    private static readonly Point WorldTabButton = new(1062, 94), TilesTabButton = new(735, 94);
     private readonly string _saves = Path.Combine(Path.GetTempPath(), "app2d-smoke-" + Guid.NewGuid().ToString("N"));
     private readonly string? _output = Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory ? directory : null;
     private readonly SaveStore _store;
@@ -549,24 +551,19 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheWorldTabDrawsTravelsAndRerolls()
     {
-        // Where the buttons are at 1280 x 720. The panel is wider on the World tab.
-        Point world = new(1062, 94), tiles = new(735, 94);
         using var run = new WindowRun(new GameOptions { Level = WriteSmallWorld(), SaveStore = _store, Silent = true }, Width, Height);
         var (game, tab, tools) = (run.Game, run.Tools.WorldTab, run.Game.WorldTools);
         run.Tap(Keys.Enter);
         run.Tap(Keys.F1);
         Assert.True(game.Editor.IsActive);
 
-        // A tile in the sky of the first zone, which could be undone.
-        run.Input.Mouse.SetClientPosition(new(500, 100));
-        run.Input.SetMouseButton(MouseButtons.Left, true);
-        run.Frames(1);
-        Assert.True(game.Editor.TryGetHoveredTile(out var x, out var y));
-        run.Input.SetMouseButton(MouseButtons.Left, false);
-        run.Frames(1);
-        Assert.True(Map().IsSolid(x, y));
+        // A tile in the sky of the first zone. The key takes it back, and then there is another one that could be taken back.
+        var (x, y) = PaintATile(run);
+        run.Tap(Keys.Control | Keys.Z);
+        Assert.False(Map().IsSolid(x, y));
+        PaintATile(run);
 
-        run.Click(world);
+        run.Click(WorldTabButton);
         Assert.Equal(EditorMode.World, game.Editor.Mode);
         var area = tab.PictureArea;
         Assert.Equal(800f / 3f / 900f, area.Width / area.Height, 0.01f);
@@ -589,12 +586,8 @@ public sealed class GameSmokeTests : IDisposable
         var stood = game.Session.World.Player.Position / WorldPlan.TileSize;
         run.Click(new(762, (int)area.Bottom + 107));
         Assert.NotNull(tools.Busy);
-        for (var frame = 0; frame < 10_000 && tools.Busy is not null; frame++)
-        {
-            run.Frames(1);
-        }
-
-        Assert.Equal((null, "Zone 1 is new."), (tools.Busy, tools.Message));
+        WaitForWork(run);
+        Assert.Equal("Zone 1 is new.", tools.Message);
         run.Frames(2);
         Assert.NotSame(session, game.Session);
         Assert.Equal((true, EditorMode.World), (game.Editor.IsActive, game.Editor.Mode));
@@ -606,7 +599,7 @@ public sealed class GameSmokeTests : IDisposable
 
         // The old tiles do not come back, neither here nor where tiles are undone.
         run.Tap(Keys.Control | Keys.Z);
-        run.Click(tiles);
+        run.Click(TilesTabButton);
         Assert.Equal(EditorMode.Tiles, game.Editor.Mode);
         run.Tap(Keys.Control | Keys.Z);
         Assert.Equal(after, Cells());
@@ -641,6 +634,96 @@ public sealed class GameSmokeTests : IDisposable
         }
     }
 
+    /// <summary>New enemies cannot be taken back, so a zone that was changed by hand is named first, wherever the player is.</summary>
+    [Fact]
+    public void ReplacingAllEnemiesAsksWhenAnotherZoneIsChanged()
+    {
+        const string AboutAll = "You changed zone 1 by hand. Enemies you placed stay. Ones you deleted may come back nearby.", AboutGround = "Your changes in this zone will be lost.";
+        using var run = new WindowRun(new GameOptions { Level = WriteSmallWorld(), SaveStore = _store, Silent = true }, Width, Height);
+        var (tab, tools) = (run.Tools.WorldTab, run.Game.WorldTools);
+        run.Tap(Keys.Enter);
+        run.Tap(Keys.F1);
+        var (x, y) = PaintATile(run);
+        run.Click(WorldTabButton);
+        var area = tab.PictureArea;
+        Point rerollGround = new(762, (int)area.Bottom + 72), rerollAll = new(772, (int)area.Bottom + 142), rerollAllAnyway = new(772, (int)area.Bottom + 202), cancel = new(858, (int)area.Bottom + 202);
+        GoTo(0.5f, 0.86f);
+        Assert.Equal((1, true, false), (tools.Zone, tools.IsChangedByHand(0), tools.IsChangedByHand(1)));
+
+        run.Click(rerollAll);
+        Assert.Equal((AboutAll, null), (tab.QuestionText, tools.Busy));
+        run.Click(cancel);
+        Assert.Equal((null, null), (tab.QuestionText, tools.Busy));
+
+        // In the zone itself the ground has a question too. There is one at a time.
+        GoTo(0.8f, 0.2f);
+        Assert.Equal(0, tools.Zone);
+        foreach (var (button, question) in new[] { (rerollGround, AboutGround), (rerollAll, AboutAll), (rerollGround, AboutGround), (rerollAll, AboutAll) })
+        {
+            run.Click(button);
+            Assert.Equal((question, null), (tab.QuestionText, tools.Busy));
+        }
+
+        run.Click(rerollAllAnyway);
+        Assert.NotNull(tools.Busy);
+        Assert.Null(tab.QuestionText);
+        WaitForWork(run);
+        Assert.Equal("Every zone has new enemies.", tools.Message);
+        Assert.True(run.Game.Session.Asset.Maps[0].TileMap.IsSolid(x, y));
+
+        void GoTo(float u, float v) => run.Click(new((int)(area.Left + (area.Width * u)), (int)(area.Top + (area.Height * v))));
+    }
+
+    /// <summary>The tab opens all the same, without a picture, and looks at the map again the next time.</summary>
+    [Fact]
+    public void TheWorldTabOpensWhenTheMapCannotBeRead()
+    {
+        var level = WriteSmallWorld();
+        using var run = new WindowRun(new GameOptions { Level = level, SaveStore = _store, Silent = true }, Width, Height);
+        var (tab, tools) = (run.Tools.WorldTab, run.Game.WorldTools);
+        run.Tap(Keys.Enter);
+        run.Tap(Keys.F1);
+        // SQLite takes this for a change that was not finished, and another program holds it, so that it cannot be taken back.
+        var journal = Path.Combine(Path.GetDirectoryName(level)!, "level.db-journal");
+        File.WriteAllText(journal, "Not finished.");
+        using (new FileStream(journal, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            run.Click(WorldTabButton);
+            Assert.StartsWith("SQLite Error ", tools.Message, StringComparison.Ordinal);
+            Assert.True(tools.IsProblem);
+            Assert.Equal(default, tab.PictureArea);
+        }
+
+        File.Delete(journal);
+        run.Click(TilesTabButton);
+        run.Click(WorldTabButton);
+        Assert.Equal((false, ""), (tools.IsProblem, tools.Message));
+        Assert.True(tab.PictureArea.Width > 0f);
+    }
+
+    /// <summary>Paints a tile in the sky near the start of the world, and tells which one.</summary>
+    private static (int X, int Y) PaintATile(WindowRun run)
+    {
+        run.Input.Mouse.SetClientPosition(new(500, 100));
+        run.Input.SetMouseButton(MouseButtons.Left, true);
+        run.Frames(1);
+        Assert.True(run.Game.Editor.TryGetHoveredTile(out var x, out var y));
+        run.Input.SetMouseButton(MouseButtons.Left, false);
+        run.Frames(1);
+        Assert.True(run.Game.Session.Asset.Maps[0].TileMap.IsSolid(x, y));
+        return (x, y);
+    }
+
+    private static void WaitForWork(WindowRun run)
+    {
+        for (var frame = 0; frame < 10_000 && run.Game.WorldTools.Busy is not null; frame++)
+        {
+            run.Frames(1);
+        }
+
+        Assert.Null(run.Game.WorldTools.Busy);
+    }
+
     /// <summary>A world that was only tried must not take the place of the progress in the one that the game opens.</summary>
     [Fact]
     public void OnlyTheOpenedWorldSavesProgress()
@@ -650,14 +733,16 @@ public sealed class GameSmokeTests : IDisposable
         run.Step(4);
         run.Tap(Keys.Enter);
 
-        run.Game.OpenWorld(WriteSmallWorld(), standAt: null);
+        run.Game.OpenWorld(LevelFiles.Load(WriteSmallWorld()), standAt: null);
         WalkToTheFirstSavePoint();
         Assert.False(File.Exists(_store.Path));
+        Assert.False(run.Game.Session.ShowsSaveResult, "Nothing was saved, so nothing may say so.");
 
         // As after "Keep this world", which opens the copy among the levels.
-        run.Game.OpenWorld(Path.Combine(LevelFiles.Root, opened, "world.json"), standAt: null);
+        run.Game.OpenWorld(LevelFiles.Load(opened), standAt: null);
         WalkToTheFirstSavePoint();
         Assert.Equal(opened, _store.TryLoad()?.Level);
+        Assert.True(run.Game.Session.ShowsSaveResult);
 
         void WalkToTheFirstSavePoint()
         {
