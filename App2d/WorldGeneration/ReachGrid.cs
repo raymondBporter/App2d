@@ -58,14 +58,19 @@ internal sealed class ReachGrid(int left, int width, int height)
             }
         }
 
+        grid.AddTrees(trees, map.Origin, map.TileSize);
+        return grid;
+    }
+
+    /// <summary>Adds the branches of trees that stand on a map with this origin and tile size.</summary>
+    public void AddTrees(IEnumerable<GiantTree> trees, Vector2f origin, float tileSize)
+    {
         foreach (var branch in trees.SelectMany(tree => tree.Branches))
         {
-            var from = (branch.Bounds.Min - map.Origin) / map.TileSize;
-            var to = (branch.Bounds.Max - map.Origin) / map.TileSize;
-            grid.AddBranch(new(from.X, to.X, (int)to.Y - 1));
+            var from = (branch.Bounds.Min - origin) / tileSize;
+            var to = (branch.Bounds.Max - origin) / tileSize;
+            AddBranch(new(from.X, to.X, (int)to.Y - 1));
         }
-
-        return grid;
     }
 
     public static ReachCell CellOf(TileKind2D kind) =>
