@@ -9,7 +9,11 @@ using App2d.WorldGeneration.Places;
 
 namespace App2d.Tests.Game.WorldGeneration;
 
-/// <summary>What every generated world must keep to, whichever seed it comes from. All of it is asked of the finished map, not of its zones.</summary>
+/// <summary>
+/// What every generated world must keep to, whichever seed it comes from. What can be reached and where there is room is asked
+/// of the finished map. Where the ground is, where a way up or down begins and how long the repair ladders are is what the
+/// zones say, because a map does not tell.
+/// </summary>
 internal static class WorldRules
 {
     private const float Tile = WorldPlan.TileSize;

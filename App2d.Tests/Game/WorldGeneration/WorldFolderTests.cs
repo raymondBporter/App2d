@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Json;
 using App2d.Core.Tiles;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Level;
@@ -7,6 +8,8 @@ using App2d.Simulation.Player;
 using App2d.WorldGeneration;
 using App2d.WorldGeneration.Places;
 using System.Drawing;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace App2d.Tests.Game.WorldGeneration;
 
@@ -83,12 +86,47 @@ public sealed class WorldFolderTests : IDisposable
     public void ThePlanComesBackFromWorldJson()
     {
         // The whole range of a seed must fit through a JSON number.
-        var plan = WorldPlan.Create(ulong.MaxValue);
+        var plan = WorldPlan.Create(ulong.MaxValue, zoneCount: 2);
         using var loaded = WriteAndLoad(Small.Value);
         Assert.Equal(Small.Value.Plan, loaded.Plan, PlanComparer);
         WorldFolder.WriteManifest(Folder, plan);
         using var again = WorldFile.Load(Path.Combine(Folder, "world.json"));
         Assert.Equal(plan, again.Plan, PlanComparer);
+    }
+
+    [Fact]
+    public void APlanWithoutOneOfItsSeedsDoesNotLoad()
+    {
+        // A seed of 0 is as good as any other, so nobody would notice until a zone is made again.
+        using var level = WriteAndLoad(Small.Value);
+        Assert.Contains("'seed'", WhyNotLoaded(world => world["generator"]!.AsObject().Remove("seed")), StringComparison.Ordinal);
+        Assert.Contains("'groundSeed'", WhyNotLoaded(world => world["generator"]!["zones"]![1]!.AsObject().Remove("groundSeed")), StringComparison.Ordinal);
+        Assert.Contains("'enemySeed'", WhyNotLoaded(world => world["generator"]!["zones"]![1]!.AsObject().Remove("enemySeed")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABadPlanSaysInWhichFileAndWhatIsWrong()
+    {
+        using var level = WriteAndLoad(Small.Value);
+        Assert.Contains("Zone 1 has the recipe 'no-such-recipe'", WhyNotLoaded(world => world["generator"]!["zones"]![1]!["recipe"] = "no-such-recipe"), StringComparison.Ordinal);
+        Assert.Contains("Zone 1 is null", WhyNotLoaded(world => world["generator"]!["zones"]![1] = null), StringComparison.Ordinal);
+        Assert.Contains("Gate 2 is null", WhyNotLoaded(world => world["generator"]!["gates"]![2] = null), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APlanForAnotherMapDoesNotLoad()
+    {
+        using var level = WriteAndLoad(Small.Value);
+        var wider = JsonSerializer.SerializeToNode(WorldPlan.Create(Seed, zoneCount: 4), JsonProfiles.World);
+        Assert.Contains("1600 x 300", WhyNotLoaded(world => world["generator"] = wider), StringComparison.Ordinal);
+
+        // Another map beside the one that was planned.
+        using (var second = LevelDatabase.Open(Path.Combine(Folder, "second.db")))
+        {
+            second.Save(new EditableTileMap2D(WorldPlan.ChunkSize, WorldPlan.ChunkSize, Tile, WorldPlan.ChunkSize, new(level.TileMap.WorldBounds.Max.X, 0f), Recipes.Tilesets), Seed);
+        }
+
+        Assert.Contains("800 x 300", WhyNotLoaded(world => world["zones"]![0]!["maps"]!.AsArray().Add(JsonSerializer.SerializeToNode(new WorldFile.MapDocument("second", "Second", 1, "second.db"), JsonProfiles.World))), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -114,6 +152,32 @@ public sealed class WorldFolderTests : IDisposable
         Assert.ThrowsAny<Exception>(() => WorldFolder.Write(Folder, broken));
         Assert.False(Directory.Exists(Folder));
         Assert.Empty(Directory.GetDirectories(_parent));
+    }
+
+    [Fact]
+    public void AFailedCleanUpDoesNotHideWhyTheWriteFailed()
+    {
+        // Another program holds a file of the new folder, so that it cannot be deleted either.
+        FileStream? held = null;
+        try
+        {
+            var error = Assert.ThrowsAny<Exception>(() => WorldFolder.Write(Folder, partial =>
+            {
+                held = new(Path.Combine(partial, "held"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                throw new InvalidOperationException("The real reason.");
+            }));
+            Assert.Equal("The real reason.", error.Message);
+            Assert.True(Directory.Exists(Folder + ".partial"));
+            Assert.False(Directory.Exists(Folder));
+        }
+        finally
+        {
+            held?.Dispose();
+        }
+
+        // What stayed behind does not stand in the way of the next one.
+        WorldFolder.Write(Folder, Small.Value);
+        Assert.Equal([Folder], Directory.GetDirectories(_parent));
     }
 
     [Fact]
@@ -306,6 +370,18 @@ public sealed class WorldFolderTests : IDisposable
         }
 
         Directory.Delete(_parent, recursive: true);
+    }
+
+    /// <summary>Loads a copy of the written <c>world.json</c> with something changed in it. The message has to name the file.</summary>
+    private string WhyNotLoaded(Action<JsonNode> change)
+    {
+        var world = JsonNode.Parse(File.ReadAllText(Path.Combine(Folder, "world.json")))!;
+        change(world);
+        var path = Path.Combine(Folder, "changed.json");
+        File.WriteAllText(path, world.ToJsonString());
+        var error = Assert.Throws<InvalidDataException>(() => WorldFile.Load(path).Dispose());
+        Assert.Contains(path, error.Message, StringComparison.Ordinal);
+        return error.Message;
     }
 
     private LevelData WriteAndLoad(GeneratedWorld world, string? folder = null)

@@ -57,6 +57,8 @@ The world is made once and saved as ordinary files, not made again at each start
 | Shallow | 10 to 15 below | burrows, cellars |
 | Caves | 25 to 45 below, pockets to 60 | tunnels, caverns, deep loops |
 
+A high crossing between two zones lies 24 to 38 above, where the places on both sides can meet it.
+
 - High and cave stretches start, stop and overlap. Neither runs unbroken across the world.
 - From any spot on the ground there is a way up and a way down within 250 tiles, inside the same zone. A way up leads to at least 40 tiles of floor that is 20 or more above the ground. A way down leads to the same, 20 or more below. An arch or a burrow does not count.
 - The ground route goes through a mountain by tunnel. The climb goes over it.

@@ -10,13 +10,13 @@ namespace App2d.WorldGeneration;
 /// </summary>
 public sealed record Gate(int X, int Ground, int? Cave, int? High);
 
-public sealed record ZonePlan(int Index, string Recipe, string Name, string Theme, int Left, int Width, ulong GroundSeed, ulong EnemySeed);
+public sealed record ZonePlan(int Index, string Recipe, string Name, string Theme, int Left, int Width, [property: JsonRequired] ulong GroundSeed, [property: JsonRequired] ulong EnemySeed);
 
 /// <summary>
 /// What is fixed about a world before any zone is drawn. A zone is drawn from its own plan and its two gates alone, which is
 /// what makes it safe to draw one again.
 /// </summary>
-public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, ImmutableArray<Gate> Gates)
+public sealed record WorldPlan([property: JsonRequired] ulong Seed, ImmutableArray<ZonePlan> Zones, ImmutableArray<Gate> Gates)
 {
     /// <summary>The size of a tile in world units.</summary>
     public const float TileSize = 32f;
@@ -24,7 +24,7 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
     public const int ChunkSize = 32;
     public const int Height = 300, TilesPerZone = 400, DefaultZoneCount = 12, GroundBase = 130;
     private const int MinimumZoneChunks = 10, MaximumZoneChunks = 15;
-    private const int GroundWander = 12, MinimumCaveDepth = 25, MaximumCaveDepth = 45, MinimumHighRise = 35, MaximumHighRise = 58;
+    private const int GroundWander = 12, MinimumCaveDepth = 25, MaximumCaveDepth = 45, MinimumHighRise = 24, MaximumHighRise = 38;
 
     [JsonIgnore]
     public int Width => Zones.Sum(zone => zone.Width);
@@ -47,15 +47,19 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
         var left = 0;
         foreach (var (index, zone) in Zones.Index())
         {
+            Ensure.ThrowIf(zone is null, $"Zone {index} is null.", nameof(Zones));
             Ensure.ThrowIf(zone.Index != index || zone.Left != left, $"Zone {index} does not follow the zone before it.", nameof(Zones));
             Ensure.ThrowIf(zone.Width % ChunkSize != 0, $"Zone {index} does not end on a chunk border.", nameof(Zones));
             Ensure.InRange(zone.Width, MinimumZoneChunks * ChunkSize, MaximumZoneChunks * ChunkSize);
-            Ensure.ThrowIfNot(Recipes.Require(zone.Recipe).Tiles.ContainsKey(zone.Theme), $"Zone {index} has no tiles for the theme '{zone.Theme}'.", nameof(Zones));
+            var recipe = Recipes.All.FirstOrDefault(recipe => recipe.Id == zone.Recipe);
+            Ensure.ThrowIf(recipe is null, $"Zone {index} has the recipe '{zone.Recipe}', which does not exist.", nameof(Zones));
+            Ensure.ThrowIfNot(recipe.Tiles.ContainsKey(zone.Theme), $"Zone {index} has no tiles for the theme '{zone.Theme}'.", nameof(Zones));
             left += zone.Width;
         }
 
         foreach (var (index, gate) in Gates.Index())
         {
+            Ensure.ThrowIf(gate is null, $"Gate {index} is null.", nameof(Gates));
             Ensure.ThrowIf(gate.X != (index < Zones.Length ? Zones[index].Left : left), $"Gate {index} is not on its border.", nameof(Gates));
             Ensure.InRange(gate.Ground, 1, Height - 1);
             Ensure.ThrowIf(gate.Cave is { } cave && (cave < 1 || cave >= gate.Ground), $"Gate {index} has a cave that is not below its ground.", nameof(Gates));

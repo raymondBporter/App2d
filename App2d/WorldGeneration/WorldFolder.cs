@@ -5,6 +5,7 @@ using App2d.Core.Validation;
 using App2d.Levels;
 using App2d.Simulation.Level;
 using System.Collections.Immutable;
+using System.Security;
 using System.Text.Json;
 
 namespace App2d.WorldGeneration;
@@ -21,28 +22,43 @@ internal static class WorldFolder
         ("{Up} climb  /  {Dash} dash", "Left stick up to climb  /  {Dash} dash"),
     ];
 
-    /// <summary>The folder appears complete or not at all: it is filled under another name, and renamed as the last act.</summary>
     public static void Write(string folder, GeneratedWorld world)
     {
-        Ensure.NotNullOrWhiteSpace(folder);
         Ensure.NotNull(world);
+        Write(folder, partial =>
+        {
+            var things = WriteMap(Path.Combine(partial, MapFile), world);
+            WriteManifest(partial, world.Plan);
+            WorldPicture.Save(Path.Combine(partial, PictureFile), world.Map, things, []);
+        });
+    }
+
+    /// <summary>The folder appears complete or not at all: it is filled under another name, and renamed as the last act.</summary>
+    public static void Write(string folder, Action<string> fill)
+    {
+        Ensure.NotNullOrWhiteSpace(folder);
+        Ensure.NotNull(fill);
         folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         Ensure.ThrowIf(Path.Exists(folder), $"'{folder}' exists already, and a world is never written over.", nameof(folder));
         var partial = folder + ".partial";
-        // One that is there already was left by a run that was stopped.
+        // One that is there already was left by a run that was stopped or could not clean up.
         Discard(partial);
         try
         {
             Directory.CreateDirectory(partial);
-            var things = WriteMap(Path.Combine(partial, MapFile), world);
-            WriteManifest(partial, world.Plan);
-            WorldPicture.Save(Path.Combine(partial, PictureFile), world.Map, things, []);
+            fill(partial);
             LevelDatabase.ReleaseFile(Path.Combine(partial, MapFile));
             Directory.Move(partial, folder);
         }
         catch
         {
-            Discard(partial);
+            // Cleanup must not hide why the write failed. What stays behind goes when the folder is written again.
+            try
+            {
+                Discard(partial);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException) { }
+
             throw;
         }
     }

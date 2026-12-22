@@ -67,7 +67,7 @@ public sealed class WorldPlanTests
 
                 if (gate.High is { } high)
                 {
-                    Assert.InRange(high - gate.Ground, 35, 58);
+                    Assert.InRange(high - gate.Ground, 24, 38);
                 }
             });
             Assert.All(plan.Gates.Zip(plan.Gates.Skip(1)), pair => Assert.InRange(pair.Second.Ground - pair.First.Ground, -12, 12));

@@ -9,6 +9,7 @@ using App2d.Core.Validation;
 using App2d.Simulation.Level;
 using App2d.WorldGeneration;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -147,6 +148,10 @@ public static class WorldFile
                 }
                 zones.Add(new(zone.Id, zone.Name, zoneBounds!.Value, zone.Priority));
             }
+            if (file.Generator is not null)
+            {
+                CheckMap(file.Generator, maps);
+            }
             if (file.StartMapId is not null)
             {
                 var index = maps.FindIndex(m => m.Id == file.StartMapId);
@@ -196,6 +201,17 @@ public static class WorldFile
         {
             throw new InvalidDataException($"Invalid world '{path}': {e.Message}", e);
         }
+    }
+
+    /// <summary>A zone is made again in the columns that the plan gives it, so the plan has to be about the only map there is.</summary>
+    private static void CheckMap(WorldPlan plan, List<MapData> maps)
+    {
+        var planned = Describe(plan.Width, WorldPlan.Height, WorldPlan.TileSize, WorldPlan.ChunkSize, Vector2f.Zero);
+        var found = string.Join(" and ", maps.Select(map => map.TileMap).Select(map => Describe(map.Width, map.Height, map.TileSize, map.ChunkSize, map.Origin)));
+        Ensure.ThrowIf(found != planned, $"The generator planned one map of {planned}, but the world has {found}.");
+
+        static string Describe(int width, int height, float tileSize, int chunkSize, Vector2f origin) =>
+            string.Create(CultureInfo.InvariantCulture, $"{width} x {height} tiles of {tileSize} in chunks of {chunkSize} from ({origin.X}, {origin.Y})");
     }
 
     /// <summary><paramref name="worldRoot"/> is where object asset paths resolve; the map's own directory when it has no world file.</summary>
