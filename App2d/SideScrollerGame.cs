@@ -85,8 +85,7 @@ public sealed class SideScrollerGame : Game2D
 
         _level = options.Level ?? LevelFiles.OpenedWorld(_levelsFolder);
         _savesProgress = options.Level is null;
-        // A save of another world says nothing about this one. It stays in its file until the player saves again.
-        StartLevel(_savesProgress && _saveStore.TryLoad() is { SavePointId: > 0 } save && save.Level == _level ? new(save.SavePointId, save.HitPoints) : null);
+        StartLevel(LoadProgress());
     }
 
     internal LevelSession Session => _session;
@@ -113,6 +112,9 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
+    /// <summary>The progress saved in what is played, or null. A save of another world says nothing about this one. It stays in its file until the player saves again.</summary>
+    private SavedProgress? LoadProgress() => _savesProgress && _saveStore.TryLoad() is { SavePointId: > 0 } save && save.Level == _level ? new(save.SavePointId, save.HitPoints) : null;
+
     /// <summary>Loads the level and puts it on screen behind its briefing, replacing the session that was being played.</summary>
     private void StartLevel(SavedProgress? progress)
     {
@@ -125,8 +127,9 @@ public sealed class SideScrollerGame : Game2D
     }
 
     /// <summary>
-    /// Plays a world that the World tab made, changed or kept: at its start, or with the player near where it was. The editor
-    /// stays as it was left, because the next click is often on the same button. Only the opened world saves progress.
+    /// Plays a world that the World tab opened, made, changed or kept: with the player near a place, or as at a start of the game,
+    /// which goes on from the save if there is one. The editor stays as it was left, because the next click is often on the same
+    /// button. Only the opened world saves progress.
     /// </summary>
     internal void OpenWorld(LevelData level, bool isOpenedWorld, Vector2f? standAt)
     {
@@ -137,9 +140,14 @@ public sealed class SideScrollerGame : Game2D
         }
 
         var (editor, focusFromPlayer, zoom) = (_editor, _editor.CameraFocus - _session.PlayerState.Position, Camera.Zoom);
-        Play(level, isOpenedWorld, null);
+        Play(level, isOpenedWorld, standAt is null ? LoadProgress() : null);
         _screen = LevelScreen.Playing;
-        StandNear(standAt ?? _session.PlayerState.Position);
+        // Whoever goes on from a save point stands there already, and traveling would forget which one it was.
+        if (!_hasCheckpoint)
+        {
+            StandNear(standAt ?? _session.PlayerState.Position);
+        }
+
         if (editor.IsActive)
         {
             _editor.TakeOverFrom(editor, standAt is null ? null : (_session.PlayerState.Position + focusFromPlayer, zoom));

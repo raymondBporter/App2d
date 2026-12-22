@@ -13,8 +13,8 @@ namespace App2d.Editor;
 /// <param name="worldsFolder">Where new worlds are made.</param>
 /// <param name="levelsFolder">Where a world is kept, and where <c>open-world.json</c> is.</param>
 /// <param name="open">
-/// Puts a loaded world in place of the open one, with the player near a place or at its start, and calls <see cref="Show"/>. It is
-/// told whether this is the world that the game opens.
+/// Puts a loaded world in place of the open one, with the player near a place or as at a start of the game, and calls
+/// <see cref="Show"/>. It is told whether this is the world that the game opens.
 /// </param>
 internal sealed class WorldTools(string worldsFolder, string levelsFolder, Traversal traversal, Action<LevelData, bool, Vector2f?> open) : IDisposable
 {
@@ -255,7 +255,7 @@ internal sealed class WorldTools(string worldsFolder, string levelsFolder, Trave
         });
     }
 
-    /// <summary>Opens the world that the game opens, at its start, after others were tried.</summary>
+    /// <summary>Opens the world that the game opens, after others were tried. The player goes on from its save.</summary>
     public void BackToYourWorld()
     {
         if (!CanGoBack)

@@ -95,7 +95,63 @@ public sealed class SavingProgressTests : IDisposable
         Assert.False(game.Session.ShowsSaveResult);
     }
 
+    /// <summary>As a start of the game does. The first save point is near the start, so a player who begins there soon saves over the other one.</summary>
+    [Fact]
+    public void TheWayBackToTheOpenedWorldGoesOnFromTheSave()
+    {
+        using var game = PlaySmallWorldThatSaves(AtomicFile.WriteAllText);
+        WalkToTheNextSavePoint(game);
+        var saved = WalkToTheNextSavePoint(game);
+
+        TryAnotherWorldAndGoBack(game);
+
+        Assert.Equal(saved, game.Session.World.Respawn.CheckpointId);
+        Assert.InRange(game.Session.PlayerState.Position.X, 490f, 510f);
+        Tap(game, Keys.F1);
+        Step(game, TicksPerSecond / 2);
+        Assert.InRange(game.Session.PlayerState.Position.X, 490f, 510f);
+        Assert.True(game.Session.World.Player.IsGrounded);
+        Assert.False(game.IsSaving);
+        Assert.Equal(saved, SavedPoint());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWayBackWithoutASaveLeadsToTheStart(bool isAnotherWorldSaved)
+    {
+        using var game = PlaySmallWorldThatSaves(AtomicFile.WriteAllText);
+        if (isAnotherWorldSaved)
+        {
+            var point = game.Session.World.Level.SavePoints[^1].Spec.ThingId;
+            Assert.True(new SaveStore(SaveFile).TrySave(new("ember-crossing", point, 1)));
+        }
+
+        TryAnotherWorldAndGoBack(game);
+
+        Assert.Null(game.Session.World.Respawn.CheckpointId);
+        Assert.InRange(game.Session.PlayerState.Position.X, 190f, 230f);
+        Assert.True(game.Session.World.Player.IsGrounded);
+    }
+
     public void Dispose() => SmokeLevel.Delete(_folder);
+
+    /// <summary>What the player does in the World tab: opens a world that was made, and presses "Back to your world".</summary>
+    private void TryAnotherWorldAndGoBack(SideScrollerGame game)
+    {
+        Tap(game, Keys.F1);
+        Assert.True(game.Editor.IsActive);
+        game.OpenWorld(LevelFiles.Load(SmokeLevel.Write(Path.Combine(_folder, "other"))), isOpenedWorld: false, standAt: null);
+        Assert.Null(game.Session.World.Respawn.CheckpointId);
+        game.WorldTools.BackToYourWorld();
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            Step(game, 1);
+            return game.WorldTools.Busy is null;
+        }, HeldDisk.Patience));
+        Assert.StartsWith("This is smoke,", game.WorldTools.Message, StringComparison.Ordinal);
+        Assert.True(game.Editor.IsActive);
+    }
 
     /// <summary>Plays a small level with two save points as the opened world, which is the only one whose progress is saved.</summary>
     private SideScrollerGame PlaySmallWorldThatSaves(Action<string, string> write)
