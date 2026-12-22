@@ -129,14 +129,8 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
                 var share = Math.Clamp((x - Level) / (width - 1f - (2 * Level)), 0f, 1f);
                 return Start + (int)MathF.Round(share < 0.5f ? middle * 2f * share : float.Lerp(middle, end, (2f * share) - 1f));
             })];
-            var canvas = new WorldCanvas(0, width);
-            foreach (var (x, row) in ground.Index())
-            {
-                canvas.Rock(x, 0, x, row - 1, 1);
-            }
-
-            var site = new PlaceSite(canvas, new(0, 1, 2), new Random(index), new(0, [.. ground], ground), 0, width, shape, new(ground.Max() + rise, atLeft, atRight));
-            mountain.Build(site);
+            var site = BuildAlone("mountain", ground, shape, new(ground.Max() + rise, atLeft, atRight), index);
+            var canvas = site.Canvas;
             Assert.All(ground.Index(), column => Assert.True(canvas.Kind(column.Index, column.Item - 1).IsSolid() && !canvas.Kind(column.Index, column.Item).IsSolid()));
             var top = Enumerable.Range(0, width).Max(x => Enumerable.Range(0, WorldPlan.Height).Last(y => canvas.Kind(x, y).IsSolid())) + 1;
             Assert.InRange(top - ground.Max(), 36, 58);
@@ -151,6 +145,31 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
         Assert.True(shapesSeen["castle-tower"].Count >= 3);
         Assert.True(shapesSeen["ruined-building"].Count >= 3);
     }
+
+    [Fact]
+    public void NoWallOfAFallenBuildingHangsInTheAir() => Assert.All(Enumerable.Range(0, 100), seed =>
+    {
+        const int Ground = 100, Width = 34;
+        var canvas = BuildAlone("ruined-building", [.. Enumerable.Repeat(Ground, Width)], shape: 1, new(Ground + 30, seed % 2 == 0, seed % 3 == 0), seed).Canvas;
+
+        // Everything that is not sky is joined to the ground, cell by cell.
+        var joined = new HashSet<Vector2i> { new(0, 0) };
+        var open = new Queue<Vector2i>(joined);
+        while (open.TryDequeue(out var cell))
+        {
+            foreach (var next in new Vector2i[] { new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1) })
+            {
+                if (IsBuilt(next) && joined.Add(next))
+                {
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        Assert.All(from x in Enumerable.Range(0, Width) from y in Enumerable.Range(0, WorldPlan.Height) select new Vector2i(x, y), cell => Assert.True(!IsBuilt(cell) || joined.Contains(cell)));
+
+        bool IsBuilt(Vector2i cell) => cell.X is >= 0 and < Width && cell.Y is >= 0 and < WorldPlan.Height && (canvas.Kind(cell.X, cell.Y).IsSolid() || canvas.BackWall(cell.X, cell.Y) is not null);
+    });
 
     [Fact]
     public void EveryLiftHasClearTravelAndALadderOrPlanksBesideIt()
@@ -226,6 +245,20 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
                 return false;
             }
         });
+    }
+
+    /// <summary>A place alone on some ground, which is given column by column.</summary>
+    private static PlaceSite BuildAlone(string id, int[] ground, int shape, Deck deck, int seed)
+    {
+        var canvas = new WorldCanvas(0, ground.Length);
+        foreach (var (x, row) in ground.Index())
+        {
+            canvas.Rock(x, 0, x, row - 1, 1);
+        }
+
+        var site = new PlaceSite(canvas, new(0, 1, 2), new Random(seed), new(0, [.. ground], ground), 0, ground.Length, shape, deck);
+        Place.Require(id).Build(site);
+        return site;
     }
 
     private (BuiltZone Zone, BuiltPlace Place)[] PlacesOf(string id) => [.. zones.All.SelectMany(zone => zone.Places.Where(place => place.Id == id).Select(place => (zone, place)))];

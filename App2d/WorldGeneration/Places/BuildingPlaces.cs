@@ -464,6 +464,44 @@ internal sealed class RuinedBuilding : Place
                 Storeys.Door(site, atLeft ? site.Left : site.Right, atLeft ? site.Left : site.Right, deck);
             }
         }
+
+        DropLoosePieces(site, ground, roof);
+    }
+
+    /// <summary>Takes away the walls that the broken edge and the windows have cut off from the rest. Planks stay, because the player may need them.</summary>
+    private static void DropLoosePieces(PlaceSite site, int ground, int roof)
+    {
+        var canvas = site.Canvas;
+        var joined = new HashSet<Vector2i>();
+        var open = new Stack<Vector2i>(Enumerable.Range(site.Left, site.Width).Select(x => new Vector2i(x, ground)));
+        while (open.TryPop(out var cell))
+        {
+            if (cell.X >= site.Left && cell.X <= site.Right && cell.Y >= ground && cell.Y < roof && IsWall(cell.X, cell.Y) && joined.Add(cell))
+            {
+                open.Push(new(cell.X - 1, cell.Y));
+                open.Push(new(cell.X + 1, cell.Y));
+                open.Push(new(cell.X, cell.Y - 1));
+                open.Push(new(cell.X, cell.Y + 1));
+            }
+        }
+
+        for (var x = site.Left; x <= site.Right; x++)
+        {
+            for (var y = ground; y < roof; y++)
+            {
+                if (IsWall(x, y) && !joined.Contains(new(x, y)))
+                {
+                    var hasPlanks = canvas.Kind(x, y).IsOneWay();
+                    canvas.Hollow(x, y, x, y, null);
+                    if (hasPlanks)
+                    {
+                        canvas.Planks(x, x, y, site.Tiles.Ground);
+                    }
+                }
+            }
+        }
+
+        bool IsWall(int x, int y) => canvas.Kind(x, y).IsSolid() || canvas.BackWall(x, y) is not null;
     }
 
     private static void BuildTwoBlocks(PlaceSite site, int ground, int roof)
