@@ -375,23 +375,6 @@ public sealed class WorldFolderTests : IDisposable
         Assert.Equal(world.Level.Enemies.Count, played.Count);
     }
 
-    /// <summary>
-    /// Writes one world where the environment variable APP2D_WRITE_WORLD says, as "seed;folder". It is how a world is made
-    /// without the game.
-    /// </summary>
-    [Fact]
-    public void WritesTheWorldAskedFor()
-    {
-        if (Environment.GetEnvironmentVariable("APP2D_WRITE_WORLD")?.Split(';', 2) is not [var seed, var folder])
-        {
-            return;
-        }
-
-        var world = WorldGenerator.Create(ulong.Parse(seed, System.Globalization.CultureInfo.InvariantCulture), Hero);
-        WorldRules.Check(world);
-        WorldFolder.Write(folder, world);
-    }
-
     public void Dispose()
     {
         foreach (var file in Directory.EnumerateFiles(_parent, "*.db", SearchOption.AllDirectories))

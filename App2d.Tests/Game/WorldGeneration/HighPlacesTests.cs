@@ -138,6 +138,34 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
         });
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void AMountainCanBeClimbedFromBothSides(int shape)
+    {
+        // A floor that one can only drop onto counts as reached, so in a zone the climb on one side may lead nowhere unseen.
+        const int Ground = 120, Tunnel = 7;
+        for (var index = 0; index < 4; index++)
+        {
+            var width = 100 + (20 * index);
+            var site = BuildAlone("mountain", [.. Enumerable.Repeat(Ground, width)], shape, new(Ground + 24, AtLeft: index % 2 == 1, AtRight: index == 3), seed: index);
+            foreach (var x in new[] { Tunnel, width - 1 - Tunnel })
+            {
+                site.Canvas.Rock(x, Ground, x, Enumerable.Range(Ground, WorldPlan.Height - Ground).First(y => site.Canvas.Kind(x, y).IsSolid()), 1);
+            }
+
+            var check = new ReachCheck(LevelFiles.HeroTraversal(), site.Canvas.ToReachGrid([]));
+            Assert.All(new[] { 1, width - 2 }, foot =>
+            {
+                var reach = check.From(new(foot, Ground));
+                var tiles = Enumerable.Range(0, width).Sum(x => Enumerable.Range(Ground + 20, WorldPlan.Height - Ground - 20).Count(y => check.CanStand(x, y) && reach.IsReached(x, y)));
+                Assert.True(tiles >= 40, $"From column {foot} of {width} the climb leads to {tiles} tiles of floor.");
+            });
+        }
+    }
+
     [Fact]
     public void TowersAndBuildingsEachComeInAtLeastThreeShapes()
     {
