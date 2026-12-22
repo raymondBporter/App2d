@@ -130,9 +130,10 @@ public sealed class PlatformRules : IPairFilter2D<RigidBody2D>, IPhysicsCollisio
         {
             return false;
         }
+        // Whether the body came from above depends on where both were before the step: a lift can rise by more than the slop in one.
         // A tumbling body's previous support point must use its previous rotation as well as position.
         var previousNearSide = -MaximumProjection(other.Shape, other.PreviousPose, -surfaceNormal);
-        if (previousNearSide < face - settings.OneWaySlop)
+        if (previousNearSide < MaximumProjection(surface.Shape, surface.PreviousPose, surfaceNormal) - settings.OneWaySlop)
         {
             return false;
         }

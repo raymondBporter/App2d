@@ -148,6 +148,31 @@ public sealed class OneWayPlatform2DTests
         Assert.True(actor.LinearVelocity.Y > 0f);
     }
 
+    [Theory]
+    [InlineData(60f)]
+    [InlineData(150f)]
+    [InlineData(600f)]
+    public void ARisingOneWayPlatformCarriesItsRiderHoweverFastItIs(float speed)
+    {
+        var world = CreateWorld();
+        world.Gravity = new Vector2f(0f, -1_900f);
+        var surface = world.AddBody(AxisAlignedRectangle2D.FromSize(32f, 8f), BodyMotionType2D.Kinematic);
+        PlatformRules.Attach(world).Surface(surface).OneWaySurfaceNormal = Vector2f.UnitY;
+        surface.TransfersContactMotion = true;
+        surface.Restitution = 0f;
+        var rider = AddDynamicBox(world, new Vector2f(0f, 6f), new Vector2f(4f));
+        world.Step(1f / 60f);
+
+        // As quick to its full speed as an eased lift.
+        for (var tick = 1; tick <= 60; tick++)
+        {
+            surface.LinearVelocity = new Vector2f(0f, speed * tick / 60f);
+            world.Step(1f / 60f);
+        }
+
+        Assert.Equal(surface.Position.Y + 6f, rider.Position.Y, 0.05f);
+    }
+
     [Fact]
     public void OneWayNormalCanFaceDiagonallyOnARotatedSurface()
     {
