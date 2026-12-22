@@ -69,6 +69,55 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
     }
 
     [Fact]
+    public void MountainsComeInAtLeastFourShapes() =>
+        Assert.True(PlacesOf("mountain").Select(mountain => mountain.Place.Shape).Distinct().Count() >= 4);
+
+    [Fact]
+    public void NeighbouringMountainsDiffer()
+    {
+        // Only the layouts, so that many worlds are quick.
+        var layouts = Enumerable.Range(1, 100).Select(seed => WorldPlan.Create((ulong)seed)).SelectMany(plan => plan.Zones.Select((_, index) => ZoneBuilder.CreateLayout(plan, index)));
+        var pairs = layouts.Select(layout => layout.Sites.Where(site => site.Place.Id == "mountain").OrderBy(site => site.Left).ToArray()).SelectMany(mountains => mountains.Zip(mountains.Skip(1))).ToArray();
+        Assert.NotEmpty(pairs);
+        Assert.All(pairs, pair => Assert.NotEqual(pair.First.Shape, pair.Second.Shape));
+    }
+
+    [Fact]
+    public void AMountainFitsOnAnyGround()
+    {
+        // The ground rises or falls far more than in a zone, and the bridges are as low and as high as they can be. Only the building, so that many mountains are quick.
+        const int Level = 12, Steep = 26, Start = 120;
+        var mountain = Place.Require("mountain");
+        var cases = (from shape in Enumerable.Range(0, mountain.Shapes)
+                     from width in new[] { mountain.Width.Min, 117, mountain.Width.Max }
+                     from line in new[] { (Steep, 0), (-Steep, 0), (0, Steep), (0, -Steep), (Steep, Steep), (-Steep, -Steep) }
+                     from bridges in new[] { (false, false), (true, false), (false, true), (true, true) }
+                     from rise in new[] { mountain.DeckRise(width).Min, mountain.DeckRise(width).Max }
+                     select (shape, width, line, bridges, rise)).ToArray();
+        Assert.All(cases.Index(), item =>
+        {
+            var (index, (shape, width, (middle, end), (atLeft, atRight), rise)) = item;
+            int[] ground = [.. Enumerable.Range(0, width).Select(x =>
+            {
+                var share = Math.Clamp((x - Level) / (width - 1f - (2 * Level)), 0f, 1f);
+                return Start + (int)MathF.Round(share < 0.5f ? middle * 2f * share : float.Lerp(middle, end, (2f * share) - 1f));
+            })];
+            var canvas = new WorldCanvas(0, width);
+            foreach (var (x, row) in ground.Index())
+            {
+                canvas.Rock(x, 0, x, row - 1, 1);
+            }
+
+            var site = new PlaceSite(canvas, new(0, 1, 2), new Random(index), new(0, [.. ground], ground), 0, width, shape, new(ground.Max() + rise, atLeft, atRight));
+            mountain.Build(site);
+            Assert.All(ground.Index(), column => Assert.True(canvas.Kind(column.Index, column.Item - 1).IsSolid() && !canvas.Kind(column.Index, column.Item).IsSolid()));
+            var top = Enumerable.Range(0, width).Max(x => Enumerable.Range(0, WorldPlan.Height).Last(y => canvas.Kind(x, y).IsSolid())) + 1;
+            Assert.InRange(top - ground.Max(), 36, 58);
+            Assert.All(site.Lifts, lift => AssertIsClear(canvas, lift));
+        });
+    }
+
+    [Fact]
     public void TowersAndBuildingsEachComeInAtLeastThreeShapes()
     {
         var shapesSeen = zones.All.SelectMany(zone => zone.Places).GroupBy(place => place.Id).ToDictionary(places => places.Key, places => places.Select(place => place.Shape).ToHashSet());
@@ -84,12 +133,7 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
         Assert.All(lifts, item =>
         {
             var ((canvas, reach), lift) = ((item.Zone.Canvas, item.Zone.Reach), item.Lift);
-            for (var y = lift.Y; y <= lift.Y + LiftTravel; y++)
-            {
-                Assert.All(Enumerable.Range(lift.X - 1, 3), x => Assert.Equal(TileKind2D.Empty, canvas.Kind(x, y)));
-            }
-
-            Assert.All(Enumerable.Range(lift.X - 1, 3), x => Assert.True(canvas.Kind(x, lift.Y - 1).IsSolid() || canvas.Kind(x, lift.Y - 1).IsOneWay()));
+            AssertIsClear(canvas, lift);
             Assert.True(reach.IsReached(lift.X, lift.Y));
             Assert.Contains(new[] { lift.X - 2, lift.X + 2 }, x => HasLadderOrPlanks(canvas, x, lift.Y) && reach.IsReached(x, lift.Y + LiftTravel));
         });
@@ -158,6 +202,14 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
     }
 
     private (BuiltZone Zone, BuiltPlace Place)[] PlacesOf(string id) => [.. zones.All.SelectMany(zone => zone.Places.Where(place => place.Id == id).Select(place => (zone, place)))];
+
+    /// <summary>A lift is 3 columns wide. It rests on a floor and meets nothing on its way.</summary>
+    private static void AssertIsClear(WorldCanvas canvas, Vector2i lift) =>
+        Assert.All(Enumerable.Range(lift.X - 1, 3), x =>
+        {
+            Assert.True(canvas.Kind(x, lift.Y - 1).IsCollidable());
+            Assert.All(Enumerable.Range(lift.Y, LiftTravel + 1), y => Assert.Equal(TileKind2D.Empty, canvas.Kind(x, y)));
+        });
 
     /// <summary>Whether a column has a ladder from bottom to top, or planks never more than four apart.</summary>
     private static bool HasLadderOrPlanks(WorldCanvas canvas, int x, int bottom)
