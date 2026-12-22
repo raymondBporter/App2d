@@ -27,6 +27,21 @@ public sealed class ReachReplayTests(GeneratedZones zones) : IClassFixture<Gener
         Assert.True(wrong.Length == 0, string.Join('\n', wrong));
     }
 
+    /// <summary>The check feels as far around the player as the game does, also after somebody has tuned that.</summary>
+    [Theory]
+    [InlineData(12f, 4f)]
+    [InlineData(2.5f, 12f)]
+    public void JumpsLandWhereTheCheckSaidWithAnotherTuning(float landingSnap, float wallProbe)
+    {
+        var tuned = Hero with { LandingSnapDistance = landingSnap, WallGripProbeDistance = wallProbe };
+        using var world = CreateWorld(tuned);
+        var check = new ReachCheck(tuned, ReachGrid.From(world.Setup.TileMap, []));
+
+        var wrong = EvenlyChosen([.. check.Moves.Where(move => move.Kind == ReachMoveKind.Jump)], 400).Where(jump => !LandsOn(world, check, jump)).ToArray();
+
+        Assert.True(wrong.Length == 0, string.Join('\n', wrong));
+    }
+
     [Fact]
     public void TwoHundredJumpsInAGeneratedZoneLandWhereTheCheckSaid()
     {
@@ -84,7 +99,7 @@ public sealed class ReachReplayTests(GeneratedZones zones) : IClassFixture<Gener
         Assert.True(check.From(from).IsReached(to.X, to.Y));
     }
 
-    private static World CreateWorld() => new(new WorldSetup(Hero, ReachCourse.Long(), [new(1, ThingKind.PlayerSpawn, null, true, new(5f * Tile, 12f * Tile))]));
+    private static World CreateWorld(Traversal? tuned = null) => new(new WorldSetup(tuned ?? Hero, ReachCourse.Long(), [new(1, ThingKind.PlayerSpawn, null, true, new(5f * Tile, 12f * Tile))]));
 
     private static ReachMove[] EvenlyChosen(ReachMove[] moves, int count)
     {

@@ -417,7 +417,7 @@ public sealed class SideScrollerGame : Game2D
     public override void AdvancePresentation(FrameTime time)
     {
         _musicDirector.Update(_session.Asset.Zones.AsSpan(), _session.PlayerState.Position, time.DeltaSeconds);
-        _session.AdvanceFeedback(_screen == LevelScreen.Playing ? time.DeltaSeconds : 0f);
+        _session.AdvanceFeedback(_screen == LevelScreen.Playing && !_toolUi.IsPaperDollOpen ? time.DeltaSeconds : 0f);
         if (!_editor.IsActive && !_mapPicker.IsOpen && !_toolUi.IsPaperDollOpen && _screen != LevelScreen.Paused)
         {
             _session.Advance(time.DeltaSeconds);

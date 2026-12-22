@@ -204,7 +204,7 @@ internal static class ZoneBuilder
             var after = Find(bridge => bridge.From == index);
             var (ground, rises) = (lines.Ground.AsSpan(site.Left - lines.Left, site.Width).ToArray().Max(), site.Place.DeckRise(site.Width));
             var near = after is { To: null } ? rightGate.High : before is { From: { } place } ? decks[place].Row : before is not null ? leftGate.High : null;
-            var rise = near - ground + random.Next(-4, 5) ?? random.Next(rises.Min, rises.Max + 1);
+            var rise = (near - ground + random.Next(-4, 5)) ?? random.Next(rises.Min, rises.Max + 1);
             decks[index] = new(ground + rises.Clamp(rise), before is not null, after is not null);
         }
 

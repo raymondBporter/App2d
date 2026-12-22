@@ -18,8 +18,6 @@ internal sealed class ReachPlayer(ReachTerrain terrain, Traversal traversal)
     /// <summary>A body that bobs is back where it was after this many ticks.</summary>
     private const int BobTicks = 4;
     private const float PlankSlop = 2f;
-    /// <summary>How far the player feels for floors and walls around its body.</summary>
-    private const float Feel = 4f;
     /// <summary>Lengths this close to each other may compare either way in the real world, at the far end of a long map.</summary>
     private const float Doubt = 0.05f;
     /// <summary>The part of a tile that its spikes leave free at either side and above.</summary>
@@ -35,6 +33,8 @@ internal sealed class ReachPlayer(ReachTerrain terrain, Traversal traversal)
     private readonly float _apexGravity = traversal.Gravity * traversal.ApexGravityScale;
     private readonly float _apexSpeed = traversal.ApexVelocityThreshold;
     private readonly float _dragSpeed = traversal.MaximumFallSpeed * traversal.FallDragStartFraction;
+    /// <summary>How far around its body the player feels for floors and walls.</summary>
+    private readonly float _feel = MathF.Max(traversal.LandingSnapDistance, traversal.WallGripProbeDistance);
 
     private readonly (int Box, Side Side, float Depth, bool IsClose)[] _hits = new (int, Side, float, bool)[32];
     private readonly (int Box, Side Side)[] _contacts = new (int, Side)[32];
@@ -250,13 +250,13 @@ internal sealed class ReachPlayer(ReachTerrain terrain, Traversal traversal)
         }
     }
 
-    private bool LeavesGrid() => _y < _halfHeight || CellOf(_x - _halfWidth - Feel) < terrain.Left || CellOf(_x + _halfWidth + Feel) >= terrain.Right;
+    private bool LeavesGrid() => _y < _halfHeight || CellOf(_x - _halfWidth - _feel) < terrain.Left || CellOf(_x + _halfWidth + _feel) >= terrain.Right;
 
     /// <summary>Whether there is nothing to touch or feel, as in most of a flight.</summary>
     private bool IsClear()
     {
-        var (last, bottom, top) = (CellOf(_x + _halfWidth + Feel), Math.Max(0, CellOf(_y - _halfHeight - Feel)), CellOf(_y + _halfHeight));
-        for (var column = CellOf(_x - _halfWidth - Feel); column <= last; column++)
+        var (last, bottom, top) = (CellOf(_x + _halfWidth + _feel), Math.Max(0, CellOf(_y - _halfHeight - _feel)), CellOf(_y + _halfHeight));
+        for (var column = CellOf(_x - _halfWidth - _feel); column <= last; column++)
         {
             if (!terrain.IsClear(column, bottom, top))
             {
@@ -452,7 +452,7 @@ internal sealed class ReachPlayer(ReachTerrain terrain, Traversal traversal)
 
         // The top of every box is the top of a row of cells, so only one row can end within reach under the feet.
         var feet = _y - _halfHeight;
-        var row = CellOf(feet - Feel);
+        var row = CellOf(feet - traversal.LandingSnapDistance);
         var floor = (row + 1) * _tile;
         if (_speedY > 0f || row < 0 || feet < floor - 0.01f)
         {

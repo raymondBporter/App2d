@@ -180,7 +180,7 @@ internal static class ZonePopulation
         return new(x, ((floor.Y + lift) * WorldPlan.TileSize) + (size.Y / 2f));
     }
 
-    /// <summary>A horse on level ground with nothing but sky above it. The one at the start of the world is in sight of it.</summary>
+    /// <summary>A horse on level ground with nothing but sky above it. In the first zone it stands on the gentle ground after the first save point.</summary>
     private static GeneratedThing Horse(WorldPlan plan, BuiltZone zone, Vector2i[] saves)
     {
         var type = Roster.Horse;

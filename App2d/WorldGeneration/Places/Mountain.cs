@@ -495,7 +495,8 @@ internal sealed class Mountain : Place
 
         int Need() => Outside(-1) + Outside(1) + NarrowGorge + (2 * NarrowTop) + (Shelf * (RowsOf(-1).Length + RowsOf(1).Length));
 
-        // One half always has a passage from the gorge to its outer slope.
+        // One half always has a ledge in its outer slope where a passage from the gorge can come out. There is no passage where only
+        // a small cap would be left above it.
         List<Ledge> LedgesOf(int side)
         {
             var (rows, isOpen) = (RowsOf(side), side == openSide);

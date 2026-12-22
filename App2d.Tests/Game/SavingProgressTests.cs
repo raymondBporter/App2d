@@ -83,6 +83,13 @@ public sealed class SavingProgressTests : IDisposable
         Assert.True(game.Session.ShowsFailedSave, "It ran out behind the briefing.");
 
         Tap(game, Keys.Enter);
+        TapViewButton(game);
+        Assert.True(((ToolUi)game.ToolUi!).IsPaperDollOpen);
+        Step(game, 2 * TicksPerSecond);
+        Assert.True(game.Session.ShowsFailedSave, "It ran out behind the equipment screen.");
+        TapViewButton(game);
+        Assert.False(((ToolUi)game.ToolUi!).IsPaperDollOpen);
+
         Tap(game, Keys.P);
         Assert.Equal(LevelScreen.Paused, game.Screen);
         Step(game, 2 * TicksPerSecond);
@@ -192,6 +199,14 @@ public sealed class SavingProgressTests : IDisposable
         _input.SetKey(key, true);
         Step(game, 1);
         _input.SetKey(key, false);
+        Step(game, 1);
+    }
+
+    private void TapViewButton(SideScrollerGame game)
+    {
+        _input.SetGamepad(new(default, GamepadButton2D.View, GamepadButton2D.View, default));
+        Step(game, 1);
+        _input.SetGamepad(default);
         Step(game, 1);
     }
 
