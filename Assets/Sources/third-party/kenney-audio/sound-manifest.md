@@ -16,7 +16,6 @@
 | Boiler Brute attack starts | `hammer-windup` | Start of hammer animation |
 | Boiler Brute impact frame | `hammer-impact` | Impact frame, even if the player is missed |
 | Player resets | `player-respawn` | Pit fall or defeat reset |
-| Goal first reached | `goal-reached` | Play once on the false-to-true goal transition |
 
 Every stem exists as a WAV input in `Assets/Static/audio/sfx/` and is copied to
 `Assets/Runtime/audio/sfx/` by the asset pipeline.

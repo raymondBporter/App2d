@@ -8,7 +8,7 @@ namespace App2d.Views;
 public static class DrawLayers
 {
     public const int Trees = 0;
-    /// <summary>The walls of caves and rooms, which hide the trees behind them, and the goal's flag in front of those.</summary>
+    /// <summary>The walls of caves and rooms, which hide the trees behind them.</summary>
     public const int BackWalls = 1;
     public const int Terrain = 2;
     public const int BackGrass = 3;

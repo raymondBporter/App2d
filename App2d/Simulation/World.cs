@@ -24,8 +24,6 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
-    /// <summary>The enemy placements that must fall before the goal opens.</summary>
-    public ImmutableArray<long> GoalGuardianThingIds { get; init; } = [];
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
     public SavedProgress? SavedProgress { get; init; }
 
@@ -58,7 +56,6 @@ public sealed class World : IDisposable
 
     private readonly List<WorldEvent> _events = [];
     private Vector2f? _pendingTravel;
-    private bool _goalEligible = true;
     private bool _mountHeld;
     private bool _disposed;
 
@@ -86,7 +83,7 @@ public sealed class World : IDisposable
         Player = new(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new(collision, combatants);
-        Level.SpawnEnemies(Combat, setup.GoalGuardianThingIds);
+        Level.SpawnEnemies(Combat);
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
         Arsenal = new Arsenal(Player.Body, collision, Layers.World, Faction.Player,
@@ -99,7 +96,7 @@ public sealed class World : IDisposable
         Arsenal.SyncPose(0, Player.Facing);
         Level.SetActiveSavePoint(Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
-        _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
+        _ = Level.UpdateSavePoints(Player.Body.Collider);
 
         Combat.DamageResolved += damage => _events.Add(new DamageDealt(damage));
         Player.JumpStarted += () => _events.Add(new PlayerJumped());
@@ -134,7 +131,6 @@ public sealed class World : IDisposable
     public RespawnPoint Respawn { get; private set; }
     /// <summary>Time left before a dead player comes back; zero while alive.</summary>
     public float RestartSeconds { get; private set; }
-    public bool ReachedGoal { get; private set; }
 
     /// <summary>Moves the player somewhere else in the level at the start of the next tick, as if it had respawned there. For playtesting.</summary>
     public void Travel(Vector2f destination)
@@ -162,7 +158,6 @@ public sealed class World : IDisposable
             _pendingTravel = null;
             Respawn = new(destination, Player.Health.Maximum);
             command = default;
-            _goalEligible = destination.X < Level.GoalX;
             Level.SetActiveSavePoint(null);
             RespawnPlayer();
         }
@@ -208,7 +203,7 @@ public sealed class World : IDisposable
             else
             {
                 Arsenal.ResolveCast(Player.Facing, Combat);
-                UpdateProgress(dt);
+                UpdateProgress();
             }
         }
 
@@ -305,10 +300,9 @@ public sealed class World : IDisposable
         }
     }
 
-    private void UpdateProgress(float dt)
+    private void UpdateProgress()
     {
-        Level.QueryTriggers(dt, Player.Body.Collider, out var checkpoint, out var touchingGoal);
-        if (checkpoint is not null)
+        if (Level.UpdateSavePoints(Player.Body.Collider) is { } checkpoint)
         {
             Player.Health.Reset();
             Respawn = new(checkpoint.Position, Player.Health.Current, checkpoint.ThingId);
@@ -320,11 +314,6 @@ public sealed class World : IDisposable
         {
             RespawnPlayer();
         }
-        else if (_goalEligible && !ReachedGoal && touchingGoal)
-        {
-            ReachedGoal = true;
-            _events.Add(new GoalReached());
-        }
     }
 
     private void RespawnPlayer()
@@ -335,8 +324,7 @@ public sealed class World : IDisposable
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Arsenal.SyncPose(0, Player.Facing);
         Level.UpdateStreaming(Respawn.Position);
-        _ = Level.UpdateSavePoints(0f, Player.Body.Collider);
-        ReachedGoal = false;
+        _ = Level.UpdateSavePoints(Player.Body.Collider);
         _events.Add(new PlayerRespawned(Respawn.Position));
     }
 

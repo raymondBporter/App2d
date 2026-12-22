@@ -26,9 +26,7 @@ public sealed record Zone
     public int Priority { get; }
     /// <summary>What kind of land it is. Music follows it.</summary>
     public string Theme { get; init; } = "";
-    /// <summary>What the player is told to do here.</summary>
-    public string Objective { get; init; } = "";
-    /// <summary>A tip shown under the objective, for keyboard and for gamepad.</summary>
+    /// <summary>A tip shown under the zone's name, for keyboard and for gamepad.</summary>
     public string Hint { get; init; } = "";
     public string GamepadHint { get; init; } = "";
 

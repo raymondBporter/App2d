@@ -89,8 +89,8 @@ level, the player and the enemies directly and react to those events.
 ### Adding a level
 
 A level is a folder under `Assets/Static/levels` with a `world.json`, its map databases and its objects.
-`world.json` names the level, gives the text of its briefing and cleared screens, its camera zoom and backdrop.
-`zones.json` beside it names regions of the level and what the player is told to do in each.
+`world.json` names the level, gives the text of its briefing screen, its camera zoom and backdrop.
+`zones.json` beside it names regions of the level and the tips shown in each.
 Name the folder in `Assets/Static/levels/open-world.json` to make it the world that the game opens. Paint tiles and place things with `F1`.
 
 ### Adding an enemy
@@ -107,7 +107,7 @@ outgoing attack when the next action starts on the same tick.
 [HeroPresentation](App2d/Views/Hero/HeroPresentation.cs) belongs to the view. It copies the sampled pose
 into reusable storage for facial reactions. Hitstop, briefings and celebrations can sample a different
 frame without advancing the combat clock. [LevelSession](App2d/LevelSession.cs) connects the existing
-damage and goal events to the visual reactions and sound cues.
+damage events to the visual reactions and sound cues.
 
 When an animation should move a hitbox, edit the gameplay clip or stance. When it should only change
 what the player sees, apply the effect in the view.

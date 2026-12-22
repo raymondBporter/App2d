@@ -59,15 +59,9 @@ public sealed record LevelInfo
     public string Name { get; init; } = "Untitled level";
     /// <summary>What the player reads before starting.</summary>
     public string Briefing { get; init; } = "";
-    /// <summary>What the player reads on reaching the goal.</summary>
-    public string Cleared { get; init; } = "";
     public float Zoom { get; init; } = 1.35f;
     /// <summary>The scenery behind the level: "day" or "dusk".</summary>
     public string Backdrop { get; init; } = "day";
-    /// <summary>What the player is told to do while the goal's guardian lives.</summary>
-    public string GuardianObjective { get; init; } = "";
-    /// <summary>The tip shown when the player is close to the guardian.</summary>
-    public string GuardianHint { get; init; } = "";
 }
 
 public sealed class LevelData(IReadOnlyList<MapData> maps, ImmutableArray<Zone> zones) : IDisposable
@@ -79,7 +73,6 @@ public sealed class LevelData(IReadOnlyList<MapData> maps, ImmutableArray<Zone> 
     public LevelInfo Info { get; init; } = new();
     /// <summary>What the generator planned, or null for a world made by hand.</summary>
     public WorldPlan? Plan { get; init; }
-    public ImmutableArray<long> GoalGuardianThingIds { get; init; } = [];
     /// <summary>The folder holding <c>world.json</c>; object asset paths resolve under it.</summary>
     public required string Root { get; init; }
     /// <summary>Every map's object things as placements, in map order.</summary>
@@ -152,48 +145,19 @@ public static class WorldFile
             {
                 CheckMap(file.Generator, maps);
             }
-            if (file.StartMapId is not null)
-            {
-                var index = maps.FindIndex(m => m.Id == file.StartMapId);
-                Ensure.NonNegative(index);
-
-                var start = maps[index];
-                maps.RemoveAt(index);
-                maps.Insert(0, start);
-            }
-            var guardians = ImmutableArray.CreateBuilder<long>();
-            if (file.GoalGuardian is { } guardian)
-            {
-                var map = maps.Find(m => m.Id == guardian.MapId);
-                // Version-one manifests may specify a single thingId.
-                IReadOnlyList<long> ids = guardian.ThingIds ?? (guardian.ThingId is { } id ? [id] : []);
-                if (map is null || ids.Count == 0 || ids.Distinct().Count() != ids.Count)
-                    throw new InvalidDataException("Goal guardians need a map and unique placement IDs.");
-                foreach (var thingId in ids)
-                {
-                    if (!map.PositionThings.Any(thing => thing.ThingId == thingId && thing.Enabled))
-                        throw new InvalidDataException($"Goal guardian {thingId} in map '{guardian.MapId}' must be an enabled placement.");
-                    guardians.Add(map.WorldThingId(thingId));
-                }
-            }
-
-            // Named regions drawn over the maps, for music and objectives, live beside the manifest.
+            // Named regions drawn over the maps, for music and tips, live beside the manifest.
             var mapZones = zones.ToImmutable();
             var regions = ZonesFile.Load(Path.Combine(root, "zones.json")).Where(region => !zoneIds.Contains(region.Id));
             return new(maps.AsReadOnly(), [.. mapZones, .. regions])
             {
                 Root = root,
                 Plan = file.Generator,
-                GoalGuardianThingIds = guardians.ToImmutable(),
                 Info = new()
                 {
                     Name = file.Name ?? Path.GetFileName(root),
                     Briefing = file.Briefing ?? "",
-                    Cleared = file.Cleared ?? "",
                     Zoom = file.Zoom ?? new LevelInfo().Zoom,
                     Backdrop = file.Backdrop ?? new LevelInfo().Backdrop,
-                    GuardianObjective = file.GoalGuardian?.Objective ?? "",
-                    GuardianHint = file.GoalGuardian?.Hint ?? "",
                 },
             };
         }
@@ -273,19 +237,10 @@ public static class WorldFile
     {
         public string? Name { get; init; }
         public string? Briefing { get; init; }
-        public string? Cleared { get; init; }
         public float? Zoom { get; init; }
         public string? Backdrop { get; init; }
-        public string? StartMapId { get; init; }
-        public GoalGuardianDocument? GoalGuardian { get; init; }
         /// <summary>The whole plan and not only its seed, so that a later generator still builds a zone again between the same gates.</summary>
         public WorldPlan? Generator { get; init; }
-    }
-    public sealed record GoalGuardianDocument(string MapId, long? ThingId = null)
-    {
-        public IReadOnlyList<long>? ThingIds { get; init; }
-        public string? Objective { get; init; }
-        public string? Hint { get; init; }
     }
     public sealed record ZoneDocument(string Id, string Name, int Priority, IReadOnlyList<MapDocument> Maps);
 

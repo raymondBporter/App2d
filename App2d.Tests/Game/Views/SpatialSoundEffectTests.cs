@@ -106,10 +106,10 @@ public sealed class SpatialSoundEffectTests
     {
         var output = new RecordingSink();
         var sounds = new SpatialSoundEffectSink2D<SoundEffect>(output, () => new(10000f, 10000f), SoundEffectCues.Falloff);
-        sounds.Play(SoundEffect.GoalReached);
+        sounds.Play(SoundEffect.PlayerRespawn);
         sounds.Begin(SoundEffect.PlayerJump, 0.4f);
         sounds.Update();
-        Assert.Equal(SoundEffect.GoalReached, Assert.Single(output.GlobalEffects));
+        Assert.Equal(SoundEffect.PlayerRespawn, Assert.Single(output.GlobalEffects));
         Assert.Equal(0.4f, Assert.Single(output.Voices).Volume);
     }
 

@@ -45,7 +45,6 @@ internal static class LevelFiles
             Objects = level.Objects,
             GiantTrees = level.GiantTrees,
             SavedProgress = progress,
-            GoalGuardianThingIds = level.GoalGuardianThingIds,
         };
     }
 

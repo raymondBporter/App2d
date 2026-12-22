@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace App2d.Levels;
 
-/// <summary>Reads and writes <c>zones.json</c>: the named regions of a level, with what the player is told to do in each.</summary>
+/// <summary>Reads and writes <c>zones.json</c>: the named regions of a level, with the tips shown in each.</summary>
 public static class ZonesFile
 {
 
@@ -40,7 +40,6 @@ public static class ZonesFile
                 var zone = new Zone(entry.Id, entry.Name, Rect2f.Create(new(entry.MinX, entry.MinY), new(entry.MaxX, entry.MaxY)), entry.Priority)
                 {
                     Theme = entry.Theme ?? "",
-                    Objective = entry.Objective ?? "",
                     Hint = entry.Hint ?? "",
                     GamepadHint = entry.GamepadHint ?? entry.Hint ?? "",
                 };
@@ -64,7 +63,6 @@ public static class ZonesFile
         var entries = zones.Select(zone => new ZoneEntry(zone.Id, zone.Name, zone.Bounds.Min.X, zone.Bounds.Min.Y, zone.Bounds.Max.X, zone.Bounds.Max.Y, zone.Priority)
         {
             Theme = NullIfEmpty(zone.Theme),
-            Objective = NullIfEmpty(zone.Objective),
             Hint = NullIfEmpty(zone.Hint),
             GamepadHint = zone.GamepadHint == zone.Hint ? null : NullIfEmpty(zone.GamepadHint),
         });
@@ -81,7 +79,6 @@ public static class ZonesFile
         [property: JsonRequired] float MaxX, [property: JsonRequired] float MaxY, int Priority)
     {
         public string? Theme { get; init; }
-        public string? Objective { get; init; }
         public string? Hint { get; init; }
         public string? GamepadHint { get; init; }
     }

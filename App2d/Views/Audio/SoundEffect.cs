@@ -17,7 +17,6 @@ public enum SoundEffect
     HammerWindup,
     HammerImpact,
     PlayerRespawn,
-    GoalReached,
     BowDraw,
     BowRelease,
     BowRelax,

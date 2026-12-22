@@ -30,7 +30,7 @@ public sealed record GameOptions
 /// <summary>
 /// The game: one world, or a single level on its own. It owns what lasts for the whole run (sound, music, the save file, the
 /// tool windows) and one <see cref="LevelSession"/> at a time, which it replaces to restart the level. Around the level it
-/// shows a briefing, a pause screen and a cleared screen.
+/// shows a briefing and a pause screen.
 /// </summary>
 public sealed class SideScrollerGame : Game2D
 {
@@ -92,7 +92,7 @@ public sealed class SideScrollerGame : Game2D
     private LevelInfo Info => _session.Asset.Info;
     public override IGameToolUi2D? ToolUi => _toolUi;
     public override bool ExitOnEscape => false;
-    // Leave the objective and its binding hints visible above the three-line diagnostics.
+    // Leave the zone panel visible above the three-line diagnostics.
     protected override float FpsOverlayTop => _screen == LevelScreen.Playing && Camera.ViewportSize.X >= 720f
         ? MathF.Max(24f, Camera.ViewportSize.Y - 142f) : base.FpsOverlayTop;
     protected override Color4b BackgroundColor => new(103, 196, 235);
@@ -103,7 +103,7 @@ public sealed class SideScrollerGame : Game2D
         {
             var world = _session.World;
             return _saveStore is not null ? Info.Name :
-                $"{Info.Name} | PAD: {(_isControllerConnected ? "XBOX" : "OFF")} | HP: {world.Player.Health.Current}/{world.Player.Health.Maximum} | enemies: {world.Combat.DefeatedEnemies}/{world.Level.Enemies.Count} | chunks: {world.Level.ActiveChunkCount}/{Level.MaximumActiveChunkCount} | colliders: {world.Level.LoadedColliderCount} | broad pairs: {world.Physics.LastCandidatePairCount}{(world.ReachedGoal ? " | Goal reached" : string.Empty)}";
+                $"{Info.Name} | PAD: {(_isControllerConnected ? "XBOX" : "OFF")} | HP: {world.Player.Health.Current}/{world.Player.Health.Maximum} | enemies: {world.Combat.DefeatedEnemies}/{world.Level.Enemies.Count} | chunks: {world.Level.ActiveChunkCount}/{Level.MaximumActiveChunkCount} | colliders: {world.Level.LoadedColliderCount} | broad pairs: {world.Physics.LastCandidatePairCount}";
         }
     }
 
@@ -197,12 +197,6 @@ public sealed class SideScrollerGame : Game2D
                 var saved = _saveStore?.TrySave(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints)) ?? true;
                 _session.ShowSaveResult(saved, checkpoint.Position);
             }
-            else if (occurrence is GoalReached)
-            {
-                _screen = LevelScreen.Cleared;
-                _session.Paused = true;
-                input.CancelButtons();
-            }
         }
     }
 
@@ -243,7 +237,7 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
-    /// <summary>Handles briefing and cleared screens, and opens the pause menu during play.</summary>
+    /// <summary>Handles the briefing, and opens the pause menu during play.</summary>
     private bool UpdateScreen(InputState input)
     {
         var pause = !input.IsSuppressed && (input.Keyboard.WasPressed(Keys.P) || input.Keyboard.WasPressed(Keys.Escape) || input.Gamepad.WasPressed(GamepadButton2D.Menu));
@@ -264,17 +258,6 @@ public sealed class SideScrollerGame : Game2D
 
         var accept = !input.IsSuppressed && (input.Keyboard.WasPressed(Keys.Enter) || input.Gamepad.WasPressed(GamepadButton2D.A) ||
             (input.Mouse.WasPressed(MouseButtons.Left) && LevelHud.HitsAction(Camera.ViewportSize, input.Mouse.PositionDevice)));
-        if (_screen == LevelScreen.Cleared)
-        {
-            if (accept)
-            {
-                StartLevel(null);
-                input.CancelButtons();
-            }
-
-            return true;
-        }
-
         if (accept)
         {
             _screen = LevelScreen.Playing;
@@ -390,7 +373,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _session.World.Level.NearestLivingGuardian(_session.PlayerState.Position), _isControllerConnected, _session.PlayerState.Position, _settings.Controls);
+                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);
@@ -398,7 +381,7 @@ public sealed class SideScrollerGame : Game2D
             }
             else
             {
-                LevelHud.DrawScreen(renderer, _screen, Info, _hasCheckpoint, _isControllerConnected);
+                LevelHud.DrawBriefing(renderer, Info, _hasCheckpoint, _isControllerConnected);
             }
         }
 

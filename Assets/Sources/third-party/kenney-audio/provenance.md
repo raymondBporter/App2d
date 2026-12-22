@@ -30,7 +30,6 @@ Official source packs:
 | `hammer-windup` | Slowed RPG Audio `knifeSlice2.ogg` |
 | `hammer-impact` | Impact Sounds `impactPlate_heavy_003.ogg` plus procedural low thud |
 | `player-respawn` | Procedural down/up energy sweeps |
-| `goal-reached` | Interface Sounds `confirmation_004.ogg` |
 
 All outputs were trimmed, faded, downmixed to mono, resampled to 44.1 kHz, and level-matched
 by role. WAV files use signed 16-bit PCM.

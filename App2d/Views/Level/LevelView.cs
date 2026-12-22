@@ -1,4 +1,3 @@
-using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
@@ -11,14 +10,12 @@ using SimulationLevel = App2d.Simulation.Level.Level;
 namespace App2d.Views.Level;
 
 /// <summary>
-/// Draws a level: its terrain, vegetation, placed objects, checkpoints and goal. Terrain is drawn for whatever the camera
+/// Draws a level: its terrain, vegetation, placed objects and checkpoints. Terrain is drawn for whatever the camera
 /// sees, whether or not the simulation has that chunk loaded; everything else is read from the level as it is now. Each of
 /// them is in the scene on its own layer of <see cref="DrawLayers"/>; drawing the scene draws the level.
 /// </summary>
 public sealed class LevelView : IDisposable
 {
-    private static readonly SolidColorShader OpenFlag = new(new Color4b(250, 183, 111));
-    private static readonly SolidColorShader LockedFlag = new(new Color4b(136, 105, 113));
     private readonly Scene2D _scene;
     private readonly TextureCache2D _textures;
     private readonly TerrainSource _terrain;
@@ -27,10 +24,8 @@ public sealed class LevelView : IDisposable
     private readonly List<(SavePoint Point, SavePointView Visual)> _checkpoints = [];
     private readonly Dictionary<TileChunk2D, ChunkView> _chunks = [];
     private readonly Dictionary<(string Id, float Size), TerrainTileset> _tilesets = [];
-    private readonly RenderGroup2D _goal = [];
     private readonly List<RenderPass2D> _passes = [];
     private readonly VegetationView _vegetation;
-    private WorldObject2D? _goalFlag;
     private long _revision = -1;
 
     internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level)
@@ -50,11 +45,6 @@ public sealed class LevelView : IDisposable
         foreach (var point in level.SavePoints)
         {
             _checkpoints.Add((point, new SavePointView(scene, point.BasePosition)));
-        }
-
-        if (level.GoalThing is { } goal)
-        {
-            CreateGoal(goal.Position);
         }
 
         Sync();
@@ -114,7 +104,6 @@ public sealed class LevelView : IDisposable
         }
 
         _vegetation.ApplyCuts(_level.CutGrassCells);
-        _goalFlag?.Shader = _level.IsGoalUnlocked ? OpenFlag : LockedFlag;
         foreach (var (item, visual) in _objects)
         {
             visual.Position = item.Position;
@@ -189,22 +178,6 @@ public sealed class LevelView : IDisposable
         return tileset;
     }
 
-    private void CreateGoal(Vector2f position)
-    {
-        var pole = new WorldObject2D(Capsule2.Create(Vector2f.Zero, new Vector2f(0f, 190f), 5f), new SolidColorShader(new Color4b(238, 242, 232)))
-        {
-            Position = position
-        };
-        var flag = new WorldObject2D(ConvexPolygon2D.Create([Vector2f.Zero, new Vector2f(92f, -30f), new Vector2f(0f, -60f)]), OpenFlag)
-        {
-            Position = position + new Vector2f(0f, 185f)
-        };
-        _goal.Add(pole);
-        _goal.Add(flag);
-        _goalFlag = flag;
-        _scene.Add(_goal, DrawLayers.BackWalls);
-    }
-
     public void Dispose()
     {
         foreach (var visual in _objects.Values)
@@ -219,7 +192,6 @@ public sealed class LevelView : IDisposable
         }
 
         _checkpoints.Clear();
-        _scene.Remove(_goal);
         foreach (var pass in _passes)
         {
             _scene.Remove(pass);

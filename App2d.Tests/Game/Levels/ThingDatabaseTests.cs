@@ -41,7 +41,7 @@ public sealed class ThingDatabase2DTests : IDisposable
     public void PositionOnlyThingCanBeEditedDeletedAndRestoredForUndo()
     {
         using var database = LevelDatabase.Open(NewPath());
-        var definition = database.CreateThingDefinition("goal", "Exit");
+        var definition = database.CreateThingDefinition("save-point", "Exit");
         var created = database.CreatePositionThing(new NewThing(
             definition.DefinitionId,
             null,

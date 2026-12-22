@@ -234,10 +234,6 @@ internal sealed class LevelSession : IDisposable
                 _airJump.Reset();
                 _enemies.ResetContact();
                 break;
-            case GoalReached:
-                _hero.Presentation.Celebrate();
-                _sounds.Play(SoundEffect.GoalReached);
-                break;
             case PlayerActionSound actionSound:
                 var swingSound = (!actionSound.Weapon.IsNone && WeaponCatalog.IsKnown(actionSound.Weapon)
                     ? WeaponCatalog.Get(actionSound.Weapon).Sounds.Swing : null)

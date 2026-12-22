@@ -20,7 +20,6 @@ public sealed record PlayerDied : WorldEvent;
 public sealed record PlayerMounted(Vector2f Position) : WorldEvent;
 public sealed record PlayerDismounted(Vector2f Position) : WorldEvent;
 public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;
-public sealed record GoalReached : WorldEvent;
 public sealed record CheckpointActivated(long CheckpointId, int HitPoints, Vector2f Position) : WorldEvent;
 /// <summary>A hit that was accepted: the target took the damage.</summary>
 public sealed record DamageDealt(CombatDamage Damage) : WorldEvent;

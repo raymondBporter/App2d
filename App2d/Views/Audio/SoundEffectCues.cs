@@ -27,7 +27,6 @@ public static class SoundEffectCues
         // The hammer is the one impact that should be heard from across the arena.
         (SoundEffect.HammerImpact, "hammer-impact", SoundCue2D.Of(0.86f, "hammer-impact") with { Falloff = new(128f, 1200f) }),
         (SoundEffect.PlayerRespawn, "player-respawn", SoundCue2D.Of(0.70f, "player-respawn")),
-        (SoundEffect.GoalReached, "goal-reached", SoundCue2D.Of(0.82f, "goal-reached")),
         // A sustained charge must hold its pitch or it warbles.
         (SoundEffect.BowDraw, "bow-draw", SoundCue2D.Of(0.45f, "bow-draw") with { PitchJitter = false }),
         (SoundEffect.BowRelease, "bow-release", SoundCue2D.Of(0.72f, "bow-release")),

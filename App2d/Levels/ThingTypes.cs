@@ -21,7 +21,7 @@ internal sealed record ThingType(string TypeKey, string DisplayName, ThingKind? 
     public bool ChangesWorld => IsObject || IsGiantTree;
 }
 
-/// <summary>Everything a level can place: objects, giant trees, the player's spawn, save points, the goal, and every enemy and mount in the <see cref="Roster"/>.</summary>
+/// <summary>Everything a level can place: objects, giant trees, the player's spawn, save points, and every enemy and mount in the <see cref="Roster"/>.</summary>
 internal static class ThingTypes
 {
     public const string GiantTreeKey = "giant-tree";
@@ -30,11 +30,10 @@ internal static class ThingTypes
     public static ThingType GiantTree { get; } = new(GiantTreeKey, "Giant tree", null, new Color4b(196, 140, 80));
     public static ThingType PlayerSpawn { get; } = new("player-spawn", "Player spawn", ThingKind.PlayerSpawn, new Color4b(90, 220, 130));
     public static ThingType SavePoint { get; } = new("save-point", "Save point", ThingKind.SavePoint, new Color4b(105, 225, 255));
-    public static ThingType Goal { get; } = new("goal", "Goal", ThingKind.Goal, new Color4b(255, 79, 120));
 
     public static IReadOnlyList<ThingType> All { get; } =
     [
-        Object, GiantTree, PlayerSpawn, SavePoint, Goal,
+        Object, GiantTree, PlayerSpawn, SavePoint,
         .. Roster.Enemies.Select(enemy => new ThingType(enemy.Key, enemy.Name, ThingKind.Enemy, enemy.EditorColor) { Enemy = enemy }),
         .. Roster.Mounts.Select(mount => new ThingType(mount.Key, mount.Name, ThingKind.Mount, mount.EditorColor) { Mount = mount }),
     ];

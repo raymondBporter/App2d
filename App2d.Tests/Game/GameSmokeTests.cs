@@ -97,7 +97,6 @@ public sealed class GameSmokeTests : IDisposable
         Capture("audio");
         Pad(GamepadButton2D.B);
         Assert.Equal(before, world.Tick);
-        Assert.False(File.Exists(paths.PlayerSave));
         Assert.True(File.Exists(paths.Settings));
         var saved = new SettingsStore(paths.Settings).Load();
         Assert.Equal(new AudioLevels(95, 95, 50), saved.Audio);

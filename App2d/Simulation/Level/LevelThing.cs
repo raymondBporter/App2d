@@ -4,7 +4,6 @@ public enum ThingKind
 {
     PlayerSpawn,
     SavePoint,
-    Goal,
     Enemy,
     Mount,
 }
