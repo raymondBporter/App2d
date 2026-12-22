@@ -5,32 +5,21 @@ using System.Collections.Immutable;
 
 namespace App2d.Tests.Game.WorldGeneration;
 
-/// <summary>Every zone of four worlds. They are built once, for all the test classes that look at them.</summary>
+/// <summary>The worlds of the seeds 1 to 4. They are made once, for all the test classes that look at them.</summary>
 public sealed class GeneratedZones
 {
-    private static readonly Lazy<ImmutableArray<ImmutableArray<BuiltZone>>> Built = new(BuildAll);
+    private static readonly Lazy<ImmutableArray<GeneratedWorld>> Made = new(() => [.. Enumerable.Range(0, 4).Select(world => WorldGenerator.Create((ulong)world + 1, LevelFiles.HeroTraversal()))]);
+
+    internal ImmutableArray<GeneratedWorld> Whole { get; } = Made.Value;
 
     /// <summary>The zones of each world, from left to right.</summary>
-    internal ImmutableArray<ImmutableArray<BuiltZone>> Worlds { get; } = Built.Value;
+    internal ImmutableArray<ImmutableArray<BuiltZone>> Worlds { get; } = [.. Made.Value.Select(world => world.Zones)];
 
     internal IEnumerable<BuiltZone> All => Worlds.SelectMany(zones => zones);
 
     internal static WorldPlan Plan(int world) => WorldPlan.Create((ulong)world + 1);
 
     internal static IEnumerable<int> Columns(BuiltZone zone) => Enumerable.Range(zone.Plan.Left, zone.Plan.Width);
-
-    private static ImmutableArray<ImmutableArray<BuiltZone>> BuildAll()
-    {
-        var hero = LevelFiles.HeroTraversal();
-        var plans = Enumerable.Range(0, 4).Select(Plan).ToArray();
-        var zones = new BuiltZone[plans.Length * WorldPlan.DefaultZoneCount];
-        Parallel.For(0, zones.Length, index =>
-        {
-            var (world, zone) = Math.DivRem(index, WorldPlan.DefaultZoneCount);
-            zones[index] = ZoneBuilder.Build(plans[world], zone, hero);
-        });
-        return [.. zones.Chunk(WorldPlan.DefaultZoneCount).Select(world => world.ToImmutableArray())];
-    }
 }
 
 public sealed class ZoneBuilderTests(GeneratedZones zones) : IClassFixture<GeneratedZones>

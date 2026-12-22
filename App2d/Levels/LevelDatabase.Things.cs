@@ -1,5 +1,6 @@
 using App2d.Core.Validation;
 using Microsoft.Data.Sqlite;
+using System.Collections.Immutable;
 
 namespace App2d.Levels;
 
@@ -190,12 +191,27 @@ public sealed partial class LevelDatabase
         }
     }
 
-    public PlacedThing CreatePositionThing(NewThing input)
+    public PlacedThing CreatePositionThing(NewThing input) => CreatePositionThings([input])[0];
+
+    /// <summary>Places all of them in one transaction. A generated world has hundreds, and each transaction waits for the disk.</summary>
+    public ImmutableArray<PlacedThing> CreatePositionThings(IReadOnlyList<NewThing> inputs)
     {
-        Ensure.NotNull(input);
-        ValidateTransform(input.X, input.Y, input.Rotation);
+        Ensure.NotNull(inputs);
+        foreach (var input in inputs)
+        {
+            Ensure.NotNull(input);
+            ValidateTransform(input.X, input.Y, input.Rotation);
+        }
+
         using var transaction = _connection.BeginTransaction();
-        var definition = RequireThingDefinition(input.DefinitionId);
+        var definitions = inputs.Select(input => input.DefinitionId).Distinct().ToDictionary(id => id, RequireThingDefinition);
+        ImmutableArray<PlacedThing> things = [.. inputs.Select(input => InsertPositionThing(input, definitions[input.DefinitionId]))];
+        transaction.Commit();
+        return things;
+    }
+
+    private PlacedThing InsertPositionThing(NewThing input, ThingDefinition definition)
+    {
         long thingId;
         using (var thing = _connection.CreateCommand())
         {
@@ -218,7 +234,6 @@ public sealed partial class LevelDatabase
             transform.Parameters.AddWithValue("$rotation", input.Rotation);
             transform.ExecuteNonQuery();
         }
-        transaction.Commit();
         return new PlacedThing(
             thingId,
             definition.DefinitionId,

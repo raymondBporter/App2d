@@ -1,5 +1,6 @@
 using App2d.Core.Validation;
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace App2d.WorldGeneration;
 
@@ -25,6 +26,7 @@ public sealed record WorldPlan(ulong Seed, ImmutableArray<ZonePlan> Zones, Immut
     private const int MinimumZoneChunks = 10, MaximumZoneChunks = 15;
     private const int GroundWander = 12, MinimumCaveDepth = 25, MaximumCaveDepth = 45, MinimumHighRise = 35, MaximumHighRise = 58;
 
+    [JsonIgnore]
     public int Width => Zones.Sum(zone => zone.Width);
 
     /// <summary>The count of zones is even, because only then do whole chunks add up to <see cref="TilesPerZone"/> tiles a zone.</summary>

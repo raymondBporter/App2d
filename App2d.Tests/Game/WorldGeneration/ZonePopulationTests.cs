@@ -53,16 +53,16 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     [Fact]
     public void ASavePointStandsBesideTheStart() => Assert.All(zones.Worlds, world =>
     {
-        var things = Populate(world[0]);
+        var things = ThingsOf(world[0]);
         var spawn = Assert.Single(things, thing => thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey);
         Assert.Contains(things.Where(IsSavePoint), save => Math.Abs(save.Position.X - spawn.Position.X) <= 10 * Tile);
-        Assert.All(world.Skip(1), zone => Assert.DoesNotContain(Populate(zone), thing => thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey));
+        Assert.All(world.Skip(1), zone => Assert.DoesNotContain(ThingsOf(zone), thing => thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey));
     });
 
     [Fact]
     public void NoEnemyIsInTheFirst90TilesOrWithin14OfASavePoint() => Assert.All(zones.Worlds, world =>
     {
-        var things = world.SelectMany(zone => Populate(zone)).ToArray();
+        var things = world.SelectMany(zone => ThingsOf(zone)).ToArray();
         var saves = things.Where(IsSavePoint).ToArray();
         Assert.All(things.Where(IsEnemy), enemy =>
         {
@@ -72,31 +72,13 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     });
 
     [Fact]
-    public void EveryEnemyFitsWhereItStands() => Assert.All(zones.All, zone => Assert.All(Populate(zone).Where(IsEnemy), enemy =>
-    {
-        var type = ThingTypes.Require(enemy.TypeKey).Enemy!;
-        var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
-        var (min, max) = (enemy.Position - (size / 2f), enemy.Position + (size / 2f));
-        var (left, right) = ((int)MathF.Floor(min.X / Tile), (int)MathF.Ceiling(max.X / Tile) - 1);
-        var (bottom, top) = ((int)MathF.Round(min.Y / Tile), (int)MathF.Ceiling(max.Y / Tile) - 1);
-        // One that flies hovers above its floor.
-        var floor = type.Control.Flight is null ? bottom : bottom - 2;
-        for (var x = left; x <= right; x++)
-        {
-            for (var y = floor; y <= top; y++)
-            {
-                Assert.True(zone.Check.Grid[x, y] == ReachCell.Open, $"{enemy.TypeKey} at {enemy.Position} is not in the open at {x}, {y}.");
-            }
-
-            Assert.True((zone.Check.Grid[x, floor - 1] & (ReachCell.Solid | ReachCell.Plank)) != 0, $"{enemy.TypeKey} at {enemy.Position} has no floor at {x}.");
-            Assert.True(zone.Reach.IsReached(x, floor), $"{enemy.TypeKey} at {enemy.Position} stands on a floor that is not reached.");
-        }
-    }));
+    public void EveryEnemyFitsWhereItStands() =>
+        Assert.All(zones.All, zone => Assert.All(ThingsOf(zone).Where(IsEnemy), enemy => Assert.Null(WorldRules.WhyNoRoom(enemy, zone.Check, zone.Reach))));
 
     [Fact]
     public void AZoneHasFourToSixKindsOfTheRightDifficulty() => Assert.All(zones.All, zone =>
     {
-        var kinds = Populate(zone).Where(IsEnemy).Select(enemy => enemy.TypeKey).Distinct().ToArray();
+        var kinds = ThingsOf(zone).Where(IsEnemy).Select(enemy => enemy.TypeKey).Distinct().ToArray();
         var pool = Recipes.Require(zone.Plan.Recipe).Enemies.ToDictionary(choice => choice.Enemy, choice => choice.Difficulty);
         var allowed = zone.Plan.Index < 2 ? Difficulty.Easy : zone.Plan.Index < 6 ? Difficulty.Medium : Difficulty.Hard;
         Assert.InRange(kinds.Length, 4, 6);
@@ -108,13 +90,13 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     {
         var floorTiles = GeneratedZones.Columns(zone).Where(x => x >= 90)
             .Sum(x => Enumerable.Range(0, WorldPlan.Height).Count(y => zone.Check.CanStand(x, y) && zone.Reach.IsReached(x, y)));
-        Assert.InRange(floorTiles / (float)Populate(zone).Count(IsEnemy), 30f, 45f);
+        Assert.InRange(floorTiles / (float)ThingsOf(zone).Count(IsEnemy), 30f, 45f);
     });
 
     [Fact]
     public void HorsesStandOnOpenGroundNearTheStartAndEveryThirdZone() => Assert.All(zones.Worlds, world =>
     {
-        var horses = world.SelectMany(zone => Populate(zone).Where(thing => thing.TypeKey == Roster.Horse.Key).Select(thing => (Zone: zone, Thing: thing))).ToArray();
+        var horses = world.SelectMany(zone => ThingsOf(zone).Where(thing => thing.TypeKey == Roster.Horse.Key).Select(thing => (Zone: zone, Thing: thing))).ToArray();
         Assert.Equal([0, 3, 6, 9], horses.Select(horse => horse.Zone.Plan.Index));
         Assert.InRange(horses[0].Thing.Position.X, 0, 90 * Tile);
         Assert.All(horses, horse =>
@@ -141,7 +123,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
         Assert.Contains("\"y\": 320", asset);
         Assert.All(zones.All, zone =>
         {
-            var lifts = Populate(zone).Where(thing => thing.TypeKey == LevelDatabase.ObjectTypeKey).ToArray();
+            var lifts = ThingsOf(zone).Where(thing => thing.TypeKey == LevelDatabase.ObjectTypeKey).ToArray();
             Assert.All(lifts, lift => Assert.Equal("parts/canyon-lift.json", lift.Asset));
             // Its platform is 16 thick around the object's position.
             Assert.Equal(zone.Lifts.Select(bottom => new Vector2f((bottom.X + 0.5f) * Tile, (bottom.Y * Tile) - 8f)), lifts.Select(lift => lift.Position));
@@ -152,7 +134,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     public void AnotherEnemySeedMovesOnlyEnemies() => Assert.All(zones.Worlds[0], zone =>
     {
         var other = zone with { Plan = zone.Plan with { EnemySeed = zone.Plan.EnemySeed + 1 } };
-        var (a, b) = (Populate(zone), Populate(other));
+        var (a, b) = (ThingsOf(zone), ZonePopulation.Create(GeneratedZones.Plan(0), other));
         Assert.Equal(a.Where(thing => !IsEnemy(thing)), b.Where(thing => !IsEnemy(thing)));
         Assert.NotEqual(a.Where(IsEnemy), b.Where(IsEnemy));
     });
@@ -161,7 +143,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     public void ARerollLeavesRoomForWhatStays()
     {
         var zone = zones.Worlds[0][4];
-        var things = Populate(zone);
+        var things = ThingsOf(zone);
         GeneratedThing[] keep = [.. things.Where(IsSavePoint), .. things.Where(IsEnemy).Take(5)];
 
         var rerolled = ZonePopulation.Enemies(zone.Plan with { EnemySeed = 1 }, zone.Check, zone.Reach, keep);
@@ -174,7 +156,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
         });
     }
 
-    private static ImmutableArray<GeneratedThing> Populate(BuiltZone zone) => ZonePopulation.Create(GeneratedZones.Plan(WorldOf(zone)), zone);
+    private ImmutableArray<GeneratedThing> ThingsOf(BuiltZone zone) => zones.Whole[WorldOf(zone)].Things[zone.Plan.Index];
 
     private static int WorldOf(BuiltZone zone) => Enumerable.Range(0, 4).First(world => GeneratedZones.Plan(world).Zones[zone.Plan.Index].GroundSeed == zone.Plan.GroundSeed);
 
@@ -182,9 +164,9 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
 
     private static bool IsSavePoint(GeneratedThing thing) => thing.TypeKey == ThingTypes.SavePoint.TypeKey;
 
-    private static Vector2i[] Saves(ImmutableArray<BuiltZone> world) =>
+    private Vector2i[] Saves(ImmutableArray<BuiltZone> world) =>
     [
-        .. world.SelectMany(zone => Populate(zone)).Where(IsSavePoint)
+        .. world.SelectMany(zone => ThingsOf(zone)).Where(IsSavePoint)
             .Select(save => new Vector2i((int)(save.Position.X / Tile), (int)MathF.Round((save.Position.Y - FeetToThing.Value) / Tile))),
     ];
 

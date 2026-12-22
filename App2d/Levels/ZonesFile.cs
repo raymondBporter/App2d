@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Primitives;
+using App2d.Core.IO;
 using App2d.Core.Json;
 using App2d.Simulation.Level;
 using System.Collections.Immutable;
@@ -7,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace App2d.Levels;
 
-/// <summary>Reads <c>zones.json</c>: the named regions of a level, with what the player is told to do in each.</summary>
+/// <summary>Reads and writes <c>zones.json</c>: the named regions of a level, with what the player is told to do in each.</summary>
 public static class ZonesFile
 {
 
@@ -56,6 +57,20 @@ public static class ZonesFile
         {
             throw new InvalidDataException($"Invalid zones in '{path}': {e.Message}", e);
         }
+    }
+
+    public static void Save(string path, IEnumerable<Zone> zones)
+    {
+        var entries = zones.Select(zone => new ZoneEntry(zone.Id, zone.Name, zone.Bounds.Min.X, zone.Bounds.Min.Y, zone.Bounds.Max.X, zone.Bounds.Max.Y, zone.Priority)
+        {
+            Theme = NullIfEmpty(zone.Theme),
+            Objective = NullIfEmpty(zone.Objective),
+            Hint = NullIfEmpty(zone.Hint),
+            GamepadHint = zone.GamepadHint == zone.Hint ? null : NullIfEmpty(zone.GamepadHint),
+        });
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(new ZoneFile(1, [.. entries]), JsonProfiles.World));
+
+        static string? NullIfEmpty(string text) => text.Length > 0 ? text : null;
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812", Justification = "Instantiated by System.Text.Json.")]

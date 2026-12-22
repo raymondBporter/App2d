@@ -7,6 +7,7 @@ using App2d.Core.Objects;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Simulation.Level;
+using App2d.WorldGeneration;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -75,6 +76,8 @@ public sealed class LevelData(IReadOnlyList<MapData> maps, ImmutableArray<Zone> 
     public ImmutableArray<Zone> Zones { get; } = zones;
 
     public LevelInfo Info { get; init; } = new();
+    /// <summary>What the generator planned, or null for a world made by hand.</summary>
+    public WorldPlan? Plan { get; init; }
     public ImmutableArray<long> GoalGuardianThingIds { get; init; } = [];
     /// <summary>The folder holding <c>world.json</c>; object asset paths resolve under it.</summary>
     public required string Root { get; init; }
@@ -105,6 +108,7 @@ public static class WorldFile
                 throw new InvalidDataException("Expected world version 1 and at least one zone.");
             }
 
+            file.Generator?.Validate();
             var root = Path.GetDirectoryName(Path.GetFullPath(path))!;
             var zoneIds = new HashSet<string>(StringComparer.Ordinal);
             var mapIds = new HashSet<string>(StringComparer.Ordinal);
@@ -174,6 +178,7 @@ public static class WorldFile
             return new(maps.AsReadOnly(), [.. mapZones, .. regions])
             {
                 Root = root,
+                Plan = file.Generator,
                 GoalGuardianThingIds = guardians.ToImmutable(),
                 Info = new()
                 {
@@ -257,6 +262,8 @@ public static class WorldFile
         public string? Backdrop { get; init; }
         public string? StartMapId { get; init; }
         public GoalGuardianDocument? GoalGuardian { get; init; }
+        /// <summary>The whole plan and not only its seed, so that a later generator still builds a zone again between the same gates.</summary>
+        public WorldPlan? Generator { get; init; }
     }
     public sealed record GoalGuardianDocument(string MapId, long? ThingId = null)
     {

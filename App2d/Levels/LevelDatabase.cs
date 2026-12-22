@@ -31,11 +31,7 @@ public sealed partial class LevelDatabase : IDisposable
             Directory.CreateDirectory(directory);
         }
 
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Mode = SqliteOpenMode.ReadWriteCreate
-        }.ToString());
+        var connection = CreateConnection(path, SqliteOpenMode.ReadWriteCreate);
         connection.Open();
 
         try
@@ -62,11 +58,7 @@ public sealed partial class LevelDatabase : IDisposable
         Ensure.NotNullOrWhiteSpace(path);
         Ensure.ThrowIf(!File.Exists(path), $"The level file '{path}' does not exist.");
 
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Mode = SqliteOpenMode.ReadOnly
-        }.ToString());
+        var connection = CreateConnection(path, SqliteOpenMode.ReadOnly);
         connection.Open();
 
         try
@@ -80,6 +72,16 @@ public sealed partial class LevelDatabase : IDisposable
         {
             connection.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>Lets go of a level file that was closed. SQLite's connection pool keeps it open until then, and it can be neither moved nor deleted.</summary>
+    public static void ReleaseFile(string path)
+    {
+        foreach (var mode in new[] { SqliteOpenMode.ReadWriteCreate, SqliteOpenMode.ReadOnly })
+        {
+            using var connection = CreateConnection(path, mode);
+            SqliteConnection.ClearPool(connection);
         }
     }
 
@@ -170,6 +172,8 @@ public sealed partial class LevelDatabase : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    private static SqliteConnection CreateConnection(string path, SqliteOpenMode mode) => new(new SqliteConnectionStringBuilder { DataSource = path, Mode = mode }.ToString());
 
     private static void EnableForeignKeys(SqliteConnection connection)
     {
