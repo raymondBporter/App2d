@@ -26,14 +26,19 @@ internal static class LevelFiles
     /// <summary>Loads a level by its folder name, or from the path of a <c>world.json</c> anywhere.</summary>
     public static LevelData Load(string level) => WorldFile.Load(level.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(level) : Path.Combine(Root, level, "world.json"));
 
-    /// <summary>Everything a world needs to play a level: the level's content, and the player's size and abilities from the hero.</summary>
-    public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress)
+    /// <summary>How the hero moves: the game's movement tuning with the size of the hero's body.</summary>
+    internal static Traversal HeroTraversal()
     {
         var movement = ShapeBounds2D.Calculate(Roster.Hero.Movement);
         var height = MathF.Round(WorldUnits.AuthoredToWorld(movement.Height) / 4f) * 4f;
-        var traversal = GameResources.Shared.Get<Traversal>("player-tuning") with { PlayerColliderSize = new(WorldUnits.AuthoredToWorld(movement.Width), height), PlayerColliderCenterOffsetX = WorldUnits.AuthoredToWorld(movement.Center.X) };
+        return GameResources.Shared.Get<Traversal>("player-tuning") with { PlayerColliderSize = new(WorldUnits.AuthoredToWorld(movement.Width), height), PlayerColliderCenterOffsetX = WorldUnits.AuthoredToWorld(movement.Center.X) };
+    }
+
+    /// <summary>Everything a world needs to play a level: the level's content, and the player's size and abilities from the hero.</summary>
+    public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress)
+    {
         var things = level.PositionThings.Where(thing => ThingTypes.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypes.ToRuntime).ToArray();
-        return new(traversal, level.TileMap, things)
+        return new(HeroTraversal(), level.TileMap, things)
         {
             PlayerMaximumHealth = Roster.HeroHealth,
             Spells = GameResources.Shared.Get<SpellTuning>("player-spells"),
