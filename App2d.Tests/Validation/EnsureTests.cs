@@ -219,12 +219,13 @@ public sealed class EnsureTests
         {
             Check();
         }
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        Allocations.AssertNone(() =>
         {
-            Check();
-        }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            for (var i = 0; i < 1000; i++)
+            {
+                Check();
+            }
+        });
 
         void Check()
         {
@@ -333,13 +334,13 @@ public sealed class EnsureTests
             Check();
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        Allocations.AssertNone(() =>
         {
-            Check();
-        }
-
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            for (var i = 0; i < 1000; i++)
+            {
+                Check();
+            }
+        });
 
         static void Check()
         {

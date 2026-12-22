@@ -135,13 +135,10 @@ public sealed class CurveDomainTests
     public void ADomainAwareChainDoesNotAllocate()
     {
         var sum = 0d;
-        var allocated = long.MaxValue;
-        for (var pass = 0; pass < 4; pass++)
+        var allocated = Allocations.Least(() =>
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 10_000; i++) sum += Chain(i * 2e-4d);
-            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
+        });
 
         // Boxing one struct costs at least 24 bytes a call; the bound is under one byte per call on the quietest pass.
         Assert.InRange(allocated, 0, 9_999);

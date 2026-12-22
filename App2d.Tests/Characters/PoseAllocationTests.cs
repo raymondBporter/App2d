@@ -38,17 +38,10 @@ public sealed class PoseAllocationTests
 
             for (var i = 0; i < 1200; i++) Step();
 
-            // The runtime now and then allocates on this thread for its own reasons while the whole suite runs, so one
-            // clean stretch out of a few is the proof: code that allocated would do it in every one.
-            var least = long.MaxValue;
-            for (var attempt = 0; attempt < 5 && least > 0; attempt++)
+            Allocations.AssertNone(() =>
             {
-                var before = GC.GetAllocatedBytesForCurrentThread();
                 for (var i = 0; i < 300; i++) Step();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-
-            Assert.True(least == 0, $"'{character.Name}' allocated {least} bytes over 300 steps.");
+            }, $"'{character.Name}' over 300 steps");
         }
     }
 
@@ -78,15 +71,10 @@ public sealed class PoseAllocationTests
 
             for (var i = 0; i < 240; i++) Frame();
 
-            var least = long.MaxValue;
-            for (var attempt = 0; attempt < 5 && least > 0; attempt++)
+            Allocations.AssertNone(() =>
             {
-                var before = GC.GetAllocatedBytesForCurrentThread();
                 for (var i = 0; i < 120; i++) Frame();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-
-            Assert.True(least == 0, $"Painting '{character.Name}' allocated {least} bytes over 120 frames.");
+            }, $"Painting '{character.Name}' over 120 frames");
         }
     }
 

@@ -34,11 +34,11 @@ public sealed class NumberTuple2Tests
     public void ConcreteAndSelfTyped2DCalculationsDoNotAllocate()
     {
         for (var i = 0; i < 100; i++) _ = Calculate(i);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var total = 0d;
-        for (var i = 0; i < 1000; i++) total += Calculate(i);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, allocated);
+        Allocations.AssertNone(() =>
+        {
+            for (var i = 0; i < 1000; i++) total += Calculate(i);
+        });
         Assert.True(double.IsFinite(total));
 
         static double Calculate(int i)

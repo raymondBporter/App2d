@@ -148,13 +148,13 @@ public sealed class ShapeVertices2DTests
         Shape2D capsule = Capsule2.Create(new(-2, 1), new(3, 2), .3f);
         Span<Vector2f> local = stackalloc Vector2f[capsule.GetOutlineVertCount(24)];
         capsule.GetOutlineVerts(local, 24);
-        Span<Vector2f> buffer = stackalloc Vector2f[40];
+        var buffer = new Vector2f[40];
         var sentinel = new Vector2f(123, 456);
-        buffer.Fill(sentinel);
+        Array.Fill(buffer, sentinel);
         var pose = Similarity2D.FromAxis(new(7, -3), new(1, 2), mirror: true, scale: 2.5f);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var outline = capsule.GetOutlineVerts(pose, buffer, 24);
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        var length = 0;
+        Allocations.AssertNone(() => length = capsule.GetOutlineVerts(pose, buffer, 24).Length);
+        var outline = buffer.AsSpan(0, length);
         Assert.Equal(local.Length, outline.Length);
         for (var i = 0; i < outline.Length; i++)
         {

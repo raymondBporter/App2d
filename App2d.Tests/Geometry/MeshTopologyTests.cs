@@ -139,16 +139,15 @@ public sealed class MeshTopologyTests
     {
         var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY, Vector2f.One], [0, 1, 2, 1, 3, 2]);
         _ = Sum(mesh);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0f;
-        for (var iteration = 0; iteration < 1_000; iteration++)
+        Allocations.AssertNone(() =>
         {
-            sum += Sum(mesh);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            for (var iteration = 0; iteration < 1_000; iteration++)
+            {
+                sum += Sum(mesh);
+            }
+        });
         Assert.True(sum > 0);
-        Assert.Equal(0, allocated);
 
         static float Sum(TriangleMesh2D mesh)
         {

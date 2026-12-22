@@ -49,9 +49,8 @@ public sealed class Rect2DBoundsTests
         {
             Measure();
         }
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var actual = Measure();
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        var actual = default(Rect2f);
+        Allocations.AssertNone(() => actual = Measure());
         Assert.Equal(expected, actual);
     }
 

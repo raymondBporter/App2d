@@ -186,11 +186,11 @@ public sealed class GenericRect2Tests
     {
         var bounds = Rect2d.Create(new(-4, -2), new(2, 8));
         for (var i = 0; i < 100; i++) _ = Query(bounds);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var total = 0d;
-        for (var i = 0; i < 1000; i++) total += Query(bounds);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, allocated);
+        Allocations.AssertNone(() =>
+        {
+            for (var i = 0; i < 1000; i++) total += Query(bounds);
+        });
         Assert.True(total > 0);
 
         static double Query<TSelf>(TSelf bounds) where TSelf : IRect2d

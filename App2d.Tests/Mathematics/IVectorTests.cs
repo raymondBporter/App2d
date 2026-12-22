@@ -223,17 +223,9 @@ public sealed class IVectorTests
         var half = TReal.One / two;
         ScaleInBothOrders(value, two, half, 256);
 
-        var least = long.MaxValue;
         var result = value;
-        for (var attempt = 0; attempt < 5 && least > 0; attempt++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            result = ScaleInBothOrders(value, two, half, 4096);
-            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
+        Allocations.AssertNone(() => result = ScaleInBothOrders(value, two, half, 4096), typeof(TVector).Name);
         Assert.Equal(value, result);
-        Assert.Equal(0L, least);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

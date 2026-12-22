@@ -261,21 +261,20 @@ public sealed class Rect2DTests
     public void CustomValueRectQueriesAndCornerWritingDoNotBoxOrAllocate()
     {
         var value = new CustomValue(Sample.Min, Sample.Max);
-        Span<Vector2f> corners = stackalloc Vector2f[4];
+        var corners = new Vector2f[4];
         for (var i = 0; i < 100; i++)
         {
             _ = Query(value, corners);
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var total = 0f;
-        for (var i = 0; i < 1000; i++)
+        Allocations.AssertNone(() =>
         {
-            total += Query(value, corners);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, allocated);
+            for (var i = 0; i < 1000; i++)
+            {
+                total += Query(value, corners);
+            }
+        });
         Assert.True(total > 0);
         Assert.Equal(Sample.BottomLeft, corners[0]);
         Assert.Equal(Sample.BottomRight, corners[1]);

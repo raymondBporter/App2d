@@ -179,14 +179,7 @@ public sealed class CharacterActorRenderingTests
 
         // Run with the other graphics tests so concurrent previews cannot evict the hero's cached meshes.
         Run();
-        var least = long.MaxValue;
-        for (var attempt = 0; attempt < 5 && least > 0; attempt++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            Run();
-            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-        Assert.Equal(0, least);
+        Allocations.AssertNone(Run);
     }
 
     [Fact]

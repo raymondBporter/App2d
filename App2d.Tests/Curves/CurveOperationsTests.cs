@@ -248,16 +248,12 @@ public sealed class CurveOperationsTests
     [Fact]
     public void ChainedStructCurveDoesNotAllocate()
     {
-        // Boxing one struct costs at least 24 bytes a call, 240,000 bytes a pass. The runtime itself can allocate a
-        // few hundred bytes on this thread at any time, so the bound is under one byte per call, on the quietest pass.
+        // Boxing one struct costs at least 24 bytes a call, 240,000 bytes a pass. The bound is under one byte per call.
         var sum = 0d;
-        var allocated = long.MaxValue;
-        for (var pass = 0; pass < 4; pass++)
+        var allocated = Allocations.Least(() =>
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 10_000; i++) sum += Chain(i * 1e-4d);
-            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
+        });
 
         Assert.InRange(allocated, 0, 9_999);
         Assert.True(double.IsFinite(sum));

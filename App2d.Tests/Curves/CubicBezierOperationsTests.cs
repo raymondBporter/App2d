@@ -139,11 +139,13 @@ public sealed class CubicBezierOperationsTests
             curve.Slice(.2f, .8f);
             curve.ParameterAtX(.4f);
         }
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var left = curve.Split(.3f).Left;
-        var slice = curve.Slice(.2f, .8f);
-        var parameter = curve.ParameterAtX(.4f);
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        var (left, slice, parameter) = (curve, curve, 0f);
+        Allocations.AssertNone(() =>
+        {
+            left = curve.Split(.3f).Left;
+            slice = curve.Slice(.2f, .8f);
+            parameter = curve.ParameterAtX(.4f);
+        });
         Near(curve.Evaluate(.3f), left.End);
         Near(curve.Evaluate(.2f), slice.Start);
         Assert.InRange(MathF.Abs(curve.Evaluate(parameter).X - .4f), 0, 1e-6f);

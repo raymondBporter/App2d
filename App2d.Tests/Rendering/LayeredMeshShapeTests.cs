@@ -410,13 +410,12 @@ public sealed class LayeredMeshShapeTests
 
                 var actual = new LayeredMesh(256) { PixelsPerUnit = 40f };
                 graphic.Paint(actual, placement, 1.5f); // warm cache
-                actual.Clear();
-                actual.PixelsPerUnit = 40f;
-                var beforeBytes = GC.GetAllocatedBytesForCurrentThread();
-                graphic.Paint(actual, placement, 1.5f); // cache hit
-                var allocated = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
-
-                Assert.Equal(0, allocated);
+                Allocations.AssertNone(() =>
+                {
+                    actual.Clear();
+                    actual.PixelsPerUnit = 40f;
+                    graphic.Paint(actual, placement, 1.5f); // cache hit
+                });
                 Assert.Equal(expected.Count, actual.Count);
                 Assert.InRange((expected.Min - actual.Min).Length(), 0f, 1e-4f);
                 Assert.InRange((expected.Max - actual.Max).Length(), 0f, 1e-4f);

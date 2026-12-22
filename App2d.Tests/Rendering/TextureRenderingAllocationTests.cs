@@ -3,13 +3,12 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Rendering;
 using Microsoft.Xna.Framework.Graphics;
-using Xunit.Abstractions;
 using Texture2D = App2d.Core.Rendering.Textures.Texture2D;
 
 namespace App2d.Tests.Rendering;
 
 [Collection("Graphics")]
-public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
+public sealed class TextureRenderingAllocationTests
 {
     [Fact]
     public void WarmRetainedMeshDrawsDoNotAllocateManagedMemory()
@@ -34,17 +33,15 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
         renderer.BeginFrame(128, 128);
         Draw();
         renderer.EndFrame();
-        var measurements = new long[3];
-        for (var attempt = 0; attempt < measurements.Length; attempt++)
+        Allocations.AssertNoneMeasured(() =>
         {
             renderer.BeginFrame(128, 128);
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            Draw();
-            renderer.EndFrame();
-            measurements[attempt] = GC.GetAllocatedBytesForCurrentThread() - before;
-        }
-        output.WriteLine($"Retained mesh draw allocations: {string.Join(", ", measurements)} bytes.");
-        Assert.Equal(0, measurements.Min());
+            return Allocations.Measure(() =>
+            {
+                Draw();
+                renderer.EndFrame();
+            });
+        }, "Drawing retained meshes");
         Assert.Equal(1, renderer.MeshUploadCount);
         Assert.Equal(1, characters.MeshUploadCount);
     }
@@ -66,32 +63,18 @@ public sealed class TextureRenderingAllocationTests(ITestOutputHelper output)
 
         renderer.EndFrame();
 
-        // Since the test projects merged into one process, a single warm pass occasionally reports exactly 5,904
-        // bytes (about two runs in five, never in isolation, never more than once per run). The source has not
-        // been identified; it is a one-off on this thread, not a per-draw leak, which would cost at least 24 KB
-        // per pass. A per-draw allocation still fails every pass, so the minimum of three passes is the signal,
-        // and the measurements are written to the test output so a recurrence stays visible.
-        var measurements = new long[3];
-        var gcs = new int[3];
-        for (var attempt = 0; attempt < measurements.Length; attempt++)
+        Allocations.AssertNoneMeasured(() =>
         {
             renderer.BeginFrame(128, 128);
-            var gen0 = GC.CollectionCount(0);
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var iteration = 0; iteration < 1_000; iteration++)
+            return Allocations.Measure(() =>
             {
-                renderer.Draw(worldObject);
-            }
+                for (var iteration = 0; iteration < 1_000; iteration++)
+                {
+                    renderer.Draw(worldObject);
+                }
 
-            renderer.EndFrame();
-            measurements[attempt] = GC.GetAllocatedBytesForCurrentThread() - before;
-            gcs[attempt] = GC.CollectionCount(0) - gen0;
-            if (measurements[attempt] == 0)
-            {
-                output.WriteLine($"Warm pass allocations: {string.Join(", ", measurements[..(attempt + 1)])} bytes; gen0 GCs during each pass: {string.Join(", ", gcs[..(attempt + 1)])}.");
-                return;
-            }
-        }
-        Assert.Fail($"Every warm pass allocated: bytes {string.Join(", ", measurements)}; gen0 GCs during each pass {string.Join(", ", gcs)}.");
+                renderer.EndFrame();
+            });
+        }, "Drawing a texture 1,000 times");
     }
 }

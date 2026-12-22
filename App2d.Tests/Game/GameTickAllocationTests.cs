@@ -76,10 +76,14 @@ public sealed class GameTickAllocationTests : IDisposable
         using var terrain = new TerrainSource(map);
         using var vegetation = new VegetationView(terrain);
 
-        // Walking to the right and jumping back, so that chunks are dropped on the way; the first round only warms up. A collection
-        // in the middle counts what is left of this thread's buffer as allocated, so the least of the other rounds.
-        var least = long.MaxValue;
-        for (var round = 0; round < 6; round++)
+        // The first round only warms up.
+        Walk();
+        Allocations.AssertNoneMeasured(Walk);
+        Assert.InRange(terrain.CachedChunkCount, 1, 5);
+        Assert.InRange(vegetation.CachedChunkCount, 1, 5);
+
+        // To the right after a jump back, so that chunks are dropped on the way. Only the dropping counts.
+        long Walk()
         {
             var allocated = 0L;
             for (var x = 0; x < 640 * 32; x += 1024)
@@ -93,12 +97,8 @@ public sealed class GameTickAllocationTests : IDisposable
                 allocated += GC.GetAllocatedBytesForCurrentThread() - before;
             }
 
-            least = round == 0 ? least : Math.Min(least, allocated);
+            return allocated;
         }
-
-        Assert.Equal(0, least);
-        Assert.InRange(terrain.CachedChunkCount, 1, 5);
-        Assert.InRange(vegetation.CachedChunkCount, 1, 5);
     }
 
     public void Dispose() => SmokeLevel.Delete(_saves);

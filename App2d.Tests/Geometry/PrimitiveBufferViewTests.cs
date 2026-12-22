@@ -124,12 +124,12 @@ public sealed class PrimitiveBufferViewTests
     {
         var mesh = TriangleMesh2D.Create([Vector2f.Zero, Vector2f.UnitX, Vector2f.One, Vector2f.UnitY], [0, 1, 2, 0, 2, 3]);
         for (var i = 0; i < 100; i++) _ = Sum(mesh);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0d;
-        for (var i = 0; i < 1000; i++) sum += Sum(mesh);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Allocations.AssertNone(() =>
+        {
+            for (var i = 0; i < 1000; i++) sum += Sum(mesh);
+        });
         Assert.True(sum > 0);
-        Assert.Equal(0, allocated);
 
         static double Sum(TriangleMesh2D mesh)
         {

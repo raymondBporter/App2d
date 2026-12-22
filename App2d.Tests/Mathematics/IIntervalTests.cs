@@ -183,12 +183,9 @@ public sealed class IIntervalTests
         var other = Interval<T>.Create(T.One, T.CreateChecked(7));
         RunQueries(limits, other, 256);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var matches = RunQueries(limits, other, 4096);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
+        var matches = 0;
+        Allocations.AssertNone(() => matches = RunQueries(limits, other, 4096), typeof(T).Name);
         Assert.Equal(4096, matches);
-        Assert.Equal(0L, allocated);
     }
 
     private static int RunQueries<T>(EndpointsOnly<T> endpoints, Interval<T> other, int count) where T : INumber<T>

@@ -23,15 +23,13 @@ public sealed class MusicPerformanceTests(ITestOutputHelper output)
             director.Update(content, new(i / 4 % 2 * 10 + 1, 1), .5f);
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10000; i++)
+        Allocations.AssertNone(() =>
         {
-            director.Update(content, new(i / 4 % 2 * 10 + 1, 1), .5f);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        output.WriteLine($"10,000 zone updates including transitions: {allocated} bytes allocated.");
-        Assert.Equal(0, allocated);
+            for (var i = 0; i < 10000; i++)
+            {
+                director.Update(content, new(i / 4 % 2 * 10 + 1, 1), .5f);
+            }
+        }, "10,000 zone updates including transitions");
     }
 
     [Fact]
@@ -46,16 +44,15 @@ public sealed class MusicPerformanceTests(ITestOutputHelper output)
             mixer.Select(i % 2 == 0 ? "a" : "b", "explore");
             mixer.Read(buffer);
         }
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        Allocations.AssertNone(() =>
         {
-            mixer.Select(i / 100 % 2 == 0 ? "a" : "b", i / 50 % 2 == 0 ? "explore" : "combat");
-            mixer.Volume = i % 2 == 0 ? .4f : .5f;
-            mixer.Read(buffer);
-        }
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        output.WriteLine($"1,000 mixer blocks including fades, wraps and controls: {allocated} bytes allocated.");
-        Assert.Equal(0, allocated);
+            for (var i = 0; i < 1000; i++)
+            {
+                mixer.Select(i / 100 % 2 == 0 ? "a" : "b", i / 50 % 2 == 0 ? "explore" : "combat");
+                mixer.Volume = i % 2 == 0 ? .4f : .5f;
+                mixer.Read(buffer);
+            }
+        }, "1,000 mixer blocks including fades, wraps and controls");
     }
 
     [Theory]

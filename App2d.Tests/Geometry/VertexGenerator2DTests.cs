@@ -125,22 +125,15 @@ public sealed class VertexGenerator2DTests
     [Fact]
     public void ReusingVertexBuffersDoesNotAllocate()
     {
-        Span<Vector2f> points = stackalloc Vector2f[64];
+        var points = new Vector2f[64];
         Generate(points);
-
-        var least = long.MaxValue;
-        for (var attempt = 0; attempt < 5 && least > 0; attempt++)
+        Allocations.AssertNone(() =>
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 100; i++)
             {
                 Generate(points);
             }
-
-            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        Assert.Equal(0L, least);
+        });
 
         static void Generate(Span<Vector2f> buffer)
         {

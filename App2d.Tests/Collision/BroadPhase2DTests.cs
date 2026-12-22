@@ -197,21 +197,13 @@ public sealed class BroadPhase2DTests
                 Step(step);
             }
 
-            // The runtime now and then allocates on this thread for its own reasons while the whole suite runs, so one
-            // clean stretch out of a few is the proof: code that allocated would do it in every one.
-            var least = long.MaxValue;
-            for (var attempt = 0; attempt < 5 && least > 0; attempt++)
+            Allocations.AssertNone(() =>
             {
-                var before = GC.GetAllocatedBytesForCurrentThread();
                 for (var step = 20; step < 60; step++)
                 {
                     Step(step);
                 }
-
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-
-            Assert.Equal(0, least);
+            }, kind);
         }
     }
 }

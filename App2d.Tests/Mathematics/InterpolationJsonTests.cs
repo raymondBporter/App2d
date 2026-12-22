@@ -34,12 +34,13 @@ public sealed class InterpolationJsonTests
             """, JsonProfiles.Mathematics);
         var end = new Vector3f(8f, 16f, 32f);
         for (var index = 0; index < 64; index++) rule.Evaluate(Vector3f.Zero, end, .5f);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0f;
-        for (var index = 0; index < 1000; index++) sum += rule.Evaluate(Vector3f.Zero, end, .5f).X;
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Allocations.AssertNone(() =>
+        {
+            sum = 0f;
+            for (var index = 0; index < 1000; index++) sum += rule.Evaluate(Vector3f.Zero, end, .5f).X;
+        });
         Assert.Equal(2000f, sum);
-        Assert.Equal(0L, allocated);
     }
 
     [Fact]

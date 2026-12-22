@@ -108,16 +108,15 @@ public sealed class PolarTests
             Convert(i);
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var sum = 0f;
-        for (var i = 0; i < 1000; i++)
+        Allocations.AssertNone(() =>
         {
-            sum += Convert(i);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            for (var i = 0; i < 1000; i++)
+            {
+                sum += Convert(i);
+            }
+        });
         Assert.True(float.IsFinite(sum));
-        Assert.Equal(0, allocated);
 
         static float Convert(int i)
         {
