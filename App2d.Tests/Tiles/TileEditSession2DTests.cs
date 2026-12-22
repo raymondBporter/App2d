@@ -341,6 +341,50 @@ public sealed class TileEditSession2DTests
         Assert.All(Enumerable.Range(1, 5), x => Assert.Equal(new TileCell2D(TileKind2D.Solid, 1), map.GetTile(x, 0)));
     }
 
+    /// <summary>A slanted line steps from corner to corner, so a tile may touch the one dug before it only there.</summary>
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(-5, 5)]
+    [InlineData(5, -5)]
+    [InlineData(-5, -5)]
+    [InlineData(5, 2)]
+    [InlineData(-2, 5)]
+    public void ASlantedStrokeDigsOnWithTheWallBehindIt(int slantX, int slantY)
+    {
+        var rock = new TileCell2D(TileKind2D.Solid, 1);
+        var map = new EditableTileMap2D(13, 13, 32f, 4, tilesetIds: ["cave", "moss"]);
+        for (var index = 0; index < 13 * 13; index++)
+        {
+            map.SetTile(index % 13, index / 13, rock);
+        }
+
+        map.SetTile(6, 6, new(TileKind2D.Empty, 0, 2));
+        var session = new TileEditSession2D(map);
+        session.BeginStroke();
+        session.PaintLine(6, 6, 6 + slantX, 6 + slantY, default, TileBrush.Tile);
+        session.EndStroke();
+
+        var dug = Cells(map).Where(cell => cell != rock).ToArray();
+        Assert.Equal(6, dug.Length);
+        Assert.All(dug, static cell => Assert.Equal(new TileCell2D(TileKind2D.Empty, 0, 2), cell));
+        session.Undo();
+        Assert.Single(Cells(map), cell => cell != rock);
+    }
+
+    /// <summary>The corner of a tower touches the room inside only at its own corner, and the sky at its sides.</summary>
+    [Fact]
+    public void AnOutsideCornerTakenAwayShowsTheSky()
+    {
+        var map = WithCell(new(TileKind2D.Solid, 1));
+        map.SetTile(5, 4, new(TileKind2D.Solid, 1));
+        map.SetTile(4, 5, new(TileKind2D.Solid, 1));
+        map.SetTile(5, 5, new(TileKind2D.Empty, 0, 3));
+
+        Paint(new TileEditSession2D(map), default, TileBrush.Tile);
+
+        Assert.Equal(default, map.GetTile(4, 4));
+    }
+
     [Fact]
     public void RockTakenAwayUnderTheOpenSkyShowsTheSky()
     {
@@ -395,6 +439,9 @@ public sealed class TileEditSession2DTests
         Assert.Equal(new TileCell2D(TileKind2D.Empty, 1, 2), map.GetTile(1, 0));
         Assert.Equal(new TileCell2D(TileKind2D.Solid, 1), map.GetTile(2, 0));
     }
+
+    private static IEnumerable<TileCell2D> Cells(EditableTileMap2D map) =>
+        Enumerable.Range(0, map.Width * map.Height).Select(index => map.GetTile(index % map.Width, index / map.Width));
 
     private static EditableTileMap2D WithCell(TileCell2D cell)
     {

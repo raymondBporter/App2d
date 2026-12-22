@@ -15,6 +15,9 @@ public enum TileBrush
 /// </summary>
 public sealed class TileEditSession2D(EditableTileMap2D map)
 {
+    private static readonly (int X, int Y)[] Sides = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+    private static readonly (int X, int Y)[] Corners = [(-1, -1), (1, -1), (-1, 1), (1, 1)];
+
     private readonly EditableTileMap2D _map = Ensure.RequireNotNull(map);
     private readonly List<TileEdit2D> _currentStroke = [];
     private readonly List<TileEdit2D[]> _undoStack = [];
@@ -53,12 +56,38 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
         Write(x, y, tile);
     }
 
-    /// <summary>The wall behind the first of the four neighbours through which one can be seen, or 0.</summary>
+    /// <summary>
+    /// The wall behind the first neighbour through which one can be seen, or 0. The corners count only for a tile with rock
+    /// on all four sides, which a slanted stroke leaves between two tiles: any other one lies at the open sky.
+    /// </summary>
     private byte BackWallBeside(int x, int y)
     {
-        foreach (var (nextX, nextY) in new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) })
+        var isBuried = true;
+        foreach (var (stepX, stepY) in Sides)
         {
-            if (_map.GetTile(nextX, nextY) is { HasBackWall: true } next && !next.Kind.IsSolid())
+            var next = _map.GetTile(x + stepX, y + stepY);
+            if (next.Kind.IsSolid())
+            {
+                continue;
+            }
+
+            if (next.HasBackWall)
+            {
+                return next.BackWall;
+            }
+
+            isBuried = false;
+        }
+
+        if (!isBuried)
+        {
+            return 0;
+        }
+
+        foreach (var (stepX, stepY) in Corners)
+        {
+            var next = _map.GetTile(x + stepX, y + stepY);
+            if (!next.Kind.IsSolid() && next.HasBackWall)
             {
                 return next.BackWall;
             }
