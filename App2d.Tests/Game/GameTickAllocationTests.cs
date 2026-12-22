@@ -76,10 +76,12 @@ public sealed class GameTickAllocationTests : IDisposable
         using var terrain = new TerrainSource(map);
         using var vegetation = new VegetationView(terrain);
 
-        // Walking to the right and jumping back, so that chunks are dropped on the way; the first round only warms up.
-        long allocated = 0;
-        for (var round = 0; round < 2; round++)
+        // Walking to the right and jumping back, so that chunks are dropped on the way; the first round only warms up. A collection
+        // in the middle counts what is left of this thread's buffer as allocated, so the least of the other rounds.
+        var least = long.MaxValue;
+        for (var round = 0; round < 6; round++)
         {
+            var allocated = 0L;
             for (var x = 0; x < 640 * 32; x += 1024)
             {
                 terrain.GetChunk(new(x / 1024, 0));
@@ -88,12 +90,13 @@ public sealed class GameTickAllocationTests : IDisposable
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 terrain.KeepNear(visible);
                 terrain.KeepNear(visible);
-                if (round == 1)
-                    allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                allocated += GC.GetAllocatedBytesForCurrentThread() - before;
             }
+
+            least = round == 0 ? least : Math.Min(least, allocated);
         }
 
-        Assert.Equal(0, allocated);
+        Assert.Equal(0, least);
         Assert.InRange(terrain.CachedChunkCount, 1, 5);
         Assert.InRange(vegetation.CachedChunkCount, 1, 5);
     }

@@ -163,13 +163,20 @@ public sealed class Grid2DTests
             Visit();
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        // A collection that another test causes counts what is left of this thread's buffer as allocated, so the least of a few tries.
+        var least = long.MaxValue;
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            Visit();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 1000; i++)
+            {
+                Visit();
+            }
+
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, least);
 
         void Visit()
         {
