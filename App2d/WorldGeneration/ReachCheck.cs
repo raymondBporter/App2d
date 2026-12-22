@@ -145,16 +145,18 @@ internal sealed class ReachCheck
 
             for (var direction = -1; direction <= 1; direction += 2)
             {
-                if (stands && IsPlace(x + direction, y))
+                var side = x + direction;
+                var floorGoesOn = CanStand(side, y) && _terrain.IsJoined(Math.Min(x, side), y);
+                if (stands && (floorGoesOn || (!CanStand(side, y) && _terrain.CanHang(side, y))))
                 {
-                    Add(moves, first, from, new(x + direction, y), ReachMoveKind.Walk, direction, Hold);
+                    Add(moves, first, from, new(side, y), ReachMoveKind.Walk, direction, Hold);
                 }
 
                 if (!stands)
                 {
                     Try(ReachMoveKind.Fall, direction, Hold);
                 }
-                else if (!CanStand(x + direction, y) && _terrain.HasRoom(x + direction, y))
+                else if (!floorGoesOn && _terrain.HasRoom(side, y))
                 {
                     Try(ReachMoveKind.Fall, direction, Hold);
                     Try(ReachMoveKind.Fall, direction, LetGo);

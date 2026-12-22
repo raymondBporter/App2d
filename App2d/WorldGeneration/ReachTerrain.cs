@@ -14,6 +14,7 @@ internal sealed class ReachTerrain
 {
     private readonly ReachGrid _grid;
     private readonly int _headroom;
+    private readonly float _bodyWidth;
     private readonly ReachBox[] _boxes;
     /// <summary>The boxes of the cells that have more than one, where branches pass through rock or each other.</summary>
     private readonly List<int[]> _shared = [];
@@ -28,6 +29,7 @@ internal sealed class ReachTerrain
     {
         _grid = grid;
         _headroom = traversal.StandingPassageTiles;
+        _bodyWidth = traversal.PlayerColliderSize.X;
         TileSize = traversal.TileSize;
         Left = grid.Left;
         Right = grid.Left + grid.Width;
@@ -53,6 +55,26 @@ internal sealed class ReachTerrain
     public bool HasGrips { get; }
 
     public bool CanStand(int x, int y) => Contains(x, y) && _stand[Index(x, y)];
+
+    /// <summary>
+    /// Whether the floor goes on from a place to stand to the one on its right. Two branches can each carry the middle of their
+    /// own cell and still leave a gap between them that the body falls through.
+    /// </summary>
+    public bool IsJoined(int x, int y)
+    {
+        var (end, start) = (float.NegativeInfinity, float.PositiveInfinity);
+        foreach (var number in BoxesAt(x, y - 1))
+        {
+            end = Carries(_boxes[number], x) ? MathF.Max(end, _boxes[number].Right) : end;
+        }
+
+        foreach (var number in BoxesAt(x + 1, y - 1))
+        {
+            start = Carries(_boxes[number], x + 1) ? MathF.Min(start, _boxes[number].Left) : start;
+        }
+
+        return start - end < _bodyWidth;
+    }
 
     /// <summary>Whether the cell is a rung with room for the body.</summary>
     public bool CanHang(int x, int y) => Contains(x, y) && _hang[Index(x, y)];
@@ -108,6 +130,13 @@ internal sealed class ReachTerrain
     }
 
     public ref readonly ReachBox Box(int number) => ref _boxes[number];
+
+    /// <summary>Whether a box is under a body in the middle of a column.</summary>
+    private bool Carries(in ReachBox box, int x)
+    {
+        var middle = (x + 0.5f) * TileSize;
+        return box.Left < middle + (_bodyWidth / 2f) && box.Right > middle - (_bodyWidth / 2f);
+    }
 
     private bool Contains(int x, int y) => x >= Left && x < Right && y >= 0 && y < Height;
 
