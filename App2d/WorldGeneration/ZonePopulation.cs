@@ -69,10 +69,10 @@ internal static class ZonePopulation
         var kinds = pool.Take(random.Next(4, 7)).Select(key => (Key: key, Type: ThingTypes.Require(key).Enemy!)).ToArray();
         var used = new int[kinds.Length];
 
-        // The first steps in the world have no enemies.
-        var clearLeft = plan.Index == 0 ? ZoneLayout.GentleStart * WorldPlan.TileSize : 0f;
+        // The first steps in the world have no enemies, and groups on both sides of a gate are as far apart as any others.
+        var (first, end) = (plan.Left + (plan.Index == 0 ? ZoneLayout.GentleStart : GroupsApart / 2), plan.Left + plan.Width - (GroupsApart / 2));
         var floors = new List<Vector2i>();
-        for (var x = Math.Max(check.Grid.Left, (int)(clearLeft / WorldPlan.TileSize)); x < check.Grid.Left + check.Grid.Width; x++)
+        for (var x = first; x < end; x++)
         {
             for (var y = 0; y < check.Grid.Height; y++)
             {
@@ -89,44 +89,44 @@ internal static class ZonePopulation
         var enemies = ImmutableArray.CreateBuilder<GeneratedThing>();
         var anchors = floors.ToArray();
         random.Shuffle(anchors);
-        // Where the floors are too small for groups this far apart, they come closer.
-        foreach (var apart in new[] { GroupsApart, GroupSpacing })
+        var groups = new List<List<Vector2f>>();
+        foreach (var anchor in anchors)
         {
-            foreach (var anchor in anchors)
-            {
-                if (left <= 0)
-                {
-                    return enemies.ToImmutable();
-                }
+            var (size, side, group) = (random.Next(1, LargestGroup + 1), random.Next(2) == 0 ? -1 : 1, new List<Vector2f>());
+            while (group.Count < size && TryAdd(anchor + new Vector2i(side * group.Count * GroupSpacing, 0), group)) { }
+            groups.Add(group);
+        }
 
-                var size = random.Next(1, LargestGroup + 1);
-                var side = random.Next(2) == 0 ? -1 : 1;
-                for (var i = 0; i < size && left > 0; i++)
-                {
-                    if (!TryAdd(anchor + new Vector2i(side * i * GroupSpacing, 0), i == 0 ? apart : GroupSpacing))
-                    {
-                        break;
-                    }
-                }
-            }
+        // Where the floors are too small for more groups, those that are there grow.
+        groups.RemoveAll(group => group.Count is 0 or LargestGroup);
+        foreach (var anchor in anchors)
+        {
+            _ = groups.Exists(group => group.Count < LargestGroup && TryAdd(anchor, group));
         }
 
         return enemies.ToImmutable();
 
         // The kind that the zone has fewest of goes first, so every kind gets its turn and a large one takes the room it finds.
-        bool TryAdd(Vector2i floor, int apart)
+        bool TryAdd(Vector2i floor, List<Vector2f> group)
         {
+            if (left <= 0)
+            {
+                return false;
+            }
+
             foreach (var kind in Enumerable.Range(0, kinds.Length).OrderBy(kind => used[kind]).ThenBy(_ => random.Next()).ToArray())
             {
                 var type = kinds[kind].Type;
                 var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
                 if (TryStand(check, reach, floor, size, type.Control.Flight is null ? 0 : HoverRows) is { } position &&
-                    position.X - (size.X / 2f) >= clearLeft &&
+                    position.X - (size.X / 2f) >= first * WorldPlan.TileSize &&
+                    position.X + (size.X / 2f) <= end * WorldPlan.TileSize &&
                     savePoints.All(save => (position - save).Length() >= SaveClearance * WorldPlan.TileSize) &&
-                    taken.TrueForAll(other => (position - other).Length() >= apart * WorldPlan.TileSize))
+                    taken.TrueForAll(other => (position - other).Length() >= (group.Contains(other) ? GroupSpacing : GroupsApart) * WorldPlan.TileSize))
                 {
                     enemies.Add(new(kinds[kind].Key, position));
                     taken.Add(position);
+                    group.Add(position);
                     used[kind]++;
                     left--;
                     return true;

@@ -76,6 +76,9 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
         Assert.All(zones.All, zone => Assert.All(ThingsOf(zone).Where(IsEnemy), enemy => Assert.Null(WorldRules.WhyNoRoom(enemy, zone.Check, zone.Reach))));
 
     [Fact]
+    public void EnemiesStandAloneOrInGroupsOfUpToThree() => Assert.All(zones.Whole, WorldRules.AssertGroups);
+
+    [Fact]
     public void AZoneHasFourToSixKindsOfTheRightDifficulty() => Assert.All(zones.All, zone =>
     {
         var kinds = ThingsOf(zone).Where(IsEnemy).Select(enemy => enemy.TypeKey).Distinct().ToArray();
@@ -152,7 +155,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
         Assert.All(rerolled, enemy =>
         {
             Assert.True(IsEnemy(enemy));
-            Assert.All(keep, kept => Assert.True((enemy.Position - kept.Position).Length() >= (IsSavePoint(kept) ? 14 : 6) * Tile));
+            Assert.All(keep, kept => Assert.True((enemy.Position - kept.Position).Length() >= (IsSavePoint(kept) ? 14 : 12) * Tile));
         });
     }
 

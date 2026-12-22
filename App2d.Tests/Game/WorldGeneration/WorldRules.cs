@@ -28,6 +28,7 @@ internal static class WorldRules
         var (check, reach) = CheckMap($"World {world.Plan.Seed}", world.Map, [.. world.Things.SelectMany(zone => zone)]);
         Assert.All(world.Zones, zone => Assert.All(zone.RepairLadders, length => Assert.InRange(length, 1, 12)));
         Assert.All(world.Zones, zone => AssertWays(zone, check, reach));
+        AssertGroups(world);
     }
 
     /// <summary>A world from its files. They do not hold what the zones say, so only the map and the things in it are checked.</summary>
@@ -42,6 +43,27 @@ internal static class WorldRules
         Assert.True(reach.LostFloors.IsEmpty, $"{name} has floors out of reach: {string.Join(", ", reach.LostFloors)}");
         Assert.All(things, thing => AssertStands(thing, map, check, reach));
         return (check, reach);
+    }
+
+    /// <summary>Enemies stand alone or in groups of up to three, also where two zones meet. Who is nearer than 12 tiles to another belongs to its group.</summary>
+    public static void AssertGroups(GeneratedWorld world)
+    {
+        const int GroupsApart = 12, LargestGroup = 3;
+        var alone = world.Things.SelectMany(zone => zone).Where(thing => ThingTypes.Require(thing.TypeKey).Enemy is not null).Select(enemy => enemy.Position).ToList();
+        while (alone.Count > 0)
+        {
+            List<Vector2f> group = [alone[0]];
+            alone.RemoveAt(0);
+            for (var i = 0; i < group.Count; i++)
+            {
+                group.AddRange(alone.Where(IsNear));
+                alone.RemoveAll(IsNear);
+
+                bool IsNear(Vector2f other) => (group[i] - other).Length() < GroupsApart * Tile;
+            }
+
+            Assert.True(group.Count <= LargestGroup, $"World {world.Plan.Seed} has {group.Count} enemies in one group: {string.Join(", ", group.Select(enemy => enemy / Tile))}");
+        }
     }
 
     /// <summary>Whether a body has reached floor under its whole width and nothing in its way, or why not.</summary>
