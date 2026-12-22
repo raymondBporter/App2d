@@ -239,6 +239,47 @@ public sealed class TileEditSession2DTests
     }
 
     [Fact]
+    public void PaintingAKindKeepsEachTilesOwnBackWall()
+    {
+        var map = new EditableTileMap2D(3, 1, 32f, 3, tilesetIds: ["cave", "moss"]);
+        map.SetTile(1, 0, new TileCell2D(TileKind2D.Empty, 1, 2));
+        var session = new TileEditSession2D(map);
+
+        session.BeginStroke();
+        session.PaintLine(0, 0, 2, 0, TileKind2D.OneWay);
+        session.EndStroke();
+
+        Assert.Equal(new TileCell2D(TileKind2D.OneWay, 0), map.GetTile(0, 0));
+        Assert.Equal(new TileCell2D(TileKind2D.OneWay, 1, 2), map.GetTile(1, 0));
+        Assert.Equal(new TileCell2D(TileKind2D.OneWay, 0), map.GetTile(2, 0));
+
+        session.Undo();
+
+        Assert.Equal(new TileCell2D(TileKind2D.Empty, 1, 2), map.GetTile(1, 0));
+    }
+
+    [Fact]
+    public void FloodFillStopsWhereTheBackWallChanges()
+    {
+        // The sky, then a cave whose last tile has another back wall.
+        var map = new EditableTileMap2D(5, 1, 32f, 5, tilesetIds: ["cave", "moss"]);
+        map.SetTile(1, 0, new TileCell2D(TileKind2D.Empty, 0, 1));
+        map.SetTile(2, 0, new TileCell2D(TileKind2D.Empty, 1, 1));
+        map.SetTile(3, 0, new TileCell2D(TileKind2D.Empty, 0, 2));
+        var session = new TileEditSession2D(map);
+
+        session.BeginStroke();
+        session.FloodFill(1, 0, new TileCell2D(TileKind2D.Solid, 1, 1));
+        session.EndStroke();
+
+        Assert.Equal(default, map.GetTile(0, 0));
+        Assert.Equal(new TileCell2D(TileKind2D.Solid, 1, 1), map.GetTile(1, 0));
+        Assert.Equal(new TileCell2D(TileKind2D.Solid, 1, 1), map.GetTile(2, 0));
+        Assert.Equal(new TileCell2D(TileKind2D.Empty, 0, 2), map.GetTile(3, 0));
+        Assert.Equal(default, map.GetTile(4, 0));
+    }
+
+    [Fact]
     public void FloodFillTreatsAllEmptyTilesAsOneRegionRegardlessOfRetainedTileset()
     {
         var map = new EditableTileMap2D(3, 1, 32f, 3, tilesetIds: ["cave", "moss"]);

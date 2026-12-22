@@ -7,6 +7,9 @@ internal static class TestAssetPath
     /// <summary>The durable, hand-authored assets root (as opposed to the disposable <see cref="Root"/>).</summary>
     public static string StaticRoot { get; } = Find("Static");
 
+    /// <summary>An object that moves along a path, for tests that need one. No level uses it.</summary>
+    public static string Lift { get; } = Path.Combine(AppContext.BaseDirectory, "Game", "Data", "lift.json");
+
     private static string Find(string assetsSubdirectory)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory);

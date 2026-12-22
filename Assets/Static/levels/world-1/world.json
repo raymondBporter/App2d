@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "zones": [
+    {
+      "id": "world",
+      "name": "World 1",
+      "priority": -1,
+      "maps": [
+        {
+          "id": "world",
+          "name": "World 1",
+          "identity": 0,
+          "file": "level.db"
+        }
+      ]
+    }
+  ],
+  "name": "World 1",
+  "briefing": "Caves below, and mountains, treetops and towers above.",
+  "generator": {
+    "seed": 1,
+    "zones": [
+      {
+        "index": 0,
+        "recipe": "giant-forest",
+        "name": "Thornroot",
+        "theme": "prehistoric",
+        "left": 0,
+        "width": 448,
+        "groundSeed": 483576524992893695,
+        "enemySeed": 16665855793896932975
+      },
+      {
+        "index": 1,
+        "recipe": "old-kingdom",
+        "name": "Stonewatch",
+        "theme": "medieval",
+        "left": 448,
+        "width": 384,
+        "groundSeed": 5548913209985440627,
+        "enemySeed": 1252802214143673326
+      },
+      {
+        "index": 2,
+        "recipe": "giant-forest",
+        "name": "Amber Hollows",
+        "theme": "prehistoric",
+        "left": 832,
+        "width": 352,
+        "groundSeed": 658426521507865944,
+        "enemySeed": 7022636760276637605
+      },
+      {
+        "index": 3,
+        "recipe": "ruined-city",
+        "name": "Glasswaste",
+        "theme": "wasteland",
+        "left": 1184,
+        "width": 352,
+        "groundSeed": 12599901900803655280,
+        "enemySeed": 17986734671303907004
+      },
+      {
+        "index": 4,
+        "recipe": "old-kingdom",
+        "name": "The Long Wall",
+        "theme": "medieval",
+        "left": 1536,
+        "width": 352,
+        "groundSeed": 12656020089709430975,
+        "enemySeed": 9969156361663021779
+      },
+      {
+        "index": 5,
+        "recipe": "giant-forest",
+        "name": "Fernwood",
+        "theme": "prehistoric",
+        "left": 1888,
+        "width": 448,
+        "groundSeed": 6475816638263879771,
+        "enemySeed": 15970831907183405525
+      },
+      {
+        "index": 6,
+        "recipe": "old-kingdom",
+        "name": "King\u0027s Road",
+        "theme": "medieval",
+        "left": 2336,
+        "width": 448,
+        "groundSeed": 466729568848068506,
+        "enemySeed": 16500242424969042808
+      },
+      {
+        "index": 7,
+        "recipe": "ruined-city",
+        "name": "The Last Exchange",
+        "theme": "wasteland",
+        "left": 2784,
+        "width": 384,
+        "groundSeed": 17516770033477878261,
+        "enemySeed": 4765663908699119342
+      },
+      {
+        "index": 8,
+        "recipe": "giant-forest",
+        "name": "The Old Growth",
+        "theme": "prehistoric",
+        "left": 3168,
+        "width": 384,
+        "groundSeed": 12433632929996359832,
+        "enemySeed": 13326845418568820110
+      },
+      {
+        "index": 9,
+        "recipe": "old-kingdom",
+        "name": "The Fallen March",
+        "theme": "medieval",
+        "left": 3552,
+        "width": 352,
+        "groundSeed": 11576696365869734714,
+        "enemySeed": 10543953196979586826
+      },
+      {
+        "index": 10,
+        "recipe": "giant-forest",
+        "name": "Mossback Woods",
+        "theme": "prehistoric",
+        "left": 3904,
+        "width": 416,
+        "groundSeed": 11114391894008871773,
+        "enemySeed": 9592813548247505039
+      },
+      {
+        "index": 11,
+        "recipe": "mountain-range",
+        "name": "Windcut Ridge",
+        "theme": "prehistoric",
+        "left": 4320,
+        "width": 480,
+        "groundSeed": 271886090170789241,
+        "enemySeed": 16183147279811046284
+      }
+    ],
+    "gates": [
+      {
+        "x": 0,
+        "ground": 129
+      },
+      {
+        "x": 448,
+        "ground": 136
+      },
+      {
+        "x": 832,
+        "ground": 140
+      },
+      {
+        "x": 1184,
+        "ground": 142,
+        "cave": 102
+      },
+      {
+        "x": 1536,
+        "ground": 134
+      },
+      {
+        "x": 1888,
+        "ground": 127,
+        "cave": 101
+      },
+      {
+        "x": 2336,
+        "ground": 118
+      },
+      {
+        "x": 2784,
+        "ground": 123
+      },
+      {
+        "x": 3168,
+        "ground": 118,
+        "cave": 90
+      },
+      {
+        "x": 3552,
+        "ground": 118
+      },
+      {
+        "x": 3904,
+        "ground": 118,
+        "cave": 79
+      },
+      {
+        "x": 4320,
+        "ground": 118,
+        "cave": 73
+      },
+      {
+        "x": 4800,
+        "ground": 118
+      }
+    ]
+  }
+}

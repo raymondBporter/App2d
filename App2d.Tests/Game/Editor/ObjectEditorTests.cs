@@ -12,7 +12,7 @@ public sealed class ObjectEditorTests : IDisposable
     public ObjectEditorTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "objects"));
-        File.Copy(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "objects", "lift.json"), Path.Combine(_root, "objects", "lift.json"));
+        File.Copy(TestAssetPath.Lift, Path.Combine(_root, "objects", "lift.json"));
         using var database = LevelDatabase.Open(Path.Combine(_root, "map.db"));
         database.Save(new(16, 16, 32, 4, new(0, 0)), 0);
     }

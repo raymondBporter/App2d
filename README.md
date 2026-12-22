@@ -19,10 +19,11 @@ Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the availa
 dotnet run --project App2d
 ```
 
-plays the campaign from the saved game. To play one level on its own without saving campaign progress, run
+plays the opened world from the saved game. `Assets/Static/levels/open-world.json` names it. To play any other level without
+saving progress, give the name of its folder there, or the path of its `world.json`:
 
 ```powershell
-dotnet run --project App2d -- --level cavern
+dotnet run --project App2d -- --level path/to/world.json
 ```
 
 ### Pause and settings
@@ -37,7 +38,7 @@ The left stick still moves and climbs, and left and right clicks always use the 
 
 Switch to **Audio** with `LB`/`RB`, `Tab` or the mouse. Adjust master volume, sound effects and music with left/right or drag a slider.
 Use `B`, `Esc` or **Save & back** to save both tabs to `%LOCALAPPDATA%\App2d\settings.json`. The same preferences apply in standalone levels.
-Campaign progress stays in `save.json`.
+Progress stays in `save.json`. A save of another world is not used, and stays there until you reach a save point.
 
 ### Default controls
 
@@ -79,8 +80,8 @@ The game shares the five top-level namespaces below. Files import subfolder name
 | `Editor` | The in-game level editor and debug windows. |
 
 `SideScrollerGame` owns what lasts for the whole run (sound, music, the save file, the tool windows) and one
-`LevelSession` at a time. A `LevelSession` is one level in play: a `World` plus its views. The game restarts a level or
-moves to the next by replacing the session.
+`LevelSession` at a time. A `LevelSession` is one level in play: a `World` plus its views. The game restarts the level by
+replacing the session.
 
 Each tick the game calls `World.Step(command)`. What happened in that tick is in `World.Events`; the views read the
 level, the player and the enemies directly and react to those events.
@@ -90,7 +91,7 @@ level, the player and the enemies directly and react to those events.
 A level is a folder under `Assets/Static/levels` with a `world.json`, its map databases and its objects.
 `world.json` names the level, gives the text of its briefing and cleared screens, its camera zoom and backdrop.
 `zones.json` beside it names regions of the level and what the player is told to do in each.
-List the folder in `Assets/Static/levels/campaign.json` to put it in the campaign. Paint tiles and place things with `F1`.
+Name the folder in `Assets/Static/levels/open-world.json` to make it the world that the game opens. Paint tiles and place things with `F1`.
 
 ### Adding an enemy
 
@@ -228,6 +229,6 @@ within each stage. Markings follow their parent triangles and the outline follow
 dotnet test App2d.Tests
 ```
 
-`GameSmokeTests` boots the real game without a window, plays the start of the campaign from scripted keys and draws it.
+`GameSmokeTests` boots the real game without a window, plays a small level and the start of the opened world from scripted keys and draws them.
 Set `APP2D_SMOKE_DIR` to a folder to keep the frames as PNGs and a trace of the run; the run is deterministic, so two
 builds can be compared file for file.

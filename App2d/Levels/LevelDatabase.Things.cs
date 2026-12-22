@@ -19,7 +19,8 @@ public sealed partial class LevelDatabase
             definition_id INTEGER NOT NULL
                 REFERENCES thing_definitions(definition_id) ON DELETE RESTRICT,
             name TEXT,
-            enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0, 1)));
+            enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0, 1)),
+            generated INTEGER NOT NULL DEFAULT 0 CHECK(generated IN (0, 1)));
         CREATE TABLE transforms(
             thing_id INTEGER PRIMARY KEY
                 REFERENCES things(thing_id) ON DELETE CASCADE,
@@ -65,7 +66,7 @@ public sealed partial class LevelDatabase
         command.CommandText = """
             SELECT
                 t.thing_id, t.definition_id, d.type_key, d.name, t.name, t.enabled,
-                x.x, x.y, x.rotation, o.asset
+                x.x, x.y, x.rotation, o.asset, t.generated
             FROM things t
             JOIN thing_definitions d USING(definition_id)
             LEFT JOIN transforms x USING(thing_id)
@@ -88,7 +89,8 @@ public sealed partial class LevelDatabase
                 reader.GetFloat(6),
                 reader.GetFloat(7),
                 reader.GetFloat(8),
-                reader.IsDBNull(9) ? null : reader.GetString(9)));
+                reader.IsDBNull(9) ? null : reader.GetString(9),
+                reader.GetInt64(10) != 0));
         }
         return records;
     }
@@ -216,13 +218,14 @@ public sealed partial class LevelDatabase
         using (var thing = _connection.CreateCommand())
         {
             thing.CommandText = """
-                INSERT INTO things(definition_id, name, enabled)
-                VALUES($definition_id, $name, $enabled)
+                INSERT INTO things(definition_id, name, enabled, generated)
+                VALUES($definition_id, $name, $enabled, $generated)
                 RETURNING thing_id;
                 """;
             thing.Parameters.AddWithValue("$definition_id", input.DefinitionId);
             thing.Parameters.AddWithValue("$name", (object?)NormalizeOptionalName(input.Name) ?? DBNull.Value);
             thing.Parameters.AddWithValue("$enabled", input.Enabled ? 1 : 0);
+            thing.Parameters.AddWithValue("$generated", input.Generated ? 1 : 0);
             thingId = Convert.ToInt64(thing.ExecuteScalar());
         }
         using (var transform = _connection.CreateCommand())
@@ -244,7 +247,8 @@ public sealed partial class LevelDatabase
             input.X,
             input.Y,
             input.Rotation,
-            definition.Asset);
+            definition.Asset,
+            input.Generated);
     }
 
     public PlacedThing UpdatePositionThing(PlacedThing record)
@@ -258,9 +262,10 @@ public sealed partial class LevelDatabase
             $"Thing definition {record.DefinitionId} has type '{definition.TypeKey}', not '{record.TypeKey}'.");
         using (var thing = _connection.CreateCommand())
         {
-            thing.CommandText = "UPDATE things SET name = $name, enabled = $enabled WHERE thing_id = $thing_id AND definition_id = $definition_id;";
+            thing.CommandText = "UPDATE things SET name = $name, enabled = $enabled, generated = $generated WHERE thing_id = $thing_id AND definition_id = $definition_id;";
             thing.Parameters.AddWithValue("$name", (object?)NormalizeOptionalName(record.Name) ?? DBNull.Value);
             thing.Parameters.AddWithValue("$enabled", record.Enabled ? 1 : 0);
+            thing.Parameters.AddWithValue("$generated", record.Generated ? 1 : 0);
             thing.Parameters.AddWithValue("$thing_id", record.ThingId);
             thing.Parameters.AddWithValue("$definition_id", record.DefinitionId);
             if (thing.ExecuteNonQuery() != 1)
@@ -314,11 +319,12 @@ public sealed partial class LevelDatabase
         RequireThingDefinition(record.DefinitionId);
         using (var thing = _connection.CreateCommand())
         {
-            thing.CommandText = "INSERT INTO things(thing_id, definition_id, name, enabled) VALUES($thing_id, $definition_id, $name, $enabled);";
+            thing.CommandText = "INSERT INTO things(thing_id, definition_id, name, enabled, generated) VALUES($thing_id, $definition_id, $name, $enabled, $generated);";
             thing.Parameters.AddWithValue("$thing_id", record.ThingId);
             thing.Parameters.AddWithValue("$definition_id", record.DefinitionId);
             thing.Parameters.AddWithValue("$name", (object?)NormalizeOptionalName(record.Name) ?? DBNull.Value);
             thing.Parameters.AddWithValue("$enabled", record.Enabled ? 1 : 0);
+            thing.Parameters.AddWithValue("$generated", record.Generated ? 1 : 0);
             thing.ExecuteNonQuery();
         }
         using (var transform = _connection.CreateCommand())

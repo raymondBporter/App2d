@@ -7,9 +7,8 @@ public sealed class ObjectAssetCatalog2DTests : IDisposable
     public ObjectAssetCatalog2DTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "objects"));
-        var lift = Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "objects", "lift.json");
-        File.Copy(lift, Path.Combine(_root, "objects", "b.json"));
-        File.Copy(lift, Path.Combine(_root, "objects", "a.json"));
+        File.Copy(TestAssetPath.Lift, Path.Combine(_root, "objects", "b.json"));
+        File.Copy(TestAssetPath.Lift, Path.Combine(_root, "objects", "a.json"));
         File.WriteAllText(Path.Combine(_root, "objects", "notes.txt"), "not an asset");
     }
 

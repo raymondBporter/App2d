@@ -132,6 +132,25 @@ public sealed class LevelDatabase2DTests : IDisposable
     }
 
     [Fact]
+    public void AChunkWithOnlyBackWallsIsSaved()
+    {
+        var map = new EditableTileMap2D(8, 4, 32f, 4, tilesetIds: ["a", "b", "c", "d", "e"]);
+        map.SetTile(3, 3, new TileCell2D(TileKind2D.Empty, 0, 5));
+
+        using var database = LevelDatabase.Open(NewPath());
+        database.Save(map, sourceSeed: 0UL);
+
+        Assert.Equal(1, database.ChunkRowCount);
+        Assert.Equal(5, database.Load().GetBackWall(3, 3));
+
+        // Without its last back wall the chunk is empty again.
+        map.SetTile(3, 3, default);
+        database.SaveChunk(map, new TileChunk2D(0, 0));
+
+        Assert.Equal(0, database.ChunkRowCount);
+    }
+
+    [Fact]
     public void SaveChunkUpdatesOnlyThatChunk()
     {
         var path = NewPath();
@@ -217,6 +236,26 @@ public sealed class LevelDatabase2DTests : IDisposable
         }
 
         Assert.Throws<ArgumentException>(() => LevelDatabase.Open(path));
+    }
+
+    [Fact]
+    public void AVersionThreeDatabaseIsRefused()
+    {
+        // Its cells were one byte, so reading it would make a different map.
+        var path = NewPath();
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWriteCreate }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE chunks(cx INTEGER NOT NULL, cy INTEGER NOT NULL, tiles BLOB NOT NULL, PRIMARY KEY(cx, cy)) WITHOUT ROWID;
+                PRAGMA user_version = 3;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Contains("version 3; expected 4", Assert.ThrowsAny<ArgumentException>(() => LevelDatabase.Open(path)).Message, StringComparison.Ordinal);
+        Assert.Contains("version 3; expected 4", Assert.ThrowsAny<ArgumentException>(() => LevelDatabase.OpenRead(path)).Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -11,11 +11,11 @@ public sealed class PlayerSaveStore2DTests : IDisposable
     {
         var store = NewStore();
 
-        Assert.True(store.TrySave(new PlayerSave("ember-crossing", 27, 4)));
+        Assert.True(store.TrySave(new PlayerSave("world-1", 27, 4)));
 
-        Assert.Equal(new PlayerSave("ember-crossing", 27, 4), store.TryLoad());
+        Assert.Equal(new PlayerSave("world-1", 27, 4), store.TryLoad());
         var json = File.ReadAllText(store.Path);
-        Assert.Contains("\"level\": \"ember-crossing\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"level\": \"world-1\"", json, StringComparison.Ordinal);
         Assert.Contains("\"savePointId\": 27", json, StringComparison.Ordinal);
         Assert.Contains("\"hitPoints\": 4", json, StringComparison.Ordinal);
     }
@@ -32,20 +32,10 @@ public sealed class PlayerSaveStore2DTests : IDisposable
         Assert.Null(store.TryLoad());
     }
 
-    [Fact]
-    public void CompletedCampaignRoundTripsWithItsCheckpoint()
-    {
-        var store = NewStore();
-        var completed = new PlayerSave("ember-crossing", 27, 16) { Completed = true };
-
-        Assert.True(store.TrySave(completed));
-        Assert.Equal(completed, store.TryLoad());
-    }
-
     [Theory]
     [InlineData("{ \"level\": \"\", \"savePointId\": 1, \"hitPoints\": 5 }")]
-    [InlineData("{ \"level\": \"ember-crossing\", \"savePointId\": -1, \"hitPoints\": 5 }")]
-    [InlineData("{ \"level\": \"ember-crossing\", \"savePointId\": 1, \"hitPoints\": 0 }")]
+    [InlineData("{ \"level\": \"world-1\", \"savePointId\": -1, \"hitPoints\": 5 }")]
+    [InlineData("{ \"level\": \"world-1\", \"savePointId\": 1, \"hitPoints\": 0 }")]
     public void ASaveWithImpossibleValuesStartsAsNewGame(string json)
     {
         var store = NewStore();

@@ -27,10 +27,11 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     /// </summary>
     public void Paint(int x, int y, TileKind2D kind)
     {
-        Paint(x, y, new TileCell2D(kind, _map.GetTilesetIndex(x, y)));
+        var tile = _map.GetTile(x, y);
+        Paint(x, y, new TileCell2D(kind, tile.TilesetIndex, tile.BackWall));
     }
 
-    /// <summary>Paints one tile's collision type and visual tileset as one undoable value.</summary>
+    /// <summary>Paints one tile's collision type, visual tileset and back wall as one undoable value.</summary>
     public void Paint(int x, int y, TileCell2D tile)
     {
         Ensure.ThrowIf(!IsStrokeActive, "Begin a stroke before painting.");
@@ -54,12 +55,11 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     /// Paints every tile on the line between two tile coordinates, so a fast mouse drag
     /// leaves no gaps between sampled positions.
     /// </summary>
-    public void PaintLine(int fromX, int fromY, int toX, int toY, TileKind2D kind)
-    {
-        PaintLine(fromX, fromY, toX, toY, new TileCell2D(kind, _map.GetTilesetIndex(toX, toY)));
-    }
+    public void PaintLine(int fromX, int fromY, int toX, int toY, TileKind2D kind) => PaintLine(fromX, fromY, toX, toY, (x, y) => Paint(x, y, kind));
 
-    public void PaintLine(int fromX, int fromY, int toX, int toY, TileCell2D tile)
+    public void PaintLine(int fromX, int fromY, int toX, int toY, TileCell2D tile) => PaintLine(fromX, fromY, toX, toY, (x, y) => Paint(x, y, tile));
+
+    private void PaintLine(int fromX, int fromY, int toX, int toY, Action<int, int> paint)
     {
         Ensure.ThrowIf(!IsStrokeActive, "Begin a stroke before painting.");
 
@@ -73,7 +73,7 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
         var y = fromY;
         while (true)
         {
-            Paint(x, y, tile);
+            paint(x, y);
             if (x == toX && y == toY)
             {
                 return;
@@ -95,8 +95,8 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     }
 
     /// <summary>
-    /// Replaces one four-way-connected region. Non-empty regions match both kind and
-    /// tileset; all empty cells match each other because their retained style is invisible.
+    /// Replaces one four-way-connected region of cells that look the same. Non-empty cells match in kind, tileset and back
+    /// wall; empty ones only in their back wall, because their retained tileset is invisible.
     /// </summary>
     public void FloodFill(int startX, int startY, TileCell2D replacement)
     {
@@ -207,7 +207,7 @@ public sealed class TileEditSession2D(EditableTileMap2D map)
     }
 
     private static bool FloodCellsMatch(TileCell2D first, TileCell2D second) =>
-        first.Kind == second.Kind &&
+        first.Kind == second.Kind && first.BackWall == second.BackWall &&
         (first.Kind == TileKind2D.Empty || first.TilesetIndex == second.TilesetIndex);
 
     private readonly record struct TileEdit2D(int X, int Y, TileCell2D Before, TileCell2D After);

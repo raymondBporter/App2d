@@ -7,7 +7,7 @@ using App2d.Core.Validation;
 
 namespace App2d.Simulation.Level;
 
-/// <summary>Checkpoint sensor collider and activation hysteresis for the current campaign player.</summary>
+/// <summary>Checkpoint sensor collider and activation hysteresis for the player.</summary>
 public sealed class SavePoint : IDisposable
 {
     private readonly CollisionSystem2D _collision;

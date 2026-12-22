@@ -18,7 +18,7 @@ public sealed class ViewportTerrainSource2DTests
     {
         var snapshot = new TerrainChunk(default, revision: 0, width: 100_000, height: 50_000,
             chunkSize: 1, tileSize: .25f, origin: new(-10, 20), tilesetIds: ["ground"],
-            collisions: [], cells: [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            collisions: [], cells: [.. new TileCell2D[9]]);
 
         Assert.Equal(Rect2f.Create(new(-10, 20), new(24_990, 12_520)), snapshot.WorldBounds);
     }

@@ -10,17 +10,17 @@ namespace App2d.Levels;
 
 /// <summary>
 /// Where the game's levels are and how one becomes a world. A level is a folder under the levels folder holding a
-/// <c>world.json</c>, its map databases and its objects. <c>campaign.json</c> lists the levels played in order.
+/// <c>world.json</c>, its map databases and its objects. <c>open-world.json</c> names the one that the game opens.
 /// </summary>
 internal static class LevelFiles
 {
     public static string Root => AssetPaths.Current.Levels;
 
-    /// <summary>The campaign's levels in the order they are played.</summary>
-    public static string[] Campaign()
+    /// <summary>The folder name of the world that the game opens.</summary>
+    public static string OpenedWorld()
     {
-        var file = JsonSerializer.Deserialize<CampaignFile>(File.ReadAllText(Path.Combine(Root, "campaign.json")), JsonProfiles.StrictCamelCase);
-        return file is { Levels.Length: > 0 } ? file.Levels : throw new InvalidDataException("campaign.json must list at least one level.");
+        var file = JsonSerializer.Deserialize<OpenWorldFile>(File.ReadAllText(Path.Combine(Root, "open-world.json")), JsonProfiles.StrictCamelCase);
+        return string.IsNullOrWhiteSpace(file?.World) ? throw new InvalidDataException("open-world.json must name a world.") : file.World;
     }
 
     /// <summary>Loads a level by its folder name, or from the path of a <c>world.json</c> anywhere.</summary>
@@ -50,5 +50,5 @@ internal static class LevelFiles
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812", Justification = "Instantiated by System.Text.Json.")]
-    private sealed record CampaignFile(string[] Levels);
+    private sealed record OpenWorldFile(string World);
 }

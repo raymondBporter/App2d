@@ -34,15 +34,16 @@ public static class TileKind2DExtensions
 public readonly record struct TileCollisionRectangle2D(Rect2f Bounds, TileKind2D Kind);
 
 /// <summary>
-/// One compact authored map cell: the low nibble is the tile type and the high
-/// nibble is its tileset. Old kind-only bytes are therefore valid tileset-zero cells.
+/// One compact authored map cell: the lowest four bits are the tile type, the next four its tileset, and the five above them
+/// the wall seen behind it. The three highest bits are spare and must be zero.
 /// </summary>
 public readonly record struct TileCell2D
 {
     public const int MaximumTilesetCount = 16;
     private const byte KindMask = 0x0f;
 
-    public TileCell2D(TileKind2D kind, byte tilesetIndex)
+    /// <param name="backWall">0 for none, else the index of its tileset plus one.</param>
+    public TileCell2D(TileKind2D kind, byte tilesetIndex, byte backWall = 0)
     {
         if (((byte)kind & ~KindMask) != 0)
         {
@@ -54,12 +55,28 @@ public readonly record struct TileCell2D
             Ensure.ThrowOutOfRange(tilesetIndex, "Tileset index must fit in four bits.");
         }
 
-        Packed = (byte)((tilesetIndex << 4) | (byte)kind);
+        if (backWall > MaximumTilesetCount)
+        {
+            Ensure.ThrowOutOfRange(backWall, "A back wall must be zero, or a tileset index plus one.");
+        }
+
+        Packed = (ushort)((backWall << 8) | (tilesetIndex << 4) | (byte)kind);
     }
 
-    public TileCell2D(byte packed) => Packed = packed;
+    public TileCell2D(ushort packed)
+    {
+        if (packed >> 8 > MaximumTilesetCount)
+        {
+            Ensure.ThrowOutOfRange(packed, "A packed cell has an unknown back wall, or spare bits that are not zero.");
+        }
 
-    public byte Packed { get; }
+        Packed = packed;
+    }
+
+    public ushort Packed { get; }
     public TileKind2D Kind => (TileKind2D)(Packed & KindMask);
-    public byte TilesetIndex => (byte)(Packed >> 4);
+    public byte TilesetIndex => (byte)((Packed >> 4) & 0x0f);
+    /// <summary>0 for none, else the index of its tileset plus one.</summary>
+    public byte BackWall => (byte)(Packed >> 8);
+    public bool HasBackWall => BackWall != 0;
 }

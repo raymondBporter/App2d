@@ -19,15 +19,15 @@ internal sealed class GameSettings(IReadOnlyDictionary<string, ButtonBinding>? b
     public AudioLevels Audio { get; set; } = new();
 }
 
-/// <summary>Preferences belong to the local player across campaigns and standalone levels.</summary>
+/// <summary>Preferences belong to the local player, whichever world or standalone level is played.</summary>
 internal sealed class SettingsStore(string path)
 {
-    public static SettingsStore Alongside(SaveStore campaign)
+    public static SettingsStore Alongside(SaveStore progress)
     {
-        var user = new UserDataLocations(Path.GetDirectoryName(campaign.Path)!);
-        // A caller can choose any filename for campaign progress, even settings.json.
-        return new(string.Equals(user.Settings, campaign.Path, StringComparison.OrdinalIgnoreCase)
-            ? Path.ChangeExtension(campaign.Path, "preferences.json") : user.Settings);
+        var user = new UserDataLocations(Path.GetDirectoryName(progress.Path)!);
+        // A caller can choose any filename for the progress, even settings.json.
+        return new(string.Equals(user.Settings, progress.Path, StringComparison.OrdinalIgnoreCase)
+            ? Path.ChangeExtension(progress.Path, "preferences.json") : user.Settings);
     }
 
     private sealed record FileData(AudioLevels? Audio, Dictionary<string, ButtonBinding>? Bindings);

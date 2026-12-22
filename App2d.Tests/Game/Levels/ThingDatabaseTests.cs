@@ -65,6 +65,31 @@ public sealed class ThingDatabase2DTests : IDisposable
     }
 
     [Fact]
+    public void GeneratedMarksComeBack()
+    {
+        var path = NewPath();
+        GeneratedZone[] zones = [new(0, 0, 383, false), new(1, 384, 767, true), new(2, 768, 1151, false)];
+        PlacedThing made, placed;
+        using (var database = LevelDatabase.Open(path))
+        {
+            Assert.Empty(database.LoadGeneratedZones());
+            var definition = database.CreateThingDefinition("save-point", "Save point");
+            made = database.CreatePositionThing(new(definition.DefinitionId, null, true, 10f, 20f, Generated: true));
+            placed = database.CreatePositionThing(new(definition.DefinitionId, null, true, 30f, 40f));
+            Assert.Equal((true, false), (made.Generated, placed.Generated));
+
+            // Undoing a deletion brings the mark back too.
+            database.RestorePositionThing(database.DeletePositionThing(made.ThingId));
+            database.WriteGeneratedZones([new(5, 0, 9, true)]);
+            database.WriteGeneratedZones([.. zones.Reverse()]);
+        }
+
+        using var reader = LevelDatabase.OpenRead(path);
+        Assert.Equal([made, placed], reader.LoadPositionThings());
+        Assert.Equal(zones, reader.LoadGeneratedZones());
+    }
+
+    [Fact]
     public void ObjectDefinitionRoundTripsItsAssetPathAndPlacedThingsCarryIt()
     {
         using var database = LevelDatabase.Open(NewPath());
@@ -115,7 +140,7 @@ public sealed class ThingDatabase2DTests : IDisposable
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    [InlineData(4)]
+    [InlineData(5)]
     public void NoncurrentDatabasesAreRejectedWithoutChangingTheirContents(int version)
     {
         var path = NewPath();
@@ -133,14 +158,14 @@ public sealed class ThingDatabase2DTests : IDisposable
         var path = NewPath();
         using (var database = LevelDatabase.Open(path))
         {
-            Assert.Equal(3, database.FormatVersion);
+            Assert.Equal(4, database.FormatVersion);
         }
 
         Assert.DoesNotContain("rectangle_shapes", TableNames(path));
         var bytes = ReadBytes(path);
         using (var again = LevelDatabase.Open(path))
         {
-            Assert.Equal(3, again.FormatVersion);
+            Assert.Equal(4, again.FormatVersion);
             Assert.Empty(again.LoadThingDefinitions());
         }
 

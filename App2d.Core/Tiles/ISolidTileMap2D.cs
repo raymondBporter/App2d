@@ -31,6 +31,8 @@ public interface IChunkedTileMap2D : ISolidTileMap2D
 
     TileKind2D GetTileKind(int x, int y);
     byte GetTilesetIndex(int x, int y);
+    /// <summary>The wall seen behind a tile: 0 for none, else its index in <see cref="TilesetIds"/> plus one.</summary>
+    byte GetBackWall(int x, int y);
     TileChunk2D WorldToChunk(Vector2f worldPosition);
     IReadOnlyList<TileCollisionRectangle2D> BuildCollisionRectangles(TileChunk2D chunk);
 }

@@ -50,7 +50,7 @@ internal sealed partial class PauseMenu
         return new(32, top, PanelSize.X - 32, top + height);
     }
 
-    public void Draw(Renderer2D renderer, string level, Wardrobe wardrobe, bool campaign)
+    public void Draw(Renderer2D renderer, string level, Wardrobe wardrobe, bool savesProgress)
     {
         var size = renderer.View.TargetBounds.Size;
         var (origin, scale) = Layout(size);
@@ -61,7 +61,7 @@ internal sealed partial class PauseMenu
         canvas.Box(new(0, 0, PanelSize.X, PanelSize.Y), Line, 14, 1);
         if (!InSettings)
         {
-            DrawChoices(canvas, level, campaign);
+            DrawChoices(canvas, level, savesProgress);
             return;
         }
 
@@ -81,7 +81,7 @@ internal sealed partial class PauseMenu
         }
     }
 
-    private void DrawChoices(Canvas canvas, string level, bool campaign)
+    private void DrawChoices(Canvas canvas, string level, bool savesProgress)
     {
         var main = _page == Page.Pause;
         var heading = _page switch
@@ -97,7 +97,7 @@ internal sealed partial class PauseMenu
         if (!main)
         {
             var warning = _page == Page.Quit
-                ? campaign ? "Progress since your last save will be lost." : "Progress in this standalone level will be lost."
+                ? savesProgress ? "Progress since your last save will be lost." : "Progress in this standalone level will be lost."
                 : "This will replace your current settings with the defaults.";
             canvas.Text(warning, 32, 143, Muted, .78f, PanelSize.X - 64);
         }

@@ -11,7 +11,7 @@ namespace App2d.Levels;
 /// </summary>
 public sealed partial class LevelDatabase : IDisposable
 {
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 4;
 
     private readonly SqliteConnection _connection;
 
@@ -97,7 +97,6 @@ public sealed partial class LevelDatabase : IDisposable
         WriteMeta("origin_x", map.Origin.X);
         WriteMeta("origin_y", map.Origin.Y);
         WriteMeta("source_seed", sourceSeed.ToString(CultureInfo.InvariantCulture));
-        WriteMeta("generated_utc", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         WriteTilesetCatalog(map.TilesetIds);
 
         using (var clear = _connection.CreateCommand())
@@ -171,6 +170,46 @@ public sealed partial class LevelDatabase : IDisposable
         return map;
     }
 
+    /// <summary>Replaces what the file says about the zones that its generator made.</summary>
+    public void WriteGeneratedZones(IReadOnlyList<GeneratedZone> zones)
+    {
+        Ensure.NotNull(zones);
+        using var transaction = _connection.BeginTransaction();
+        using (var clear = _connection.CreateCommand())
+        {
+            clear.CommandText = "DELETE FROM generated_zones;";
+            clear.ExecuteNonQuery();
+        }
+
+        foreach (var zone in zones)
+        {
+            using var command = _connection.CreateCommand();
+            command.CommandText = "INSERT INTO generated_zones(zone_index, first_column, last_column, changed) VALUES($index, $first, $last, $changed);";
+            command.Parameters.AddWithValue("$index", zone.Index);
+            command.Parameters.AddWithValue("$first", zone.FirstColumn);
+            command.Parameters.AddWithValue("$last", zone.LastColumn);
+            command.Parameters.AddWithValue("$changed", zone.ChangedByHand ? 1 : 0);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>The zones from left to right. A world made by hand has none.</summary>
+    public IReadOnlyList<GeneratedZone> LoadGeneratedZones()
+    {
+        var zones = new List<GeneratedZone>();
+        using var command = _connection.CreateCommand();
+        command.CommandText = "SELECT zone_index, first_column, last_column, changed FROM generated_zones ORDER BY zone_index;";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            zones.Add(new(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt64(3) != 0));
+        }
+
+        return zones;
+    }
+
     public void Dispose() => _connection.Dispose();
 
     private static SqliteConnection CreateConnection(string path, SqliteOpenMode mode) => new(new SqliteConnectionStringBuilder { DataSource = path, Mode = mode }.ToString());
@@ -215,6 +254,8 @@ public sealed partial class LevelDatabase : IDisposable
             CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
             CREATE TABLE chunks(cx INTEGER NOT NULL, cy INTEGER NOT NULL, tiles BLOB NOT NULL,
                 PRIMARY KEY(cx, cy)) WITHOUT ROWID;
+            CREATE TABLE generated_zones(zone_index INTEGER PRIMARY KEY, first_column INTEGER NOT NULL, last_column INTEGER NOT NULL,
+                changed INTEGER NOT NULL CHECK(changed IN (0, 1)));
             {ThingSchemaSql}
             {ObjectReferencesSql}
             PRAGMA user_version = {CurrentFormatVersion};
@@ -227,11 +268,11 @@ public sealed partial class LevelDatabase : IDisposable
     {
         var tiles = map.GetChunkCells(chunk, buffer);
 
-        // A missing row means an entirely empty chunk, so empty sky costs no rows.
+        // A missing row means a chunk of nothing but sky, so empty sky costs no rows.
         var isEmpty = true;
         foreach (var tile in tiles)
         {
-            if (tile.Kind == TileKind2D.Empty)
+            if (tile.Kind == TileKind2D.Empty && !tile.HasBackWall)
             {
                 continue;
             }

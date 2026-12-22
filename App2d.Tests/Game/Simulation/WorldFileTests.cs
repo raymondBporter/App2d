@@ -26,22 +26,6 @@ public sealed class WorldFileTests : IDisposable
     }
 
     [Fact]
-    public void ShippedPlaygroundStartsInUpstreamMapAndRetainsGeneratedCombatZone()
-    {
-        using var world = WorldFile.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "world.json"));
-        Assert.Equal("main", world.Maps[0].Id);
-        Assert.Equal("level.db", Path.GetFileName(world.Maps[0].DatabasePath));
-        Assert.Contains(world.Maps.Single(m => m.Id == "sandbox-a").PositionThings, t => t.TypeKey == "rock-thrower");
-        Assert.Contains(world.Maps[0].PositionThings, t => t.Enabled && t.TypeKey == "player-spawn");
-        Assert.Equal(4, world.Maps.Count);
-        Assert.Equal(4, world.Maps.Select(m => m.Identity).Distinct().Count());
-        Assert.Equal("player-spawn", world.PositionThings.First(t => t.Enabled).TypeKey);
-        Assert.Equal(13, world.Objects.Count);
-        Assert.Equal(5, world.Objects.Count(o => o.Asset.Id == "dumbbell"));
-        Assert.All(world.Objects.Where(o => o.Asset.Id != "dumbbell"), o => Assert.NotNull(o.Asset.Motion));
-    }
-
-    [Fact]
     public void MapFilesKeepIndependentEditsAndStableWorldThingIds()
     {
         CreateMap("left.db", -256);

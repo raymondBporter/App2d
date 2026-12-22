@@ -57,14 +57,25 @@ public sealed class WorldFolderTests : IDisposable
         Assert.True(world.Player.Position.Y > level.TileMap.WorldBounds.Min.Y);
     }
 
+    /// <summary>Tiles, things and plan are the same, and nothing in a file says when or where it was written.</summary>
     [Fact]
-    public void TheSameSeedWritesTheSameTilesThingsAndPlan()
+    public void TheSameSeedWritesTheSameFiles()
     {
-        using var first = WriteAndLoad(Small.Value);
-        using var second = WriteAndLoad(WorldGenerator.Create(Seed, Hero, zoneCount: 2), Path.Combine(_parent, "again"));
-        Assert.Equal(Cells(first.Maps[0].TileMap), Cells(second.Maps[0].TileMap));
-        Assert.Equal(first.PositionThings, second.PositionThings);
-        Assert.Equal(first.Plan, second.Plan, PlanComparer);
+        var again = Path.Combine(_parent, "again");
+        WorldFolder.Write(Folder, Small.Value);
+        WorldFolder.Write(again, WorldGenerator.Create(Seed, Hero, zoneCount: 2));
+        var files = Directory.GetFiles(Folder).Select(Path.GetFileName).ToArray();
+        Assert.Equal(["level.db", "picture.png", "world.json", "zones.json"], files.Order());
+        Assert.All(files, file => Assert.True(File.ReadAllBytes(Path.Combine(Folder, file!)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(again, file!))), $"{file} is not the same twice."));
+    }
+
+    [Fact]
+    public void EveryThingAndZoneIsMarkedAsGeneratedAndNotYetChanged()
+    {
+        using var level = WriteAndLoad(Small.Value);
+        Assert.All(level.PositionThings, thing => Assert.True(thing.Generated));
+        using var database = LevelDatabase.OpenRead(level.Maps[0].DatabasePath);
+        Assert.Equal(Small.Value.Plan.Zones.Select(zone => new GeneratedZone(zone.Index, zone.Left, zone.Left + zone.Width - 1, false)), database.LoadGeneratedZones());
     }
 
     [Fact]
@@ -73,13 +84,18 @@ public sealed class WorldFolderTests : IDisposable
         using var level = WriteAndLoad(Small.Value);
         var map = level.Maps[0].TileMap;
         Assert.Equal(Recipes.Tilesets, map.TilesetIds);
+        var backWalls = 0;
         Assert.All(Small.Value.Zones, zone => Assert.All(GeneratedZones.Columns(zone), x =>
         {
             for (var y = 0; y < WorldPlan.Height; y++)
             {
-                Assert.True(new TileCell2D(zone.Canvas.Kind(x, y), zone.Canvas.Tileset(x, y)) == map.GetTile(x, y), $"Tile {x}, {y} is another than the one in its zone.");
+                var tile = map.GetTile(x, y);
+                Assert.True((zone.Canvas.Kind(x, y), zone.Canvas.Tileset(x, y)) == (tile.Kind, tile.TilesetIndex), $"Tile {x}, {y} is another than the one in its zone.");
+                Assert.True(zone.Canvas.BackWall(x, y) == (tile.HasBackWall ? (byte)(tile.BackWall - 1) : null), $"Tile {x}, {y} has another back wall than in its zone.");
+                backWalls += tile.HasBackWall ? 1 : 0;
             }
         }));
+        Assert.True(backWalls > 1000, $"Only {backWalls} tiles have a back wall.");
     }
 
     [Fact]
@@ -230,18 +246,27 @@ public sealed class WorldFolderTests : IDisposable
     }
 
     [Fact]
-    public void ThePictureShowsCavesAndNoShadowUnderAPost()
+    public void ThePictureShowsBackWallsAndTheSkyWhereThereIsNone()
     {
-        // Ground with a cave in it, and high above it a roof and the post of a bridge.
+        // Ground with a hole in it whose left half has a back wall, and a roof high above.
         var map = new EditableTileMap2D(90, 40, Tile, WorldPlan.ChunkSize);
-        map.Fill((x, y) => (y < 12 && !(x is >= 5 and <= 25 && y is >= 4 and <= 8)) || (y == 30 && x is 10 or (>= 16 and <= 24)) ? TileKind2D.Solid : TileKind2D.Empty);
+        map.Fill((x, y) => (y < 12 && !(x is >= 5 and <= 24 && y is >= 4 and <= 8)) || (y == 30 && x is >= 5 and <= 24) ? TileKind2D.Solid : TileKind2D.Empty);
+        for (var x = 5; x <= 14; x++)
+        {
+            for (var y = 4; y <= 8; y++)
+            {
+                map.SetTile(x, y, new(TileKind2D.Empty, 0, 1));
+            }
+        }
+
         var path = Path.Combine(_parent, "picture.png");
         WorldPicture.Save(path, map, [], []);
         using var picture = new Bitmap(path);
-        var (sky, cave) = (picture.GetPixel(2, 0), picture.GetPixel(15, 39 - 6));
+        var (sky, cave) = (picture.GetPixel(2, 0), picture.GetPixel(10, 39 - 6));
         Assert.NotEqual(sky, cave);
+        Assert.NotEqual(picture.GetPixel(2, 39 - 6), cave);
+        Assert.Equal(sky, picture.GetPixel(20, 39 - 6));
         Assert.Equal(sky, picture.GetPixel(10, 39 - 20));
-        Assert.Equal(cave, picture.GetPixel(20, 39 - 20));
     }
 
     [Fact]
@@ -384,11 +409,10 @@ public sealed class WorldFolderTests : IDisposable
         return error.Message;
     }
 
-    private LevelData WriteAndLoad(GeneratedWorld world, string? folder = null)
+    private LevelData WriteAndLoad(GeneratedWorld world)
     {
-        folder ??= Folder;
-        WorldFolder.Write(folder, world);
-        return LevelFiles.Load(Path.Combine(folder, "world.json"));
+        WorldFolder.Write(Folder, world);
+        return LevelFiles.Load(Path.Combine(Folder, "world.json"));
     }
 
     private static World CreateWorldWithoutEnemies(LevelData level)
@@ -396,8 +420,6 @@ public sealed class WorldFolderTests : IDisposable
         var setup = LevelFiles.CreateSetup(level, null);
         return new(setup with { Things = [.. setup.Things.Where(thing => thing.Kind != ThingKind.Enemy)] });
     }
-
-    private static TileCell2D[] Cells(EditableTileMap2D map) => [.. Enumerable.Range(0, map.Height).SelectMany(y => Enumerable.Range(0, map.Width).Select(x => map.GetTile(x, y)))];
 
     /// <summary>A body goes through planks and branches from the side and from below, but never through rock.</summary>
     private static void AssertOutsideRock(WorldTileMap2D map, Enemy enemy)

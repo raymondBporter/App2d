@@ -13,8 +13,8 @@ using System.Text;
 namespace App2d.Tests.Game;
 
 /// <summary>
-/// Boots the real game without a window, plays the start of the campaign from scripted keys and draws it. The run is
-/// deterministic, so two builds can be compared: set APP2D_SMOKE_DIR to a folder to get the frames as PNGs and a trace of
+/// Boots the real game without a window, plays a small level and the opened world from scripted keys and draws them. The runs
+/// are deterministic, so two builds can be compared: set APP2D_SMOKE_DIR to a folder to get the frames as PNGs and a trace of
 /// the player and enemies every twenty ticks.
 /// </summary>
 [Collection("Graphics")]
@@ -23,6 +23,9 @@ public sealed class GameSmokeTests : IDisposable
     private const int Width = 1280, Height = 720;
     private readonly string _saves = Path.Combine(Path.GetTempPath(), "app2d-smoke-" + Guid.NewGuid().ToString("N"));
     private readonly string? _output = Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory ? directory : null;
+    private readonly SaveStore _store;
+
+    public GameSmokeTests() => _store = new(Path.Combine(_saves, "save.json"));
 
     [Fact]
     public void PauseMenuRemapsSavesAndResumesWithoutAdvancingTheWorld()
@@ -30,7 +33,7 @@ public sealed class GameSmokeTests : IDisposable
         if (_output is not null) Directory.CreateDirectory(_output);
         using var graphics = new GraphicsTestContext();
         var paths = new UserDataLocations(_saves);
-        var options = new GameOptions { SaveStore = new(paths.PlayerSave), Silent = true };
+        var options = new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = new(paths.PlayerSave), Silent = true };
         using var game = new SideScrollerGame(options);
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         var input = new InputState();
@@ -125,133 +128,122 @@ public sealed class GameSmokeTests : IDisposable
     }
 
     [Fact]
-    public void TheCampaignBootsPlaysAndDraws()
+    public void ALevelBootsPlaysAndDraws()
     {
-        if (_output is not null)
-        {
-            Directory.CreateDirectory(_output);
-        }
+        using var run = new SmokeRun(SmokeLevel.Write(Path.Combine(_saves, "level")), _store, _output);
+        var (game, world, input) = (run.Game, run.Game.Session.World, run.Input);
 
-        using var graphics = new GraphicsTestContext();
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
-        using var renderer = new Renderer2D(game.Camera, graphics.Device);
-        var input = new InputState();
-        var trace = new StringBuilder();
-        game.Camera.SetViewport(Width, Height);
-        game.Initialize();
-        var tick = 0L;
-        var frames = 0L;
-        var world = game.Session.World;
-
-        void Step(int ticks)
-        {
-            for (var i = 0; i < ticks; i++)
-            {
-                tick++;
-                game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
-                input.EndFrame();
-                if (tick % 2 == 0)
-                {
-                    frames++;
-                    game.AdvancePresentation(new FrameTime(1f / 60f, frames / 60.0, frames));
-                }
-
-                if (tick % 20 == 0)
-                {
-                    var player = world.Player;
-                    var enemies = world.Level.Enemies.All;
-                    trace.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{tick,5} pos=({player.Position.X:0.00},{player.Position.Y:0.00}) vel=({player.Body.LinearVelocity.X:0.00},{player.Body.LinearVelocity.Y:0.00}) hp={player.Health.Current} grounded={player.IsGrounded} enemiesAlive={enemies.Count(e => e.IsAlive)} enemyHp={string.Join(',', enemies.Select(e => e.Health.Current))}"));
-                }
-            }
-        }
-
-        // Draws the frame; with an output folder it is also kept as a PNG. Returns how many distinct colours it has when asked to count.
-        int Capture(string name, bool count = false)
-        {
-            var time = new FrameTime(1f / 60f, frames / 60.0, frames);
-            using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
-            using (graphics.Device.UseRenderTarget(target, Color4b.Black))
-            {
-                renderer.BeginFrame(Width, Height);
-                game.RenderFrame(renderer, time);
-                renderer.EndFrame();
-            }
-
-            if (_output is not null)
-            {
-                target.SavePng(Path.Combine(_output, name + ".png"));
-            }
-
-            if (!count)
-            {
-                return 0;
-            }
-
-            graphics.Device.SetRenderTarget(null);
-            var pixels = new Color4b[Width * Height];
-            target.GetData(pixels);
-            return pixels.Distinct().Count();
-        }
-
-        void Tap(Keys key, int holdTicks = 2)
-        {
-            input.SetKey(key, true);
-            Step(holdTicks);
-            input.SetKey(key, false);
-        }
-
-        Step(4);
+        run.Step(4);
         Assert.Equal(LevelScreen.Briefing, game.Screen);
         Assert.Equal(0, world.Tick);
-        Assert.True(Capture("00-briefing", count: true) > 100);
-        Tap(Keys.Enter);
+        Assert.True(run.Capture("00-briefing", count: true) > 100);
+        run.Tap(Keys.Enter);
         Assert.Equal(LevelScreen.Playing, game.Screen);
-        Step(30);
-        Capture("01-start");
+        run.Step(30);
+        run.Capture("01-start");
         world.Player.Face(-1);
-        Tap(Keys.C);
-        Step(12);
+        run.Tap(Keys.C);
+        run.Step(12);
         Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
-        Capture("01-blast-cast");
-        Step((int)MathF.Round(world.Setup.Spells.EnergyBoltSeconds / World.TickSeconds) - 14);
+        run.Capture("01-blast-cast");
+        run.Step((int)MathF.Round(world.Setup.Spells.EnergyBoltSeconds / World.TickSeconds) - 14);
         Assert.Single(world.Player.CaptureState().Spells.EnergyBolts);
-        Capture("01-blast-release");
+        run.Capture("01-blast-release");
         var start = world.Player.Position;
         input.SetKey(Keys.D, true);
-        Step(120);
+        run.Step(120);
         Assert.True(world.Player.Position.X > start.X + 500, "Holding right should run the player along the trail.");
         Assert.NotNull(world.Respawn.CheckpointId);
-        Assert.True(File.Exists(Path.Combine(_saves, "save.json")), "Passing the first lantern should save.");
-        Capture("02-run");
+        Assert.False(File.Exists(_store.Path), "A single level leaves the saved game alone.");
+        run.Capture("02-run");
         for (var swing = 0; swing < 12; swing++)
         {
-            Tap(Keys.F);
-            Step(19);
+            run.Tap(Keys.F);
+            run.Step(19);
         }
 
         Assert.Contains(world.Level.Enemies.All, enemy => enemy.Health.Current < enemy.Health.Maximum); // Swinging on the way past hits someone.
-        Capture("03-fight");
-        Tap(Keys.Space, 15);
-        Step(30);
-        Capture("04-jump");
+        run.Capture("03-fight");
+        run.Tap(Keys.Space, 15);
+        run.Step(30);
+        run.Capture("04-jump");
         for (var swing = 0; swing < 10; swing++)
         {
-            Tap(Keys.F);
-            Step(19);
+            run.Tap(Keys.F);
+            run.Step(19);
             if (swing % 3 == 2)
             {
-                Tap(Keys.Space, 20);
+                run.Tap(Keys.Space, 20);
             }
         }
 
-        Capture("05-later");
+        run.Capture("05-later");
         input.SetKey(Keys.D, false);
-        Tap(Keys.Q, 45);
-        Step(15);
-        Assert.True(Capture("06-shot", count: true) > 100);
-        if (_output is not null)
+        run.Tap(Keys.Q, 45);
+        run.Step(15);
+        Assert.True(run.Capture("06-shot", count: true) > 100);
+        run.WriteTrace("trace.txt");
+    }
+
+    /// <summary>The game as a player starts it: from the start of the opened world to its first save point, then down in a cave and up high.</summary>
+    [Fact]
+    public void TheOpenedWorldBootsPlaysAndDraws()
+    {
+        using var run = new SmokeRun(level: null, _store, _output);
+        var world = run.Game.Session.World;
+        run.Step(4);
+        Assert.Equal(LevelScreen.Briefing, run.Game.Screen);
+        Assert.True(run.Capture("opened-0-briefing", count: true) > 100);
+        run.Tap(Keys.Enter);
+        run.Step(30);
+        Assert.True(world.Player.IsGrounded);
+        run.Capture("opened-1-start");
+        run.Input.SetKey(Keys.D, true);
+        while (world.Respawn.CheckpointId is null && run.Tick < 600)
         {
-            File.WriteAllText(Path.Combine(_output, "trace.txt"), trace.ToString());
+            run.Step(1);
+        }
+
+        run.Input.SetKey(Keys.D, false);
+        run.Step(30);
+        Assert.Equal(new PlayerSave(LevelFiles.OpenedWorld(), world.Respawn.CheckpointId!.Value, world.Respawn.HitPoints), _store.TryLoad());
+        run.Capture("opened-2-save-point");
+
+        // Every long cave and every long stretch up high has a save point.
+        var saves = world.Level.SavePoints.OrderBy(save => save.Spec.Position.Y).ToArray();
+        foreach (var (name, save) in new[] { ("cave", saves[0]), ("high", saves[^1]) })
+        {
+            world.Travel(save.Spec.Position);
+            run.Step(30);
+            Assert.True(world.Player.IsGrounded);
+            Assert.InRange((world.Player.Position - save.Spec.Position).Length(), 0f, 4f);
+            Assert.True(run.Capture($"opened-3-{name}", count: true) > 100);
+        }
+    }
+
+    [Fact]
+    public void ASaveFromAnotherWorldStartsAtTheStart()
+    {
+        Assert.True(_store.TrySave(new("ember-crossing", 27, 1)));
+        var file = File.ReadAllBytes(_store.Path);
+        var maximum = Roster.HeroHealth;
+        long savePoint;
+        using (var game = new SideScrollerGame(new GameOptions { SaveStore = _store, Silent = true }))
+        {
+            Assert.Null(game.Session.World.Respawn.CheckpointId);
+            Assert.Equal(maximum, game.Session.World.Player.Health.Current);
+            savePoint = game.Session.World.Level.SavePoints[^1].Spec.ThingId;
+        }
+
+        Assert.Equal(file, File.ReadAllBytes(_store.Path));
+
+        // It is the name that counts: a save point with that number does not help, and the same save of this world is used.
+        foreach (var (level, expected) in new (string, long?)[] { ("ember-crossing", null), (LevelFiles.OpenedWorld(), savePoint) })
+        {
+            Assert.True(_store.TrySave(new(level, savePoint, 1)));
+            using var game = new SideScrollerGame(new GameOptions { SaveStore = _store, Silent = true });
+            Assert.Equal(expected, game.Session.World.Respawn.CheckpointId);
+            Assert.Equal(expected is null ? maximum : 1, game.Session.World.Player.Health.Current);
         }
     }
 
@@ -262,96 +254,48 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheHeroRidesTheHorseByTheTrailhead()
     {
-        if (_output is not null)
-        {
-            Directory.CreateDirectory(_output);
-        }
+        using var run = new SmokeRun(SmokeLevel.Write(Path.Combine(_saves, "level")), _store, _output);
+        var (world, input) = (run.Game.Session.World, run.Input);
 
-        using var graphics = new GraphicsTestContext();
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
-        using var renderer = new Renderer2D(game.Camera, graphics.Device);
-        var input = new InputState();
-        game.Camera.SetViewport(Width, Height);
-        game.Initialize();
-        var tick = 0L;
-        var frames = 0L;
-        var world = game.Session.World;
-
-        void Step(int ticks)
-        {
-            for (var i = 0; i < ticks; i++)
-            {
-                tick++;
-                game.Update(new FrameTime(World.TickSeconds, tick * (double)World.TickSeconds, tick), input);
-                input.EndFrame();
-                if (tick % 2 == 0)
-                {
-                    frames++;
-                    game.AdvancePresentation(new FrameTime(1f / 60f, frames / 60.0, frames));
-                }
-            }
-        }
-
-        void Capture(string name)
-        {
-            if (_output is null) return;
-            using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
-            using (graphics.Device.UseRenderTarget(target, Color4b.Black))
-            {
-                renderer.BeginFrame(Width, Height);
-                game.RenderFrame(renderer, new FrameTime(1f / 60f, frames / 60.0, frames));
-                renderer.EndFrame();
-            }
-
-            target.SavePng(Path.Combine(_output, name + ".png"));
-        }
-
-        void Tap(Keys key, int holdTicks = 2)
-        {
-            input.SetKey(key, true);
-            Step(holdTicks);
-            input.SetKey(key, false);
-        }
-
-        Step(4);
-        Tap(Keys.Enter);
-        Step(40);
+        run.Step(4);
+        run.Tap(Keys.Enter);
+        run.Step(40);
         var horse = Assert.Single(world.Level.Mounts);
         Assert.Null(horse.Rider);
-        Capture("ride-0-horse-waiting");
-        Tap(Keys.E);
+        run.Capture("ride-0-horse-waiting");
+        run.Tap(Keys.E);
         Assert.Null(world.Player.Mount); // Too far away.
         input.SetKey(Keys.D, true);
-        while (world.Player.Position.X < horse.Body.Position.X - 30 && tick < 400)
+        while (world.Player.Position.X < horse.Body.Position.X - 30 && run.Tick < 400)
         {
-            Step(1);
+            run.Step(1);
         }
 
         input.SetKey(Keys.D, false);
-        Step(20);
-        Tap(Keys.E);
+        run.Step(20);
+        run.Tap(Keys.E);
         Assert.Same(horse, world.Player.Mount);
         Assert.Same(world.Player, horse.Rider);
-        Step(30);
-        Capture("ride-1-mounted");
+        run.Step(30);
+        run.Capture("ride-1-mounted");
         var start = world.Player.Position.X;
         input.SetKey(Keys.D, true);
-        Step(12);
-        Capture("ride-2-setting-off");
-        Step(33);
-        Capture("ride-3-gallop");
+        run.Step(12);
+        run.Capture("ride-2-setting-off");
+        run.Step(33);
+        run.Capture("ride-3-gallop");
         Assert.True(world.Player.Position.X - start > world.Setup.Traversal.RunSpeed * .75f * 1.1f, "A rider covers more ground than a runner.");
         Assert.Equal(world.Player.Feet.X, horse.Feet.X, 1f);
         input.SetKey(Keys.D, false);
-        Step(20);
-        Tap(Keys.Space, 14);
-        Capture("ride-4-jump");
-        Step(50);
+        run.Step(20);
+        run.Tap(Keys.Space, 14);
+        run.Capture("ride-4-jump");
+        run.Step(50);
         Assert.True(world.Player.IsGrounded);
-        Tap(Keys.F);
-        Step(10);
-        Capture("ride-5-swing");
-        Step(30);
+        run.Tap(Keys.F);
+        run.Step(10);
+        run.Capture("ride-5-swing");
+        run.Step(30);
         // A thrown spear leaves the rider's hand, not where the hand would be on foot.
         world.Arsenal.EquipWeapons(new(WeaponId.ThrowingSpears, WeaponId.Sword));
         var lift = horse.Seat.Y - world.Player.Feet.Y - world.Arsenal.Director.Moves.Skeleton.Joints[(int)App2d.Cast.Skeletons.PersonSkeleton.Hips].Rest.Translation.Y * world.Arsenal.Director.Scale;
@@ -360,7 +304,7 @@ public sealed class GameSmokeTests : IDisposable
         input.SetKey(Keys.F, true);
         for (var i = 0; i < 120 && thrown is null; i++)
         {
-            Step(1);
+            run.Step(1);
             thrown = world.Events.OfType<WeaponThrown>().FirstOrDefault();
         }
 
@@ -369,18 +313,18 @@ public sealed class GameSmokeTests : IDisposable
         // On foot the hand lets go a little above the middle of the body.
         var onFoot = world.Setup.Traversal.PlayerColliderSize.Y / 2;
         Assert.True(thrown.Position.Y - world.Player.Feet.Y > onFoot + lift, $"Thrown from {thrown.Position.Y - world.Player.Feet.Y} above the ground with a lift of {lift}.");
-        Step(40);
+        run.Step(40);
         input.SetKey(Keys.A, true);
-        Step(25);
-        Capture("ride-6-turned-back");
+        run.Step(25);
+        run.Capture("ride-6-turned-back");
         input.SetKey(Keys.A, false);
-        Step(40);
-        Tap(Keys.E);
+        run.Step(40);
+        run.Tap(Keys.E);
         Assert.Null(world.Player.Mount);
         Assert.Null(horse.Rider);
         var left = horse.Body.Position;
-        Step(60);
-        Capture("ride-7-dismounted");
+        run.Step(60);
+        run.Capture("ride-7-dismounted");
         Assert.Equal(left.X, horse.Body.Position.X, 1f);
         Assert.True(MathF.Abs(horse.Body.Position.Y - left.Y) < 8, "A horse left on the ground stays on it.");
     }
@@ -398,7 +342,7 @@ public sealed class GameSmokeTests : IDisposable
         settings.Controls.Bind(GameAction.LeftWeapon, Keys.K);
         settings.Controls.Bind(GameAction.Spell1, GamepadButton2D.DPadDown);
         Assert.True(new SettingsStore(user.Settings).TrySave(settings));
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(user.PlayerSave), Silent = true });
+        using var game = new SideScrollerGame(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = new(user.PlayerSave), Silent = true });
         using var renderer = new Renderer2D(game.Camera, graphics.Device);
         using var surface = new FocusedSurface { Size = new(Width, Height) };
         using var target = RenderCapture2D.CreateTarget(graphics.Device, Width, Height);
@@ -657,11 +601,108 @@ public sealed class GameSmokeTests : IDisposable
         public void ReleaseMouse(Point at, MouseButtons button) => OnMouseUp(new(button, 1, at.X, at.Y, 0));
     }
 
-    public void Dispose()
+    /// <summary>The real game without a window, played tick by tick from scripted keys. Every second tick is followed by a presented frame.</summary>
+    private sealed class SmokeRun : IDisposable
     {
-        if (Directory.Exists(_saves))
+        private readonly GraphicsTestContext _graphics = new();
+        private readonly Renderer2D _renderer;
+        private readonly StringBuilder _trace = new();
+        private readonly string? _output;
+        private long _frames;
+
+        /// <param name="level">A single level, or null for the opened world.</param>
+        /// <param name="output">Where to keep drawn frames as PNGs, or null to keep none.</param>
+        public SmokeRun(string? level, SaveStore saves, string? output)
         {
-            Directory.Delete(_saves, recursive: true);
+            _output = output;
+            if (output is not null)
+            {
+                Directory.CreateDirectory(output);
+            }
+
+            Game = new(new GameOptions { Level = level, SaveStore = saves, Silent = true });
+            _renderer = new(Game.Camera, _graphics.Device);
+            Game.Camera.SetViewport(Width, Height);
+            Game.Initialize();
+        }
+
+        public SideScrollerGame Game { get; }
+        public InputState Input { get; } = new();
+        public long Tick { get; private set; }
+
+        public void Step(int ticks)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                Tick++;
+                Game.Update(new FrameTime(World.TickSeconds, Tick * (double)World.TickSeconds, Tick), Input);
+                Input.EndFrame();
+                if (Tick % 2 == 0)
+                {
+                    _frames++;
+                    Game.AdvancePresentation(Frame);
+                }
+
+                if (Tick % 20 == 0)
+                {
+                    var player = Game.Session.World.Player;
+                    var enemies = Game.Session.World.Level.Enemies.All;
+                    _trace.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{Tick,5} pos=({player.Position.X:0.00},{player.Position.Y:0.00}) vel=({player.Body.LinearVelocity.X:0.00},{player.Body.LinearVelocity.Y:0.00}) hp={player.Health.Current} grounded={player.IsGrounded} enemiesAlive={enemies.Count(e => e.IsAlive)} enemyHp={string.Join(',', enemies.Select(e => e.Health.Current))}"));
+                }
+            }
+        }
+
+        public void Tap(Keys key, int holdTicks = 2)
+        {
+            Input.SetKey(key, true);
+            Step(holdTicks);
+            Input.SetKey(key, false);
+        }
+
+        /// <summary>Draws the frame. Returns how many distinct colours it has when asked to count.</summary>
+        public int Capture(string name, bool count = false)
+        {
+            using var target = RenderCapture2D.CreateTarget(_graphics.Device, Width, Height);
+            using (_graphics.Device.UseRenderTarget(target, Color4b.Black))
+            {
+                _renderer.BeginFrame(Width, Height);
+                Game.RenderFrame(_renderer, Frame);
+                _renderer.EndFrame();
+            }
+
+            if (_output is not null)
+            {
+                target.SavePng(Path.Combine(_output, name + ".png"));
+            }
+
+            if (!count)
+            {
+                return 0;
+            }
+
+            _graphics.Device.SetRenderTarget(null);
+            var pixels = new Color4b[Width * Height];
+            target.GetData(pixels);
+            return pixels.Distinct().Count();
+        }
+
+        public void WriteTrace(string name)
+        {
+            if (_output is not null)
+            {
+                File.WriteAllText(Path.Combine(_output, name), _trace.ToString());
+            }
+        }
+
+        private FrameTime Frame => new(1f / 60f, _frames / 60.0, _frames);
+
+        public void Dispose()
+        {
+            _renderer.Dispose();
+            Game.Dispose();
+            _graphics.Dispose();
         }
     }
+
+    public void Dispose() => SmokeLevel.Delete(_saves);
 }

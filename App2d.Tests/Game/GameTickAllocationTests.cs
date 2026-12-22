@@ -13,7 +13,7 @@ public sealed class GameTickAllocationTests : IDisposable
     [Fact]
     public void AQuietTickAndFrameAllocateNothing()
     {
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
+        using var game = new SideScrollerGame(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = new(Path.Combine(_saves, "save.json")), Silent = true });
         var input = new InputState();
         game.Camera.SetViewport(1280, 720);
         game.Initialize();
@@ -66,11 +66,5 @@ public sealed class GameTickAllocationTests : IDisposable
         Assert.True(quietFrames >= frames * .85, $"Only {quietFrames} of {frames} presented frames allocated nothing.");
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_saves))
-        {
-            Directory.Delete(_saves, recursive: true);
-        }
-    }
+    public void Dispose() => SmokeLevel.Delete(_saves);
 }

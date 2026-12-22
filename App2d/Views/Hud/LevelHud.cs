@@ -85,7 +85,7 @@ internal static class LevelHud
         renderer.DrawScreenText(gamepad ? "View  Equipment   /   Menu  Pause" : "F7  Equipment   /   P  Pause", new(x + 14f, y + height - 13f), Muted, .68f * textScale);
     }
 
-    public static void DrawScreen(Renderer2D renderer, LevelScreen screen, LevelInfo level, bool hasCheckpoint, bool progressSaved, bool hasNextLevel, bool gamepad)
+    public static void DrawScreen(Renderer2D renderer, LevelScreen screen, LevelInfo level, bool hasCheckpoint, bool gamepad)
     {
         var size = renderer.View.TargetBounds.Size;
         var (origin, scale) = Layout(size);
@@ -97,7 +97,7 @@ internal static class LevelHud
         var (label, heading, body, action) = screen switch
         {
             LevelScreen.Briefing => ("EXPEDITION", level.Name, level.Briefing, hasCheckpoint ? "Continue from checkpoint" : "Begin expedition"),
-            LevelScreen.Cleared => (level.Name, "Signal lit", progressSaved ? level.Cleared : "The way is open. Your progress could not be saved.", hasNextLevel ? "Continue" : "Play again"),
+            LevelScreen.Cleared => (level.Name, "Signal lit", level.Cleared, "Play again"),
             _ => throw new ArgumentOutOfRangeException(nameof(screen)),
         };
         renderer.DrawScreenRoundedRectangle(new(0f, 0f, size.X, size.Y), 0f, Scrim);

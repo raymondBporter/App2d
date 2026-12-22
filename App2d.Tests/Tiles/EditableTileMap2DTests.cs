@@ -7,14 +7,54 @@ namespace App2d.Tests.Tiles;
 public sealed class EditableTileMap2DTests
 {
     [Fact]
-    public void TileCellPacksTypeAndTilesetIntoOneByte()
+    public void ACellKeepsItsKindTilesetAndBackWall()
     {
-        var tile = new TileCell2D(TileKind2D.Solid | TileKind2D.Grippable, 2);
+        Assert.Equal(2, Marshal.SizeOf<TileCell2D>());
+        Assert.Equal(0x0325, new TileCell2D(TileKind2D.Solid | TileKind2D.Grippable, 2, 3).Packed);
+        for (var kind = 0; kind < 16; kind++)
+        {
+            for (byte tileset = 0; tileset < 16; tileset++)
+            {
+                for (byte backWall = 0; backWall <= 16; backWall++)
+                {
+                    var cell = new TileCell2D((TileKind2D)kind, tileset, backWall);
+                    Assert.Equal(((TileKind2D)kind, tileset, backWall, backWall > 0), (cell.Kind, cell.TilesetIndex, cell.BackWall, cell.HasBackWall));
+                    Assert.Equal(cell, new TileCell2D(cell.Packed));
+                }
+            }
+        }
+    }
 
-        Assert.Equal(1, Marshal.SizeOf<TileCell2D>());
-        Assert.Equal(0x25, tile.Packed);
-        Assert.Equal(TileKind2D.Solid | TileKind2D.Grippable, tile.Kind);
-        Assert.Equal(2, tile.TilesetIndex);
+    [Fact]
+    public void SpareBitsAndUnknownBackWallsAreRefused()
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new TileCell2D((ushort)0x2000));
+        Assert.ThrowsAny<ArgumentException>(() => new TileCell2D((ushort)0x1100));
+        Assert.ThrowsAny<ArgumentException>(() => new TileCell2D(TileKind2D.Empty, 0, 17));
+
+        // A map refuses a back wall from a tileset that it does not have.
+        var map = new EditableTileMap2D(4, 4, 32f, 2, tilesetIds: ["cave", "moss"]);
+        map.SetTile(1, 1, new(TileKind2D.Empty, 0, 2));
+        Assert.ThrowsAny<ArgumentException>(() => map.SetTile(1, 1, new(TileKind2D.Empty, 0, 3)));
+        Assert.ThrowsAny<ArgumentException>(() => map.SetChunkCells(new(0, 0), [default, default, default, new(TileKind2D.Empty, 0, 3)]));
+        Assert.Equal(2, map.GetBackWall(1, 1));
+    }
+
+    [Fact]
+    public void SettingAKindKeepsTheBackWall()
+    {
+        var map = new EditableTileMap2D(4, 4, 32f, 2, tilesetIds: ["cave", "moss"]);
+        map.SetTile(2, 3, new(TileKind2D.Empty, 1, 2));
+
+        map.SetTileKind(2, 3, TileKind2D.OneWay);
+
+        Assert.Equal(new TileCell2D(TileKind2D.OneWay, 1, 2), map.GetTile(2, 3));
+
+        map.SetChunkTiles(new(1, 1), [TileKind2D.Empty, TileKind2D.Empty, TileKind2D.Ladder, TileKind2D.Empty]);
+
+        Assert.Equal(new TileCell2D(TileKind2D.Ladder, 1, 2), map.GetTile(2, 3));
+        Assert.Equal(0, map.GetBackWall(3, 3));
+        Assert.Equal(0, map.GetBackWall(-1, 3));
     }
 
     [Fact]

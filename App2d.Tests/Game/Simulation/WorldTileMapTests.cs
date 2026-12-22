@@ -33,6 +33,32 @@ public sealed class WorldTileMapTests
     }
 
     [Fact]
+    public void ACombinedMapFindsEachMapsOwnBackWallTileset()
+    {
+        var left = new EditableTileMap2D(3, 4, 32, 2, new(-96, 0), ["grass", "stone"]);
+        var right = new EditableTileMap2D(3, 4, 32, 2, Vector2f.Zero, ["moss", "grass"]);
+        left.SetTile(2, 0, new(TileKind2D.Empty, 0, 2));
+        right.SetTile(0, 0, new(TileKind2D.Solid, 1, 1));
+        right.SetTile(1, 0, new(TileKind2D.Empty, 0, 2));
+        using var world = new WorldTileMap2D([left, right]);
+        Assert.Equal(["grass", "stone", "moss"], world.TilesetIds);
+
+        // The picture of a chunk takes its neighbour's cells whole as well.
+        foreach (var map in new IChunkedTileMap2D[] { world, TerrainChunk.Capture(world, new(1, 0), 1) })
+        {
+            Assert.Equal("stone", BackWallOf(map, 2));
+            Assert.Equal("moss", BackWallOf(map, 3));
+            Assert.Equal("grass", map.TilesetIds[map.GetTilesetIndex(3, 0)]);
+            Assert.Equal("grass", BackWallOf(map, 4));
+            Assert.Equal(0, map.GetBackWall(2, 1));
+        }
+
+        Assert.Equal(0, world.GetBackWall(6, 0));
+
+        static string BackWallOf(IChunkedTileMap2D map, int x) => map.TilesetIds[map.GetBackWall(x, 0) - 1];
+    }
+
+    [Fact]
     public void SparseGapsAreEmptyAndDisposalUnsubscribes()
     {
         var left = new EditableTileMap2D(2, 2, 32, 2);

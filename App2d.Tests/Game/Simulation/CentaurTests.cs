@@ -3,6 +3,7 @@ using App2d.Cast.Skeletons;
 using App2d.Core.Collision;
 using App2d.Core.Collision.BroadPhase;
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.Tiles;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
@@ -10,20 +11,33 @@ using System.Numerics;
 
 namespace App2d.Tests.Game.Simulation;
 
-/// <summary>The campaign's first level, played without drawing it.</summary>
-public sealed class EmberCrossingTests
+/// <summary>Centaurs, a lantern and a pit on level ground, played without drawing them.</summary>
+public sealed class CentaurTests
 {
-    private static World LoadWorld(SavedProgress? progress = null) => new(LevelFiles.CreateSetup(LevelFiles.Load("ember-crossing"), progress));
+    private const float Tile = 32f;
+    private const int PitColumn = 34;
+    private static readonly LevelThing Spawn = new(1, ThingKind.PlayerSpawn, "Trailhead", true, new(208f, 34f));
+    private static readonly LevelThing Lantern = new(2, ThingKind.SavePoint, "Trailhead lantern", true, new(368f, 34f));
 
-    private static Enemy FindCentaur(World world) => Assert.Single(world.Level.Enemies.All, enemy => enemy.Type == Roster.Centaur);
+    private static World CreateWorld(LevelThing[] things, SavedProgress? progress = null)
+    {
+        // The feet of everything on the ground are at height 0.
+        var map = new EditableTileMap2D(224, 48, Tile, 32, new(0f, -12f * Tile));
+        map.Fill((x, y) => y < 12 && x is < PitColumn - 1 or > PitColumn + 1 ? TileKind2D.Solid : TileKind2D.Empty);
+        return new(new(LevelFiles.HeroTraversal(), map, [Spawn, .. things]) { PlayerMaximumHealth = Roster.HeroHealth, SavedProgress = progress });
+    }
+
+    private static LevelThing Place(long id, EnemyType enemy, float x, float y = 47f) => new(id, ThingKind.Enemy, null, true, new(x, y)) { Enemy = enemy };
+
+    private static Enemy Find(World world, EnemyType type) => Assert.Single(world.Level.Enemies.All, enemy => enemy.Type == type);
 
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
     public void CentaurSpearCanHitAGroundedPlayerOnEitherSide(int side)
     {
-        using var world = LoadWorld();
-        var centaur = FindCentaur(world);
+        using var world = CreateWorld([Place(3, Roster.Centaur, 4000f)]);
+        var centaur = Find(world, Roster.Centaur);
         world.Player.Reset(new(centaur.Position.X + side * 62f, 34f));
         var sawJab = false;
         for (var tick = 0; tick < 104; tick++)
@@ -41,8 +55,8 @@ public sealed class EmberCrossingTests
     [InlineData(1)]
     public void CentaurArcherDrawsThenHitsAGroundedPlayerOnEitherSide(int side)
     {
-        using var world = LoadWorld();
-        var archer = Assert.Single(world.Level.GoalGuardians, enemy => enemy.Type == Roster.CentaurArcher);
+        using var world = CreateWorld([Place(3, Roster.CentaurArcher, 4000f)]);
+        var archer = Find(world, Roster.CentaurArcher);
         world.Player.Reset(new(archer.Position.X + 140 * side, 34));
         var fired = false;
         for (var tick = 0; tick < 215 && world.Player.Health.Current == world.Player.Health.Maximum; tick++)
@@ -57,8 +71,8 @@ public sealed class EmberCrossingTests
     [Fact]
     public void CentaurTelegraphsThenGallopsWithAnIndependentSpearAttack()
     {
-        using var world = LoadWorld();
-        var centaur = FindCentaur(world);
+        using var world = CreateWorld([Place(3, Roster.Centaur, 4000f)]);
+        var centaur = Find(world, Roster.Centaur);
         var start = centaur.Position;
         world.Player.Reset(new(start.X - 208f, 34f));
         var allCues = new List<string>();
@@ -107,67 +121,9 @@ public sealed class EmberCrossingTests
     }
 
     [Fact]
-    public void StonewatchFerryCarriesAStationaryRiderAcrossTheGap()
+    public void ALanternRestoresThePlayerAfterAFallAndOnReload()
     {
-        using var world = LoadWorld();
-        var ferry = Assert.Single(world.Level.Objects);
-        var start = ferry.Position;
-        world.Player.Reset(start + new Vector2f(-210f, 50f));
-        for (var tick = 0; tick < 77; tick++)
-        {
-            world.Step(default);
-        }
-
-        var boarding = ferry.Position.X;
-        Assert.InRange(boarding, 4096f, 4300f);
-        world.Player.Reset(new(boarding, ferry.Body!.WorldBounds.Top + world.Setup.Traversal.PlayerColliderSize.Y * .5f + 2f));
-        for (var tick = 0; tick < 55; tick++)
-        {
-            world.Step(default);
-        }
-
-        Assert.True(world.Player.IsGrounded);
-        Assert.True(world.Player.Position.X > boarding + 65f);
-        Assert.InRange(world.Player.Position.X - ferry.Position.X, -16f, 16f);
-    }
-
-    [Fact]
-    public void SignalRequiresDefeatingTheCentaurAndTouchingTheFlag()
-    {
-        using var world = LoadWorld();
-        var flag = world.Level.GoalThing!.Position;
-        var centaur = FindCentaur(world);
-        var atFlag = flag + new Vector2f(0f, world.Setup.Traversal.PlayerColliderSize.Y * .5f + 2f);
-
-        world.Player.Reset(atFlag);
-        world.Step(default);
-        Assert.False(world.Level.IsGoalUnlocked);
-        Assert.Equal(2, world.Level.GoalGuardians.Count);
-        Assert.False(world.ReachedGoal);
-
-        Assert.True(centaur.TakeDamage(centaur.Health.Maximum, Vector2f.Zero));
-        world.Step(default);
-        Assert.False(world.Level.IsGoalUnlocked);
-        Assert.False(world.ReachedGoal);
-        var archer = Assert.Single(world.Level.GoalGuardians, enemy => enemy.Type == Roster.CentaurArcher);
-        Assert.True(archer.TakeDamage(archer.Health.Maximum, Vector2f.Zero));
-        world.Player.Reset(atFlag + new Vector2f(0f, 250f));
-        world.Step(default);
-        Assert.True(world.Level.IsGoalUnlocked);
-        Assert.False(world.ReachedGoal);
-
-        world.Player.Reset(atFlag);
-        world.Step(default);
-        Assert.True(world.ReachedGoal);
-        Assert.Single(world.Events.OfType<GoalReached>());
-        world.Step(default);
-        Assert.Empty(world.Events.OfType<GoalReached>());
-    }
-
-    [Fact]
-    public void FirstLanternRestoresThePlayerAfterAFallAndOnReload()
-    {
-        using var world = LoadWorld();
+        using var world = CreateWorld([Lantern]);
         var checkpoints = new List<CheckpointActivated>();
         for (var tick = 0; tick < 60; tick++)
         {
@@ -177,11 +133,9 @@ public sealed class EmberCrossingTests
 
         var first = Assert.Single(checkpoints);
         var checkpoint = world.Level.FindSavePoint(first.CheckpointId)!;
-        Assert.Equal("Trailhead lantern", checkpoint.Name);
-        using var levelData = LevelFiles.Load("ember-crossing");
-        Assert.Equal("Fernbank", Zone.FindAt(levelData.Zones.AsSpan(), checkpoint.Position)?.Name);
+        Assert.Equal(Lantern, checkpoint);
 
-        world.Player.Reset(new(34.5f * world.Setup.Traversal.TileSize, -40f));
+        world.Player.Reset(new((PitColumn + .5f) * Tile, -40f));
         var respawns = new List<PlayerRespawned>();
         for (var tick = 0; tick < 180; tick++)
         {
@@ -191,24 +145,25 @@ public sealed class EmberCrossingTests
 
         Assert.Equal(checkpoint.Position, Assert.Single(respawns).Position);
 
-        using var continued = LoadWorld(new(first.CheckpointId, first.HitPoints));
+        using var continued = CreateWorld([Lantern], new(first.CheckpointId, first.HitPoints));
         Assert.Equal(first.CheckpointId, continued.Respawn.CheckpointId);
         Assert.Equal(checkpoint.Position, continued.Player.Position);
         Assert.True(Assert.Single(continued.Level.SavePoints, point => point.Spec.ThingId == first.CheckpointId).IsActive);
     }
 
     [Fact]
-    public void TheLevelPlaysOutTheSameWhicheverBroadPhasesHoldItsColliders()
+    public void ALevelPlaysOutTheSameWhicheverBroadPhasesHoldItsColliders()
     {
         static List<(Vector2f, int)> Play(Action<CollisionSystem2D> configure)
         {
-            using var world = LoadWorld();
+            using var world = CreateWorld([Place(3, Roster.Centaur, 4000f), Place(4, Roster.CentaurArcher, 4450f), Place(5, Roster.SpearGuard, 3700f), Place(6, Roster.Swordsman, 4250f)]);
             configure(world.Physics.CollisionSystem);
-            world.Player.Reset(new(FindCentaur(world).Position.X - 150f, 34f));
+            world.Player.Reset(new(Find(world, Roster.Centaur).Position.X - 150f, 34f));
             var trace = new List<(Vector2f, int)>();
             for (var tick = 0; tick < 600; tick++)
             {
-                world.Step(new PlayerCommand(1f, 0f, tick / 45 % 2 == 0, false, false, tick / 30 % 3 == 0));
+                // Back and forth among the enemies.
+                world.Step(new PlayerCommand(tick / 75 % 2 == 0 ? 1f : -1f, 0f, tick / 45 % 2 == 0, false, false, tick / 30 % 3 == 0));
                 trace.Add((world.Player.Position, world.Player.Health.Current));
                 trace.AddRange(world.Level.Enemies.All.Select(enemy => (enemy.Position, enemy.Health.Current)));
             }

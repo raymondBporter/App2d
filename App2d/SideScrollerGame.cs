@@ -19,18 +19,18 @@ namespace App2d;
 /// <summary>How the game is started.</summary>
 public sealed record GameOptions
 {
-    /// <summary>A single level to play without saving campaign progress: a folder name or the path of a <c>world.json</c>.</summary>
+    /// <summary>A level to play instead of the opened world, without saving progress: a folder name or the path of a <c>world.json</c>.</summary>
     public string? Level { get; init; }
-    /// <summary>Where campaign progress is kept. Settings live alongside it in the same user directory.</summary>
+    /// <summary>Where progress in the opened world is kept. Settings live alongside it in the same user directory.</summary>
     public SaveStore? SaveStore { get; init; }
     /// <summary>Starts with sound effects and music turned all the way down.</summary>
     public bool Silent { get; init; }
 }
 
 /// <summary>
-/// The game: a campaign of levels played one after another. It owns what lasts for the whole run (sound, music, the save
-/// file, the tool windows) and one <see cref="LevelSession"/> at a time, which it replaces to restart a level or go on to the
-/// next. Around the level it shows a briefing, a pause screen and a cleared screen.
+/// The game: one world, or a single level on its own. It owns what lasts for the whole run (sound, music, the save file, the
+/// tool windows) and one <see cref="LevelSession"/> at a time, which it replaces to restart the level. Around the level it
+/// shows a briefing, a pause screen and a cleared screen.
 /// </summary>
 public sealed class SideScrollerGame : Game2D
 {
@@ -44,15 +44,15 @@ public sealed class SideScrollerGame : Game2D
     private readonly PauseMenu _pauseMenu;
     private readonly bool _silent;
     private double _nextPreview;
-    private readonly string[] _levels;
-    /// <summary>Null when a single level is played outside the campaign.</summary>
+    /// <summary>What is played, as <see cref="LevelFiles.Load"/> takes it.</summary>
+    private readonly string _level;
+    /// <summary>Null when a single level is played instead of the opened world.</summary>
     private readonly SaveStore? _saveStore;
     private LevelSession _session = null!;
     private TileEditor _editor = null!;
     private MapPicker _mapPicker = null!;
-    private int _levelIndex;
     private LevelScreen _screen;
-    private bool _hasCheckpoint, _progressSaved, _showZones, _isControllerConnected, _paperDollWasOpen;
+    private bool _hasCheckpoint, _showZones, _isControllerConnected, _paperDollWasOpen;
 
     public SideScrollerGame(GameOptions options)
     {
@@ -61,8 +61,8 @@ public sealed class SideScrollerGame : Game2D
         _sounds = new(AssetPaths.Current.SoundEffects, SoundEffectCues.Cues);
         _music = new(_soundtrack.Cues);
         _musicDirector = new(_soundtrack, _music.Select);
-        var campaign = options.SaveStore ?? SaveStore.CreateDefault();
-        _settingsStore = SettingsStore.Alongside(campaign);
+        var saveStore = options.SaveStore ?? SaveStore.CreateDefault();
+        _settingsStore = SettingsStore.Alongside(saveStore);
         _settings = _settingsStore.Load();
         _pauseMenu = new(_settings);
         _silent = options.Silent;
@@ -72,38 +72,24 @@ public sealed class SideScrollerGame : Game2D
         _toolUi = new(Textures, DebugPanel, _settings.Controls);
         RegisterDebugControls();
 
-        PlayerSave? save = null;
-        if (options.Level is { } single)
+        _level = options.Level ?? LevelFiles.OpenedWorld();
+        SavedProgress? progress = null;
+        if (options.Level is null)
         {
-            _levels = [single];
-        }
-        else
-        {
-            _levels = LevelFiles.Campaign();
-            _saveStore = campaign;
-            save = _saveStore.TryLoad();
-            _levelIndex = Math.Max(0, Array.IndexOf(_levels, save?.Level));
+            _saveStore = saveStore;
+            // A save of another world says nothing about this one. It stays in its file until the player saves again.
+            if (saveStore.TryLoad() is { SavePointId: > 0 } save && save.Level == _level)
+            {
+                progress = new(save.SavePointId, save.HitPoints);
+            }
         }
 
-        // StartLevel loads the current map. Check the rest of the campaign's references before play.
-        for (var i = 0; i < _levels.Length; i++)
-        {
-            if (i == _levelIndex) continue;
-            using var level = LevelFiles.Load(_levels[i]);
-            _ = LevelFiles.CreateSetup(level, null);
-        }
-        StartLevel(_levelIndex, save is { SavePointId: > 0 } ? new(save.SavePointId, save.HitPoints) : null);
-        if (save is { Completed: true } && _hasCheckpoint)
-        {
-            _progressSaved = true;
-            _screen = LevelScreen.Cleared;
-        }
+        StartLevel(progress);
     }
 
     internal LevelSession Session => _session;
     internal LevelScreen Screen => _screen;
     private LevelInfo Info => _session.Asset.Info;
-    private bool HasNextLevel => _levelIndex + 1 < _levels.Length;
     public override IGameToolUi2D? ToolUi => _toolUi;
     public override bool ExitOnEscape => false;
     // Leave the objective and its binding hints visible above the three-line diagnostics.
@@ -121,17 +107,15 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
-    /// <summary>Loads a level of the campaign and puts it on screen behind its briefing, replacing the one being played.</summary>
-    private void StartLevel(int index, SavedProgress? progress)
+    /// <summary>Loads the level and puts it on screen behind its briefing, replacing the session that was being played.</summary>
+    private void StartLevel(SavedProgress? progress)
     {
         _editor?.Dispose();
         _session?.Dispose();
-        _levelIndex = index;
-        var level = LevelFiles.Load(_levels[index]);
+        var level = LevelFiles.Load(_level);
         _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls);
         PhysicsWorld = _session.World.Physics;
         _hasCheckpoint = _session.World.Respawn.CheckpointId is not null;
-        _progressSaved = false;
         _screen = LevelScreen.Briefing;
         _toolUi.PauseMenuOpen = false;
         _session.Paused = true;
@@ -210,12 +194,13 @@ public sealed class SideScrollerGame : Game2D
             var occurrence = events[i];
             if (occurrence is CheckpointActivated checkpoint)
             {
-                var saved = _saveStore?.TrySave(new(_levels[_levelIndex], checkpoint.CheckpointId, checkpoint.HitPoints)) ?? true;
+                var saved = _saveStore?.TrySave(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints)) ?? true;
                 _session.ShowSaveResult(saved, checkpoint.Position);
             }
             else if (occurrence is GoalReached)
             {
-                CompleteLevel();
+                _screen = LevelScreen.Cleared;
+                _session.Paused = true;
                 input.CancelButtons();
             }
         }
@@ -283,8 +268,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (accept)
             {
-                // On to the next level, or back to the first once the campaign is done.
-                StartLevel(HasNextLevel ? _levelIndex + 1 : 0, null);
+                StartLevel(null);
                 input.CancelButtons();
             }
 
@@ -360,22 +344,6 @@ public sealed class SideScrollerGame : Game2D
         }
     }
 
-    private void CompleteLevel()
-    {
-        var world = _session.World;
-        _progressSaved = true;
-        if (_saveStore is not null)
-        {
-            var checkpoint = world.Respawn.CheckpointId ?? world.Level.SavePoints.Select(point => (long?)point.Spec.ThingId).FirstOrDefault() ?? 0;
-            _progressSaved = HasNextLevel
-                ? _saveStore.TrySave(new(_levels[_levelIndex + 1], 0, world.Player.Health.Maximum))
-                : _saveStore.TrySave(new(_levels[_levelIndex], checkpoint, world.Player.Health.Current) { Completed = true });
-        }
-
-        _screen = LevelScreen.Cleared;
-        _session.Paused = true;
-    }
-
     public override void AdvancePresentation(FrameTime time)
     {
         _musicDirector.Update(_session.Asset.Zones.AsSpan(), _session.PlayerState.Position, time.DeltaSeconds);
@@ -430,7 +398,7 @@ public sealed class SideScrollerGame : Game2D
             }
             else
             {
-                LevelHud.DrawScreen(renderer, _screen, Info, _hasCheckpoint, _progressSaved, HasNextLevel, _isControllerConnected);
+                LevelHud.DrawScreen(renderer, _screen, Info, _hasCheckpoint, _isControllerConnected);
             }
         }
 
@@ -457,7 +425,7 @@ public sealed class SideScrollerGame : Game2D
         DebugPanel.Section("Level")
             .Button("Restart level", () =>
             {
-                StartLevel(_levelIndex, null);
+                StartLevel(null);
                 return $"Restarted {Info.Name}.";
             }, "Reload the level from its files and start it from the beginning.");
     }

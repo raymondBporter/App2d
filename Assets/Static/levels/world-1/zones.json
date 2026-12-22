@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "zones": [
+    {
+      "id": "zone-1",
+      "name": "Thornroot",
+      "minX": 0,
+      "minY": 0,
+      "maxX": 14336,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric",
+      "hint": "{Jump} jump  /  {LeftWeapon} left hand  /  {RightWeapon} right hand"
+    },
+    {
+      "id": "zone-2",
+      "name": "Stonewatch",
+      "minX": 14336,
+      "minY": 0,
+      "maxX": 26624,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval",
+      "hint": "{Up} climb  /  {Dash} dash",
+      "gamepadHint": "Left stick up to climb  /  {Dash} dash"
+    },
+    {
+      "id": "zone-3",
+      "name": "Amber Hollows",
+      "minX": 26624,
+      "minY": 0,
+      "maxX": 37888,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-4",
+      "name": "Glasswaste",
+      "minX": 37888,
+      "minY": 0,
+      "maxX": 49152,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "wasteland"
+    },
+    {
+      "id": "zone-5",
+      "name": "The Long Wall",
+      "minX": 49152,
+      "minY": 0,
+      "maxX": 60416,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-6",
+      "name": "Fernwood",
+      "minX": 60416,
+      "minY": 0,
+      "maxX": 74752,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-7",
+      "name": "King\u0027s Road",
+      "minX": 74752,
+      "minY": 0,
+      "maxX": 89088,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-8",
+      "name": "The Last Exchange",
+      "minX": 89088,
+      "minY": 0,
+      "maxX": 101376,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "wasteland"
+    },
+    {
+      "id": "zone-9",
+      "name": "The Old Growth",
+      "minX": 101376,
+      "minY": 0,
+      "maxX": 113664,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-10",
+      "name": "The Fallen March",
+      "minX": 113664,
+      "minY": 0,
+      "maxX": 124928,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-11",
+      "name": "Mossback Woods",
+      "minX": 124928,
+      "minY": 0,
+      "maxX": 138240,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-12",
+      "name": "Windcut Ridge",
+      "minX": 138240,
+      "minY": 0,
+      "maxX": 153600,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    }
+  ]
+}

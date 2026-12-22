@@ -60,6 +60,8 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
         ? _tiles[x, y].TilesetIndex
         : (byte)0;
 
+    public byte GetBackWall(int x, int y) => GetTile(x, y).BackWall;
+
     public TileCell2D GetTile(int x, int y) => GridSize.Contains(x, y)
         ? _tiles[x, y]
         : default;
@@ -68,17 +70,14 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
 
     public void SetTileKind(int x, int y, TileKind2D kind)
     {
-        var tilesetIndex = GetTilesetIndex(x, y);
-        SetTile(x, y, new TileCell2D(kind, tilesetIndex));
+        var tile = GetTile(x, y);
+        SetTile(x, y, new TileCell2D(kind, tile.TilesetIndex, tile.BackWall));
     }
 
     public void SetTile(int x, int y, TileCell2D tile)
     {
         var index = GridSize.GetIndex(x, y);
-        if (tile.TilesetIndex >= _tilesetIds.Length)
-        {
-            Ensure.ThrowOutOfRange(tile.TilesetIndex, "Tileset index must exist in the map catalog.");
-        }
+        RequireTilesets(tile);
 
         if (_tiles[index] == tile)
         {
@@ -110,6 +109,19 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
             {
                 ChunkChanged.Invoke(new TileChunk2D(chunkX, chunkY));
             }
+        }
+    }
+
+    private void RequireTilesets(TileCell2D tile)
+    {
+        if (tile.TilesetIndex >= _tilesetIds.Length)
+        {
+            Ensure.ThrowOutOfRange(tile.TilesetIndex, "Tileset index must exist in the map catalog.");
+        }
+
+        if (tile.BackWall > _tilesetIds.Length)
+        {
+            Ensure.ThrowOutOfRange(tile.BackWall, "The tileset of a back wall must exist in the map catalog.");
         }
     }
 
@@ -153,7 +165,7 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
         return destination[..(width * height)];
     }
 
-    /// <summary>Copies a chunk's packed one-byte cells in row-major order.</summary>
+    /// <summary>Copies a chunk's whole cells in row-major order.</summary>
     public ReadOnlySpan<TileCell2D> GetChunkCells(TileChunk2D chunk, Span<TileCell2D> destination)
     {
         var (startX, startY, width, height) = GetChunkRegion(chunk);
@@ -179,14 +191,14 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
             for (var x = 0; x < width; x++)
             {
                 var mapIndex = GridSize.GetIndex(startX + x, startY + y);
-                _tiles[mapIndex] = new TileCell2D(source[y * width + x], _tiles[mapIndex].TilesetIndex);
+                _tiles[mapIndex] = new TileCell2D(source[y * width + x], _tiles[mapIndex].TilesetIndex, _tiles[mapIndex].BackWall);
             }
         }
 
         ChunkChanged?.Invoke(chunk);
     }
 
-    /// <summary>Writes a chunk's packed one-byte cells.</summary>
+    /// <summary>Writes a chunk's whole cells.</summary>
     public void SetChunkCells(TileChunk2D chunk, ReadOnlySpan<TileCell2D> source)
     {
         var (startX, startY, width, height) = GetChunkRegion(chunk);
@@ -194,10 +206,7 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
 
         for (var index = 0; index < width * height; index++)
         {
-            if (source[index].TilesetIndex >= _tilesetIds.Length)
-            {
-                Ensure.ThrowOutOfRange(source[index].TilesetIndex, "Tileset index must exist in the map catalog.");
-            }
+            RequireTilesets(source[index]);
         }
 
         for (var y = 0; y < height; y++)

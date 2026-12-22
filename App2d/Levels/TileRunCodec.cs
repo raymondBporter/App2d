@@ -1,17 +1,20 @@
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using System.Buffers.Binary;
 
 namespace App2d.Levels;
 
 /// <summary>
-/// Run-length encoding for packed tile cells as [cell:u8][count:u8] pairs.
+/// Run-length encoding for packed tile cells as [cell:u16 little-endian][count:u8] runs.
 /// </summary>
 internal static class TileRunCodec
 {
+    private const int RunSize = 3;
+
     public static byte[] Encode(ReadOnlySpan<TileCell2D> tiles)
     {
         Ensure.Positive(tiles.Length);
-        var encoded = new List<byte>(16);
+        var encoded = new List<byte>(16 * RunSize);
         var index = 0;
         while (index < tiles.Length)
         {
@@ -22,7 +25,8 @@ internal static class TileRunCodec
                 count++;
             }
 
-            encoded.Add(tile.Packed);
+            encoded.Add((byte)tile.Packed);
+            encoded.Add((byte)(tile.Packed >> 8));
             encoded.Add((byte)count);
             index += count;
         }
@@ -31,15 +35,15 @@ internal static class TileRunCodec
 
     public static void Decode(ReadOnlySpan<byte> encoded, Span<TileCell2D> tiles)
     {
-        if (encoded.Length % 2 != 0)
+        if (encoded.Length % RunSize != 0)
         {
-            Ensure.ThrowInvalid("Encoded tile runs must be whole [cell][count] pairs.", nameof(encoded));
+            Ensure.ThrowInvalid("Encoded tile runs must be whole [cell][count] runs.", nameof(encoded));
         }
 
         var written = 0;
-        for (var pair = 0; pair < encoded.Length; pair += 2)
+        for (var run = 0; run < encoded.Length; run += RunSize)
         {
-            var count = encoded[pair + 1];
+            var count = encoded[run + 2];
             if (count == 0)
             {
                 Ensure.ThrowInvalid("Encoded tile runs must have a positive count.", nameof(encoded));
@@ -50,7 +54,7 @@ internal static class TileRunCodec
                 Ensure.ThrowOutOfRange(count, "Encoded tile runs overflow the destination.");
             }
 
-            tiles.Slice(written, count).Fill(new TileCell2D(encoded[pair]));
+            tiles.Slice(written, count).Fill(new TileCell2D(BinaryPrimitives.ReadUInt16LittleEndian(encoded[run..])));
             written += count;
         }
 

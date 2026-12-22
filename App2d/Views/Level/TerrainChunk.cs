@@ -13,8 +13,8 @@ namespace App2d.Views.Level;
 /// </summary>
 public sealed class TerrainChunk : IChunkedTileMap2D
 {
-    /// <summary>Row-major packed cells, including a one-cell halo on every side.</summary>
-    public ImmutableArray<byte> Cells { get; }
+    /// <summary>Row-major cells, including a one-cell halo on every side.</summary>
+    public ImmutableArray<TileCell2D> Cells { get; }
     public TileChunk2D Chunk { get; }
     public long Revision { get; }
     public int Width { get; }
@@ -32,7 +32,7 @@ public sealed class TerrainChunk : IChunkedTileMap2D
 
     public TerrainChunk(TileChunk2D chunk, long revision, int width, int height,
         int chunkSize, float tileSize, Vector2f origin, ImmutableArray<string> tilesetIds,
-        ImmutableArray<TileCollisionRectangle2D> collisions, ImmutableArray<byte> cells)
+        ImmutableArray<TileCollisionRectangle2D> collisions, ImmutableArray<TileCell2D> cells)
     {
         Ensure.Positive(width);
         Ensure.Positive(height);
@@ -50,7 +50,7 @@ public sealed class TerrainChunk : IChunkedTileMap2D
             "Cells must include the complete chunk and its one-cell halo.", nameof(cells));
         Ensure.ThrowIf(tilesetIds.IsDefaultOrEmpty || tilesetIds.Length > TileCell2D.MaximumTilesetCount ||
             tilesetIds.Any(string.IsNullOrWhiteSpace), "A valid tileset catalog is required.", nameof(tilesetIds));
-        Ensure.ThrowIf(cells.Any(cell => new TileCell2D(cell).TilesetIndex >= tilesetIds.Length),
+        Ensure.ThrowIf(cells.Any(cell => cell.TilesetIndex >= tilesetIds.Length || cell.BackWall > tilesetIds.Length),
             "A cell refers to a missing tileset.", nameof(cells));
         Ensure.ThrowIf(collisions.IsDefault ||
             collisions.Any(c => !c.Bounds.IsFinite || !NumericValidation.IsPositive(c.Bounds.Size)),
@@ -70,14 +70,14 @@ public sealed class TerrainChunk : IChunkedTileMap2D
     public static TerrainChunk Capture(IChunkedTileMap2D map, TileChunk2D chunk, long revision)
     {
         Ensure.NotNull(map);
-        var cells = ImmutableArray.CreateBuilder<byte>(checked((map.ChunkSize + 2) * (map.ChunkSize + 2)));
+        var cells = ImmutableArray.CreateBuilder<TileCell2D>(checked((map.ChunkSize + 2) * (map.ChunkSize + 2)));
         for (var y = -1; y <= map.ChunkSize; y++)
         {
             for (var x = -1; x <= map.ChunkSize; x++)
             {
                 var tileX = chunk.X * map.ChunkSize + x;
                 var tileY = chunk.Y * map.ChunkSize + y;
-                cells.Add(new TileCell2D(map.GetTileKind(tileX, tileY), map.GetTilesetIndex(tileX, tileY)).Packed);
+                cells.Add(new(map.GetTileKind(tileX, tileY), map.GetTilesetIndex(tileX, tileY), map.GetBackWall(tileX, tileY)));
             }
         }
 
@@ -90,11 +90,12 @@ public sealed class TerrainChunk : IChunkedTileMap2D
         var localX = x - Chunk.X * ChunkSize + 1;
         var localY = y - Chunk.Y * ChunkSize + 1;
         return localX >= 0 && localX < ChunkSize + 2 && localY >= 0 && localY < ChunkSize + 2
-            ? new TileCell2D(Cells[localY * (ChunkSize + 2) + localX]) : default;
+            ? Cells[localY * (ChunkSize + 2) + localX] : default;
     }
 
     public TileKind2D GetTileKind(int x, int y) => GetCell(x, y).Kind;
     public byte GetTilesetIndex(int x, int y) => GetCell(x, y).TilesetIndex;
+    public byte GetBackWall(int x, int y) => GetCell(x, y).BackWall;
     public bool IsSolid(int x, int y) => GetTileKind(x, y).IsSolid();
     public TileChunk2D WorldToChunk(Vector2f position) => new(
         (int)MathF.Floor((position.X - Origin.X) / (TileSize * ChunkSize)),

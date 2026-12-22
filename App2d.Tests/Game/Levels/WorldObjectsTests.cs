@@ -19,8 +19,7 @@ public sealed class WorldObjectsTests : IDisposable
         Directory.CreateDirectory(_root);
         using (var database = LevelDatabase.Open(Path.Combine(_root, "map.db")))
             database.Save(new EditableTileMap2D(32, 32, 32, 32, Vector2f.Zero, ["dark-cave"]), 0);
-        ObjectAsset2D.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "cavern", "objects", "lift.json"))
-            .Save(Path.Combine(_root, "lift.json"));
+        File.Copy(TestAssetPath.Lift, Path.Combine(_root, "lift.json"));
         _document = new(1, [new("test", "Test", 0, [new("test", "Test", 0, "map.db")])]);
     }
 

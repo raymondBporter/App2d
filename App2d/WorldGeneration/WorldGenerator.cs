@@ -45,7 +45,7 @@ internal static class WorldGenerator
         {
             for (var x = zone.Plan.Left; x < zone.Plan.Left + zone.Plan.Width; x++)
             {
-                map.SetTile(x, y, new(zone.Canvas.Kind(x, y), zone.Canvas.Tileset(x, y)));
+                map.SetTile(x, y, new(zone.Canvas.Kind(x, y), zone.Canvas.Tileset(x, y), zone.Canvas.BackWall(x, y) is { } tileset ? (byte)(tileset + 1) : (byte)0));
             }
         }
     }

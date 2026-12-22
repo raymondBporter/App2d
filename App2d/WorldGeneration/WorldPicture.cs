@@ -20,7 +20,7 @@ internal static class WorldPicture
     /// <summary>Nothing else in the picture is red.</summary>
     public static readonly Color LostFloor = Color.FromArgb(255, 0, 0);
 
-    private static readonly Color Sky = Color.FromArgb(170, 208, 236), Cave = Color.FromArgb(56, 50, 60), Plank = Color.FromArgb(240, 164, 62), Ladder = Color.FromArgb(255, 238, 88), Spikes = Color.White;
+    private static readonly Color Sky = Color.FromArgb(170, 208, 236), BackWall = Color.FromArgb(56, 50, 60), Plank = Color.FromArgb(240, 164, 62), Ladder = Color.FromArgb(255, 238, 88), Spikes = Color.White;
     private static readonly Color Trunk = Color.FromArgb(122, 88, 60), Leaves = Color.FromArgb(82, 142, 70);
     private static readonly Color Outline = Color.Black, Start = Color.Lime, SavePoint = Color.Cyan, Enemy = Color.Magenta, Mount = Color.White;
     private static readonly Color OtherRock = Color.FromArgb(140, 134, 128);
@@ -70,20 +70,17 @@ internal static class WorldPicture
     private static void DrawTiles(Canvas canvas, IChunkedTileMap2D map)
     {
         Color[] rock = [.. map.TilesetIds.Select(id => Rock.GetValueOrDefault(id, OtherRock))];
-        int[] highest = [.. Enumerable.Range(0, map.Width).Select(x => Enumerable.Range(0, map.Height).LastOrDefault(y => map.IsSolid(x, y), -1))];
-        for (var x = 0; x < map.Width; x++)
+        for (var y = 0; y < map.Height; y++)
         {
-            // What has rock above it is a cave, but the post of a bridge is no roof.
-            var roof = Math.Min(highest[x], Math.Min(highest[Math.Max(0, x - 1)], highest[Math.Min(map.Width - 1, x + 1)]));
-            for (var y = 0; y < map.Height; y++)
+            for (var x = 0; x < map.Width; x++)
             {
                 var kind = map.GetTileKind(x, y);
-                canvas.Fill(x, y, x, y, kind.IsSolid() ? rock[map.GetTilesetIndex(x, y)] : kind.IsOneWay() ? Plank : kind.IsLadder() ? Ladder : kind.IsSpikes() ? Spikes : y < roof ? Cave : Sky);
+                canvas.Fill(x, y, x, y, kind.IsSolid() ? rock[map.GetTilesetIndex(x, y)] : kind.IsOneWay() ? Plank : kind.IsLadder() ? Ladder : kind.IsSpikes() ? Spikes : map.GetBackWall(x, y) != 0 ? BackWall : Sky);
             }
         }
     }
 
-    /// <summary>Trees stand behind the tiles, and the tops of their branches are planks.</summary>
+    /// <summary>Trees stand behind the tiles and the back walls, and the tops of their branches are planks.</summary>
     private static void DrawTrees(Canvas canvas, IChunkedTileMap2D map, IReadOnlyList<PlacedThing> things)
     {
         foreach (var tree in ThingTypes.ToGiantTrees(things))
@@ -105,7 +102,7 @@ internal static class WorldPicture
             }
         }
 
-        bool IsBehind(int x, int y) => map.GetTileKind(x, y) == TileKind2D.Empty;
+        bool IsBehind(int x, int y) => map.GetTileKind(x, y) == TileKind2D.Empty && map.GetBackWall(x, y) == 0;
 
         void FillLeaves(Vector2f middle, Vector2f radii)
         {
@@ -175,6 +172,8 @@ internal static class WorldPicture
         public void Save(string path)
         {
             using var picture = new Bitmap(_columns, Rows * map.Height, PixelFormat.Format32bppArgb);
+            // Otherwise the file says how many dots an inch this computer's screen has.
+            picture.SetResolution(96f, 96f);
             var bits = picture.LockBits(new(Point.Empty, picture.Size), ImageLockMode.WriteOnly, picture.PixelFormat);
             Marshal.Copy(_pixels, 0, bits.Scan0, _pixels.Length);
             picture.UnlockBits(bits);

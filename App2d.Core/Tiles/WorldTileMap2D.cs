@@ -88,6 +88,7 @@ public sealed class WorldTileMap2D : IChangingTileMap2D, IDisposable
     }
     public TileKind2D GetTileKind(int x, int y) => Find(x, y) is { } e ? e.Map.GetTileKind(x - e.X, y - e.Y) : TileKind2D.Empty;
     public byte GetTilesetIndex(int x, int y) => Find(x, y) is { } e ? e.Catalog[e.Map.GetTilesetIndex(x - e.X, y - e.Y)] : (byte)0;
+    public byte GetBackWall(int x, int y) => Find(x, y) is { } e && e.Map.GetBackWall(x - e.X, y - e.Y) is > 0 and var wall ? (byte)(e.Catalog[wall - 1] + 1) : (byte)0;
     public bool IsSolid(int x, int y) => GetTileKind(x, y).IsSolid();
     public TileChunk2D WorldToChunk(Vector2f position) => new(
         Math.Clamp((int)MathF.Floor((position.X - Origin.X) / (TileSize * ChunkSize)), 0, ChunkColumns - 1),

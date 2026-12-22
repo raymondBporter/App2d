@@ -24,16 +24,24 @@ internal static class WorldRules
 
     public static void Check(GeneratedWorld world)
     {
-        var things = world.Things.SelectMany(zone => zone).ToArray();
-        var check = new ReachCheck(Hero, ReachGrid.From(world.Map, things.Where(thing => thing.TypeKey == ThingTypes.GiantTreeKey).Select(tree => GiantTree.At(tree.Position))));
-        var spawn = Assert.Single(things, thing => thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey);
-        var reach = check.From(FloorUnder(spawn));
-
         Assert.Equal((world.Plan.Width, WorldPlan.Height), (world.Map.Width, world.Map.Height));
-        Assert.True(reach.LostFloors.IsEmpty, $"World {world.Plan.Seed} has floors out of reach: {string.Join(", ", reach.LostFloors)}");
+        var (check, reach) = CheckMap($"World {world.Plan.Seed}", world.Map, [.. world.Things.SelectMany(zone => zone)]);
         Assert.All(world.Zones, zone => Assert.All(zone.RepairLadders, length => Assert.InRange(length, 1, 12)));
         Assert.All(world.Zones, zone => AssertWays(zone, check, reach));
-        Assert.All(things, thing => AssertStands(thing, world.Map, check, reach));
+    }
+
+    /// <summary>A world from its files. They do not hold what the zones say, so only the map and the things in it are checked.</summary>
+    public static void Check(LevelData level) =>
+        CheckMap(level.Info.Name, Assert.Single(level.Maps).TileMap, [.. level.PositionThings.Where(thing => thing.Enabled).Select(thing => new GeneratedThing(thing.TypeKey, new(thing.X, thing.Y), thing.Asset))]);
+
+    private static (ReachCheck Check, ReachResult Reach) CheckMap(string name, EditableTileMap2D map, GeneratedThing[] things)
+    {
+        var check = new ReachCheck(Hero, ReachGrid.From(map, things.Where(thing => thing.TypeKey == ThingTypes.GiantTreeKey).Select(tree => GiantTree.At(tree.Position))));
+        var spawn = Assert.Single(things, thing => thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey);
+        var reach = check.From(FloorUnder(spawn));
+        Assert.True(reach.LostFloors.IsEmpty, $"{name} has floors out of reach: {string.Join(", ", reach.LostFloors)}");
+        Assert.All(things, thing => AssertStands(thing, map, check, reach));
+        return (check, reach);
     }
 
     /// <summary>Whether a body has reached floor under its whole width and nothing in its way, or why not.</summary>
