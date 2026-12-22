@@ -1,4 +1,5 @@
 using App2d.Core.Validation;
+using App2d.WorldGeneration;
 using Microsoft.Data.Sqlite;
 using System.Collections.Immutable;
 
@@ -98,10 +99,17 @@ public sealed partial class LevelDatabase
     /// <summary>An <c>object</c> definition names the asset file it places; every other type takes none.</summary>
     public ThingDefinition CreateThingDefinition(string typeKey, string name, string? asset = null)
     {
+        using var transaction = _connection.BeginTransaction();
+        var definition = InsertThingDefinition(typeKey, name, asset);
+        transaction.Commit();
+        return definition;
+    }
+
+    private ThingDefinition InsertThingDefinition(string typeKey, string name, string? asset)
+    {
         Ensure.NotNullOrWhiteSpace(typeKey);
         Ensure.NotNullOrWhiteSpace(name);
         var normalizedAsset = NormalizeAsset(typeKey.Trim(), asset);
-        using var transaction = _connection.BeginTransaction();
         long definitionId;
         using (var command = _connection.CreateCommand())
         {
@@ -115,7 +123,6 @@ public sealed partial class LevelDatabase
             definitionId = Convert.ToInt64(command.ExecuteScalar());
         }
         WriteObjectReference(definitionId, normalizedAsset);
-        transaction.Commit();
         return new ThingDefinition(definitionId, typeKey.Trim(), name.Trim(), normalizedAsset);
     }
 
@@ -193,23 +200,75 @@ public sealed partial class LevelDatabase
         }
     }
 
-    public PlacedThing CreatePositionThing(NewThing input) => CreatePositionThings([input])[0];
-
-    /// <summary>Places all of them in one transaction. A generated world has hundreds, and each transaction waits for the disk.</summary>
-    public ImmutableArray<PlacedThing> CreatePositionThings(IReadOnlyList<NewThing> inputs)
+    public PlacedThing CreatePositionThing(NewThing input)
     {
-        Ensure.NotNull(inputs);
-        foreach (var input in inputs)
+        Ensure.NotNull(input);
+        ValidateTransform(input.X, input.Y, input.Rotation);
+        using var transaction = _connection.BeginTransaction();
+        var thing = InsertPositionThing(input, RequireThingDefinition(input.DefinitionId));
+        if (!input.Generated)
         {
-            Ensure.NotNull(input);
-            ValidateTransform(input.X, input.Y, input.Rotation);
+            MarkZonesAt(input.X);
         }
 
-        using var transaction = _connection.BeginTransaction();
-        var definitions = inputs.Select(input => input.DefinitionId).Distinct().ToDictionary(id => id, RequireThingDefinition);
-        ImmutableArray<PlacedThing> things = [.. inputs.Select(input => InsertPositionThing(input, definitions[input.DefinitionId]))];
         transaction.Commit();
-        return things;
+        return thing;
+    }
+
+    /// <summary>Places what a generator made, all of it in one transaction. A world has hundreds of things, and each transaction waits for the disk.</summary>
+    internal ImmutableArray<PlacedThing> CreateGeneratedThings(IEnumerable<GeneratedThing> things)
+    {
+        using var transaction = _connection.BeginTransaction();
+        var placed = InsertGeneratedThings(things);
+        transaction.Commit();
+        return placed;
+    }
+
+    /// <summary>What a reroll of a zone's enemies writes: these things for those in the zone that <paramref name="isReplaced"/> names.</summary>
+    internal void ReplaceThings(int zone, Func<PlacedThing, bool> isReplaced, IEnumerable<GeneratedThing> things)
+    {
+        using var transaction = _connection.BeginTransaction();
+        ReplaceThingsOf(zone, isReplaced, things);
+        transaction.Commit();
+    }
+
+    /// <summary>The things that stand in the columns of a zone.</summary>
+    public IReadOnlyList<PlacedThing> LoadThingsOf(int zone)
+    {
+        var (_, first, last, _) = RequireZone(zone);
+        var columnOf = ReadColumns();
+        return [.. LoadPositionThings().Where(thing => columnOf(thing.X) >= first && columnOf(thing.X) <= last)];
+    }
+
+    private void ReplaceThingsOf(int zone, Func<PlacedThing, bool> isReplaced, IEnumerable<GeneratedThing> things)
+    {
+        var replaced = LoadThingsOf(zone).Where(isReplaced).ToArray();
+        // The new ones come before the old ones go, because SQLite would give them the same numbers again, and a saved game knows a save point by its number.
+        InsertGeneratedThings(things);
+        foreach (var thing in replaced)
+        {
+            DeleteThing(thing.ThingId);
+        }
+    }
+
+    /// <summary>The first definition of a kind of thing serves for all of them, whatever somebody has named it.</summary>
+    private ImmutableArray<PlacedThing> InsertGeneratedThings(IEnumerable<GeneratedThing> things)
+    {
+        var definitions = LoadThingDefinitions().OrderBy(definition => definition.DefinitionId).ToList();
+        return [.. things.Select(Insert)];
+
+        PlacedThing Insert(GeneratedThing thing)
+        {
+            var definition = definitions.Find(item => item.TypeKey == thing.TypeKey && item.Asset == thing.Asset);
+            if (definition is null)
+            {
+                var name = thing.Asset is null ? ThingTypes.Require(thing.TypeKey).DisplayName : Path.GetFileNameWithoutExtension(thing.Asset);
+                definition = InsertThingDefinition(thing.TypeKey, name, thing.Asset);
+                definitions.Add(definition);
+            }
+
+            return InsertPositionThing(new(definition.DefinitionId, null, true, thing.Position.X, thing.Position.Y, Generated: true), definition);
+        }
     }
 
     private PlacedThing InsertPositionThing(NewThing input, ThingDefinition definition)
@@ -251,21 +310,22 @@ public sealed partial class LevelDatabase
             input.Generated);
     }
 
+    /// <summary>Whoever changes a thing makes it their own: it no longer counts as generated.</summary>
     public PlacedThing UpdatePositionThing(PlacedThing record)
     {
         Ensure.NotNull(record);
         ValidateTransform(record.X, record.Y, record.Rotation);
         using var transaction = _connection.BeginTransaction();
+        MarkZonesAt(RequirePositionThing(record.ThingId).X, record.X);
         var definition = RequireThingDefinition(record.DefinitionId);
         Ensure.ThrowIf(
             !string.Equals(definition.TypeKey, record.TypeKey, StringComparison.Ordinal),
             $"Thing definition {record.DefinitionId} has type '{definition.TypeKey}', not '{record.TypeKey}'.");
         using (var thing = _connection.CreateCommand())
         {
-            thing.CommandText = "UPDATE things SET name = $name, enabled = $enabled, generated = $generated WHERE thing_id = $thing_id AND definition_id = $definition_id;";
+            thing.CommandText = "UPDATE things SET name = $name, enabled = $enabled, generated = 0 WHERE thing_id = $thing_id AND definition_id = $definition_id;";
             thing.Parameters.AddWithValue("$name", (object?)NormalizeOptionalName(record.Name) ?? DBNull.Value);
             thing.Parameters.AddWithValue("$enabled", record.Enabled ? 1 : 0);
-            thing.Parameters.AddWithValue("$generated", record.Generated ? 1 : 0);
             thing.Parameters.AddWithValue("$thing_id", record.ThingId);
             thing.Parameters.AddWithValue("$definition_id", record.DefinitionId);
             if (thing.ExecuteNonQuery() != 1)
@@ -290,27 +350,30 @@ public sealed partial class LevelDatabase
         {
             DefinitionName = definition.Name,
             Name = NormalizeOptionalName(record.Name),
-            Asset = definition.Asset
+            Asset = definition.Asset,
+            Generated = false
         };
     }
 
     public PlacedThing DeletePositionThing(long thingId)
     {
-        var record = LoadPositionThings().SingleOrDefault(item => item.ThingId == thingId);
-        if (record is null)
-        {
-            Ensure.ThrowInvalid($"Position thing {thingId} does not exist.");
-        }
-        using var command = _connection.CreateCommand();
-        command.CommandText = "DELETE FROM things WHERE thing_id = $thing_id;";
-        command.Parameters.AddWithValue("$thing_id", thingId);
-        if (command.ExecuteNonQuery() != 1)
-        {
-            Ensure.ThrowInvalid($"Thing {thingId} does not exist.");
-        }
+        using var transaction = _connection.BeginTransaction();
+        var record = RequirePositionThing(thingId);
+        DeleteThing(thingId);
+        MarkZonesAt(record.X);
+        transaction.Commit();
         return record;
     }
 
+    private void DeleteThing(long thingId)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = "DELETE FROM things WHERE thing_id = $thing_id;";
+        command.Parameters.AddWithValue("$thing_id", thingId);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Takes back a deletion. The thing is again what it was, generated or not. Its zone stays marked.</summary>
     public void RestorePositionThing(PlacedThing record)
     {
         Ensure.NotNull(record);
@@ -338,6 +401,10 @@ public sealed partial class LevelDatabase
         }
         transaction.Commit();
     }
+
+    private PlacedThing RequirePositionThing(long thingId) =>
+        LoadPositionThings().SingleOrDefault(item => item.ThingId == thingId) ??
+        throw new InvalidOperationException($"Position thing {thingId} does not exist.");
 
     private ThingDefinition RequireThingDefinition(long definitionId) =>
         LoadThingDefinitions().SingleOrDefault(item => item.DefinitionId == definitionId) ??

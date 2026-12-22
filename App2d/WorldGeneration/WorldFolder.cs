@@ -90,19 +90,7 @@ internal static class WorldFolder
         using var database = LevelDatabase.Open(path);
         database.Save(world.Map, world.Plan.Seed);
         database.WriteGeneratedZones([.. world.Plan.Zones.Select(zone => new GeneratedZone(zone.Index, zone.Left, zone.Left + zone.Width - 1, false))]);
-        var definitions = new Dictionary<(string TypeKey, string? Asset), long>();
-        return database.CreatePositionThings([.. world.Things.SelectMany(zone => zone).Select(thing => new NewThing(DefinitionOf(thing), null, true, thing.Position.X, thing.Position.Y, Generated: true))]);
-
-        long DefinitionOf(GeneratedThing thing)
-        {
-            if (!definitions.TryGetValue((thing.TypeKey, thing.Asset), out var id))
-            {
-                var name = thing.Asset is null ? ThingTypes.Require(thing.TypeKey).DisplayName : Path.GetFileNameWithoutExtension(thing.Asset);
-                definitions[(thing.TypeKey, thing.Asset)] = id = database.CreateThingDefinition(thing.TypeKey, name, thing.Asset).DefinitionId;
-            }
-
-            return id;
-        }
+        return database.CreateGeneratedThings(world.Things.SelectMany(zone => zone));
     }
 
     private static void Discard(string partial)

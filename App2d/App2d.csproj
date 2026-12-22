@@ -26,7 +26,7 @@
 
 	<ItemGroup>
 		<!-- The game's assets are committed under Assets/Static. Debug reads them through Assets/Runtime, a copy the build keeps current. -->
-		<StaticAsset Include="..\Assets\Static\**\*" Exclude="..\Assets\Static\**\*.db-wal;..\Assets\Static\**\*.db-shm" />
+		<StaticAsset Include="..\Assets\Static\**\*" Exclude="..\Assets\Static\**\*.db-wal;..\Assets\Static\**\*.db-shm;..\Assets\Static\**\*.before-reroll.db" />
 		<None Include="@(StaticAsset)" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest">
 			<CopyToOutputDirectory Condition="'$(Configuration)' == 'Debug'">Never</CopyToOutputDirectory>
 			<CopyToOutputDirectory Condition="'$(Configuration)' != 'Debug'">PreserveNewest</CopyToOutputDirectory>

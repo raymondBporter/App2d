@@ -39,7 +39,8 @@ internal static class WorldGenerator
         return new(plan, map, [.. zones], [.. things]);
     }
 
-    private static void Copy(BuiltZone zone, EditableTileMap2D map)
+    /// <summary>Puts the cells of a zone into the map of its world.</summary>
+    public static void Copy(BuiltZone zone, EditableTileMap2D map)
     {
         for (var y = 0; y < WorldPlan.Height; y++)
         {

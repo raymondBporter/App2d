@@ -40,15 +40,14 @@ internal static class ZonePopulation
     public static ImmutableArray<GeneratedThing> Create(WorldPlan plan, BuiltZone zone)
     {
         var hero = LevelFiles.HeroTraversal();
-        var feetToThing = (hero.PlayerColliderSize.Y / 2f) + hero.GroundProbeDistance;
         var things = ImmutableArray.CreateBuilder<GeneratedThing>();
         if (zone.Plan.Index == 0)
         {
-            things.Add(new(ThingTypes.PlayerSpawn.TypeKey, Standing(SpawnColumn, zone.Ground[SpawnColumn])));
+            things.Add(new(ThingTypes.PlayerSpawn.TypeKey, StandingPlace.On(new(SpawnColumn, zone.Ground[SpawnColumn]), hero)));
         }
 
         Vector2i[] saves = [.. SavePoints(plan, zone)];
-        things.AddRange(saves.Select(save => new GeneratedThing(ThingTypes.SavePoint.TypeKey, Standing(save.X, save.Y))));
+        things.AddRange(saves.Select(save => new GeneratedThing(ThingTypes.SavePoint.TypeKey, StandingPlace.On(save, hero))));
         if (zone.Plan.Index % ZonesPerHorse == 0)
         {
             things.Add(Horse(plan, zone, saves));
@@ -58,8 +57,6 @@ internal static class ZonePopulation
         things.AddRange(zone.Lifts.Select(bottom => new GeneratedThing(LevelDatabase.ObjectTypeKey, new((bottom.X + 0.5f) * WorldPlan.TileSize, (bottom.Y * WorldPlan.TileSize) - LiftHalfThickness), LiftAsset)));
         things.AddRange(Enemies(zone.Plan, zone.Check, zone.Reach, [.. things]));
         return things.ToImmutable();
-
-        Vector2f Standing(int column, int row) => new((column + 0.5f) * WorldPlan.TileSize, (row * WorldPlan.TileSize) + feetToThing);
     }
 
     /// <summary>Enemies only, for a reroll. keep holds save points and hand-placed enemies already there.</summary>

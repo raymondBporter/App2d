@@ -38,3 +38,6 @@ Assets/Work/
 # SQLite leaves transient WAL/SHM files beside a level database; only the .db is durable.
 Assets/Static/levels/**/*.db-wal
 Assets/Static/levels/**/*.db-shm
+
+# The map of a world as it was before the ground of a zone was made again.
+*.before-reroll.db

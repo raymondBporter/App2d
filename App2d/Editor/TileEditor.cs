@@ -742,7 +742,7 @@ internal sealed class TileEditor : IDisposable
         }
 
         Ensure.RequireNotNull(_database, message: "A stroke committed with no open editing database.")
-            .SaveChunks(_map, chunks.ToArray());
+            .SaveChunks(_map, chunks.ToArray(), byHand: true);
     }
 
     /// <summary>

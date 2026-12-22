@@ -7,7 +7,7 @@ public sealed record ThingDefinition(
     string Name,
     string? Asset = null);
 
-/// <summary><paramref name="Generated"/> is true for what a world's generator placed.</summary>
+/// <summary><paramref name="Generated"/> is true for what a world's generator placed and nobody has changed since.</summary>
 public sealed record PlacedThing(
     long ThingId,
     long DefinitionId,

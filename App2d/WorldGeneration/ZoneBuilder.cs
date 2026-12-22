@@ -92,7 +92,7 @@ internal static class ZoneBuilder
     {
         var (zonePlan, leftGate, rightGate, isLast) = (plan.Zones[zone], plan.Gates[zone], plan.Gates[zone + 1], zone == plan.Zones.Length - 1);
         var tiles = Recipes.Require(zonePlan.Recipe).Tiles[zonePlan.Theme];
-        var lines = CreateLines(zonePlan, leftGate, rightGate, layout, isLast);
+        var lines = CreateLines(plan.Seed, zonePlan, leftGate, rightGate, layout, isLast);
         var canvas = new WorldCanvas(zonePlan.Left, zonePlan.Width);
         FillGround(canvas, zonePlan, lines, tiles, isLast);
         var sites = BuildPlaces(canvas, zonePlan, lines, tiles, layout, CreateDecks(zonePlan, leftGate, rightGate, lines, layout), attempts);
@@ -105,7 +105,7 @@ internal static class ZoneBuilder
     public static GiantTree TreeAt(Vector2i root) => GiantTree.At(new((root.X + 0.5f) * WorldPlan.TileSize, root.Y * WorldPlan.TileSize));
 
     /// <summary>The ground from gate to gate, level where a place stands on it, and the row that the caves follow below it.</summary>
-    private static ZoneLines CreateLines(ZonePlan zone, Gate leftGate, Gate rightGate, ZoneLayout layout, bool isLast)
+    private static ZoneLines CreateLines(ulong seed, ZonePlan zone, Gate leftGate, Gate rightGate, ZoneLayout layout, bool isLast)
     {
         var random = WorldSeeds.Stream(zone.GroundSeed, "ground line");
         var roughness = Recipes.Require(zone.Recipe).Roughness;
@@ -134,6 +134,11 @@ internal static class ZoneBuilder
         for (var i = flats.Length - 2; i >= 0; i--)
         {
             allowed[i] = Interval<int>.Create(allowed[i + 1].Min - RiseAfter(i), allowed[i + 1].Max + RiseAfter(i));
+        }
+
+        if (!allowed[0].Contains(leftGate.Ground))
+        {
+            throw new WorldGenerationException(seed, zone.Index, new(zone.Left, leftGate.Ground), $"The ground cannot get from there to row {rightGate.Ground} at the other gate.");
         }
 
         var ground = new int[zone.Width];

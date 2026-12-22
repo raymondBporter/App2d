@@ -1,5 +1,6 @@
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.WorldGeneration;
 using Microsoft.Data.Sqlite;
 using System.Globalization;
 
@@ -57,6 +58,11 @@ public sealed partial class LevelDatabase : IDisposable
     {
         Ensure.NotNullOrWhiteSpace(path);
         Ensure.ThrowIf(!File.Exists(path), $"The level file '{path}' does not exist.");
+        if (File.Exists(path + "-journal"))
+        {
+            // A game that stopped in the middle of a change leaves this. SQLite takes the change back, but not for one who only reads.
+            Open(path).Dispose();
+        }
 
         var connection = CreateConnection(path, SqliteOpenMode.ReadOnly);
         connection.Open();
@@ -126,9 +132,9 @@ public sealed partial class LevelDatabase : IDisposable
     /// nested transactions, so phase 2's per-stroke write-through -- which can touch several
     /// chunks per stroke -- must call this once per stroke rather than <see cref="SaveChunk"/>
     /// per chunk, or a crash mid-stroke could leave part of the stroke durable while the
-    /// in-memory undo stack is gone.
+    /// in-memory undo stack is gone. A change <paramref name="byHand"/> marks the zones that the chunks belong to.
     /// </summary>
-    public void SaveChunks(EditableTileMap2D map, ReadOnlySpan<TileChunk2D> chunks)
+    public void SaveChunks(EditableTileMap2D map, ReadOnlySpan<TileChunk2D> chunks, bool byHand = false)
     {
         Ensure.NotNull(map);
         var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
@@ -137,6 +143,41 @@ public sealed partial class LevelDatabase : IDisposable
         foreach (var chunk in chunks)
         {
             WriteChunk(map, chunk, buffer);
+            if (byHand)
+            {
+                MarkZones(chunk.X * map.ChunkSize, (chunk.X * map.ChunkSize) + map.ChunkWidth(chunk.X) - 1);
+            }
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// What a reroll of a zone's ground writes: the zone's chunks of the map, and these things for all that stood in the zone,
+    /// which then counts as unchanged. The file as it was before goes to <paramref name="backupPath"/>, over the one from last time.
+    /// </summary>
+    internal void ReplaceZone(int zone, EditableTileMap2D map, IEnumerable<GeneratedThing> things, string backupPath)
+    {
+        Ensure.NotNull(map);
+        // The transaction locks other writers out first. A change between the copy and the lock would be in neither file.
+        using var transaction = _connection.BeginTransaction();
+        var (_, first, last, _) = RequireZone(zone);
+        BackUp(backupPath);
+        var buffer = new TileCell2D[map.ChunkSize * map.ChunkSize];
+        for (var cx = first / map.ChunkSize; cx <= last / map.ChunkSize; cx++)
+        {
+            for (var cy = 0; cy < map.ChunkRows; cy++)
+            {
+                WriteChunk(map, new(cx, cy), buffer);
+            }
+        }
+
+        ReplaceThingsOf(zone, static _ => true, things);
+        using (var unmark = _connection.CreateCommand())
+        {
+            unmark.CommandText = "UPDATE generated_zones SET changed = 0 WHERE zone_index = $zone;";
+            unmark.Parameters.AddWithValue("$zone", zone);
+            unmark.ExecuteNonQuery();
         }
 
         transaction.Commit();
@@ -208,6 +249,55 @@ public sealed partial class LevelDatabase : IDisposable
         }
 
         return zones;
+    }
+
+    private GeneratedZone RequireZone(int zone) =>
+        LoadGeneratedZones().SingleOrDefault(item => item.Index == zone) ??
+        throw new InvalidOperationException($"The level file has no zone {zone}.");
+
+    /// <summary>
+    /// Tells in which column of the map something stands. On the line between two columns it is the right one, so a thing on a
+    /// border belongs to the zone on its right. On the right edge of the map it is the last one. Outside the map there are no zones.
+    /// </summary>
+    private Func<float, int> ReadColumns()
+    {
+        var (left, size, width) = (RequireMetaFloat("origin_x"), RequireMetaFloat("tile_size"), (int)RequireMetaLong("width"));
+        return x => (x - left) / size is var column && column == width ? width - 1 : (int)MathF.Floor(column);
+    }
+
+    /// <summary>Notes that somebody changed the zones in which these places are.</summary>
+    private void MarkZonesAt(params ReadOnlySpan<float> places)
+    {
+        // A level made by hand has no zones, and one that is still being made may have no map.
+        if (LoadGeneratedZones().Count == 0)
+        {
+            return;
+        }
+
+        var columnOf = ReadColumns();
+        foreach (var x in places)
+        {
+            MarkZones(columnOf(x), columnOf(x));
+        }
+    }
+
+    private void MarkZones(int firstColumn, int lastColumn)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = "UPDATE generated_zones SET changed = 1 WHERE first_column <= $last AND last_column >= $first;";
+        command.Parameters.AddWithValue("$first", firstColumn);
+        command.Parameters.AddWithValue("$last", lastColumn);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Copies the file as it is without the open transaction, which SQLite does only from another connection. Nothing keeps the copy open afterwards.</summary>
+    private void BackUp(string path)
+    {
+        using var source = CreateConnection(_connection.DataSource, SqliteOpenMode.ReadOnly);
+        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        source.Open();
+        copy.Open();
+        source.BackupDatabase(copy);
     }
 
     public void Dispose() => _connection.Dispose();

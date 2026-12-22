@@ -239,6 +239,40 @@ public sealed class LevelDatabase2DTests : IDisposable
     }
 
     [Fact]
+    public void AFileFromAGameThatStoppedInTheMiddleOfAChangeOpensAsItWasBefore()
+    {
+        var path = NewPath();
+        var map = BuildMap();
+        using (var database = LevelDatabase.Open(path))
+        {
+            database.Save(map, sourceSeed: 0UL);
+        }
+
+        // With hardly any memory SQLite writes into the file before the change is complete. A copy from that moment is what a stop leaves.
+        var stopped = Path.Combine(_directory, "stopped.db");
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA cache_size = 1; BEGIN IMMEDIATE; UPDATE chunks SET tiles = zeroblob(9000);";
+            command.ExecuteNonQuery();
+            Copy(path, stopped);
+            Copy(path + "-journal", stopped + "-journal");
+        }
+
+        using var reader = LevelDatabase.OpenRead(stopped);
+        var loaded = reader.Load();
+        Assert.All(from x in Enumerable.Range(0, map.Width) from y in Enumerable.Range(0, map.Height) select (x, y), tile => Assert.Equal(map.GetTile(tile.x, tile.y), loaded.GetTile(tile.x, tile.y)));
+
+        static void Copy(string from, string to)
+        {
+            using var source = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var target = File.Create(to);
+            source.CopyTo(target);
+        }
+    }
+
+    [Fact]
     public void AVersionThreeDatabaseIsRefused()
     {
         // Its cells were one byte, so reading it would make a different map.

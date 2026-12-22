@@ -1,4 +1,5 @@
 using App2d.Core.Geometry.Primitives.Operations;
+using App2d.Core.IO;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using App2d.Levels;
@@ -177,7 +178,7 @@ internal static class WorldPicture
             var bits = picture.LockBits(new(Point.Empty, picture.Size), ImageLockMode.WriteOnly, picture.PixelFormat);
             Marshal.Copy(_pixels, 0, bits.Scan0, _pixels.Length);
             picture.UnlockBits(bits);
-            picture.Save(path, ImageFormat.Png);
+            AtomicFile.Write(path, stream => picture.Save(stream, ImageFormat.Png));
         }
     }
 }
