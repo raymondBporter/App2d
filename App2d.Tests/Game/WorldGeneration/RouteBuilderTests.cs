@@ -34,8 +34,8 @@ public sealed class RouteBuilderTests
                     // Above and below lie the routes of other bands.
                     Assert.All(Enumerable.Range(doorway.Floor.Y / BandHeight * BandHeight, BandHeight), y => Assert.Equal(TileKind2D.Solid, canvas.Kind(doorway.Floor.X - doorway.Direction, y)));
                 });
-                Assert.Contains(to.Floor, WithStepsOfThree(check, from.Floor));
-                Assert.Contains(from.Floor, WithStepsOfThree(check, to.Floor));
+                Assert.Contains(to.Floor, WithStepsOfThree(check.Moves, from.Floor));
+                Assert.Contains(from.Floor, WithStepsOfThree(check.Moves, to.Floor));
             });
         }
     }
@@ -53,7 +53,8 @@ public sealed class RouteBuilderTests
             var bridges = Enumerable.Range(0, 12 * 3).Select(index =>
             {
                 var (row, column) = Math.DivRem(index, 12);
-                var (width, rise) = (random.Next(8, 61), random.Next(-45, 46));
+                // The first ones are as short as they come, and just too steep for steps.
+                var (width, rise) = index < 8 ? (8, index < 4 ? index + 3 : 1 - index) : (random.Next(8, 61), random.Next(-45, 46));
                 var (x, y) = ((column * Room) + 2, Low + (row * Apart) + Math.Max(0, -rise));
                 return (From: new Doorway(new(x, y), 1, RouteLevel.High), To: new Doorway(new(x + width - 1, y + rise), -1, RouteLevel.High));
             }).ToArray();
@@ -63,12 +64,21 @@ public sealed class RouteBuilderTests
             }
 
             var check = new ReachCheck(LevelFiles.HeroTraversal(), canvas.ToReachGrid([]));
-            Assert.All(bridges, bridge =>
-            {
-                Assert.Contains(bridge.To.Floor, WithStepsOfThree(check, bridge.From.Floor));
-                Assert.Contains(bridge.From.Floor, WithStepsOfThree(check, bridge.To.Floor));
-            });
+            Assert.All(bridges, bridge => AssertCanBeWalked(check, bridge.From.Floor, bridge.To.Floor));
         }
+    }
+
+    /// <summary>A bridge from one floor to another on its right can be walked both ways, without a way round beside it or below it.</summary>
+    internal static void AssertCanBeWalked(ReachCheck check, Vector2i left, Vector2i right)
+    {
+        const int Slack = 3;
+        ReachMove[] moves = [.. check.Moves.Where(move => IsOnBridge(move.From) && IsOnBridge(move.To))];
+        foreach (var (from, to) in new[] { (left, right), (right, left) })
+        {
+            Assert.True(WithStepsOfThree(moves, from).Contains(to), $"The bridge from {from} does not lead to {to}.");
+        }
+
+        bool IsOnBridge(Vector2i place) => place.X >= left.X && place.X <= right.X && place.Y >= Math.Min(left.Y, right.Y) - Slack;
     }
 
     /// <summary>Two doorways that face each other, somewhere in one part of the block, the left or the right one first.</summary>
@@ -82,15 +92,15 @@ public sealed class RouteBuilderTests
         return random.Next(2) == 0 ? (left, right) : (right, left);
     }
 
-    /// <summary>Every place that moves of the check lead to from a start when none of them may rise more than three tiles.</summary>
-    private static HashSet<Vector2i> WithStepsOfThree(ReachCheck check, Vector2i start)
+    /// <summary>Every place that some moves lead to from a start when none of them may rise more than three tiles.</summary>
+    private static HashSet<Vector2i> WithStepsOfThree(IEnumerable<ReachMove> moves, Vector2i start)
     {
-        var moves = check.Moves.Where(move => move.To.Y - move.From.Y <= 3).ToLookup(move => move.From, move => move.To);
+        var steps = moves.Where(move => move.To.Y - move.From.Y <= 3).ToLookup(move => move.From, move => move.To);
         var seen = new HashSet<Vector2i> { start };
         var open = new Stack<Vector2i>(seen);
         while (open.TryPop(out var place))
         {
-            foreach (var next in moves[place].Where(seen.Add))
+            foreach (var next in steps[place].Where(seen.Add))
             {
                 open.Push(next);
             }

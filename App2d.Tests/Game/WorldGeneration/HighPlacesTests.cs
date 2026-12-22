@@ -54,6 +54,33 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
     }
 
     [Fact]
+    public void EveryBridgeCanBeWalkedFromEndToEnd()
+    {
+        // Planks give way to rock without a word.
+        var bridges = 0;
+        foreach (var (world, built) in zones.Worlds.Index())
+        {
+            var plan = GeneratedZones.Plan(world);
+            foreach (var (index, zone) in built.Index())
+            {
+                var layout = ZoneBuilder.CreateLayout(plan, index);
+                var sites = ZoneBuilder.Draw(plan, index, layout, new int[layout.Sites.Length]).Sites;
+                foreach (var bridge in layout.Bridges)
+                {
+                    var from = bridge.From is { } left ? EndOf(sites[left], 1) : new(zone.Plan.Left, plan.Gates[index].High!.Value);
+                    var to = bridge.To is { } right ? EndOf(sites[right], -1) : new(zone.Plan.Left + zone.Plan.Width - 1, plan.Gates[index + 1].High!.Value);
+                    RouteBuilderTests.AssertCanBeWalked(zone.Check, from, to);
+                    bridges++;
+                }
+            }
+        }
+
+        Assert.NotEqual(0, bridges);
+
+        static Vector2i EndOf(PlaceSite site, int direction) => site.Doorways.Single(doorway => doorway.Level == RouteLevel.High && doorway.Direction == direction).Floor;
+    }
+
+    [Fact]
     public void TheGroundRouteGoesThroughAMountain()
     {
         var mountains = PlacesOf("mountain");

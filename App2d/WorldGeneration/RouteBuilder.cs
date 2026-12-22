@@ -60,7 +60,7 @@ internal static class RouteBuilder
     private static void Bridge(WorldCanvas canvas, Vector2i start, Vector2i end, ZoneTiles tiles, Random random)
     {
         var (count, rise) = (end.X - start.X + 1, end.Y - start.Y);
-        foreach (var (step, run) in new[] { (1, Interval<int>.Create(4, 9)), (2, Interval<int>.Create(3, 7)), (HighestStep, Interval<int>.Create(3, 5)) })
+        foreach (var (step, run) in new[] { (1, Interval<int>.Create(4, 9)), (2, Interval<int>.Create(3, 7)), (HighestStep, Interval<int>.Create(3, 5)), (2, Interval<int>.Create(2, 3)) })
         {
             if (CanStep(rise, count, step, run.Min))
             {
