@@ -37,13 +37,13 @@ internal static class LevelHud
         return Action.Contains(local.X, local.Y);
     }
 
-    /// <summary>The name of the zone the player is in and, where it has one, the zone's tip.</summary>
-    public static void DrawObjective(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls)
+    /// <summary>The name of the zone the player is in, its tip where it has one, and the keys for equipment and pause.</summary>
+    public static void DrawZonePanel(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls)
     {
         var hint = controls.FormatHint(zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint, gamepad);
         var size = renderer.View.TargetBounds.Size;
         var width = MathF.Min(306f, size.X - 24f);
-        var height = hint.Length > 0 ? 60f : 34f;
+        var height = hint.Length > 0 ? 82f : 59f;
         if (width <= 28f || size.Y < height + 20f)
         {
             return;
@@ -59,6 +59,8 @@ internal static class LevelHud
             var hintScale = MathF.Min(.72f * textScale, (width - 28f) / renderer.MeasureScreenText(hint));
             renderer.DrawScreenText(hint, new(x + 14f, y + 46f), Muted, hintScale);
         }
+
+        renderer.DrawScreenText(gamepad ? "View  Equipment   /   Menu  Pause" : "F7  Equipment   /   P  Pause", new(x + 14f, y + height - 13f), Muted, .68f * textScale);
     }
 
     public static void DrawBriefing(Renderer2D renderer, LevelInfo level, bool hasCheckpoint, bool gamepad)

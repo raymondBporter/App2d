@@ -373,7 +373,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                LevelHud.DrawObjective(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
+                LevelHud.DrawZonePanel(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);
