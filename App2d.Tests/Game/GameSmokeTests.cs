@@ -18,7 +18,8 @@ namespace App2d.Tests.Game;
 /// <summary>
 /// Boots the real game without a window, plays a small level and the opened world from scripted keys and draws them. The runs
 /// are deterministic, so two builds can be compared: set APP2D_SMOKE_DIR to a folder to get the frames as PNGs and a trace of
-/// the player and enemies every twenty ticks.
+/// the player and enemies every twenty ticks. The opened world belongs to whoever plays the game, so only one test looks at it,
+/// and asks no more of it than any world gives.
 /// </summary>
 [Collection("Graphics")]
 public sealed class GameSmokeTests : IDisposable
@@ -134,7 +135,7 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void ALevelBootsPlaysAndDraws()
     {
-        using var run = new SmokeRun(SmokeLevel.Write(Path.Combine(_saves, "level")), _store, _output);
+        using var run = new SmokeRun(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = _store }, _output);
         var (game, world, input) = (run.Game, run.Game.Session.World, run.Input);
 
         run.Step(4);
@@ -189,18 +190,23 @@ public sealed class GameSmokeTests : IDisposable
         run.WriteTrace("trace.txt");
     }
 
-    /// <summary>The game as a player starts it: from the start of the opened world to its first save point, then down in a cave and up high.</summary>
+    /// <summary>
+    /// The game as a player starts it: from the start of the opened world to its first save point, then down in a cave and up
+    /// high. Where somebody has changed the world by hand there may be no floor and no save point, and then it only has to play.
+    /// </summary>
     [Fact]
     public void TheOpenedWorldBootsPlaysAndDraws()
     {
-        using var run = new SmokeRun(level: null, _store, _output);
+        using var run = new SmokeRun(new GameOptions { SaveStore = _store }, _output);
         var world = run.Game.Session.World;
+        using var database = LevelDatabase.OpenRead(run.Game.Session.Asset.Maps[0].DatabasePath);
+        var asGenerated = database.LoadGeneratedZones().Where(zone => !zone.ChangedByHand).ToArray();
         run.Step(4);
         Assert.Equal(LevelScreen.Briefing, run.Game.Screen);
         Assert.True(run.Capture("opened-0-briefing", count: true) > 100);
         run.Tap(Keys.Enter);
         run.Step(30);
-        Assert.True(world.Player.IsGrounded);
+        Assert.True(world.Player.IsGrounded || !IsAsGenerated(world.Level.SpawnPoint));
         run.Capture("opened-1-start");
         run.Input.SetKey(Keys.D, true);
         while (world.Respawn.CheckpointId is null && run.Tick < 600)
@@ -211,29 +217,35 @@ public sealed class GameSmokeTests : IDisposable
         run.Input.SetKey(Keys.D, false);
         WaitForSave(run);
         run.Step(30);
-        Assert.Equal(new PlayerSave(LevelFiles.OpenedWorld(), world.Respawn.CheckpointId!.Value, world.Respawn.HitPoints), _store.TryLoad());
+        PlayerSave? reached = world.Respawn.CheckpointId is { } point ? new(LevelFiles.OpenedWorld(LevelFiles.Root), point, world.Respawn.HitPoints) : null;
+        Assert.Equal(reached, _store.TryLoad());
+        Assert.True(reached is not null || !IsAsGenerated(world.Level.SpawnPoint));
         run.Capture("opened-2-save-point");
 
         // Every long cave and every long stretch up high has a save point.
-        var saves = world.Level.SavePoints.OrderBy(save => save.Spec.Position.Y).ToArray();
-        foreach (var (name, save) in new[] { ("cave", saves[0]), ("high", saves[^1]) })
+        var saves = world.Level.SavePoints.Select(save => save.Spec.Position).OrderBy(save => save.Y).ToArray();
+        foreach (var (name, save) in saves.Take(1).Select(save => ("cave", save)).Concat(saves.TakeLast(1).Select(save => ("high", save))))
         {
-            world.Travel(save.Spec.Position);
+            world.Travel(save);
             run.Step(30);
-            Assert.True(world.Player.IsGrounded);
-            Assert.InRange((world.Player.Position - save.Spec.Position).Length(), 0f, 4f);
+            Assert.True((world.Player.IsGrounded && (world.Player.Position - save).Length() <= 4f) || !IsAsGenerated(save));
             Assert.True(run.Capture($"opened-3-{name}", count: true) > 100);
         }
+
+        bool IsAsGenerated(Vector2f place) => Array.Exists(asGenerated, zone => (int)MathF.Floor(place.X / WorldPlan.TileSize) is var column && column >= zone.FirstColumn && column <= zone.LastColumn);
     }
 
     [Fact]
     public void ASaveFromAnotherWorldStartsAtTheStart()
     {
+        var levels = Path.Combine(_saves, "levels");
+        var opened = SmokeLevel.WriteOpened(levels);
+        var options = new GameOptions { LevelsFolder = levels, SaveStore = _store, Silent = true };
         Assert.True(_store.TrySave(new("ember-crossing", 27, 1)));
         var file = File.ReadAllBytes(_store.Path);
         var maximum = Roster.HeroHealth;
         long savePoint;
-        using (var game = new SideScrollerGame(new GameOptions { SaveStore = _store, Silent = true }))
+        using (var game = new SideScrollerGame(options))
         {
             Assert.Null(game.Session.World.Respawn.CheckpointId);
             Assert.Equal(maximum, game.Session.World.Player.Health.Current);
@@ -243,10 +255,10 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Equal(file, File.ReadAllBytes(_store.Path));
 
         // It is the name that counts: a save point with that number does not help, and the same save of this world is used.
-        foreach (var (level, expected) in new (string, long?)[] { ("ember-crossing", null), (LevelFiles.OpenedWorld(), savePoint) })
+        foreach (var (level, expected) in new (string, long?)[] { ("ember-crossing", null), (opened, savePoint) })
         {
             Assert.True(_store.TrySave(new(level, savePoint, 1)));
-            using var game = new SideScrollerGame(new GameOptions { SaveStore = _store, Silent = true });
+            using var game = new SideScrollerGame(options);
             Assert.Equal(expected, game.Session.World.Respawn.CheckpointId);
             Assert.Equal(expected is null ? maximum : 1, game.Session.World.Player.Health.Current);
         }
@@ -259,7 +271,7 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheHeroRidesTheHorseByTheTrailhead()
     {
-        using var run = new SmokeRun(SmokeLevel.Write(Path.Combine(_saves, "level")), _store, _output);
+        using var run = new SmokeRun(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = _store }, _output);
         var (world, input) = (run.Game.Session.World, run.Input);
 
         run.Step(4);
@@ -733,14 +745,15 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void OnlyTheOpenedWorldSavesProgressAndNobodyWaitsForTheDisk()
     {
-        var opened = LevelFiles.OpenedWorld();
+        var levels = Path.Combine(_saves, "levels");
+        var opened = SmokeLevel.WriteOpened(levels);
         using var disk = new ManualResetEventSlim();
         var store = new SaveStore(_store.Path, (path, text) =>
         {
             Assert.True(disk.Wait(TimeSpan.FromSeconds(10)), "The game waited for the disk.");
             AtomicFile.WriteAllText(path, text);
         });
-        using var run = new SmokeRun(level: null, store, _output);
+        using var run = new SmokeRun(new GameOptions { LevelsFolder = levels, SaveStore = store }, _output);
         run.Step(4);
         run.Tap(Keys.Enter);
 
@@ -750,7 +763,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.False(run.Game.Session.ShowsSaveResult, "Nothing was saved, so nothing may say so.");
 
         // As after "Keep this world", which opens the copy among the levels.
-        run.Game.OpenWorld(LevelFiles.Load(opened), isOpenedWorld: true, standAt: null);
+        run.Game.OpenWorld(LevelFiles.Load(opened, levels), isOpenedWorld: true, standAt: null);
         WalkToTheFirstSavePoint();
         run.Step(10);
         Assert.True(run.Game.IsSaving);
@@ -797,9 +810,8 @@ public sealed class GameSmokeTests : IDisposable
         private readonly string? _output;
         private long _frames;
 
-        /// <param name="level">A single level, or null for the opened world.</param>
         /// <param name="output">Where to keep drawn frames as PNGs, or null to keep none.</param>
-        public SmokeRun(string? level, SaveStore saves, string? output)
+        public SmokeRun(GameOptions options, string? output)
         {
             _output = output;
             if (output is not null)
@@ -807,7 +819,7 @@ public sealed class GameSmokeTests : IDisposable
                 Directory.CreateDirectory(output);
             }
 
-            Game = new(new GameOptions { Level = level, SaveStore = saves, Silent = true });
+            Game = new(options with { Silent = true });
             _renderer = new(Game.Camera, _graphics.Device);
             Game.Camera.SetViewport(Width, Height);
             Game.Initialize();

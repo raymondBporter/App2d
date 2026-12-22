@@ -22,6 +22,8 @@ public sealed record GameOptions
 {
     /// <summary>A level to play instead of the opened world, without saving progress: a folder name or the path of a <c>world.json</c>.</summary>
     public string? Level { get; init; }
+    /// <summary>Where the opened world and the worlds that are kept are. Tests have a folder of their own, because the game's belongs to whoever plays it.</summary>
+    public string LevelsFolder { get; init; } = LevelFiles.Root;
     /// <summary>Where progress in the opened world is kept. Settings live alongside it in the same user directory.</summary>
     public SaveStore? SaveStore { get; init; }
     /// <summary>Starts with sound effects and music turned all the way down.</summary>
@@ -46,7 +48,8 @@ public sealed class SideScrollerGame : Game2D
     private readonly PauseMenu _pauseMenu;
     private readonly bool _silent;
     private double _nextPreview;
-    /// <summary>What is played, as <see cref="LevelFiles.Load"/> takes it.</summary>
+    private readonly string _levelsFolder;
+    /// <summary>What is played, as <see cref="LevelFiles.Load(string, string)"/> takes it.</summary>
     private string _level;
     private readonly SaveStore _saveStore;
     /// <summary>Whether progress in what is played is saved. It is in the opened world, but not in a single level that is played instead.</summary>
@@ -75,11 +78,12 @@ public sealed class SideScrollerGame : Game2D
         ApplyAudio();
 
         Camera.ReferenceViewportHeight = 1080f;
-        _worldTools = new(LevelFiles.GeneratedWorlds, LevelFiles.Root, LevelFiles.HeroTraversal(), OpenWorld);
+        _levelsFolder = options.LevelsFolder;
+        _worldTools = new(LevelFiles.GeneratedWorlds, _levelsFolder, LevelFiles.HeroTraversal(), OpenWorld);
         _toolUi = new(Textures, DebugPanel, _settings.Controls, new(_worldTools, TravelTo));
         RegisterDebugControls();
 
-        _level = options.Level ?? LevelFiles.OpenedWorld();
+        _level = options.Level ?? LevelFiles.OpenedWorld(_levelsFolder);
         _savesProgress = options.Level is null;
         // A save of another world says nothing about this one. It stays in its file until the player saves again.
         StartLevel(_savesProgress && _saveStore.TryLoad() is { SavePointId: > 0 } save && save.Level == _level ? new(save.SavePointId, save.HitPoints) : null);
@@ -114,8 +118,8 @@ public sealed class SideScrollerGame : Game2D
     {
         // It saves what it still has before the files are read.
         _editor?.Dispose();
-        var level = LevelFiles.Load(_level);
-        Play(level, LevelFiles.IsOpenedWorld(level.Root, LevelFiles.Root), progress);
+        var level = LevelFiles.Load(_level, _levelsFolder);
+        Play(level, LevelFiles.IsOpenedWorld(level.Root, _levelsFolder), progress);
         _screen = LevelScreen.Briefing;
         _session.Paused = true;
     }

@@ -51,7 +51,19 @@ internal static class SmokeLevel
         return path;
     }
 
-    /// <summary>Deletes a test's folder with the levels in it. SQLite holds on to their files until it is told to let go.</summary>
+    /// <summary>Writes the level into a new folder of levels, as the world that the game opens, and returns its name.</summary>
+    public static string WriteOpened(string levelsFolder)
+    {
+        const string Name = "smoke";
+        Write(Path.Combine(levelsFolder, Name));
+        LevelFiles.SetOpenedWorld(Name, levelsFolder);
+        return Name;
+    }
+
+    /// <summary>
+    /// Deletes a test's folder with the levels in it. SQLite holds on to their files until it is told to let go: of these files and
+    /// not of all, or a test that runs at the same time loses a connection it has just opened.
+    /// </summary>
     public static void Delete(string folder)
     {
         if (!Directory.Exists(folder))

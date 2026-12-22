@@ -24,8 +24,6 @@ internal static class LevelFiles
     public static string GeneratedWorlds => Path.GetFullPath(Path.Combine(Root, "..", "..", "..", "artifacts", "worlds"));
 
     /// <summary>The folder name of the world that the game opens.</summary>
-    public static string OpenedWorld() => OpenedWorld(Root);
-
     public static string OpenedWorld(string levelsFolder)
     {
         var file = JsonSerializer.Deserialize<OpenWorldFile>(File.ReadAllText(Path.Combine(levelsFolder, OpenWorldFileName)), JsonProfiles.StrictCamelCase);
@@ -43,7 +41,9 @@ internal static class LevelFiles
     public static bool IsOpenedWorld(string folder, string levelsFolder) => string.Equals(folder, Path.Combine(levelsFolder, OpenedWorld(levelsFolder)), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Loads a level by its folder name, or from the path of a <c>world.json</c> anywhere.</summary>
-    public static LevelData Load(string level) => WorldFile.Load(level.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(level) : Path.Combine(Root, level, "world.json"));
+    public static LevelData Load(string level) => Load(level, Root);
+
+    public static LevelData Load(string level, string levelsFolder) => WorldFile.Load(level.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(level) : Path.Combine(levelsFolder, level, "world.json"));
 
     /// <summary>How the hero moves: the game's movement tuning with the size of the hero's body.</summary>
     internal static Traversal HeroTraversal()

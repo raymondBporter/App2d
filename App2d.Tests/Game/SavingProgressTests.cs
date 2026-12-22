@@ -20,61 +20,64 @@ public sealed class SavingProgressTests : IDisposable
     [Fact]
     public void TheLastSaveStaysWhenTheOneBeforeItIsSlow()
     {
-        var disk = new SlowDisk();
-        using var game = PlaySmallLevelThatSaves(disk.Write);
+        using var disk = new HeldDisk();
+        using var game = PlaySmallWorldThatSaves(disk.Write);
         var first = WalkToTheNextSavePoint(game);
-        Assert.True(game.IsSaving);
+        disk.LetGoWhenAwaitedBy(game);
         var second = WalkToTheNextSavePoint(game);
         Assert.NotEqual(first, second);
-        Assert.True(SpinWait.SpinUntil(() => disk.Written == 2, TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => disk.Written == 2, HeldDisk.Patience));
         Assert.Equal(second, SavedPoint());
+        Assert.True(disk.WasAwaited);
     }
 
     [Fact]
     public void ASaveIsWrittenBeforeAnotherWorldOpens()
     {
-        using var game = PlaySmallLevelThatSaves(new SlowDisk().Write);
+        using var disk = new HeldDisk();
+        using var game = PlaySmallWorldThatSaves(disk.Write);
         var reached = WalkToTheNextSavePoint(game);
-        Assert.True(game.IsSaving);
+        disk.LetGoWhenAwaitedBy(game);
         game.OpenWorld(LevelFiles.Load(SmokeLevel.Write(Path.Combine(_folder, "other"))), isOpenedWorld: false, standAt: null);
         Assert.Equal(reached, SavedPoint());
+        Assert.True(disk.WasAwaited);
     }
 
     [Fact]
     public void ASaveIsWrittenBeforeTheGameEnds()
     {
+        using var disk = new HeldDisk();
         long reached;
-        using (var game = PlaySmallLevelThatSaves(new SlowDisk().Write))
+        using (var game = PlaySmallWorldThatSaves(disk.Write))
         {
             reached = WalkToTheNextSavePoint(game);
-            Assert.True(game.IsSaving);
+            disk.LetGoWhenAwaitedBy(game);
         }
 
         Assert.Equal(reached, SavedPoint());
+        Assert.True(disk.WasAwaited);
     }
 
     [Fact]
     public void AnErrorThatIsNoFileErrorSurfacesAfterTheGameHasPutEverythingAway()
     {
-        var game = PlaySmallLevelThatSaves(static (_, _) => throw new InvalidOperationException("A mistake in the game."));
+        var game = PlaySmallWorldThatSaves(static (_, _) => throw new InvalidOperationException("A mistake in the game."));
         WalkToTheNextSavePoint(game);
         Assert.Equal("A mistake in the game.", Assert.Throws<InvalidOperationException>(game.Dispose).Message);
         // The pictures are the last that the game lets go of.
         Assert.Throws<ObjectDisposedException>(() => game.Textures.Load("any.png"));
     }
 
-    /// <summary>The message waits until the player can see it. It is the opened world, because no other that saves can be started again.</summary>
+    /// <summary>The message waits until the player can see it.</summary>
     [Fact]
     public void AFailedSaveIsShownAfterARestartAndNotBehindAMenu()
     {
-        var disk = new SlowDisk { Error = new IOException("The disk is full.") };
-        using var game = new SideScrollerGame(new GameOptions { SaveStore = new(SaveFile, disk.Write), Silent = true });
-        Step(game, 1);
-        Tap(game, Keys.Enter);
+        using var disk = new HeldDisk { Error = new IOException("The disk is full.") };
+        using var game = PlaySmallWorldThatSaves(disk.Write);
         WalkToTheNextSavePoint(game);
-        Assert.True(game.IsSaving);
-
+        disk.LetGoWhenAwaitedBy(game);
         game.DebugPanel.Sections.SelectMany(section => section.Controls).OfType<DebugButton>().Single(button => button.Label == "Restart level").Run();
+        Assert.True(disk.WasAwaited);
         Assert.Equal(LevelScreen.Briefing, game.Screen);
         Step(game, 2 * TicksPerSecond);
         Assert.True(game.Session.ShowsFailedSave, "It ran out behind the briefing.");
@@ -94,18 +97,19 @@ public sealed class SavingProgressTests : IDisposable
 
     public void Dispose() => SmokeLevel.Delete(_folder);
 
-    /// <summary>Boots a small level and opens a copy of it with two save points, as the world whose progress is saved.</summary>
-    private SideScrollerGame PlaySmallLevelThatSaves(Action<string, string> write)
+    /// <summary>Plays a small level with two save points as the opened world, which is the only one whose progress is saved.</summary>
+    private SideScrollerGame PlaySmallWorldThatSaves(Action<string, string> write)
     {
-        var game = new SideScrollerGame(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_folder, "first")), SaveStore = new(SaveFile, write), Silent = true });
-        var level = SmokeLevel.Write(Path.Combine(_folder, "saved"));
-        using (var database = LevelDatabase.Open(Path.Combine(_folder, "saved", "level.db")))
+        var levels = Path.Combine(_folder, "levels");
+        using (var database = LevelDatabase.Open(Path.Combine(levels, SmokeLevel.WriteOpened(levels), "level.db")))
         {
             // Past the first one, and before the enemies.
             database.CreatePositionThing(new(database.CreateThingDefinition("save-point", "Second save point").DefinitionId, null, true, 500f, 34f));
         }
 
-        game.OpenWorld(LevelFiles.Load(level), isOpenedWorld: true, standAt: null);
+        var game = new SideScrollerGame(new GameOptions { LevelsFolder = levels, SaveStore = new(SaveFile, write), Silent = true });
+        Step(game, 1);
+        Tap(game, Keys.Enter);
         return game;
     }
 
@@ -147,21 +151,25 @@ public sealed class SavingProgressTests : IDisposable
         }
     }
 
-    /// <summary>A disk that is busy for half a second when it is first written to. A write that does not wait for its turn is through before that one.</summary>
-    private sealed class SlowDisk
+    /// <summary>A disk that is stuck in its first write until the test lets it go. Later writes go straight through.</summary>
+    private sealed class HeldDisk : IDisposable
     {
-        private readonly ManualResetEventSlim _overtaken = new();
+        public static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+        private readonly ManualResetEventSlim _begun = new(), _letGo = new();
+        private Thread? _watch;
         private int _started, _written;
 
         public Exception? Error { get; init; }
         public int Written => Volatile.Read(ref _written);
+        /// <summary>Whether the game stood still for the first write while that was still running.</summary>
+        public bool WasAwaited { get; private set; }
 
         public void Write(string path, string text)
         {
-            var isFirst = Interlocked.Increment(ref _started) == 1;
-            if (isFirst)
+            if (Interlocked.Increment(ref _started) == 1)
             {
-                _overtaken.Wait(TimeSpan.FromSeconds(.5));
+                _begun.Set();
+                _letGo.Wait();
             }
 
             if (Error is not null)
@@ -171,10 +179,28 @@ public sealed class SavingProgressTests : IDisposable
 
             AtomicFile.WriteAllText(path, text);
             Interlocked.Increment(ref _written);
-            if (!isFirst)
+        }
+
+        /// <summary>
+        /// Lets go of the first write as soon as the game waits for it, and not before. The game no longer counts a save as
+        /// running from the moment it waits for it, and nothing else can end that while the write is held.
+        /// </summary>
+        public void LetGoWhenAwaitedBy(SideScrollerGame game)
+        {
+            Assert.True(_begun.Wait(Patience), "Nothing is written.");
+            Assert.True(game.IsSaving);
+            _watch = new(() =>
             {
-                _overtaken.Set();
-            }
+                WasAwaited = SpinWait.SpinUntil(() => !game.IsSaving || _letGo.IsSet, Patience) && Written == 0 && !_letGo.IsSet;
+                _letGo.Set();
+            });
+            _watch.Start();
+        }
+
+        public void Dispose()
+        {
+            _letGo.Set();
+            _watch?.Join();
         }
     }
 }

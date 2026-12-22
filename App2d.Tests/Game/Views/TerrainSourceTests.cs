@@ -5,6 +5,7 @@ using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.Rendering;
 using App2d.Tests.Game.Simulation;
+using App2d.Tests.Game.WorldGeneration;
 using App2d.Tests.Rendering;
 using App2d.Views.Level;
 
@@ -347,8 +348,7 @@ public sealed class ViewportTerrainSource2DTests
     [Fact]
     public void CrossingTheWorldKeepsCachesBounded()
     {
-        using var opened = LevelFiles.Load(LevelFiles.OpenedWorld());
-        var map = opened.TileMap;
+        var map = new GeneratedZones().Whole[0].Map;
         using var graphics = new GraphicsTestContext(width: 1280, height: 720);
         var camera = new Camera2D();
         using var renderer = new Renderer2D(camera, graphics.Device);
