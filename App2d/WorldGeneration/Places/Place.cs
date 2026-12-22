@@ -1,3 +1,4 @@
+using App2d.Core.Tiles;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
 
@@ -37,6 +38,12 @@ internal abstract class Place
 
     /// <summary>Whether it leads up (1) or down (-1) far enough to join another level, or neither (0).</summary>
     public virtual int WayDirection => 0;
+
+    /// <summary>
+    /// For a low thing with walls, over which bridges go: how many columns from its sides the outer walls may stand. Null when it
+    /// has none.
+    /// </summary>
+    public virtual int? WallsWithin => null;
 
     /// <summary>How many columns at each end need level ground, or null when all of them do.</summary>
     public virtual int? LevelEnds => null;
@@ -107,6 +114,27 @@ internal sealed class PlaceSite(WorldCanvas canvas, ZoneTiles tiles, Random rand
         }
 
         ground = row;
+    }
+
+    /// <summary>
+    /// Whether a post under a floor stands free, and not right beside a wall for some way down. Only the place's own columns
+    /// count, because the others may change without it.
+    /// </summary>
+    public bool HasRoomForPost(int x, int floor)
+    {
+        const int Long = 8;
+        var bottom = floor - 2;
+        while (bottom > 0 && !Canvas.Kind(x, bottom).IsSolid())
+        {
+            bottom--;
+        }
+
+        return Enumerable.Range(1, RouteBuilder.PostClearance).All(distance => !IsBesideWall(distance) && !IsBesideWall(-distance));
+
+        bool IsBesideWall(int side) => IsOwn(x + side) &&
+            Enumerable.Range(bottom, floor - 1 - bottom).Count(y => Canvas.IsWall(x + side, y) && !(IsOwn(x - Math.Sign(side)) && Canvas.IsWall(x - Math.Sign(side), y))) >= Long;
+
+        bool IsOwn(int column) => column >= Left && column <= Right;
     }
 
     public void AddDoorway(Doorway doorway) => _doorways.Add(doorway);

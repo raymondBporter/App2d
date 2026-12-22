@@ -69,7 +69,7 @@ internal static class Storeys
         var atLeft = site.Chance(0.5f);
         if (hasLift)
         {
-            AddLift(site, atLeft ? left : right - ClimbWidth + 1, floors[0], atLeft);
+            AddLift(site, atLeft ? left : right - ClimbWidth + 1, floors[0], atLeft, site.Tiles.Back);
             atLeft = !atLeft;
         }
 
@@ -80,8 +80,11 @@ internal static class Storeys
         }
     }
 
-    /// <summary>A ladder or steps of planks from one floor to the next, and planks in the upper floor to come up through.</summary>
-    public static void Climb(PlaceSite site, int left, int right, int low, int high, bool isLadder, byte? backWall)
+    /// <summary>
+    /// A ladder or steps of planks from one floor to the next, and planks in the upper floor to come up through. Without a back
+    /// wall there is a post at one side, which carries the steps.
+    /// </summary>
+    public static void Climb(PlaceSite site, int left, int right, int low, int high, bool isLadder, byte? backWall, bool postAtLeft = false)
     {
         var middle = (left + right) / 2;
         var (hatchLeft, hatchRight) = isLadder ? (middle - 1, middle + 1) : (left, right);
@@ -91,6 +94,10 @@ internal static class Storeys
         {
             site.Canvas.Ladder(middle, low, high - 2, site.Tiles.Ground);
         }
+        else if (backWall is null)
+        {
+            RouteBuilder.WallSteps(site.Canvas, left, right, low, high, site.Tiles.Ground, postAtLeft);
+        }
         else
         {
             RouteBuilder.PlankSteps(site.Canvas, left, right, low, high, site.Tiles.Ground, site.Chance(0.5f));
@@ -98,13 +105,13 @@ internal static class Storeys
     }
 
     /// <summary>A lift that goes up two storeys in an open shaft, and planks beside it for who does not want to wait.</summary>
-    public static void AddLift(PlaceSite site, int left, int bottom, bool atLeft)
+    public static void AddLift(PlaceSite site, int left, int bottom, bool atLeft, byte? backWall)
     {
         site.AddLift(new(atLeft ? left + 1 : left + 3, bottom));
         var planks = atLeft ? left + 3 : left;
         foreach (var floor in new[] { bottom + LiftStorey, bottom + (2 * LiftStorey) })
         {
-            site.Canvas.Hollow(left, floor - 1, left + ClimbWidth - 1, floor - 1, site.Canvas.BackWall(left, floor - 2));
+            site.Canvas.Hollow(left, floor - 1, left + ClimbWidth - 1, floor - 1, backWall);
             site.Canvas.Planks(planks, planks + 1, floor - 1, site.Tiles.Ground);
             site.Canvas.Planks(planks, planks + 1, floor - 3, site.Tiles.Ground);
         }
@@ -242,7 +249,7 @@ internal sealed class CastleTower : Place
         }
 
         var foot = towerAtLeft ? site.Right - Foot + 1 : site.Left;
-        RouteBuilder.PlankSteps(canvas, foot, foot + Foot - 1, ground, ground + FirstStep, tiles.Ground, startsLeft: !towerAtLeft);
+        RouteBuilder.WallSteps(canvas, foot, foot + Foot - 1, ground, ground + FirstStep, tiles.Ground, wallAtLeft: towerAtLeft);
 
         var top = ground + FirstStep + (RouteBuilder.HighestStep * (steps - 1));
         var floors = Storeys.Floors(site, 4, 6, false, ground, top, deck, roof);
@@ -263,13 +270,13 @@ internal sealed class CastleTower : Place
         if (site.Deck.AtLeft)
         {
             Storeys.Door(site, left, left + wall - 1, deck);
-            RouteBuilder.Planks(site.Canvas, site.Left, [.. Enumerable.Repeat(deck, left - site.Left)], site.Tiles);
+            RouteBuilder.Planks(site.Canvas, site.Left, [.. Enumerable.Repeat(deck, left - site.Left)], site.Tiles, x => site.HasRoomForPost(x, deck));
         }
 
         if (site.Deck.AtRight)
         {
             Storeys.Door(site, right - wall + 1, right, deck);
-            RouteBuilder.Planks(site.Canvas, right + 1, [.. Enumerable.Repeat(deck, site.Right - right)], site.Tiles);
+            RouteBuilder.Planks(site.Canvas, right + 1, [.. Enumerable.Repeat(deck, site.Right - right)], site.Tiles, x => site.HasRoomForPost(x, deck));
         }
     }
 
@@ -388,14 +395,16 @@ internal sealed class RuinedBuilding : Place
                 }
             }
 
-            var from = PostAt(climb) + 1 + site.Between(0, PostAt(climb + 1) - PostAt(climb) - 1 - Storeys.ClimbWidth);
+            // A post at one side carries the planks, also those beside a lift.
+            var postAtLeft = site.Chance(0.5f);
+            var from = postAtLeft ? PostAt(climb) + 1 : PostAt(climb + 1) - Storeys.ClimbWidth;
             if (!hasLift || i > 1)
             {
-                Storeys.Climb(site, from, from + Storeys.ClimbWidth - 1, floor, row + 1, site.Chance(0.5f), null);
+                Storeys.Climb(site, from, from + Storeys.ClimbWidth - 1, floor, row + 1, site.Chance(0.5f), null, postAtLeft);
             }
             else if (i == 1)
             {
-                Storeys.AddLift(site, from, ground, site.Chance(0.5f));
+                Storeys.AddLift(site, from, ground, atLeft: !postAtLeft, null);
             }
         }
     }
@@ -454,7 +463,7 @@ internal sealed class RuinedBuilding : Place
             if (atLeft == fellAtLeft)
             {
                 var gap = Enumerable.Range(0, most + 1).First(i => canvas.Kind(atLeft ? site.Left + i : site.Right - i, deck - 1) != TileKind2D.Empty);
-                RouteBuilder.Planks(canvas, atLeft ? site.Left : site.Right - gap + 1, [.. Enumerable.Repeat(deck, gap)], site.Tiles);
+                RouteBuilder.Planks(canvas, atLeft ? site.Left : site.Right - gap + 1, [.. Enumerable.Repeat(deck, gap)], site.Tiles, x => site.HasRoomForPost(x, deck));
                 canvas.Hollow(atLeft ? site.Left + gap : site.Right - gap, deck, atLeft ? site.Left + gap : site.Right - gap, deck + 3, null);
             }
             else

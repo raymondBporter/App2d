@@ -266,8 +266,12 @@ internal static class ZoneBuilder
         {
             var from = bridge.From is { } left ? DoorwayOf(sites[left], 1) : new(new(zone.Left, leftGate.High!.Value), 1, RouteLevel.High);
             var to = bridge.To is { } right ? DoorwayOf(sites[right], -1) : new(new(zone.Left + zone.Width - 1, rightGate.High!.Value), -1, RouteLevel.High);
-            RouteBuilder.Join(canvas, from, to, tiles, WorldSeeds.Stream(zone.GroundSeed, "bridge", index));
+            RouteBuilder.Join(canvas, from, to, tiles, WorldSeeds.Stream(zone.GroundSeed, "bridge", index), CanHavePost);
         }
+
+        // By the layout and not by what is drawn, or building a place again could move a post beside it.
+        bool CanHavePost(int x) => !layout.Sites.Any(site => site.Place.WallsWithin is { } within &&
+            ((x >= site.Left - RouteBuilder.PostClearance && x < site.Left + within) || (x > site.Right - within && x <= site.Right + RouteBuilder.PostClearance)));
 
         static Doorway DoorwayOf(PlaceSite site, int direction) => site.Doorways.Single(doorway => doorway.Level == RouteLevel.High && doorway.Direction == direction);
     }

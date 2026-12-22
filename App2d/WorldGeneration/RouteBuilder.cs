@@ -19,11 +19,14 @@ internal static class RouteBuilder
     private const int Headway = 3;
     /// <summary>A bridge has a post in each column that this divides, so the posts stay in step where one bridge goes on into the next.</summary>
     private const int PostGap = 12;
+    /// <summary>A post stands at least this many columns away from a wall.</summary>
+    public const int PostClearance = 2;
 
     /// <summary>
     /// Joins two doorways that face each other: a stepped tunnel or a bridge, or a climb over planks where that would be too steep.
     /// </summary>
-    public static void Join(WorldCanvas canvas, Doorway from, Doorway to, ZoneTiles tiles, Random random)
+    /// <param name="canHavePost">Whether a post may stand in a column under a bridge. Without it, one may stand anywhere.</param>
+    public static void Join(WorldCanvas canvas, Doorway from, Doorway to, ZoneTiles tiles, Random random, Func<int, bool>? canHavePost = null)
     {
         var (left, right) = from.Floor.X <= to.Floor.X ? (from, to) : (to, from);
         Ensure.ThrowIf(left.Level != right.Level || left.Level == RouteLevel.Ground, "Only two caves or two high places can be joined.");
@@ -33,7 +36,7 @@ internal static class RouteBuilder
         Ensure.GreaterThanOrEqual(count, ShortestRoute);
         if (left.Level == RouteLevel.High)
         {
-            Bridge(canvas, start, end, tiles, random);
+            Bridge(canvas, start, end, tiles, random, canHavePost);
             return;
         }
 
@@ -56,20 +59,16 @@ internal static class RouteBuilder
         canvas.Planks(shaft, shaft + width - 1, high - 1, tiles.Ground);
     }
 
-    /// <summary>
-    /// Planks from one floor to another, as level as the distance allows and with some slack in the middle. The places at its ends
-    /// carry it there, and a post would stand right beside their walls.
-    /// </summary>
-    private static void Bridge(WorldCanvas canvas, Vector2i start, Vector2i end, ZoneTiles tiles, Random random)
+    /// <summary>Planks from one floor to another, as level as the distance allows and with some slack in the middle.</summary>
+    private static void Bridge(WorldCanvas canvas, Vector2i start, Vector2i end, ZoneTiles tiles, Random random, Func<int, bool>? canHavePost)
     {
-        const int Postless = 2;
         var (count, rise) = (end.X - start.X + 1, end.Y - start.Y);
         foreach (var (step, run) in new[] { (1, Interval<int>.Create(4, 9)), (2, Interval<int>.Create(3, 7)), (HighestStep, Interval<int>.Create(3, 5)), (2, Interval<int>.Create(2, 3)) })
         {
             if (CanStep(rise, count, step, run.Min))
             {
                 var slack = Math.Min(3f, count / 14f);
-                Planks(canvas, start.X, Steps(random, start.Y, end.Y, count, i => float.Lerp(start.Y, end.Y, i / (count - 1f)) - (slack * MathF.Sin(MathF.PI * i / count)), step, run), tiles, Postless);
+                Planks(canvas, start.X, Steps(random, start.Y, end.Y, count, i => float.Lerp(start.Y, end.Y, i / (count - 1f)) - (slack * MathF.Sin(MathF.PI * i / count)), step, run), tiles, canHavePost);
                 return;
             }
         }
@@ -78,8 +77,8 @@ internal static class RouteBuilder
         var width = Math.Min(count - 4, random.Next(5, 8));
         var scaffold = start.X + ((count - width) / 2);
         var (low, high) = (Math.Min(start.Y, end.Y), Math.Max(start.Y, end.Y));
-        Planks(canvas, start.X, [.. Enumerable.Repeat(start.Y, scaffold - start.X)], tiles, Postless);
-        Planks(canvas, scaffold + width, [.. Enumerable.Repeat(end.Y, end.X - scaffold - width + 1)], tiles, Postless);
+        Planks(canvas, start.X, [.. Enumerable.Repeat(start.Y, scaffold - start.X)], tiles, canHavePost);
+        Planks(canvas, scaffold + width, [.. Enumerable.Repeat(end.Y, end.X - scaffold - width + 1)], tiles, canHavePost);
         PlankSteps(canvas, scaffold, scaffold + width - 1, low, high, tiles.Ground, random.Next(2) == 0);
         canvas.Planks(scaffold, scaffold + width - 1, low - 1, tiles.Ground);
         canvas.Planks(scaffold, scaffold + width - 1, high - 1, tiles.Ground);
@@ -91,10 +90,10 @@ internal static class RouteBuilder
     }
 
     /// <summary>
-    /// Lays planks under a floor that is given column by column, on posts that reach down to whatever is below. Some columns at
-    /// each end may have to do without a post.
+    /// Lays planks under a floor that is given column by column, on posts that reach down to whatever is below. What is at the ends
+    /// carries them there, and a post would stand right beside its wall.
     /// </summary>
-    public static void Planks(WorldCanvas canvas, int left, ReadOnlySpan<int> floors, ZoneTiles tiles, int postless = 0)
+    public static void Planks(WorldCanvas canvas, int left, ReadOnlySpan<int> floors, ZoneTiles tiles, Func<int, bool>? canHavePost = null)
     {
         for (var i = 0; i < floors.Length; i++)
         {
@@ -104,7 +103,7 @@ internal static class RouteBuilder
                 continue;
             }
 
-            if (x % PostGap != 0 || i < postless || i >= floors.Length - postless)
+            if (x % PostGap != 0 || i < PostClearance || i >= floors.Length - PostClearance || canHavePost?.Invoke(x) == false)
             {
                 canvas.Planks(x, x, row, tiles.Ground);
                 continue;
@@ -179,18 +178,39 @@ internal static class RouteBuilder
     }
 
     /// <summary>
-    /// Puts planks between two floors of an open space, at one side and the other in turn, each at most three above the last.
-    /// The upper floor itself is left to the caller.
+    /// Puts planks between two floors of an open space that has a wall behind it, at one side and the other in turn, each at most
+    /// three above the last. The upper floor itself is left to the caller.
     /// </summary>
     public static void PlankSteps(WorldCanvas canvas, int left, int right, int low, int high, byte tileset, bool startsLeft)
     {
-        var count = (high - low + HighestStep - 1) / HighestStep;
-        var length = Math.Min(right - left + 1, ((right - left + 1) / 2) + 1);
-        for (var i = 1; i < count; i++)
+        foreach (var (i, row) in StepRows(low, high))
         {
-            var row = low + ((high - low) * i / count) - 1;
-            var from = (i % 2 == 1) == startsLeft ? left : right - length + 1;
+            var length = ShortPlanks(left, right);
+            var from = (i % 2 == 0) == startsLeft ? left : right - length + 1;
             canvas.Planks(from, from + length - 1, row, tileset);
         }
+    }
+
+    /// <summary>
+    /// The same under the open sky, where only the wall beside them can carry planks: all of them begin there, a short one and a
+    /// long one in turn. The player jumps up through them.
+    /// </summary>
+    public static void WallSteps(WorldCanvas canvas, int left, int right, int low, int high, byte tileset, bool wallAtLeft)
+    {
+        foreach (var (i, row) in StepRows(low, high))
+        {
+            var length = i % 2 == 0 ? ShortPlanks(left, right) : right - left + 1;
+            var from = wallAtLeft ? left : right - length + 1;
+            canvas.Planks(from, from + length - 1, row, tileset);
+        }
+    }
+
+    private static int ShortPlanks(int left, int right) => Math.Min(right - left + 1, ((right - left + 1) / 2) + 1);
+
+    /// <summary>The rows of the planks between two floors, the lowest first, and the number of each.</summary>
+    private static IEnumerable<(int Index, int Row)> StepRows(int low, int high)
+    {
+        var count = (high - low + HighestStep - 1) / HighestStep;
+        return Enumerable.Range(1, Math.Max(0, count - 1)).Select(i => (i - 1, low + ((high - low) * i / count) - 1));
     }
 }

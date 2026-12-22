@@ -59,6 +59,7 @@ internal sealed class RockArch : Place
     private const int Passage = 5;
 
     public override string Id => "rock-arch";
+    public override int? WallsWithin => StepsWidth;
     public override PlaceLevel Level => PlaceLevel.Ground;
     public override Interval<int> Width => Interval<int>.Create(16, 30);
     public override bool KeepsGround => true;
@@ -84,7 +85,7 @@ internal sealed class RockArch : Place
         }
 
         var steps = stepsAtLeft ? site.Left : right + 1;
-        RouteBuilder.PlankSteps(canvas, steps, steps + StepsWidth - 1, ground, ground + top, tiles.Ground, startsLeft: stepsAtLeft);
+        RouteBuilder.WallSteps(canvas, steps, steps + StepsWidth - 1, ground, ground + top, tiles.Ground, wallAtLeft: !stepsAtLeft);
     }
 }
 
@@ -121,6 +122,7 @@ internal sealed class SmallRuin : Place
     private const int Door = 4, UpperFloor = 4, WallWidth = 2, BeamLength = 3;
 
     public override string Id => "small-ruin";
+    public override int? WallsWithin => 0;
     public override PlaceLevel Level => PlaceLevel.Ground;
     public override Interval<int> Width => Interval<int>.Create(14, 24);
     public override int Shapes => 2;

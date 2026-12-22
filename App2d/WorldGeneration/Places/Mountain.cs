@@ -73,14 +73,17 @@ internal sealed class Mountain : Place
     /// <summary>One side of the mountain from its foot to the top, as a floor row for each column, and the ledges with cliffs by the column of their wall.</summary>
     private sealed record Slope(int[] Rows, List<(int Column, Ledge Ledge)> Cliffs);
 
-    /// <summary>A wall with a floor below it and one on top of it. Outward (-1 is left) is where the climb goes up before it.</summary>
-    private readonly record struct Cliff(int X, int Low, int High, int Outward)
+    /// <summary>
+    /// A wall with a floor below it and one on top of it. Outward (-1 is left) is where the climb goes up before it. Where the
+    /// cliff hangs over, there is nothing beside the climb.
+    /// </summary>
+    private readonly record struct Cliff(int X, int Low, int High, int Outward, bool HangsOver = false)
     {
         /// <summary>The first of the columns in which the climb before the wall goes up.</summary>
         public int ClimbLeft => Outward < 0 ? X - ClimbWidth : X + 1;
 
-        /// <summary>Whether that climb goes through the deck of a floor in this column.</summary>
-        public bool ClimbsThrough(int x, int floor) => x >= ClimbLeft && x < ClimbLeft + ClimbWidth && floor > Low && floor <= High;
+        /// <summary>Whether that climb is in some columns, or right beside them, and somewhere below a floor.</summary>
+        public bool ClimbsBelow(int from, int to, int floor) => to >= ClimbLeft && from < ClimbLeft + ClimbWidth && floor > Low;
     }
 
     /// <summary>How a gallery ends: in the rock, at a window beside it, or open.</summary>
@@ -606,7 +609,7 @@ internal sealed class Mountain : Place
             var (before, after) = (Math.Max(end, index == 0 ? 0 : ends[index - 1]), isTop ? end : ends[index + 1]);
             var (from, to) = (face + (side * (end + 1)), face + (side * (Math.Max(before, after) + ClimbWidth)));
             canvas.Planks(Math.Min(from, to), Math.Max(from, to), high - 1, site.Tiles.Ground);
-            rock.Cliffs.Add(new(face + (side * before), low, high, side));
+            rock.Cliffs.Add(new(face + (side * before), low, high, side, HangsOver: true));
         }
 
         return [.. walls.Select(wall => face + (side * wall))];
@@ -886,31 +889,37 @@ internal sealed class Mountain : Place
             site.Canvas.Hollow(left + i, low[i], left + i, high[i] - 1, site.Tiles.Back);
         }
 
-        Climb(rock, left, low, high, 0.4f, startsLeft: site.Chance(0.5f));
+        Climb(rock, left, low, high, 0.4f);
         rock.Shafts.Add(left);
         return true;
     }
 
     /// <summary>
     /// Leads from one floor to another in the open columns of a climb: the lift, if it is not built yet and has room here, a ladder,
-    /// or planks. The upper floor itself is left to the caller.
+    /// or planks. The upper floor itself is left to the caller. Outside, planks need the wall, and before a cliff that hangs over
+    /// a ladder has to do.
     /// </summary>
-    private static void Climb(Massif rock, int left, int[] below, int[] above, float ladders, bool startsLeft)
+    private static void Climb(Massif rock, int left, int[] below, int[] above, float ladders, Cliff? outside = null)
     {
         const int LadderRise = 5, Middle = ClimbWidth / 2;
         var (site, low, high) = (rock.Site, below.Max(), above.Min());
+        var hangsOver = outside is { HangsOver: true };
         if (rock.WantsLift && HasRoomForLift(below, above) && Enumerable.Range(left, ClimbWidth).All(IsClear))
         {
             rock.WantsLift = false;
-            AddLift(site, left, low, high, site.Chance(0.5f));
+            AddLift(site, left, low, high, outside is { } wall ? wall.Outward < 0 : site.Chance(0.5f), hangsOver);
         }
-        else if (high - low >= LadderRise && site.Canvas.Kind(left + Middle, below[Middle] - 1) != TileKind2D.Empty && site.Chance(ladders))
+        else if (high - low >= LadderRise && site.Canvas.Kind(left + Middle, below[Middle] - 1) != TileKind2D.Empty && (hangsOver || site.Chance(ladders)))
         {
             site.Canvas.Ladder(left + Middle, below[Middle], above[Middle] - 2, site.Tiles.Ground);
         }
+        else if (outside is { } cliff)
+        {
+            RouteBuilder.WallSteps(site.Canvas, left, left + ClimbWidth - 1, low, high, site.Tiles.Ground, wallAtLeft: cliff.Outward > 0);
+        }
         else
         {
-            RouteBuilder.PlankSteps(site.Canvas, left, left + ClimbWidth - 1, low, high, site.Tiles.Ground, startsLeft);
+            RouteBuilder.PlankSteps(site.Canvas, left, left + ClimbWidth - 1, low, high, site.Tiles.Ground, startsLeft: site.Chance(0.5f));
         }
 
         // In a gorge there may be a bridge in the way, or a mouth of the tunnel below.
@@ -920,10 +929,19 @@ internal sealed class Mountain : Place
     /// <summary>A lift rests on a level floor, and at the end of its travel the row in which it stops is clear in all of its columns.</summary>
     private static bool HasRoomForLift(int[] below, int[] above) => below.AsSpan().IndexOfAnyExcept(below[0]) < 0 && above.Min() - below[0] >= PlaceSite.LiftTravel + 2;
 
-    /// <summary>A lift, and beside it planks at most 4 rows apart, one of them where the lift stops. Above it they fill the shaft.</summary>
-    private static void AddLift(PlaceSite site, int left, int bottom, int top, bool atLeft)
+    /// <summary>
+    /// A lift, and beside it planks at most 4 rows apart, one of them where the lift stops. Above it they fill the shaft. Or a
+    /// ladder all the way up.
+    /// </summary>
+    private static void AddLift(PlaceSite site, int left, int bottom, int top, bool atLeft, bool hasLadder)
     {
         site.AddLift(new(atLeft ? left + 1 : left + 3, bottom));
+        if (hasLadder)
+        {
+            site.Canvas.Ladder(atLeft ? left + 4 : left, bottom, top - 2, site.Tiles.Ground);
+            return;
+        }
+
         var stop = bottom + PlaceSite.LiftTravel;
         AddPlanks(bottom, stop, atLeft ? left + 3 : left, 2);
         site.Canvas.Planks(atLeft ? left + 3 : left, atLeft ? left + 4 : left + 1, stop - 1, site.Tiles.Ground);
@@ -945,10 +963,19 @@ internal sealed class Mountain : Place
     {
         var (site, left, low, high) = (rock.Site, cliff.ClimbLeft, cliff.Low, cliff.High);
         int[] below = [.. Enumerable.Range(left, ClimbWidth).Select(x => Math.Max(low, rock.TopAt(x)))];
-        Climb(rock, left, below, [.. Enumerable.Repeat(high, ClimbWidth)], 0.35f, startsLeft: cliff.Outward < 0);
+        Climb(rock, left, below, [.. Enumerable.Repeat(high, ClimbWidth)], 0.35f, cliff);
         if (site.Canvas.Kind(left + (ClimbWidth / 2), high - 2).IsLadder() || rock.Mouths.Exists(mouth => mouth.Row == high && Math.Abs(mouth.X - cliff.X) <= ClimbWidth))
         {
-            site.Canvas.Planks(left, left + ClimbWidth - 1, high - 1, site.Tiles.Ground);
+            for (var x = left; x < left + ClimbWidth; x++)
+            {
+                // A bridge that hangs lower here gives way to the balcony, or its planks would lie right below.
+                if (site.Canvas.Kind(x, high - 2).IsOneWay())
+                {
+                    site.Canvas.Hollow(x, high - 2, x, high - 2, null);
+                }
+
+                site.Canvas.Planks(x, x, high - 1, site.Tiles.Ground);
+            }
         }
 
         if (high - below.Max() > 4 && site.Chance(0.5f) && Enumerable.Range(below.Max() + 1, high - below.Max() - 1).All(y => site.Canvas.Kind(cliff.X, y).IsSolid()))
@@ -968,8 +995,8 @@ internal sealed class Mountain : Place
     }
 
     /// <summary>
-    /// Planks from the sides of the place to where the bridges' row meets the mountain. Low over a slope, and where a climb
-    /// comes up through them, they have no post, or its head would be in the way.
+    /// Planks from the sides of the place to where the bridges' row meets the mountain. Low over a slope, beside a wall and where a
+    /// climb goes up they have no post.
     /// </summary>
     private static void AddDecks(Massif rock)
     {
@@ -979,25 +1006,18 @@ internal sealed class Mountain : Place
         {
             var length = Enumerable.Range(0, site.Width).First(i => site.Canvas.Kind(side < 0 ? site.Left + i : site.Right - i, row - 1).IsSolid());
             var left = side < 0 ? site.Left : site.Right - length + 1;
-            foreach (var x in Enumerable.Range(left, length))
-            {
-                if (row - rock.TopAt(x) < Headroom || rock.Cliffs.Exists(cliff => cliff.ClimbsThrough(x, row)))
-                {
-                    site.Canvas.Planks(x, x, row - 1, site.Tiles.Ground);
-                }
-                else
-                {
-                    RouteBuilder.Planks(site.Canvas, x, [row], site.Tiles);
-                }
-            }
+            RouteBuilder.Planks(site.Canvas, left, [.. Enumerable.Repeat(row, length)], site.Tiles, HasRoomForPost);
         }
+
+        bool HasRoomForPost(int x) => site.HasRoomForPost(x, row) && Enumerable.Range(row - Headroom, Headroom - 1).All(y => !site.Canvas.IsWall(x, y)) &&
+            !rock.Cliffs.Exists(cliff => cliff.ClimbsBelow(x - RouteBuilder.PostClearance, x + RouteBuilder.PostClearance, row));
     }
 
     /// <summary>Planks from the ground onto the first ledges, over the mouths of the tunnel.</summary>
     private static void AddFeet(Massif rock)
     {
         var site = rock.Site;
-        RouteBuilder.PlankSteps(site.Canvas, site.Left, rock.Left - 1, site.GroundAt(site.Left), rock.TopAt(rock.Left), site.Tiles.Ground, startsLeft: true);
-        RouteBuilder.PlankSteps(site.Canvas, rock.Right + 1, site.Right, site.GroundAt(site.Right), rock.TopAt(rock.Right), site.Tiles.Ground, startsLeft: false);
+        RouteBuilder.WallSteps(site.Canvas, site.Left, rock.Left - 1, site.GroundAt(site.Left), rock.TopAt(rock.Left), site.Tiles.Ground, wallAtLeft: false);
+        RouteBuilder.WallSteps(site.Canvas, rock.Right + 1, site.Right, site.GroundAt(site.Right), rock.TopAt(rock.Right), site.Tiles.Ground, wallAtLeft: true);
     }
 }

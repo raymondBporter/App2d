@@ -212,7 +212,7 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
             var ((canvas, reach), lift) = ((item.Zone.Canvas, item.Zone.Reach), item.Lift);
             AssertIsClear(canvas, lift);
             Assert.True(reach.IsReached(lift.X, lift.Y));
-            Assert.Contains(new[] { lift.X - 2, lift.X + 2 }, x => HasLadderOrPlanks(canvas, x, lift.Y) && reach.IsReached(x, lift.Y + LiftTravel));
+            Assert.Contains(new[] { lift.X - 3, lift.X - 2, lift.X + 2, lift.X + 3 }, x => HasLadderOrPlanks(canvas, x, lift.Y) && reach.IsReached(x, lift.Y + LiftTravel));
         });
     }
 
