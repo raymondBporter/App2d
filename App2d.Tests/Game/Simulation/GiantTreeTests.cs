@@ -51,10 +51,14 @@ public sealed class GiantTree2DTests
     [Fact]
     public void ATreesShapeComesFromWhereItStands()
     {
-        var tree = GiantTree.At(new(3200, 4160));
-        Assert.Equal([.. tree.Branches], [.. GiantTree.At(new(3200, 4160)).Branches]);
-        Assert.NotEqual([.. tree.Branches], [.. GiantTree.At(new(3264, 4160)).Branches]);
+        var shape = ShapeAt(new(3200, 4160));
+        Assert.Equal(shape, ShapeAt(new(3200, 4160)));
+        Assert.NotEqual(shape, ShapeAt(new(3264, 4160)));
     }
+
+    /// <summary>The branches of the tree at a place, measured from its root, so that trees in different places can be compared.</summary>
+    private static (Vector2f Min, Vector2f Max, int Side)[] ShapeAt(Vector2f root) =>
+        [.. GiantTree.At(root).Branches.Select(branch => (branch.Bounds.Min - root, branch.Bounds.Max - root, branch.Side))];
 
     [Fact]
     public void EveryBranchTopLiesOnATileLine() =>
