@@ -34,13 +34,13 @@ internal sealed class WorldCanvas(int left, int width)
 
     public void Spikes(int left, int right, int row, byte tileset) => Draw(left, row, right, row, cell => new(TileKind2D.Spikes, tileset, cell.BackWall));
 
-    /// <summary>Stands a post behind everything, from a row down to the first rock or inside.</summary>
+    /// <summary>Stands a post behind everything, from a row down to the first rock. An inside on its way hides it, and may have holes in which it shows.</summary>
     public void Post(int x, int top, byte tileset)
     {
         _posts.Add(new(x, top));
-        for (var y = top; y >= 0 && !Kind(x, y).IsSolid() && BackWall(x, y) is null; y--)
+        for (var y = top; y >= 0 && !Kind(x, y).IsSolid(); y--)
         {
-            At(x, y) = At(x, y) with { BackWall = tileset };
+            At(x, y) = At(x, y) with { BackWall = BackWall(x, y) ?? tileset };
         }
     }
 

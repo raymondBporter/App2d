@@ -72,6 +72,22 @@ public sealed class WorldCanvasTests
     }
 
     [Fact]
+    public void APostGoesOnThroughWhatIsLeftOfAnInsideDownToRock()
+    {
+        const byte Inside = 3, Post = 4;
+        var canvas = new WorldCanvas(320, 64);
+        canvas.Rock(320, 0, 383, 20, 2);
+        canvas.Hollow(330, 21, 340, 24, Inside);
+        canvas.Hollow(330, 28, 340, 30, Inside);
+
+        canvas.Post(335, 33, Post);
+
+        byte?[] expected = [Inside, Inside, Inside, Inside, Post, Post, Post, Inside, Inside, Inside, Post, Post, Post, null];
+        Assert.Equal(expected, Enumerable.Range(21, expected.Length).Select(y => canvas.BackWall(335, y)));
+        Assert.Null(canvas.BackWall(335, 20));
+    }
+
+    [Fact]
     public void TheReachGridSeesHandholdsAndTreeBranches()
     {
         var canvas = new WorldCanvas(320, 320);
