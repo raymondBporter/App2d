@@ -42,7 +42,6 @@ public sealed class SideScrollerGame : Game2D
     private readonly MusicPlayer2D _music;
     private readonly MusicDirector _musicDirector;
     private readonly ToolUi _toolUi;
-    private readonly WorldTools _worldTools;
     private readonly SettingsStore _settingsStore;
     private readonly GameSettings _settings;
     private readonly PauseMenu _pauseMenu;
@@ -79,8 +78,8 @@ public sealed class SideScrollerGame : Game2D
 
         Camera.ReferenceViewportHeight = 1080f;
         _levelsFolder = options.LevelsFolder;
-        _worldTools = new(LevelFiles.GeneratedWorlds, _levelsFolder, LevelFiles.HeroTraversal(), OpenWorld);
-        _toolUi = new(Textures, DebugPanel, _settings.Controls, new(_worldTools, TravelTo));
+        WorldTools = new(LevelFiles.GeneratedWorlds, _levelsFolder, LevelFiles.HeroTraversal(), OpenWorld);
+        _toolUi = new(Textures, DebugPanel, _settings.Controls, new(WorldTools, TravelTo));
         RegisterDebugControls();
 
         _level = options.Level ?? LevelFiles.OpenedWorld(_levelsFolder);
@@ -91,7 +90,7 @@ public sealed class SideScrollerGame : Game2D
     internal LevelSession Session => _session;
     internal LevelScreen Screen => _screen;
     internal TileEditor Editor => _editor;
-    internal WorldTools WorldTools => _worldTools;
+    internal WorldTools WorldTools { get; }
     /// <summary>Whether progress is still being written.</summary>
     internal bool IsSaving => _saving is { IsCompleted: false };
     private LevelInfo Info => _session.Asset.Info;
@@ -209,7 +208,7 @@ public sealed class SideScrollerGame : Game2D
         };
         _mapPicker = new(level.Maps);
         _toolUi.Show(_editor, _session.Wardrobe);
-        _worldTools.Show(level, isOpenedWorld, () => _session.PlayerState.Position);
+        WorldTools.Show(level, isOpenedWorld, () => _session.PlayerState.Position);
         _musicDirector.Update(level.Zones.AsSpan(), _session.PlayerState.Position, 0f);
     }
 
@@ -221,8 +220,8 @@ public sealed class SideScrollerGame : Game2D
             FinishSaving();
         }
 
-        _worldTools.Update();
-        _editor.IsLocked = _worldTools.Busy is not null;
+        WorldTools.Update();
+        _editor.IsLocked = WorldTools.Busy is not null;
         if (_screen == LevelScreen.Paused)
         {
             UpdatePauseMenu(input, time.TotalSeconds);
@@ -495,7 +494,7 @@ public sealed class SideScrollerGame : Game2D
         DebugPanel.Section("Level")
             .Button("Restart level", () =>
             {
-                if (_worldTools.Busy is { } work)
+                if (WorldTools.Busy is { } work)
                 {
                     return $"{work}. The level can be restarted after that.";
                 }
@@ -542,7 +541,7 @@ public sealed class SideScrollerGame : Game2D
         finally
         {
             if (_pauseMenu.Dirty) _settingsStore.TrySave(_settings);
-            _worldTools.Dispose();
+            WorldTools.Dispose();
             _editor.Dispose();
             _session.Dispose();
             _toolUi.Dispose();

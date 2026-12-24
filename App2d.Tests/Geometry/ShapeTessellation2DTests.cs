@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
@@ -10,7 +11,7 @@ namespace App2d.Tests.Geometry;
 
 public sealed class ShapeTessellation2DTests
 {
-    public static TheoryData<Shape2D> FiniteShapes =>
+    private static readonly Shape2D[] SampleShapes =
     [
         Circle2D.Create(2), Ellipse2D.Create(new(2, 1)),
         Capsule2.Create(new(-1, 0), new(1, 0), 1),
@@ -21,10 +22,13 @@ public sealed class ShapeTessellation2DTests
         SimplePolygon2D.Create([Vector2f.Zero, new(3, 0), new(3, 1), new(1, 1), new(1, 3), new(0, 3)])
     ];
 
+    public static TheoryData<GeometryKind> FiniteShapes => [.. SampleShapes.Select(item => item.Kind)];
+
     [Theory]
     [MemberData(nameof(FiniteShapes))]
-    public void ShapeTriangleAndSegmentViewsAgreeWithItsAreaAndOutline(Shape2D shape)
+    public void ShapeTriangleAndSegmentViewsAgreeWithItsAreaAndOutline(GeometryKind kind)
     {
+        var shape = SampleShapes.Single(item => item.Kind == kind);
         Span<Vector2f> buffer = stackalloc Vector2f[260];
         var area = 0d;
         foreach (var triangle in shape.Triangles(buffer, 64)) area += triangle.GetArea();

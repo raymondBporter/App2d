@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace App2d.Core.Geometry.Serialization;
+#pragma warning disable APP2D001 // Construct geometry through its validated factory
 
 /// <summary>Kind dispatch and source fields for geometry values. Deserialization never calls a validating factory.</summary>
 public sealed class GeometryJsonConverterFactory : JsonConverterFactory
@@ -67,7 +68,6 @@ public sealed class GeometryJsonConverterFactory : JsonConverterFactory
             read.Add("kind");
             var kind = properties.TryGetValue("kind", out var tag) ? GeometryJson2D.ReadKind(tag) : ConcreteKind;
             // Raw construction is intentional here: callers validate after reading the whole document.
-#pragma warning disable APP2D001
             // A rectangle is spelled with min and max (the axis-aligned form) or with center and size, never both.
             (Vector2f Center, Vector2f HalfSize) RectangleExtents()
             {
@@ -111,7 +111,6 @@ public sealed class GeometryJsonConverterFactory : JsonConverterFactory
                 GeometryKind.BSpline => new BSpline2D(R<Vector2f[]>("ControlPoints"), Optional("Degree", 3)),
                 _ => throw new JsonException($"Unknown geometry kind '{kind}'.")
             };
-#pragma warning restore APP2D001
             if (options.UnmappedMemberHandling == JsonUnmappedMemberHandling.Disallow)
             {
                 foreach (var name in properties.Keys)
@@ -227,3 +226,4 @@ public sealed class GeometryJsonConverterFactory : JsonConverterFactory
         }
     }
 }
+#pragma warning restore APP2D001 // Construct geometry through its validated factory

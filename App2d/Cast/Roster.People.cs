@@ -38,7 +38,7 @@ public static partial class Roster
     /// <summary>A tall, thin guard who thrusts a spear.</summary>
     public static EnemyType SpearGuard => ResolveEnemy(SpearGuardKey);
 
-    private static Humanoid SpearGuardRecipe => new(SpearGuardKey, "Spear guard", "spear")
+    private static Humanoid SpearGuardRecipe() => new(SpearGuardKey, "Spear guard", "spear")
     {
         Build = PersonBuild.Lanky,
         Look = new() { Shirt = "#d9e2ef" },
@@ -49,7 +49,7 @@ public static partial class Roster
     /// <summary>An archer in a spotted hide.</summary>
     public static EnemyType CinderArcher => ResolveEnemy(CinderArcherKey);
 
-    private static Humanoid CinderArcherRecipe => new(CinderArcherKey, "Cinder archer", "bow")
+    private static Humanoid CinderArcherRecipe() => new(CinderArcherKey, "Cinder archer", "bow")
     {
         Build = PersonBuild.Caveman,
         Look = CavemanLook(PersonWardrobe.HideRusset) with { Hair = new(PersonHair.Russet, Large: true, Beard: true), Feet = Footwear.Sandals },
@@ -61,7 +61,7 @@ public static partial class Roster
     /// <summary>A broad brute who slams a hammer.</summary>
     public static EnemyType MaulBrute => ResolveEnemy(MaulBruteKey);
 
-    private static Humanoid MaulBruteRecipe => new(MaulBruteKey, "Maul brute", "hammer")
+    private static Humanoid MaulBruteRecipe() => new(MaulBruteKey, "Maul brute", "hammer")
     {
         Build = PersonBuild.Brute,
         Look = new() { Face = "angry", Wrap = PersonWardrobe.HideOchre, Hair = new(PersonHair.Brown, Beard: true), Feet = Footwear.Boots },
@@ -76,7 +76,7 @@ public static partial class Roster
     /// <summary>A caveman who runs in and slams a club.</summary>
     public static EnemyType ClubCaveman => ResolveEnemy(ClubCavemanKey);
 
-    private static Humanoid ClubCavemanRecipe => new(ClubCavemanKey, "Club caveman", "wooden-club")
+    private static Humanoid ClubCavemanRecipe() => new(ClubCavemanKey, "Club caveman", "wooden-club")
     {
         Build = PersonBuild.Caveman,
         Look = CavemanLook(PersonWardrobe.HideOchre),
@@ -90,7 +90,7 @@ public static partial class Roster
     /// <summary>A caveman who keeps his distance and lobs rocks from a bag.</summary>
     public static EnemyType RockThrower => ResolveEnemy(RockThrowerKey);
 
-    private static Humanoid RockThrowerRecipe => new(RockThrowerKey, "Rock thrower", "rock-bag")
+    private static Humanoid RockThrowerRecipe() => new(RockThrowerKey, "Rock thrower", "rock-bag")
     {
         Build = PersonBuild.Caveman with { Arms = 1.05f },
         Look = new() { Face = "smug", Wrap = PersonWardrobe.HideRusset, Hair = new(PersonHair.Brown, Large: true, Beard: true) },
@@ -104,7 +104,7 @@ public static partial class Roster
     /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
     public static EnemyType ShieldDefender => ResolveEnemy(ShieldDefenderKey);
 
-    private static Humanoid ShieldDefenderRecipe => new(ShieldDefenderKey, "Shell-shield defender", "scavenged-shell")
+    private static Humanoid ShieldDefenderRecipe() => new(ShieldDefenderKey, "Shell-shield defender", "scavenged-shell")
     {
         Build = PersonBuild.Caveman,
         Look = CavemanLook(PersonWardrobe.HideOchre),
@@ -117,7 +117,7 @@ public static partial class Roster
     /// <summary>A soldier in plate who fights with the player's own sword: the same three swings, slowed so each can be read.</summary>
     public static EnemyType Swordsman => ResolveEnemy(SwordsmanKey);
 
-    private static Humanoid SwordsmanRecipe => new(SwordsmanKey, "Swordsman", "sword")
+    private static Humanoid SwordsmanRecipe() => new(SwordsmanKey, "Swordsman", "sword")
     {
         Build = PersonBuild.Standard with { Skin = "#e9d3bd" },
         Look = new()
@@ -137,7 +137,7 @@ public static partial class Roster
     /// <summary>A javelin thrower with wings, who keeps to the air above its target.</summary>
     public static EnemyType WingedThrower => ResolveEnemy(WingedThrowerKey);
 
-    private static Humanoid WingedThrowerRecipe => new(WingedThrowerKey, "Winged javelin thrower", "throwing-spears")
+    private static Humanoid WingedThrowerRecipe() => new(WingedThrowerKey, "Winged javelin thrower", "throwing-spears")
     {
         Build = PersonBuild.Standard with { Skin = "#f3dcc6" },
         Look = new() { Face = "smug", Wrap = PersonWardrobe.HideOchre, Hair = new(PersonHair.Russet, Large: true) },

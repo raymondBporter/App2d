@@ -346,8 +346,8 @@ public sealed class Enemy : ICombatant
 
             if (IsAlive && e.IsCue && e.Name == CharacterAnimator.Launch && _animator.Action is { Projectile: { } shot } action)
             {
-                var anchor = action.LaunchAnchor ?? throw new InvalidDataException($"'{Character.Name}' action '{action.Name}' needs a launch anchor.");
-                Launch(shot, Pose.Place(Pose.MountPoint(anchor.Mount, anchor.Offset)) * Scale);
+                var (Mount, Offset) = action.LaunchAnchor ?? throw new InvalidDataException($"'{Character.Name}' action '{action.Name}' needs a launch anchor.");
+                Launch(shot, Pose.Place(Pose.MountPoint(Mount, Offset)) * Scale);
             }
         }
         if (_animator.ActionComplete)

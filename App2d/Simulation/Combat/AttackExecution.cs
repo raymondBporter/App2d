@@ -41,7 +41,7 @@ internal sealed class AttackExecution(CollisionSystem2D system, EntityId2D owner
         Active.Clear();
     }
 
-    public void Place(in ActionClock step, HitWindow hit, Vector2f from, CharacterPose pose, float scale,
+    public void Place(ActionClock step, HitWindow hit, Vector2f from, CharacterPose pose, float scale,
         bool? bodyMirror = null, Vector2f direction = default, Player.WeaponId weapon = default)
     {
         foreach (var definition in step.Resolved.Colliders)

@@ -152,7 +152,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.True(world.Player.CaptureState().Spells.IsCastingOffensive);
         run.Capture("01-blast-cast");
         run.Step((int)MathF.Round(world.Setup.Spells.EnergyBoltSeconds / World.TickSeconds) - 14);
-        Assert.Single(world.Player.CaptureState().Spells.EnergyBolts);
+        Assert.Single(world.Player.CaptureState().Spells.EnergyBolts.ToArray());
         run.Capture("01-blast-release");
         var start = world.Player.Position;
         input.SetKey(Keys.D, true);
@@ -243,7 +243,7 @@ public sealed class GameSmokeTests : IDisposable
         var options = new GameOptions { LevelsFolder = levels, SaveStore = _store, Silent = true };
         Assert.True(_store.TrySave(new("ember-crossing", 27, 1)));
         var file = File.ReadAllBytes(_store.Path);
-        var maximum = Roster.HeroHealth;
+        const int maximum = Roster.HeroHealth;
         long savePoint;
         using (var game = new SideScrollerGame(options))
         {

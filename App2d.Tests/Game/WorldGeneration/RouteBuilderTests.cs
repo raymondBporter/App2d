@@ -28,7 +28,7 @@ public sealed class RouteBuilderTests
             Assert.All(routes, route =>
             {
                 var (from, to) = route;
-                Assert.All(new[] { from, to }, doorway =>
+                Assert.All([from, to], doorway =>
                 {
                     Assert.True(check.CanStand(doorway.Floor.X, doorway.Floor.Y));
                     // Above and below lie the routes of other bands.

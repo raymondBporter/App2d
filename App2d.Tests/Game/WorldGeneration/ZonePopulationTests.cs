@@ -109,7 +109,7 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
             var floor = (int)MathF.Round(min.Y / Tile);
             for (var x = (int)MathF.Floor(min.X / Tile); x <= (int)MathF.Ceiling(max.X / Tile) - 1; x++)
             {
-                Assert.True((horse.Zone.Check.Grid[x, floor - 1] & (ReachCell.Solid | ReachCell.Plank)) != 0);
+                Assert.NotEqual<ReachCell>(0, horse.Zone.Check.Grid[x, floor - 1] & (ReachCell.Solid | ReachCell.Plank));
                 Assert.All(Enumerable.Range(floor, WorldPlan.Height - floor), y =>
                 {
                     Assert.NotEqual(ReachCell.Solid, horse.Zone.Check.Grid[x, y]);

@@ -68,11 +68,16 @@ public static class BoxQueries2D
             var collider = results[i];
             var other = collider.WorldBounds;
             if (other.Max.X <= bounds.Min.X || other.Min.X >= bounds.Max.X ||
-                other.Max.Y <= bounds.Min.Y || other.Min.Y >= bounds.Max.Y) continue;
+                other.Max.Y <= bounds.Min.Y || other.Min.Y >= bounds.Max.Y)
+            {
+                continue;
+            }
 
             if ((axisAligned && collider.Shape is AxisAlignedRectangle2D && collider.Rotation == 0f) ||
                 Penetrates(hull, collider.Shape, collider.Pose))
+            {
                 results[count++] = collider;
+            }
         }
         results.RemoveRange(count, results.Count - count);
         return count;

@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
@@ -9,7 +10,7 @@ public sealed class ShapePosed2DTests
 {
     private static readonly Similarity2D Pose = Similarity2D.FromAxis(new(10, -4), OrientedFrame2D.AxisFromAngle(MathF.PI / 3), scale: 2f);
 
-    public static TheoryData<Shape2D> Shapes =>
+    private static readonly Shape2D[] SampleShapes =
     [
         Circle2D.Create(1, new(1, 2)),
         Capsule2.Create(new(0, 0), new(3, 1), .5f),
@@ -20,10 +21,13 @@ public sealed class ShapePosed2DTests
         Ellipse2D.Create(new(2, 1), new(1, 1), .4f),
     ];
 
+    public static TheoryData<GeometryKind> Shapes => [.. SampleShapes.Select(item => item.Kind)];
+
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void PosedShapeSupportsWhereThePosedOriginalSupports(Shape2D shape)
+    public void PosedShapeSupportsWhereThePosedOriginalSupports(GeometryKind kind)
     {
+        var shape = SampleShapes.Single(item => item.Kind == kind);
         var posed = Assert.IsType<ConvexShape2D>(shape.Transform(Pose), exactMatch: false);
         Assert.Equal(shape.GetType(), posed.GetType());
         foreach (var angle in new[] { 0f, .9f, 2.2f, 4f })

@@ -10,10 +10,9 @@ using System.Text.Json;
 
 namespace App2d.Tests.Geometry;
 
-#pragma warning disable APP2D001 // These tests intentionally exercise unchecked geometry values.
 public sealed class GeometryValidation2DTests
 {
-    public static TheoryData<Shape2D> InvalidGeometry =>
+    private static readonly Shape2D[] SampleShapes =
     [
         new Circle2D(0),
         new Ellipse2D(new(0, 1), Vector2f.Zero, Vector2f.UnitX),
@@ -28,10 +27,13 @@ public sealed class GeometryValidation2DTests
         new CompositeShape2D([]),
     ];
 
+    public static TheoryData<GeometryKind> InvalidGeometry => [.. SampleShapes.Select(item => item.Kind)];
+
     [Theory]
     [MemberData(nameof(InvalidGeometry))]
-    public void InvalidValuesCanBeConstructedAndSerializedBeforeValidation(Shape2D geometry)
+    public void InvalidValuesCanBeConstructedAndSerializedBeforeValidation(GeometryKind kind)
     {
+        var geometry = SampleShapes.Single(item => item.Kind == kind);
         var json = geometry.ToJson();
         var restored = GeometryJson2D.ShapeFromJson(json);
         Assert.Equal(geometry.GetType(), restored.GetType());

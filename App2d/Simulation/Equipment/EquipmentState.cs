@@ -20,8 +20,8 @@ internal sealed class EquipmentState
     public EquipmentState(IReadOnlyList<EquipmentItem?> inventory, EquipmentItem? left = null, EquipmentItem? right = null)
     {
         if (inventory.Count > _inventory.Length) throw new ArgumentException("Starting inventory exceeds capacity.", nameof(inventory));
-        if (left is not null && !left.Fits(EquipmentSlot.LeftWeapon)) throw new ArgumentException("Expected a weapon.", nameof(left));
-        if (right is not null && !right.Fits(EquipmentSlot.RightWeapon)) throw new ArgumentException("Expected a weapon.", nameof(right));
+        if (left?.Fits(EquipmentSlot.LeftWeapon) == false) throw new ArgumentException("Expected a weapon.", nameof(left));
+        if (right?.Fits(EquipmentSlot.RightWeapon) == false) throw new ArgumentException("Expected a weapon.", nameof(right));
         for (var i = 0; i < inventory.Count; i++) _inventory[i] = inventory[i];
         Inventory = Array.AsReadOnly(_inventory);
         _equipped[(int)EquipmentSlot.LeftWeapon] = left;
@@ -104,15 +104,23 @@ internal sealed class EquipmentState
 
     public bool Move(int from, int to)
     {
-        if (!ValidCell(from) || !ValidCell(to) || from == to || _inventory[from] is null) return false;
+        if (!ValidCell(from) || !ValidCell(to) || from == to || _inventory[from] is null)
+            return false;
         (_inventory[from], _inventory[to]) = (_inventory[to], _inventory[from]);
         return true;
     }
 
     public bool SwapEquipped(EquipmentSlot from, EquipmentSlot to)
     {
-        if (from == to || !ValidSlot(to) || Equipped(from) is not { } item || !item.Fits(to) ||
-            (Equipped(to) is { } other && !other.Fits(from))) return false;
+        if (from == to ||
+            !ValidSlot(to) ||
+            Equipped(from) is not { } item ||
+            !item.Fits(to) ||
+            (Equipped(to) is { } other && !other.Fits(from)))
+        {
+            return false;
+        }
+
         (_equipped[(int)from], _equipped[(int)to]) = (_equipped[(int)to], item);
         LoadoutChanged?.Invoke();
         return true;

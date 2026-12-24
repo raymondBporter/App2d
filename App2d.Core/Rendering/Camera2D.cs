@@ -17,11 +17,15 @@ public sealed class Camera2D
     const float MinZoom = 0.05f;
     const float MaxZoom = 20f;
 
+    private Vector2f _position;
+
     public Vector2f Position
     {
-        get;
-        set => field = ClampToWorld(value);
+        get => _position;
+        set => _position = ClampToWorld(value);
     }
+
+    private void ClampPosition() => _position = ClampToWorld(_position);
 
     public float Rotation
     {
@@ -30,7 +34,7 @@ public sealed class Camera2D
         {
             Ensure.Finite(value);
             field = value;
-            Position = Position;
+            ClampPosition();
         }
     }
 
@@ -48,7 +52,7 @@ public sealed class Camera2D
             Ensure.Finite(bounds.Max);
             Ensure.LessThanOrEqual(bounds.Min, bounds.Max);
             field = value;
-            Position = Position;
+            ClampPosition();
         }
     }
 
@@ -67,7 +71,7 @@ public sealed class Camera2D
             }
 
             field = value;
-            Position = Position;
+            ClampPosition();
         }
     }
 
@@ -84,7 +88,7 @@ public sealed class Camera2D
         {
             Ensure.Positive(value);
             field = Math.Clamp(value, MinZoom, MaxZoom);
-            Position = Position;
+            ClampPosition();
         }
     } = InitialZoom;
 
@@ -136,6 +140,6 @@ public sealed class Camera2D
     public void SetViewport(int width, int height)
     {
         ViewportSize = new Vector2f(Math.Max(width, MinSizeX), Math.Max(height, MinSizeY));
-        Position = Position;
+        ClampPosition();
     }
 }

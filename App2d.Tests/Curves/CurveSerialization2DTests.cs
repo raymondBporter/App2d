@@ -83,31 +83,32 @@ public sealed class CurveSerialization2DTests
         Assert.Throws<ArgumentException>(definition.Validate);
     }
 
-#pragma warning disable APP2D001 // Deliberately invalid curves; the theory checks that validation rejects them.
-    public static TheoryData<ICurve2D> InvalidValues =>
-    [
-        new LineSegmentCurve2D { Start = new(float.NaN, 0), End = Vector2f.One },
-        new LineSegmentCurve2D { Start = Vector2f.Zero, End = new(0, float.PositiveInfinity) },
-        new PolylineCurve2D { Points = null! },
-        new PolylineCurve2D { Points = [Vector2f.Zero] },
-        new PolylineCurve2D { Points = [Vector2f.Zero, new(float.NaN, 1)] },
-        new Arc2D { Center = Vector2f.Zero, Radius = -1, StartAngleRadians = 0, SweepAngleRadians = 1 },
-        new Arc2D { Center = new(float.NaN, 0), Radius = 1, StartAngleRadians = 0, SweepAngleRadians = 1 },
-        new Arc2D { Center = Vector2f.Zero, Radius = 1, StartAngleRadians = float.NaN, SweepAngleRadians = 1 },
-        new Arc2D { Center = Vector2f.Zero, Radius = 1, StartAngleRadians = 0, SweepAngleRadians = float.PositiveInfinity },
-        new QuadraticBezier2D { Start = Vector2f.Zero, Control = new(float.NaN, 0), End = Vector2f.One },
-        new CubicBezier2D { Start = Vector2f.Zero, Control1 = Vector2f.UnitY, Control2 = new(float.NaN, 0), End = Vector2f.One },
-        new BSpline2D { ControlPoints = null! },
-        new BSpline2D { ControlPoints = [Vector2f.Zero, Vector2f.One], Degree = 0 },
-        new BSpline2D { ControlPoints = [Vector2f.Zero, Vector2f.One], Degree = 2 },
-        new BSpline2D { ControlPoints = [Vector2f.Zero, new(float.NaN, 0)], Degree = 1 }
-    ];
-#pragma warning restore APP2D001
+    private static readonly Dictionary<string, ICurve2D> Cases = new()
+    {
+        ["Line with NaN start"] = new LineSegmentCurve2D { Start = new(float.NaN, 0), End = Vector2f.One },
+        ["Line with infinite end"] = new LineSegmentCurve2D { Start = Vector2f.Zero, End = new(0, float.PositiveInfinity) },
+        ["Null polyline points"] = new PolylineCurve2D { Points = null! },
+        ["Single polyline point"] = new PolylineCurve2D { Points = [Vector2f.Zero] },
+        ["NaN polyline point"] = new PolylineCurve2D { Points = [Vector2f.Zero, new(float.NaN, 1)] },
+        ["Negative arc radius"] = new Arc2D { Center = Vector2f.Zero, Radius = -1, StartAngleRadians = 0, SweepAngleRadians = 1 },
+        ["NaN arc center"] = new Arc2D { Center = new(float.NaN, 0), Radius = 1, StartAngleRadians = 0, SweepAngleRadians = 1 },
+        ["NaN arc start angle"] = new Arc2D { Center = Vector2f.Zero, Radius = 1, StartAngleRadians = float.NaN, SweepAngleRadians = 1 },
+        ["Infinite arc sweep"] = new Arc2D { Center = Vector2f.Zero, Radius = 1, StartAngleRadians = 0, SweepAngleRadians = float.PositiveInfinity },
+        ["NaN quadratic control"] = new QuadraticBezier2D { Start = Vector2f.Zero, Control = new(float.NaN, 0), End = Vector2f.One },
+        ["NaN cubic control"] = new CubicBezier2D { Start = Vector2f.Zero, Control1 = Vector2f.UnitY, Control2 = new(float.NaN, 0), End = Vector2f.One },
+        ["Null spline controls"] = new BSpline2D { ControlPoints = null! },
+        ["Zero spline degree"] = new BSpline2D { ControlPoints = [Vector2f.Zero, Vector2f.One], Degree = 0 },
+        ["Spline degree too high"] = new BSpline2D { ControlPoints = [Vector2f.Zero, Vector2f.One], Degree = 2 },
+        ["NaN spline control"] = new BSpline2D { ControlPoints = [Vector2f.Zero, new(float.NaN, 0)], Degree = 1 }
+    };
+
+    public static TheoryData<string> InvalidValues => [.. Cases.Keys];
 
     [Theory]
     [MemberData(nameof(InvalidValues))]
-    public void ValidationRejectsInvalidEditableGeometry(ICurve2D builder)
+    public void ValidationRejectsInvalidEditableGeometry(string caseName)
     {
+        var builder = Cases[caseName];
         Assert.ThrowsAny<ArgumentException>(builder.Validate);
         Assert.ThrowsAny<ArgumentException>(() => builder.Validated());
     }

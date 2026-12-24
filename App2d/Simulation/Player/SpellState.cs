@@ -6,6 +6,7 @@ namespace App2d.Simulation.Player;
 /// <summary>Observed spell progress and energy values, including presentation timing.</summary>
 public readonly record struct SpellState(int Energy, int MaximumEnergy)
 {
+    public static SpellState Empty { get; } = new(0, 0);
     public SpellLoadout Equipped { get; init; }
     public SpellId ActiveSpell { get; init; }
     public int ActiveSlot { get; init; }

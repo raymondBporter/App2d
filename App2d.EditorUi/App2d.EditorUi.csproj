@@ -8,6 +8,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
+    <PackageReference Include="ErrorProne.NET.CoreAnalyzers" Version="0.9.0-beta.4">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="ErrorProne.NET.Structs" Version="0.6.1-beta.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6" />
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <PackageReference Include="Philips.CodeAnalysis.DuplicateCodeAnalyzer" Version="2.0.0">

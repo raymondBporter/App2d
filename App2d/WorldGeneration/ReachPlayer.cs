@@ -329,7 +329,7 @@ internal sealed class ReachPlayer(ReachTerrain terrain, Traversal traversal)
     private bool CanLandOn(int plank, Side side, float startY) =>
         side == Side.Up && !IsIgnored(terrain.Box(plank)) && startY - _halfHeight >= terrain.Box(plank).Top - PlankSlop;
 
-    private bool IsIgnored(in ReachBox box) => box.IsPlank && box.Top == _ignored;
+    private bool IsIgnored(ReachBox box) => box.IsPlank && box.Top == _ignored;
 
     private void AddContact(int box, Side side)
     {

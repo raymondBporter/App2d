@@ -403,7 +403,7 @@ internal sealed class Cavern : Place
         var (canvas, tiles, direction) = (site.Canvas, site.Tiles, Math.Sign(end - wall));
         var length = Math.Abs(end - wall) + 1;
         var ledge = Math.Min(site.Between(4, 10), length - Overlap);
-        var isRock = wall - direction >= 0 && wall - direction < floors.Length;
+        var isRock = wall >= direction && wall - direction < floors.Length;
         for (var i = 0; i < length; i++)
         {
             var column = wall + (i * direction);

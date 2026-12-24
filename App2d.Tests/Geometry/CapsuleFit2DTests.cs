@@ -545,8 +545,6 @@ public sealed class CapsuleFit2DTests
         var pentagram = ConvexPolygon2D.Create(Enumerable.Range(0, 5).Select(i =>
             new Vector2f(MathF.Cos(i * 2 * MathF.Tau / 5), MathF.Sin(i * 2 * MathF.Tau / 5))));
         Assert.Throws<ArgumentException>(() => CapsuleFit2D.MinimumArea(pentagram));
-
-#pragma warning disable APP2D001 // Exercise unvalidated/deserialized ConvexPolygon2D values directly.
         ConvexPolygon2D[] uncheckedInvalid =
         [
             new(),
@@ -556,7 +554,6 @@ public sealed class CapsuleFit2DTests
             new([new(0, 0), new(1, 0), new(2, 0)]),
             new([new(0, 0), new(2, 0), new(2, 0), new(0, 2)])
         ];
-#pragma warning restore APP2D001
         foreach (var bad in uncheckedInvalid)
         {
             Assert.ThrowsAny<ArgumentException>(() => CapsuleFit2D.MinimumArea(bad));

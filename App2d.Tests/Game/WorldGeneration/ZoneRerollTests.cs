@@ -355,14 +355,14 @@ public sealed class ZoneRerollTests(SavedWorld world) : IClassFixture<SavedWorld
         bool IsReplaced(PlacedThing thing) => IsIn(zone, thing) && IsEnemy(thing) && thing.Generated;
         var kept = before.Things.Where(thing => !IsReplaced(thing)).ToArray();
         Assert.Equal(kept, after.Things.Where(thing => !IsReplaced(thing)));
-        Assert.All(new[] { placed, moved, changed }, mine => Assert.Contains(mine, kept));
-        Assert.All(new[] { Roster.Horse.Key, "save-point", "object", ThingTypes.GiantTreeKey }, key => Assert.Contains(kept, thing => IsIn(zone, thing) && thing.TypeKey == key));
+        Assert.All([placed, moved, changed], mine => Assert.Contains(mine, kept));
+        Assert.All([Roster.Horse.Key, "save-point", "object", ThingTypes.GiantTreeKey], key => Assert.Contains(kept, thing => IsIn(zone, thing) && thing.TypeKey == key));
 
         var enemies = after.Things.Where(IsReplaced).ToArray();
         Assert.Empty(before.Things.Where(IsReplaced).Select(thing => thing.ThingId).Intersect(enemies.Select(thing => thing.ThingId)));
         Assert.NotEqual(before.Things.Where(IsReplaced).Select(PositionOf), enemies.Select(PositionOf));
         Assert.InRange(enemies.Length, generated.Length - 5, generated.Length - 1);
-        Assert.All(enemies, enemy => Assert.All(new[] { moved, changed }, mine => Assert.True((PositionOf(enemy) - PositionOf(mine)).Length() >= 6 * Tile)));
+        Assert.All(enemies, enemy => Assert.All([moved, changed], mine => Assert.True((PositionOf(enemy) - PositionOf(mine)).Length() >= 6 * Tile)));
         var saves = after.Things.Where(thing => thing.TypeKey == "save-point").ToArray();
         Assert.All(enemies, enemy => Assert.All(saves, save => Assert.True((PositionOf(enemy) - PositionOf(save)).Length() >= 14 * Tile)));
     }

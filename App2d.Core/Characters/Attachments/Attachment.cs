@@ -36,7 +36,7 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
     } = Similarity2D.Identity;
 
     /// <summary>Mount-local 2D colliders carried by this attachment (before <see cref="LocalTransform"/>).</summary>
-    public ImmutableArray<PartCollider> Colliders { get; init; } = [];
+    public ImmutableArray<PartCollider> Colliders { get; init; } = ImmutableArray<PartCollider>.Empty;
 
     /// <summary>The state that hides whatever follows a slot.</summary>
     public const string Hidden = "";

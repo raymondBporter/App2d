@@ -14,7 +14,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     private readonly CastView _cast = new();
     private readonly SpellProjectileView _projectiles = new();
     private readonly SpellImpactView _impacts = new();
-    private PlayerState _state;
+    private PlayerState _state = PlayerState.Empty;
     private float _clock;
 
     private Vector2f Center => _state.Pose.TransformPoint(new(7, 8));
@@ -58,7 +58,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
         _cast.Reset();
         _projectiles.Reset();
         _impacts.Reset();
-        _state = default;
+        _state = PlayerState.Empty;
         _clock = 0;
     }
 

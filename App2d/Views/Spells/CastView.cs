@@ -18,7 +18,10 @@ internal sealed class CastView
             var small = heal.Spell == SpellId.Heal;
             _pulses.Add((heal.Position + new Vector2f(0, 8), small), HealingArt.PulseSeconds(small));
         }
-        else if (cue is HealCancelled) _cancel = HealingArt.CancelSeconds;
+        else if (cue is HealCancelled)
+        {
+            _cancel = HealingArt.CancelSeconds;
+        }
     }
 
     public void Advance(float dt)

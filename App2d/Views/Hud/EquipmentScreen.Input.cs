@@ -71,7 +71,11 @@ internal sealed partial class EquipmentScreen
         {
             if (_pressed is not null || (!step && stick == Vector2f.Zero &&
                 !pad.WasPressed(GamepadButton2D.A | GamepadButton2D.B | GamepadButton2D.X |
-                                GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder))) return;
+                                GamepadButton2D.LeftShoulder | GamepadButton2D.RightShoulder)))
+            {
+                return;
+            }
+
             _usingGamepad = true;
             CancelPress();
             if (_hovered is null && !OverClose && !OverGearTab && !OverSpellsTab) MovePointer(ActiveCells[0].Center);

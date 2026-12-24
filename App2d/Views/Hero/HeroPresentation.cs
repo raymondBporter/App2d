@@ -103,7 +103,9 @@ internal sealed class HeroPresentation(HeroDirector director)
         _history.Record(director.Clock, live);
         Frame = _hitstop.Sample(_history, director.Clock, live);
         if (Frame != live)
+        {
             SampleVisual(dt, director.Clock, restart: _alternate is null);
+        }
         else
         {
             _alternate = null;
@@ -131,8 +133,11 @@ internal sealed class HeroPresentation(HeroDirector director)
         // The last action may still be held at the goal. The screen owns the celebration and subsequent idle.
         var cheering = seconds < celebrate.Duration;
         if (director.State.IsMounted)
+        {
             return new(HeroMoves.Ride, moves[HeroMoves.Ride], seconds, true,
                 cheering ? new PoseOverlay(celebrate, seconds, PersonSkeleton.UpperBody) : null, gear);
+        }
+
         return cheering
             ? new(HeroMoves.Celebrate, celebrate, seconds, false, Gear: gear)
             : new(HeroMoves.Idle, moves[HeroMoves.Idle], seconds - celebrate.Duration, true, Gear: gear);

@@ -23,11 +23,16 @@ public readonly record struct PlayerState(
     float JumpPower,
     bool IsDrawingBow)
 {
+    public static PlayerState Empty { get; } = new();
+
+    public PlayerState()
+        : this(default, default, 0f, 0, 0, 0f, 0f, 0, false, false, false, false, false, 0f, false) { }
+
     public AttackState Action { get; init; }
     public WeaponLoadout Weapons { get; init; }
     public WeaponId DrawingWeapon { get; init; }
     public float DrawProgress { get; init; }
-    public SpellState Spells { get; init; }
+    public SpellState Spells { get; init; } = SpellState.Empty;
     public bool IsGuarding { get; init; }
     public bool IsMounted { get; init; }
     /// <summary>Where the hips rest on the mount, in world units. Only while <see cref="IsMounted"/>.</summary>

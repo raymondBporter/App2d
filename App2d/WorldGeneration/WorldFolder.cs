@@ -13,7 +13,9 @@ namespace App2d.WorldGeneration;
 /// <summary>Writes a generated world as an ordinary world folder: <c>world.json</c>, <c>zones.json</c>, one map database and a picture.</summary>
 internal static class WorldFolder
 {
-    public const string ManifestFile = "world.json", MapFile = "level.db", PictureFile = "picture.png";
+    public const string ManifestFile = "world.json";
+    public const string MapFile = "level.db";
+    public const string PictureFile = "picture.png";
 
     /// <summary>The keys that the first zones tell the player about, because nothing else in the world does.</summary>
     private static readonly ImmutableArray<(string Hint, string GamepadHint)> KeyHints =

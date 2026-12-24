@@ -24,9 +24,7 @@ public sealed class Rectangle2DTests
         Assert.Equal(Vector2f.UnitX, box.Axis);
         Assert.True(box.IsAxisAligned);
         Assert.Equal(box, Rectangle2D.FromSize(4, 3, new(1, -.5f)));
-#pragma warning disable APP2D001
         Assert.Equal(Vector2f.UnitX, new Rectangle2D().Axis);
-#pragma warning restore APP2D001
     }
 
     [Fact]

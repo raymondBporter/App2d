@@ -21,6 +21,14 @@
 	<ItemGroup>
 		<ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
 		<ProjectReference Include="..\App2d.EditorUi\App2d.EditorUi.csproj" />
+		<PackageReference Include="ErrorProne.NET.CoreAnalyzers" Version="0.9.0-beta.4">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="ErrorProne.NET.Structs" Version="0.6.1-beta.1">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
 	</ItemGroup>
 

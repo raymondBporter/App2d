@@ -157,6 +157,28 @@ public sealed class Camera2DTests
     }
 
     [Fact]
+    public void ChangingBoundsOrFramingClampsTheCurrentPositionImmediately()
+    {
+        var camera = new Camera2D { Position = new(1000f) };
+        camera.SetViewport(200, 100);
+
+        camera.WorldBounds = Rect2f.Create(new(-1000f), new(1000f));
+        Assert.Equal(new Vector2f(900f, 950f), camera.Position);
+
+        camera.Zoom = .5f;
+        Assert.Equal(new Vector2f(800f, 900f), camera.Position);
+
+        camera.ReferenceViewportHeight = 200f;
+        Assert.Equal(new Vector2f(600f, 800f), camera.Position);
+
+        camera.Rotation = MathF.PI / 2f;
+        Assert.InRange(Vector2f.Distance(new(600f, 600f), camera.Position), 0f, .001f);
+
+        camera.SetViewport(200, 50);
+        Assert.InRange(Vector2f.Distance(new(600f, 200f), camera.Position), 0f, .001f);
+    }
+
+    [Fact]
     public void PixelAndWorldUnitDistancesUseTheLiveCameraScale()
     {
         var camera = new Camera2D { ReferenceViewportHeight = 1080f, Zoom = 2f };

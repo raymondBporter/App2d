@@ -7,7 +7,19 @@ namespace App2d;
 // Names are persistent IDs. Equipment chooses what occupies each slot independently of the controls.
 internal enum GameAction
 {
-    Jump, Dash, LeftWeapon, RightWeapon, Spell1, Spell2, Spell3, Spell4, Mount, Left, Right, Up, Down
+    Jump,
+    Dash,
+    LeftWeapon,
+    RightWeapon,
+    Spell1,
+    Spell2,
+    Spell3,
+    Spell4,
+    Mount,
+    Left,
+    Right,
+    Up,
+    Down
 }
 
 internal readonly record struct ActionDefinition(GameAction Action, string Name, ButtonBinding Default, MouseButtons Mouse = MouseButtons.None);
@@ -47,7 +59,7 @@ internal sealed class GameControls
         }
         foreach (var action in Actions)
         {
-            if (saved is null || !saved.ContainsKey(action.Action.ToString()))
+            if (saved?.ContainsKey(action.Action.ToString()) != true)
                 Set(action.Action, Available(action.Default));
         }
 

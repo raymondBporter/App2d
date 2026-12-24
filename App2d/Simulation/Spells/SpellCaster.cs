@@ -65,7 +65,10 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
             {
                 if ((_healNeedsReleaseMask & (1 << slot)) != 0 || health.Current >= health.Maximum) continue;
             }
-            else if (previous.IsSpellHeld(slot)) continue;
+            else if (previous.IsSpellHeld(slot))
+            {
+                continue;
+            }
 
             _active = spell;
             _stats = stats;

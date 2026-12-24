@@ -25,7 +25,7 @@ public sealed class HeroView : IDisposable
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
     private const float SwooshLayerOffset = .01f;
-    private PlayerState _state;
+    private PlayerState _state = PlayerState.Empty;
     private Vector2f _capeAirflow;
     private double _clock;
 

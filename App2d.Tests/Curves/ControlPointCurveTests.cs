@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Mathematics.Curves;
 
@@ -6,20 +7,23 @@ namespace App2d.Tests.Curves;
 /// <summary>Control points are a capability of the curve itself, in any dimension, with no type switch.</summary>
 public sealed class ControlPointCurveTests
 {
-    public static TheoryData<ICurve2D, int> PointDefinedCurves() => new()
-    {
-        { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 3 },
-        { CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 4 },
-        { LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 2 },
-        { PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]), 3 },
-        { BSpline2D.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0), new(7, 1)], 3), 5 },
-        { RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3 }
-    };
+    private static readonly (ICurve2D Curve, int Count)[] Cases =
+    [
+        (QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 3),
+        (CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 4),
+        (LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 2),
+        (PolylineCurve2D.Create([new(0, 0), new(1, 0), new(1, 1)]), 3),
+        (BSpline2D.Create([new(0, 0), new(1, 3), new(4, 3), new(5, 0), new(7, 1)], 3), 5),
+        (RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3)
+    ];
+
+    public static TheoryData<GeometryKind> PointDefinedCurves => [.. Cases.Select(item => item.Curve.Kind)];
 
     [Theory]
     [MemberData(nameof(PointDefinedCurves))]
-    public void EveryPointDefinedCurveMovesWithItsControlPoints(ICurve2D curve, int count)
+    public void EveryPointDefinedCurveMovesWithItsControlPoints(GeometryKind kind)
     {
+        var (curve, count) = Cases.Single(item => item.Curve.Kind == kind);
         var editable = Assert.IsType<IControlPointCurve<Vector2f, ICurve2D>>(curve, exactMatch: false);
         var shift = new Vector2f(1, 2);
         var moved = new Vector2f[editable.ControlPointCount];
@@ -36,8 +40,9 @@ public sealed class ControlPointCurveTests
 
     [Theory]
     [MemberData(nameof(PointDefinedCurves))]
-    public void AWrongPointCountIsRejected(ICurve2D curve, int count)
+    public void AWrongPointCountIsRejected(GeometryKind kind)
     {
+        var (curve, count) = Cases.Single(item => item.Curve.Kind == kind);
         var editable = (IControlPointCurve<Vector2f, ICurve2D>)curve;
 
         Assert.Throws<InvalidDataException>(() => editable.WithControlPoints(new Vector2f[count + 1]));

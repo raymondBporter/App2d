@@ -18,7 +18,10 @@ public sealed class HeroPresentationTests
         using var view = new HeroView(new Scene2D(), director);
         var falling = new PlayerState
         {
-            Facing = -1, HitPoints = 10, MaximumHitPoints = 10, LinearVelocity = new(0, -120)
+            Facing = -1,
+            HitPoints = 10,
+            MaximumHitPoints = 10,
+            LinearVelocity = new(0, -120)
         };
         director.Step(falling, new(4, 10), .1f);
         view.ApplyState(falling);

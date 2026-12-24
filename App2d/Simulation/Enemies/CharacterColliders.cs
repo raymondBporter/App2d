@@ -83,7 +83,7 @@ public sealed class CharacterColliders
     /// Places every collider from the pose and sets which are on for this step: an attack collider while one of the action's
     /// hits is open on it, carrying that hit; the guard by <paramref name="guardUp"/>; hurtboxes while the character is alive.
     /// </summary>
-    internal void Sync(CharacterPose pose, List<HitWindow>? activeHits, in ActionClock step, Vector2f from, bool alive, bool guardUp = true)
+    internal void Sync(CharacterPose pose, List<HitWindow>? activeHits, ActionClock step, Vector2f from, bool alive, bool guardUp = true)
     {
         _attacks.Disable();
         if (_active && alive && activeHits is not null)

@@ -101,7 +101,7 @@ public sealed class CharacterAnimator
     }
 
     /// <summary>Adopt the simulation's exact step, including its play identity. Gameplay already emitted the cues.</summary>
-    internal void FollowAction(in ActionClock clock, SkeletonMask2D? movingMask)
+    internal void FollowAction(ActionClock clock, SkeletonMask2D? movingMask)
     {
         if (clock.Action is not { } action) throw new ArgumentException("Expected an active action.", nameof(clock));
         if (!ReferenceEquals(Action, action) || clock.Sequence != _action.Sequence) BeginActionPose(action, movingMask);

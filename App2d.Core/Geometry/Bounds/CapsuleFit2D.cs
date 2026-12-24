@@ -759,7 +759,7 @@ public readonly record struct CapsuleFit2D(
             return Math.Max(ScaledLower(low, high), Math.Min(middle, Math.Min(left, right)));
         }
 
-        private Sample FitRadius(in Direction direction, double q)
+        private Sample FitRadius(Direction direction, double q)
         {
             _radii++;
             var previousArea = _bestArea;

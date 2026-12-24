@@ -41,7 +41,7 @@ public sealed class SpellPresentationTests
         view.Apply(healing with { Position = new(10, 10) }, []);
         var voice = Assert.Single(sounds.Voices);
         Assert.Equal(new Vector2f(17, 18), voice.Position);
-        view.Apply(default, [new HealCompleted(new(10, 10), 3) { Spell = SpellId.Heal }]);
+        view.Apply(PlayerState.Empty, [new HealCompleted(new(10, 10), 3) { Spell = SpellId.Heal }]);
         Assert.False(voice.IsPlaying);
         Assert.Equal((SoundEffect.HealComplete, new Vector2f(10, 10)), Assert.Single(sounds.Played));
 
@@ -57,12 +57,12 @@ public sealed class SpellPresentationTests
         var sounds = new RecordingSink();
         using var view = new SpellView(sounds);
         var target = new EntityId2D(7);
-        view.Apply(default, [
+        view.Apply(PlayerState.Empty, [
             new FlamestrikeHit(new(1, 2), default, target, default),
             new LightningStruck(new(2, 3), target, default),
             new LightningStruck(new(3, 4), default, default),
             new ExplodeFizzled(default)]);
-        view.Apply(default, []);
+        view.Apply(PlayerState.Empty, []);
         Assert.Equal([(SoundEffect.FireballImpact, new(1, 2)), (SoundEffect.HammerImpact, new(2, 3)),
             (SoundEffect.FireballImpact, new(3, 4))], sounds.Played);
         Assert.Equal(0, view.BurnHeatOn(new(8)));
@@ -70,7 +70,7 @@ public sealed class SpellPresentationTests
         Assert.InRange(view.BurnHeatOn(target), .16f, .18f);
         view.Advance(.2f);
         Assert.Equal(0, view.BurnHeatOn(target));
-        view.Apply(default, [new ExplodeDetonated(default, target)]);
+        view.Apply(PlayerState.Empty, [new ExplodeDetonated(default, target)]);
         Assert.Equal(1, view.BurnHeatOn(target));
         view.Reset();
         Assert.Equal(0, view.BurnHeatOn(target));

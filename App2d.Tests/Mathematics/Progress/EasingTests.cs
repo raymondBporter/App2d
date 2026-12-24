@@ -88,10 +88,20 @@ public sealed class EasingTests
         Assert.Equal(1.625d, Easingd.Bezier(2d, 2d).Evaluate(.5d));
     }
 
-    public static IEnumerable<object[]> CurvesAndDirections =>
-        from curve in Enum.GetValues<EasingCurve>()
-        from direction in Enum.GetValues<EasingDirection>()
-        select new object[] { curve, direction };
+    public static TheoryData<EasingCurve, EasingDirection> CurvesAndDirections
+    {
+        get
+        {
+            var rows = new TheoryData<EasingCurve, EasingDirection>();
+            foreach (var curve in Enum.GetValues<EasingCurve>())
+            {
+                foreach (var direction in Enum.GetValues<EasingDirection>())
+                    rows.Add(curve, direction);
+            }
+
+            return rows;
+        }
+    }
 
     [Theory]
     [MemberData(nameof(CurvesAndDirections))]

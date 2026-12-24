@@ -8,23 +8,26 @@ namespace App2d.Tests.Geometry;
 
 public sealed class CurveBounds2DTests
 {
-    public static TheoryData<ICurve2D> AllCurves =>
-    [
-        LineSegmentCurve2D.Create(new(-2, 5), new(4, -1)),
-        PolylineCurve2D.Create([new(0, 0), new(5, 8), new(9, -3), new(12, 2)]),
-        RoundedPolylineCurve2D.Create([new(0, 0), new(0, 10), new(10, 10), new(10, 0)], 0.8f),
-        Arc2D.Create(new(2, -3), 5f, 0.4f, 2.2f),
-        Arc2D.Create(new(2, -3), 5f, 0.2f, -4.1f),
-        QuadraticBezier2D.Create(new(0, 0), new(4, 10), new(8, 0)),
-        CubicBezier2D.Create(new(0, 0), new(-6, 12), new(14, -10), new(8, 2)),
-        BSpline2D.Create([new(0, 0), new(2, 9), new(6, -7), new(10, 5), new(12, 0)], 3),
-        NormalOffsetCurve2D.Create(Arc2D.Create(Vector2f.Zero, 4f, 0f, MathF.PI), ProgressMapf.Constant(1.5f)),
-    ];
+    private static readonly Dictionary<string, ICurve2D> Cases = new()
+    {
+        ["Line segment"] = LineSegmentCurve2D.Create(new(-2, 5), new(4, -1)),
+        ["Polyline"] = PolylineCurve2D.Create([new(0, 0), new(5, 8), new(9, -3), new(12, 2)]),
+        ["Rounded polyline"] = RoundedPolylineCurve2D.Create([new(0, 0), new(0, 10), new(10, 10), new(10, 0)], 0.8f),
+        ["Positive arc sweep"] = Arc2D.Create(new(2, -3), 5f, 0.4f, 2.2f),
+        ["Negative arc sweep"] = Arc2D.Create(new(2, -3), 5f, 0.2f, -4.1f),
+        ["Quadratic Bezier"] = QuadraticBezier2D.Create(new(0, 0), new(4, 10), new(8, 0)),
+        ["Cubic Bezier"] = CubicBezier2D.Create(new(0, 0), new(-6, 12), new(14, -10), new(8, 2)),
+        ["B-spline"] = BSpline2D.Create([new(0, 0), new(2, 9), new(6, -7), new(10, 5), new(12, 0)], 3),
+        ["Normal offset"] = NormalOffsetCurve2D.Create(Arc2D.Create(Vector2f.Zero, 4f, 0f, MathF.PI), ProgressMapf.Constant(1.5f)),
+    };
+
+    public static TheoryData<string> AllCurves => [.. Cases.Keys];
 
     [Theory]
     [MemberData(nameof(AllCurves))]
-    public void EveryCurveBoundingRectAndCircleEnclosesDenseSamplesTightly(ICurve2D curve)
+    public void EveryCurveBoundingRectAndCircleEnclosesDenseSamplesTightly(string caseName)
     {
+        var curve = Cases[caseName];
         var rect = curve.GetBoundingRect();
         var (center, radius) = curve.GetBoundingCircle();
         Assert.True(rect.IsFinite);

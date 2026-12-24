@@ -25,7 +25,6 @@ public sealed class LevelView : IDisposable
     private readonly Dictionary<TileChunk2D, ChunkView> _chunks = [];
     private readonly Dictionary<(string Id, float Size), TerrainTileset> _tilesets = [];
     private readonly List<RenderPass2D> _passes = [];
-    private readonly VegetationView _vegetation;
     private long _revision = -1;
 
     internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level)
@@ -34,12 +33,12 @@ public sealed class LevelView : IDisposable
         _textures = textures;
         _terrain = terrain;
         _level = level;
-        _vegetation = new(terrain);
+        Vegetation = new(terrain);
         AddPass(DrawLayers.Trees, DrawTrees);
         AddPass(DrawLayers.BackWalls, DrawBackWalls);
         AddPass(DrawLayers.Terrain, DrawTerrain);
-        AddPass(DrawLayers.BackGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
-        AddPass(DrawLayers.FrontGrass, renderer => _vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
+        AddPass(DrawLayers.BackGrass, renderer => Vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
+        AddPass(DrawLayers.FrontGrass, renderer => Vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
         _terrain.ChunkChanged += InvalidateTerrain;
         _terrain.ChunkDropped += InvalidateTerrain;
         Sync();
@@ -51,7 +50,7 @@ public sealed class LevelView : IDisposable
         Sync();
     }
 
-    internal VegetationView Vegetation => _vegetation;
+    internal VegetationView Vegetation { get; }
     public int CachedChunkCount => _chunks.Count;
 
     private void AddPass(int layer, Action<Renderer2D> draw)
@@ -65,7 +64,7 @@ public sealed class LevelView : IDisposable
     private void DrawTrees(Renderer2D renderer)
     {
         _terrain.KeepNear(renderer.View.VisibleWorldBounds);
-        _vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds);
+        Vegetation.DrawTrees(renderer, renderer.View.VisibleWorldBounds);
     }
 
     private void DrawBackWalls(Renderer2D renderer)
@@ -96,7 +95,7 @@ public sealed class LevelView : IDisposable
     public void Advance(float deltaSeconds)
     {
         Ensure.NonNegative(deltaSeconds);
-        _vegetation.Advance(deltaSeconds);
+        Vegetation.Advance(deltaSeconds);
         Sync();
         foreach (var (point, visual) in _checkpoints)
         {
@@ -111,10 +110,10 @@ public sealed class LevelView : IDisposable
         {
             _revision = _level.Revision;
             SyncObjects();
-            _vegetation.SetGiantTrees(_level.GiantTrees);
+            Vegetation.SetGiantTrees(_level.GiantTrees);
         }
 
-        _vegetation.ApplyCuts(_level.CutGrassCells);
+        Vegetation.ApplyCuts(_level.CutGrassCells);
         foreach (var (item, visual) in _objects)
         {
             visual.Position = item.Position;
@@ -209,7 +208,7 @@ public sealed class LevelView : IDisposable
         }
 
         _passes.Clear();
-        _vegetation.Dispose();
+        Vegetation.Dispose();
         _terrain.ChunkChanged -= InvalidateTerrain;
         _terrain.ChunkDropped -= InvalidateTerrain;
         _chunks.Clear();

@@ -229,7 +229,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
 
         foreach (var cell in SpellCells) DrawSpellCell(draw, cell);
 
-        if (DragSource is { SpellSlot: not null } draggingSlot &&
+        if (DragSource is { SpellSlot: not null } &&
             SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y) &&
             _hovered?.SpellSlot is null)
         {
@@ -447,9 +447,12 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             {
                 var name = SpellPresentation.Get(SpellOf(spellSource)).Name;
                 if (_hovered is { SpellSlot: { } targetSlot })
+                {
                     return Equipment.Spells[targetSlot] != SpellId.None
                         ? $"Swap {name} with {SpellPresentation.Get(Equipment.Spells[targetSlot]).Name} on {controls.SpellBadge(targetSlot)}"
                         : $"Equip {name} on {controls.SpellBadge(targetSlot)}";
+                }
+
                 if (spellSource.SpellSlot is not null && SpellbookArea.Contains(CursorPosition.X, CursorPosition.Y))
                     return $"Clear {name} from {controls.SpellBadge(spellSource.SpellSlot.Value)}";
                 return $"Dragging {name}";

@@ -26,7 +26,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
     private Recovery? _recovery;
     private readonly record struct Recovery(string Key, WeaponId Weapon, double Start);
 
-    internal PlayerState State { get; private set; }
+    internal PlayerState State { get; private set; } = PlayerState.Empty;
     internal double Clock { get; private set; }
     public HeroMoves Moves => moves;
     public float HardLandingSpeed { get; init; }
@@ -56,7 +56,7 @@ public sealed partial class HeroDirector(HeroMoves moves, float worldUnitsPerMod
         _recovery = null;
         Animator.Reset();
         _frame = default;
-        State = default;
+        State = PlayerState.Empty;
         _hasState = false;
     }
 

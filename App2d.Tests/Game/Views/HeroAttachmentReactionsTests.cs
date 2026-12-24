@@ -5,7 +5,7 @@ namespace App2d.Tests.Game.Views;
 
 public sealed class HeroAttachmentReactionsTests
 {
-    private static PlayerState Standing => new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
+    private static readonly PlayerState Standing = new() { HitPoints = 30, MaximumHitPoints = 30, IsGrounded = true };
 
     [Fact]
     public void TheClipCanHideTheFaceAndAProlongedFallCanOverrideItsStartingExpression()

@@ -157,7 +157,7 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
             }
 
             var check = new ReachCheck(LevelFiles.HeroTraversal(), site.Canvas.ToReachGrid([]));
-            Assert.All(new[] { 1, width - 2 }, foot =>
+            Assert.All([1, width - 2], foot =>
             {
                 var reach = check.From(new(foot, Ground));
                 var tiles = Enumerable.Range(0, width).Sum(x => Enumerable.Range(Ground + 20, WorldPlan.Height - Ground - 20).Count(y => check.CanStand(x, y) && reach.IsReached(x, y)));
@@ -212,7 +212,7 @@ public sealed class HighPlacesTests(GeneratedZones zones) : IClassFixture<Genera
             var ((canvas, reach), lift) = ((item.Zone.Canvas, item.Zone.Reach), item.Lift);
             AssertIsClear(canvas, lift);
             Assert.True(reach.IsReached(lift.X, lift.Y));
-            Assert.Contains(new[] { lift.X - 3, lift.X - 2, lift.X + 2, lift.X + 3 }, x => HasLadderOrPlanks(canvas, x, lift.Y) && reach.IsReached(x, lift.Y + LiftTravel));
+            Assert.Contains([lift.X - 3, lift.X - 2, lift.X + 2, lift.X + 3], x => HasLadderOrPlanks(canvas, x, lift.Y) && reach.IsReached(x, lift.Y + LiftTravel));
         });
     }
 

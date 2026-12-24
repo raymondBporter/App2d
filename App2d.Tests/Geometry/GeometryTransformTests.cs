@@ -15,7 +15,7 @@ public sealed class GeometryTransformTests
     private static readonly Vector2f Pivot = new(3, -2);
     private static readonly Similarity2D Mirror = Similarity2D.FromAxis(new(8, 4), new(3, 4), mirror: true, scale: 2);
 
-    public static TheoryData<ICurve2D> Curves { get; } =
+    private static readonly ICurve2D[] SampleCurves =
     [
         LineSegmentCurve2D.Create(new(1, 2), new(4, 3)),
         QuadraticBezier2D.Create(new(1, 2), new(5, 1), new(2, 6)),
@@ -27,10 +27,13 @@ public sealed class GeometryTransformTests
         NormalOffsetCurve2D.Create(Arc2D.Create(new(3, 2), 2, .6f, -4.5f), ProgressMapf.Linear)
     ];
 
+    public static TheoryData<GeometryKind> Curves => [.. SampleCurves.Select(item => item.Kind)];
+
     [Theory]
     [MemberData(nameof(Curves))]
-    public void CurvesKeepTheirParameterAndDerivativeThroughChainedTransforms(ICurve2D curve)
+    public void CurvesKeepTheirParameterAndDerivativeThroughChainedTransforms(GeometryKind kind)
     {
+        var curve = SampleCurves.Single(item => item.Kind == kind);
         var shift = new Vector2f(-2, 7);
         var result = curve.Scale(-3, Pivot).Transform(Mirror).Translate(shift);
         Assert.IsType(curve.GetType(), result);

@@ -29,7 +29,7 @@ internal static class StandingPlace
         Ensure.Finite(wanted);
         GiantTree[] all = [.. trees];
         var middle = (int)Math.Clamp((wanted.X - map.Origin.X) / map.TileSize, 0f, map.Width - 1f);
-        for (var look = FirstLook; ; )
+        for (var look = FirstLook; ;)
         {
             var (left, right) = (Math.Max(0, middle - look), Math.Min(map.Width - 1, middle + look));
             var grid = ReachGrid.From(map, all, left, right - left + 1);

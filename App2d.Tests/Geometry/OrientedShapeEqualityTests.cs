@@ -3,7 +3,6 @@ using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Tests.Geometry;
 
-#pragma warning disable APP2D001 // Object initializers are the unchecked construction path under test.
 public sealed class OrientedShapeEqualityTests
 {
     [Fact]

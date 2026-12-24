@@ -13,8 +13,8 @@ internal sealed class TimedEffects<T>
     {
         get
         {
-            var item = _items[index];
-            return (item.Value, item.Remaining / item.Duration);
+            var (Value, Remaining, Duration) = _items[index];
+            return (Value, Remaining / Duration);
         }
     }
 

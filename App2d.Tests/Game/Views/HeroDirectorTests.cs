@@ -9,8 +9,8 @@ namespace App2d.Tests.Game.Views;
 public sealed class PersonAnimationDirectorTests
 {
     private static readonly HeroMoves Moves = new(Roster.Hero);
-    private static PlayerState Standing => new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
-    private static PlayerState StandingWithBow => Standing with { Weapons = new(WeaponId.Sword, WeaponId.Bow) };
+    private static readonly PlayerState Standing = new() { HitPoints = 5, MaximumHitPoints = 5, IsGrounded = true, Facing = 1, Weapons = WeaponLoadout.Starting };
+    private static readonly PlayerState StandingWithBow = Standing with { Weapons = new(WeaponId.Sword, WeaponId.Bow) };
 
     [Theory]
     [InlineData(30)]

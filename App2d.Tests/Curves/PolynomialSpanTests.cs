@@ -1,3 +1,4 @@
+using App2d.Core.Geometry;
 using App2d.Core.Geometry.Curves;
 using App2d.Core.Geometry.Curves.Spans;
 using App2d.Core.Geometry.Distance;
@@ -9,20 +10,23 @@ namespace App2d.Tests.Curves;
 /// <summary>Curves made of polynomial pieces hand those pieces out, so distance and raycast are written once.</summary>
 public sealed class PolynomialSpanTests
 {
-    public static TheoryData<ICurve2D, int, int> PolynomialCurves() => new()
-    {
-        { LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 1, 1 },
-        { QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 1, 2 },
-        { CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 1, 3 },
-        { PolylineCurve2D.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)]), 3, 1 },
-        { BSpline2D.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]), 2, 3 },
-        { RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3, 2 }
-    };
+    private static readonly (ICurve2D Curve, int Count, int MaximumDegree)[] Cases =
+    [
+        (LineSegmentCurve2D.Create(new(1, 2), new(4, 6)), 1, 1),
+        (QuadraticBezier2D.Create(new(-1, 1), new(0, -1), new(1, 1)), 1, 2),
+        (CubicBezier2D.Create(new(1, 2), new(3, 8), new(7, 5), new(9, -3)), 1, 3),
+        (PolylineCurve2D.Create([new(0, 0), new(2, 5), new(4, 1), new(8, 3)]), 3, 1),
+        (BSpline2D.Create([new(0, 0), new(1, 2), new(2, -1), new(3, 1), new(4, 0)]), 2, 3),
+        (RoundedPolylineCurve2D.Create([new(0, 0), new(10, 0), new(10, 10)]), 3, 2)
+    ];
+
+    public static TheoryData<GeometryKind> PolynomialCurves => [.. Cases.Select(item => item.Curve.Kind)];
 
     [Theory]
     [MemberData(nameof(PolynomialCurves))]
-    public void SpansAreContiguousAndReproduceTheCurve(ICurve2D curve, int count, int maximumDegree)
+    public void SpansAreContiguousAndReproduceTheCurve(GeometryKind kind)
     {
+        var (curve, count, maximumDegree) = Cases.Single(item => item.Curve.Kind == kind);
         var spans = Assert.IsType<IPolynomialCurve2D>(curve, exactMatch: false).GetPolynomialSpans();
         Span<Vector2d> controls = stackalloc Vector2d[spans.MaximumDegree + 1];
         var previousEnd = 0d;

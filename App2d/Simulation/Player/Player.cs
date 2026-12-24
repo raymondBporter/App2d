@@ -94,10 +94,10 @@ public sealed class Player : ICombatant
     public float JumpPower => _motor.JumpPower;
     public bool IsAlive => Health.IsAlive;
 
-    public PlayerState CaptureState() => CaptureState(_actions?.CaptureSpellState() ?? default);
+    public PlayerState CaptureState() => CaptureState(_actions?.CaptureSpellState() ?? SpellState.Empty);
 
     // Pose selection only needs the current cast. Leave projectile snapshots for observers of the completed tick.
-    internal PlayerState CapturePoseState() => CaptureState(_actions?.CaptureCastState() ?? default);
+    internal PlayerState CapturePoseState() => CaptureState(_actions?.CaptureCastState() ?? SpellState.Empty);
 
     private PlayerState CaptureState(SpellState spells) => new(
         Position, Body.LinearVelocity, Facing, Health.Current, Health.Maximum,
