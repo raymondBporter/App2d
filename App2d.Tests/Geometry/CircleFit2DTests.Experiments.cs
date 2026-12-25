@@ -7,9 +7,9 @@ namespace App2d.Tests.Geometry;
 
 public sealed partial class CircleFit2DTests
 {
-    private enum Distribution { Disk, Circumference, Rectangle, NearLine, DecoyOctagon, Clusters, Spiral }
+    internal enum Distribution { Disk, Circumference, Rectangle, NearLine, DecoyOctagon, Clusters, Spiral }
 
-    private static Vector2f[] Generate(Distribution shape, int count, int seed)
+    internal static Vector2f[] Generate(Distribution shape, int count, int seed)
     {
         var random = new Random(seed);
         var points = new Vector2f[count];

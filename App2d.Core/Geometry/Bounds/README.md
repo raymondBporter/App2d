@@ -350,3 +350,64 @@ For $N$ input points and $h$ hull vertices, [the convex hull](../Primitives/Oper
 [CapsuleFit2DTests](../../../App2d.Tests/Geometry/CapsuleFit2DTests.cs) check small budgets, subnormal radii, thin and translated geometry, disks, near-disks and competing sectors. An independent nested search over radius and height samples directions inside each observed sector, including discarded sectors. Any feasible area below the reported bound would disprove it. Passing a finite scan provides regression coverage and leaves the mathematical justification to the derivation above.
 
 For related work on finding the shortest spine at a prescribed radius, see [van Beusekom et al., Capturing the Shape of a Point Set With a Line Segment](https://cgt-journal.org/index.php/cgt/article/view/74).
+
+# Minimum-area enclosing ellipses
+
+~~~csharp
+var fit = EllipseFit2D.MinimumArea(points);
+var ellipse = fit.ToEllipse(points);
+var baseline = EllipseFit2D.FromCovariance(points); // uniform weights
+~~~
+
+[EllipseFit2D](EllipseFit2D.cs) accepts an unordered, nonempty span of finite `Vector2f` points. It keeps double-precision radii and center, with `Axis` along the major radius. A point or segment has zero area. Give `ToEllipse` a positive `minimumRadius` for these cases. Conversion rechecks every point in the runtime float frame and grows the radii when necessary. Large translations and very thin ellipses can make this adjustment significant.
+
+The search maps a wide triangle to the unit coordinate triangle and starts with its Steiner circumellipse. Each pass adds the point farthest outside in the current ellipse's metric. Only the previous contacts and that point enter the next solve. The search uses fixed stack storage, leaves the input untouched and throws `ArithmeticException` if it cannot resolve the contacts or converge within 256 scans.
+
+* Three contacts give the centroid and twice the population covariance as the ellipse's shape matrix.
+* Four contacts give intersecting diagonals. Scaling their coordinates by the geometric means of the distances to the intersection gives `x² + 2txy + y² + 2lx x + 2ly y = 1`. With `p = lx ly` and `s = lx² + ly²`, the area derivative vanishes at the interior root of `-t³ - 4pt² + (1 + 3s)t - 2p = 0`.
+* Five contacts determine the same cross term by substituting the fifth point. The solver checks smaller contact sets first. A vertex can lie strictly inside the optimum even if it belongs to the convex hull.
+
+## Covariance check
+
+For a weighted mean and population covariance `C`, the mean squared Mahalanobis distance is 2. In the unit disk of any enclosing ellipse the covariance trace is at most 1, so its determinant is at most 1/4. Transforming back gives the lower area estimate `2π√det(C)`. Scaling by the maximum squared Mahalanobis distance `m` gives an enclosing area `mπ√det(C)`. The relative gap is `m/2 − 1` in exact arithmetic.
+
+`FromCovariance(points, weights)` normalizes nonnegative weights and checks all points, including zero-weight ones. For a full-dimensional cloud, the positively weighted points must span the plane. `MinimumArea` recovers weights on its contacts and recomputes their covariance. Both paths measure the enclosing area in the returned double-precision axes. `LowerAreaEstimate` and `RelativeGap` are floating-point estimates, without directed rounding. They exclude the later float conversion.
+
+## Comparing the ellipse solvers
+
+Each method starts from the same affine coordinate frame. No method calls another ellipse solver for initialization, refinement or recovery. The three support searches share the contact formulas.
+
+| Method | Search | Limitation |
+| --- | --- | --- |
+| `MinimumArea` | Add the farthest violation and solve on at most six points | Repeated scans |
+| `MinimumAreaImplicit` | Add the first violation. Test triangles with barycentric coordinates and quadrilaterals by the sign of the area derivative | Input order affects work. At most one final cubic solve |
+| `MinimumAreaExhaustive` | Visit every combination of three, four and five points, skipping infeasible weights and stopping a containment scan at its first failure | Reference for small sets. Even before point checks there are O(n⁵) combinations |
+| `MinimumAreaDual` | Frank-Wolfe ascent of log determinant with away steps and exact line search. Begin with mass on the three frame vertices | Returns the current enclosing fit at the iteration limit, even if the requested gap was missed |
+| `MinimumAreaCircle` | Nested golden-section searches over the two determinant-one metric coordinates. Each evaluation calls `CircleFit2D.MinimumEnclosingCircle` | Float circle input limits accuracy. The objective is remeasured on the original points in double precision |
+| `MinimumAreaBarrier` | Damped Newton steps on the five-variable inverse triangular map with a log barrier | The tolerance controls the barrier schedule. It does not guarantee the achieved gap |
+| `FromCovariance` | Scale one supplied or uniform distribution to enclose the cloud | Baseline only. Interior mass can make the fit loose |
+
+For the circle and barrier searches the built-in lower estimate uses only the seed triangle. For comparable bounds across all methods, run the separate [verifier](EllipseFitCertificate2D.cs).
+
+~~~csharp
+var stats = new EllipseFitDiagnostics2D();
+var fit = EllipseFit2D.MinimumAreaImplicit(points, diagnostics: stats);
+var bounds = EllipseFitCertificate2D.Verify(points, fit);
+var replay = EllipseFitCertificate2D.Verify(points, fit, bounds.Weights.Span);
+~~~
+
+The verifier looks for nonnegative weights with mean zero and covariance I/2 in the fitted unit disk. It uses a small least-squares problem and a penalty on interior mass. Callers can supply their own witness instead. The verifier quantizes weights to integers and computes the weighted covariance determinant exactly using integer multiples of 2⁻¹⁴⁹ for the float coordinates. It rounds the square-root expression down. Any nonnegative witness gives a valid lower bound, even when the recovered moments match poorly.
+
+The upper bound uses outward-rounded projections onto the normalized stored axis and its perpendicular. `RadiusScale` is the multiplier applied to both radii for the upper bound. A value slightly above one accounts for rounding. The verifier leaves the supplied fit untouched. For a segment or point it verifies collinearity and returns the limiting area zero. The certificate concerns the input point set and double-precision fit before `ToEllipse`.
+
+### Reproducing the timing comparison
+
+[CompareEllipseFits](../../../App2d.Tests/Geometry/EllipseFit2DTests.Experiments.cs) uses the circle tests' deterministic data generators plus a cloud with five known contacts. The known ellipse is a radius-five disk mapped by an integer matrix of determinant five, so its area is 125π. Run the opt-in experiment from the repository root in PowerShell.
+
+~~~powershell
+$env:APP2D_ELLIPSE_CSV = Join-Path (Get-Location) 'artifacts/ellipse-comparison.csv'
+$env:DOTNET_TieredCompilation = '0'
+dotnet test App2d.Tests/App2d.Tests.csproj -c Release --filter FullyQualifiedName~EllipseFit2DTests.CompareEllipseFits
+~~~
+
+Five rounds rotate method order. The CSV gives median microseconds per fit, warm allocations, independent bounds and a separate verification time. Instrumentation runs outside timed calls. Scans count search passes including partial passes. Point evaluations include small support checks and exclude common preprocessing, final conversion and work inside the circle oracle. Circle calls are counted separately. AVX2 availability is recorded, and the circle solver keeps its usual acceleration. Exhaustive timing stops at 16 input points. All other methods run through 10,000.
