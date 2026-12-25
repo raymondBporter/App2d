@@ -257,8 +257,9 @@ public readonly partial record struct EllipseFit2D
         for (var i = 0; i < seedCount; i++) batch[i] = frame.Local(points[seedIndices[i]]);
         fit = SolveLocalBatch(batch[..seedCount], active, ref count, fit, diagnostics);
 
-        var scaledU = frame.U * frame.InverseDet;
-        var scaledV = frame.V * frame.InverseDet;
+        var u = frame.U;
+        var v = frame.V;
+        var invFrameDet = frame.InverseDet;
         var origin = frame.Origin;
         Span<double> sectorMax = stackalloc double[8];
         Span<Vector2f> sectorPoint = stackalloc Vector2f[8];
@@ -278,8 +279,8 @@ public readonly partial record struct EllipseFit2D
             foreach (var point in points)
             {
                 var d = point.ToVector2d() - origin;
-                var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-                var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+                var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+                var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
                 var distance = x * (yy * x - twoXy * y) + xx * y * y;
                 if (distance <= limit) continue;
                 var octant = (x < 0 ? 1 : 0) | (y < 0 ? 2 : 0) | (Math.Abs(y) > Math.Abs(x) ? 4 : 0);
@@ -336,8 +337,9 @@ public readonly partial record struct EllipseFit2D
         for (var i = 0; i < seedCount; i++) batch[i] = frame.Local(points[seedIndices[i]]);
         fit = SolveLocalBatch(batch[..seedCount], active, ref count, fit, diagnostics);
 
-        var scaledU = frame.U * frame.InverseDet;
-        var scaledV = frame.V * frame.InverseDet;
+        var u = frame.U;
+        var v = frame.V;
+        var invFrameDet = frame.InverseDet;
         var origin = frame.Origin;
         Span<double> sectorMax = stackalloc double[8];
         Span<Vector2f> sectorPoint = stackalloc Vector2f[8];
@@ -359,8 +361,8 @@ public readonly partial record struct EllipseFit2D
             foreach (var point in points)
             {
                 var d = point.ToVector2d() - origin;
-                var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-                var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+                var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+                var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
                 var distance = x * (yy * x - twoXy * y) + xx * y * y;
                 if (distance <= limit) continue;
                 // Whitened isotropic coordinates where the current ellipse is a circle:
@@ -410,8 +412,9 @@ public readonly partial record struct EllipseFit2D
         for (var i = 0; i < seedCount; i++) batch[i] = frame.Local(points[seedIndices[i]]);
         fit = SolveLocalBatch(batch[..seedCount], active, ref count, fit, diagnostics);
 
-        var scaledU = frame.U * frame.InverseDet;
-        var scaledV = frame.V * frame.InverseDet;
+        var u = frame.U;
+        var v = frame.V;
+        var invFrameDet = frame.InverseDet;
         var origin = frame.Origin;
         Span<double> sectorMax = stackalloc double[8];
         Span<Vector2f> sectorPoint = stackalloc Vector2f[8];
@@ -439,8 +442,8 @@ public readonly partial record struct EllipseFit2D
                 foreach (var point in working)
                 {
                     var d = point.ToVector2d() - origin;
-                    var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-                    var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+                    var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+                    var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
                     var distance = x * (yy * x - twoXy * y) + xx * y * y;
                     if (distance <= limit) continue;
                     if (distance > maxDist) maxDist = distance;
@@ -475,12 +478,12 @@ public readonly partial record struct EllipseFit2D
                         var denom = Math.Sqrt(rho * (rho + 1)) + Math.Sqrt((rho - 1) * (rho + 2));
                         // 0.99 safety margin absorbs floating-point rounding in both search and Enclose.
                         var killThreshold = (0.99 * 4.0 / (denom * denom)) * prevFit.Det;
-                        if (killThreshold > 0 && ShouldCompact(working, origin, scaledU, scaledV, prevFit, killThreshold, iteration == 0))
+                        if (killThreshold > 0 && ShouldCompact(working, origin, u, v, invFrameDet, prevFit, killThreshold, iteration == 0))
                         {
                             Span<Vector2f> dest = rented != null
                                 ? rented.AsSpan(0, workingCount)
                                 : (rented = ArrayPool<Vector2f>.Shared.Rent(workingCount)).AsSpan(0, workingCount);
-                            workingCount = CompactSurvivors(working, dest, origin, scaledU, scaledV, prevFit, killThreshold);
+                            workingCount = CompactSurvivors(working, dest, origin, u, v, invFrameDet, prevFit, killThreshold);
                             working = dest[..workingCount];
                             diagnostics?.Scan(workingCount);
                         }
@@ -495,8 +498,8 @@ public readonly partial record struct EllipseFit2D
         }
     }
 
-    private static bool ShouldCompact(ReadOnlySpan<Vector2f> points, Vector2d origin, Vector2d scaledU, Vector2d scaledV,
-        Covariance fit, double killThreshold, bool firstPass)
+    private static bool ShouldCompact(ReadOnlySpan<Vector2f> points, Vector2d origin, Vector2d u, Vector2d v,
+        double invFrameDet, Covariance fit, double killThreshold, bool firstPass)
     {
         const int SampleSize = 256;
         var cx = fit.Center.X;
@@ -510,8 +513,8 @@ public readonly partial record struct EllipseFit2D
         {
             var idx = (int)((2L * i + 1) * n / (2 * SampleSize));
             var d = points[idx].ToVector2d() - origin;
-            var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-            var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+            var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+            var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
             if (x * (yy * x - twoXy * y) + xx * y * y >= killThreshold)
                 survivors++;
         }
@@ -520,7 +523,7 @@ public readonly partial record struct EllipseFit2D
     }
 
     private static int CompactSurvivors(ReadOnlySpan<Vector2f> source, Span<Vector2f> dest, Vector2d origin,
-        Vector2d scaledU, Vector2d scaledV, Covariance fit, double killThreshold)
+        Vector2d u, Vector2d v, double invFrameDet, Covariance fit, double killThreshold)
     {
         var cx = fit.Center.X;
         var cy = fit.Center.Y;
@@ -531,8 +534,8 @@ public readonly partial record struct EllipseFit2D
         foreach (var point in source)
         {
             var d = point.ToVector2d() - origin;
-            var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-            var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+            var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+            var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
             if (x * (yy * x - twoXy * y) + xx * y * y >= killThreshold)
                 dest[written++] = point;
         }
@@ -877,8 +880,9 @@ public readonly partial record struct EllipseFit2D
             fit = SolveLocalBatch(batch[..seedCount], active, ref count, fit, diagnostics);
         }
 
-        var scaledU = frame.U * frame.InverseDet;
-        var scaledV = frame.V * frame.InverseDet;
+        var u = frame.U;
+        var v = frame.V;
+        var invFrameDet = frame.InverseDet;
         var origin = frame.Origin;
         Span<double> sectorMax = stackalloc double[8];
         Span<Vector2f> sectorPoint = stackalloc Vector2f[8];
@@ -900,8 +904,8 @@ public readonly partial record struct EllipseFit2D
             {
                 if (validate) Ensure.Finite(point, nameof(points));
                 var d = point.ToVector2d() - origin;
-                var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-                var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+                var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+                var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
                 if (validate && (Math.Abs(x) > 8 || Math.Abs(y) > 8))
                     return MinimumAreaSector(points, diagnostics);
                 var distance = x * (yy * x - twoXy * y) + xx * y * y;

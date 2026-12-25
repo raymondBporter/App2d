@@ -331,8 +331,10 @@ public readonly partial record struct EllipseFit2D
         Span<double> trial = stackalloc double[MaxActive];
 
         var fit = Covariance.Triangle(support[0], support[1], support[2]);
-        var scaledU = frame.U * frame.InverseDet;
-        var scaledV = frame.V * frame.InverseDet;
+        var origin = frame.Origin;
+        var u = frame.U;
+        var v = frame.V;
+        var invFrameDet = frame.InverseDet;
 
         for (var outer = 0; outer < maxPricingSteps; outer++)
         {
@@ -340,7 +342,6 @@ public readonly partial record struct EllipseFit2D
             var limit = 2 * (1 + relativeTolerance) * fit.Det;
             var max = limit;
             var farPoint = default(Vector2f);
-            var origin = frame.Origin;
             var cx = fit.Center.X;
             var cy = fit.Center.Y;
             var xx = fit.XX;
@@ -350,8 +351,8 @@ public readonly partial record struct EllipseFit2D
             foreach (var point in points)
             {
                 var d = point.ToVector2d() - origin;
-                var x = d.X * scaledV.Y - d.Y * scaledV.X - cx;
-                var y = scaledU.X * d.Y - scaledU.Y * d.X - cy;
+                var x = (d.X * v.Y - d.Y * v.X) * invFrameDet - cx;
+                var y = (u.X * d.Y - u.Y * d.X) * invFrameDet - cy;
                 var dist = x * (yy * x - twoXy * y) + xx * y * y;
                 if (dist <= max) continue;
                 max = dist;
