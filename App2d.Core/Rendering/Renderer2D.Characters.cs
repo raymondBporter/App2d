@@ -1,3 +1,4 @@
+using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
@@ -17,6 +18,29 @@ public sealed partial class Renderer2D
     private LayeredMesh? _characterMesh;
 
     internal PointCharacterRenderer? CharacterRenderer => _characterRenderer;
+
+    /// <summary>Draws the bones and joints of a character's current pose in world space.</summary>
+    public void DrawSkeleton(CharacterVisual2D character)
+    {
+        RequireFrame();
+        Ensure.NotNull(character);
+        if (!character.IsVisible || character.Pose is not { } pose) return;
+
+        var placement = character.LocalToWorld;
+        var joints = pose.Skeleton.Joints;
+        var world = pose.World;
+        for (var i = 0; i < joints.Length; i++)
+        {
+            var parent = joints[i].Parent;
+            if (parent == Skeleton2D.NoParent) continue;
+            DrawWorldSegment(placement.TransformPoint(world[(int)parent].Translation),
+                placement.TransformPoint(world[i].Translation), DebugTheme.SkeletonBone);
+        }
+
+        var radius = 3f / View.PixelsPerWorldUnit;
+        foreach (var joint in world)
+            DrawWorldDisk(placement.TransformPoint(joint.Translation), radius, DebugTheme.SkeletonJoint);
+    }
 
     /// <summary>
     /// Draws a character in a depth layer of its own, over everything drawn so far. Its pieces are layered against each

@@ -1,11 +1,14 @@
 using App2d.Core;
+using App2d.Core.Characters;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Hosting;
 using App2d.Core.Input;
+using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Rendering;
 
 namespace App2d.Tests.Rendering;
@@ -99,6 +102,44 @@ public sealed class GameRenderPassTests
         game.RenderFrame(renderer, default);
         renderer.EndFrame();
         Assert.Equal(background, At(graphics.ReadPixels(), 24, 64));
+    }
+
+    [Fact]
+    public void SkeletonOverlayFollowsTheDisplayedPoseWithGraphicsOff()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var game = new TestGame { DrawGraphics = false, DrawSkeletons = true };
+        using var renderer = new Renderer2D(game.Camera, graphics.Device);
+        var skeleton = new Skeleton2D(new("root", Skeleton2D.NoParent, default),
+            new("tip", (JointId)0, new(new(8, 0))));
+        var pose = CharacterPose.Rest(skeleton).At(new(5, 4), mirror: true);
+        var character = new CharacterVisual2D { Pose = pose, Scale = 4 };
+        var group = new RenderGroup2D { character };
+        game.Scene.Add(group);
+
+        var pixels = Render();
+        Assert.Equal(DebugTheme.SkeletonJoint, At(pixels, 84, 48));
+        Assert.Equal(DebugTheme.SkeletonBone, At(pixels, 68, 48));
+        Assert.Equal(DebugTheme.SkeletonJoint, At(pixels, 52, 48));
+
+        pose.At(new(5, 4), mirror: false);
+        pixels = Render();
+        Assert.Equal(DebugTheme.Background, At(pixels, 52, 48));
+        Assert.Equal(DebugTheme.SkeletonJoint, At(pixels, 116, 48));
+
+        group.IsVisible = false;
+        Assert.Equal(DebugTheme.Background, At(Render(), 84, 48));
+        group.IsVisible = true;
+        game.DrawSkeletons = false;
+        Assert.Equal(DebugTheme.Background, At(Render(), 84, 48));
+
+        Color4b[] Render()
+        {
+            renderer.BeginFrame(128, 128);
+            game.RenderFrame(renderer, default);
+            renderer.EndFrame();
+            return graphics.ReadPixels();
+        }
     }
 
     private static Color4b At(Color4b[] pixels, int x, int y) => pixels[y * 128 + x];

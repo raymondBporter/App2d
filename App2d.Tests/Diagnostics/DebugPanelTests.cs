@@ -62,14 +62,17 @@ public sealed class DebugPanelTests
         var toggles = draw.Controls.OfType<DebugToggle>().ToDictionary(toggle => toggle.Label);
 
         Assert.Equal("Draw", draw.Title);
-        Assert.Equal(["Graphics", "Grid", "FPS", "Collision shapes"], draw.Controls.Select(control => control.Label));
+        Assert.Equal(["Graphics", "Grid", "FPS", "Collision shapes", "Skeletons"], draw.Controls.Select(control => control.Label));
         Assert.True(toggles["Graphics"].Get());
         Assert.False(toggles["Grid"].Get());
+        Assert.False(toggles["Skeletons"].Get());
 
         toggles["Grid"].Set(true);
+        toggles["Skeletons"].Set(true);
         game.DrawGraphics = false;
 
         Assert.True(game.DrawGrid);
+        Assert.True(game.DrawSkeletons);
         Assert.False(toggles["Graphics"].Get());
     }
 

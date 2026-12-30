@@ -4,6 +4,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Input;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
+using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using App2d.Rendering;
@@ -41,7 +42,8 @@ public abstract class Game2D : IDisposable
         .Toggle("Graphics", () => DrawGraphics, value => DrawGraphics = value, "Draw game graphics. World debug and UI remain visible when disabled.")
         .Toggle("Grid", () => DrawGrid, value => DrawGrid = value, "Overlay the world-space debug grid.")
         .Toggle("FPS", () => DrawFps, value => DrawFps = value, "Show a smoothed FPS and frame-time overlay.")
-        .Toggle("Collision shapes", () => DrawCollisionShapes, value => DrawCollisionShapes = value, "Overlay every collider that is switched on: bodies, and the sensors where things hurt, guard and hit.");
+        .Toggle("Collision shapes", () => DrawCollisionShapes, value => DrawCollisionShapes = value, "Overlay every collider that is switched on: bodies, and the sensors where things hurt, guard and hit.")
+        .Toggle("Skeletons", () => DrawSkeletons, value => DrawSkeletons = value, "Show bones and joints in each character's current pose.");
 
     public Camera2D Camera { get; } = new();
     public ParallaxBackground2D Background { get; } = [];
@@ -57,6 +59,7 @@ public abstract class Game2D : IDisposable
     public bool DrawFps { get; set; } = true;
     protected virtual float FpsOverlayTop => 24f;
     public bool DrawCollisionShapes { get; set; }
+    public bool DrawSkeletons { get; set; }
     public virtual string WindowTitle => "App2d";
     public virtual bool ExitOnEscape => true;
     public bool ExitRequested { get; protected set; }
@@ -101,7 +104,7 @@ public abstract class Game2D : IDisposable
     protected virtual (Color4b Fill, Color4b Outline) DebugColors(Collider2D collider) =>
         Ensure.RequireNotNull(collider).IsSensor ? (DebugTheme.SensorFill, DebugTheme.SensorOutline) : (DebugTheme.ColliderFill, DebugTheme.ColliderOutline);
 
-    /// <summary>World-space diagnostics over the game. Call base to include the grid and collision toggles.</summary>
+    /// <summary>World-space diagnostics over the game. Call base to include the grid, collision shapes and skeletons.</summary>
     public virtual void RenderWorldDebug(Renderer2D renderer)
     {
         if (DrawGrid)
@@ -123,6 +126,21 @@ public abstract class Game2D : IDisposable
                 }
             }
         }
+
+        if (DrawSkeletons)
+        {
+            foreach (var item in Scene)
+                DrawItemSkeletons(renderer, item);
+        }
+    }
+
+    private static void DrawItemSkeletons(Renderer2D renderer, IRenderable2D item)
+    {
+        if (item is CharacterVisual2D character)
+            renderer.DrawSkeleton(character);
+        else if (item is RenderGroup2D { IsVisible: true } group)
+            foreach (var part in group)
+                DrawItemSkeletons(renderer, part);
     }
 
     internal void RecordFrameMetrics(

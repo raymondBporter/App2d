@@ -14,4 +14,6 @@ public static class DebugTheme
     public static readonly Color4b ColliderOutline = new(70, 245, 190, 235);
     public static readonly Color4b SensorFill = new(255, 205, 80, 45);
     public static readonly Color4b SensorOutline = new(255, 205, 80, 220);
+    public static readonly Color4b SkeletonBone = new(80, 220, 255);
+    public static readonly Color4b SkeletonJoint = new(255, 215, 100);
 }
