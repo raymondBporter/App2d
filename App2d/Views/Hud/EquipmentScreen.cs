@@ -155,6 +155,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         if (_tab == Tab.Gear) DrawGearTab(draw);
         else DrawSpellsTab(draw);
 
+        DrawItemTooltip();
         if (_usingGamepad) DrawGamepadCursor();
         draw.AddLine(At(24, 634).ToVector2(), At(1056, 634).ToVector2(), Border.PackedValue);
         Text(draw, At(28, 646), Status(), 16, Gold);
@@ -522,12 +523,41 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             draw.AddLine((badge - new Vector2f(4, 0) * _scale).ToVector2(), join.ToVector2(), Panel.PackedValue, 2 * _scale);
             draw.AddLine(join.ToVector2(), (badge + new Vector2f(4, -3) * _scale).ToVector2(), Panel.PackedValue, 2 * _scale);
         }
-        if (!_usingGamepad && hovered && !IsDragging && item is not null)
-        {
-            ImGui.BeginTooltip();
-            ImGui.TextUnformatted(item.Name);
-            ImGui.EndTooltip();
-        }
+    }
+
+    internal string? HoveredTooltip =>
+        IsOpen && _tab == Tab.Gear && !IsDragging && _hovered is { } cell ? Item(cell)?.Name : null;
+
+    internal static ScreenRectangle2D LayoutTooltip(Vector2f cursor, Vector2f boxSize)
+    {
+        const float margin = 12f, bottomLimit = 630f;
+        var x = cursor.X + 18f;
+        var y = cursor.Y + 22f;
+        if (x + boxSize.X > PanelSize.X - margin)
+            x = cursor.X - 10f - boxSize.X;
+        if (y + boxSize.Y > bottomLimit)
+            y = cursor.Y - 10f - boxSize.Y;
+        x = Math.Clamp(x, margin, MathF.Max(margin, PanelSize.X - margin - boxSize.X));
+        y = Math.Clamp(y, margin, MathF.Max(margin, bottomLimit - boxSize.Y));
+        return new(x, y, x + boxSize.X, y + boxSize.Y);
+    }
+
+    private void DrawItemTooltip()
+    {
+        if (HoveredTooltip is not { } text) return;
+        const float fontSize = 16f, padX = 10f, padY = 6f;
+        var baseFontSize = ImGui.GetFontSize();
+        var textScale = baseFontSize > 0 ? fontSize / baseFontSize : 1f;
+        var measured = new Vector2f(ImGui.CalcTextSize(text)) * textScale;
+        var box = LayoutTooltip(CursorPosition, new(measured.X + padX * 2f, measured.Y + padY * 2f));
+        var min = At(box.Left, box.Top);
+        var max = At(box.Right, box.Bottom);
+        var draw = ImGui.GetForegroundDrawList();
+        var shadowOffset = new Vector2f(2f, 3f) * _scale;
+        draw.AddRectFilled((min + shadowOffset).ToVector2(), (max + shadowOffset).ToVector2(), new Color4b(4, 8, 15, 160).PackedValue, 6f * _scale);
+        draw.AddRectFilled(min.ToVector2(), max.ToVector2(), new Color4b(14, 20, 30, 245).PackedValue, 6f * _scale);
+        draw.AddRect(min.ToVector2(), max.ToVector2(), Gold.PackedValue, 6f * _scale, ImDrawFlags.None, 1.5f * _scale);
+        Text(draw, min + new Vector2f(padX, padY) * _scale, text, fontSize, Color4b.White);
     }
 
     private void DrawGamepadCursor()

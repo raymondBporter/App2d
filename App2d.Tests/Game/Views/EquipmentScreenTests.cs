@@ -253,4 +253,60 @@ public sealed class EquipmentScreenTests
         Assert.False(_screen.IsDragging);
         Assert.Equal(SpellId.MeteorSwarm, _wardrobe.Equipment.Spells[2]);
     }
+
+    [Fact]
+    public void GamepadHoverShowsTooltipForInventoryAndEquippedWeaponsAndHidesWhileDragging()
+    {
+        // Starts on inventory cell 0.
+        Assert.Equal(_wardrobe.Inventory[0]?.Name, _screen.HoveredTooltip);
+
+        // Move to Left weapon slot (equipped with starting Sword).
+        MoveTo(new(73, 591));
+        Assert.Equal(_wardrobe.Equipped(EquipmentSlot.LeftWeapon)?.Name, _screen.HoveredTooltip);
+
+        // Move to Right weapon slot (equipped with starting Bow).
+        MoveTo(new(473, 591));
+        Assert.Equal(_wardrobe.Equipped(EquipmentSlot.RightWeapon)?.Name, _screen.HoveredTooltip);
+
+        // Move to an inventory weapon (row 6, col 0 -> center x = 570 + 33 = 603, y = 144 + 6 * 48 + 22 = 454).
+        MoveTo(new(603, 454));
+        var weaponIndex = 6 * EquipmentState.Columns;
+        Assert.NotNull(_wardrobe.Inventory[weaponIndex]?.Weapon);
+        Assert.Equal(_wardrobe.Inventory[weaponIndex]?.Name, _screen.HoveredTooltip);
+
+        // Tooltip hides while dragging.
+        Tick(A, count: 14);
+        Assert.True(_screen.IsDragging);
+        Assert.Null(_screen.HoveredTooltip);
+        Tick(B);
+        Assert.False(_screen.IsDragging);
+        Assert.Equal(_wardrobe.Inventory[weaponIndex]?.Name, _screen.HoveredTooltip);
+
+        // Tooltip hides over empty space and on the Spells tab.
+        MoveTo(new(340, 300));
+        Assert.Null(_screen.HoveredTooltip);
+        MoveTo(new(603, 454));
+        Assert.NotNull(_screen.HoveredTooltip);
+        Tick(RightShoulder);
+        Tick();
+        Assert.Null(_screen.HoveredTooltip);
+    }
+
+    [Fact]
+    public void TooltipLayoutFlipsInsidePanelNearRightAndBottomEdges()
+    {
+        var size = new Vector2f(140, 28);
+
+        var normal = EquipmentScreen.LayoutTooltip(new(603, 166), size);
+        Assert.True(normal.Left > 603);
+        Assert.True(normal.Top > 166);
+
+        var rightEdge = EquipmentScreen.LayoutTooltip(new(973, 166), size);
+        Assert.True(rightEdge.Right < 973);
+        Assert.True(rightEdge.Right <= 1068);
+
+        var bottomEdge = EquipmentScreen.LayoutTooltip(new(473, 591), size);
+        Assert.True(bottomEdge.Bottom < 591);
+        Assert.True(bottomEdge.Bottom <= 630);
+    }
 }
