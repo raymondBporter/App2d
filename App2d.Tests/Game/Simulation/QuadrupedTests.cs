@@ -1,7 +1,7 @@
 using App2d.Animation;
 using App2d.Core.Characters;
-using App2d.Core.Library.Hybrids;
-using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Actors.Hybrids;
+using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 

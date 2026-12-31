@@ -3,7 +3,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Tiles;

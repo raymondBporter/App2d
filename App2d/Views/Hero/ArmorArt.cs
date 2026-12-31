@@ -1,10 +1,10 @@
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Library.Armor;
+using App2d.Core.Library.Equipment.Armor;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Equipment;
 using System.Collections.Immutable;
-using static App2d.Core.Library.Humanoid.PersonSkeleton;
+using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
 
 namespace App2d.Views.Hero;
 

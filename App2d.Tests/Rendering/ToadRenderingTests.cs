@@ -1,5 +1,5 @@
 using App2d.Core.Characters;
-using App2d.Core.Library.Toads;
+using App2d.Core.Library.Actors.Toads;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using Microsoft.Xna.Framework.Graphics;

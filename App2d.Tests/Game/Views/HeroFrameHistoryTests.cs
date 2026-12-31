@@ -1,6 +1,6 @@
 using App2d.Animation;
 using App2d.Core.Animation;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Simulation.Player;
 
 namespace App2d.Tests.Game.Views;

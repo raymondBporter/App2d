@@ -1,10 +1,10 @@
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Library;
-using App2d.Core.Library.Flyers;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
-using App2d.Core.Library.Quadrupeds;
-using App2d.Core.Library.Toads;
+using App2d.Core.Library.Actors;
+using App2d.Core.Library.Actors.Flyers;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Actors.Hybrids;
+using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Toads;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;

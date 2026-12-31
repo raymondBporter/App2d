@@ -1,7 +1,7 @@
 using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Actors.Quadrupeds;
 
 namespace App2d.Cast;
 

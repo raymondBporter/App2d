@@ -1,9 +1,9 @@
 using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Flyers;
-using App2d.Core.Library.Quadrupeds;
-using App2d.Core.Library.Toads;
+using App2d.Core.Library.Actors.Flyers;
+using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Toads;
 
 namespace App2d.Cast;
 
@@ -128,8 +128,8 @@ public static partial class Roster
 
     private static EnemyType CreateWolf()
     {
-        var snap = WolfClips.Snap;
-        var leap = ScaleClip(WolfClips.LeapingBite, .75f);
+        var snap = QuadrupedClips.Snap;
+        var leap = ScaleClip(QuadrupedClips.LeapingBite, .75f);
         var character = new Combatant
         {
             Name = WolfKey,

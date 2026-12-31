@@ -1,4 +1,4 @@
-using App2d.Core.Library.Armor;
+using App2d.Core.Library.Equipment.Armor;
 using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 

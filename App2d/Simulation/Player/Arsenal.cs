@@ -2,7 +2,7 @@ using App2d.Animation;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Physics;
 using App2d.Core.Validation;
 using App2d.Simulation.Combat;

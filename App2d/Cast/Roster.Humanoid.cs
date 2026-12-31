@@ -3,8 +3,9 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
+using App2d.Core.Library.Actors.Hybrids;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;

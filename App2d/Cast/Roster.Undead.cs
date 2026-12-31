@@ -2,11 +2,12 @@ using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
-using static App2d.Core.Library.Humanoid.PersonSkeleton;
+using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
 
 namespace App2d.Cast;
 

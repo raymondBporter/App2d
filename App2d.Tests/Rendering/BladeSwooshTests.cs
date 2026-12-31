@@ -1,4 +1,4 @@
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 
 namespace App2d.Tests.Rendering;

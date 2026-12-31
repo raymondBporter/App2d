@@ -1,8 +1,8 @@
 using App2d.Core.Characters;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
@@ -216,8 +216,8 @@ public sealed class MeleeAttack2DTests
         Assert.True(spear.Height < sword.Height);
 
         var livePose = arsenal.Director.Animator.Pose;
-        var tip = livePose.Place(livePose.MountPoint(PersonSkeleton.LeftGrip, WeaponParts.SpearTip)) * arsenal.Director.Scale;
-        var actualTip = spearSensor.Pose.TransformPoint(WeaponParts.SpearTip);
+        var tip = livePose.Place(livePose.MountPoint(PersonSkeleton.LeftGrip, WeaponShapes.SpearTip)) * arsenal.Director.Scale;
+        var actualTip = spearSensor.Pose.TransformPoint(WeaponShapes.SpearTip);
         Assert.Equal(tip.X, actualTip.X, 3);
         Assert.Equal(tip.Y, actualTip.Y, 3);
     }

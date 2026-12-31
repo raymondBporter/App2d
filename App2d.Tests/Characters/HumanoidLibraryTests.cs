@@ -1,6 +1,6 @@
 using App2d.Core.Characters;
 using App2d.Core.Collision;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 

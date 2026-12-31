@@ -1,6 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
 

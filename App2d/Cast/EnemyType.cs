@@ -1,5 +1,5 @@
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
 

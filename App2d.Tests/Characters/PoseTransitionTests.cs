@@ -1,7 +1,7 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using System.Numerics;
 
 namespace App2d.Tests.Characters;

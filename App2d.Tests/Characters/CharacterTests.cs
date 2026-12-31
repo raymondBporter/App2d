@@ -5,11 +5,12 @@ using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
-using App2d.Core.Library.Quadrupeds;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
+using App2d.Core.Library.Actors.Hybrids;
+using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -649,7 +650,7 @@ public sealed class CharacterTests
         const MountId mount = PersonSkeleton.LeftShinArt;
         Attachment[] things =
         [
-            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonPlateArmor.Gauntlet(mount), PersonPlateArmor.Greave(mount), GameResources.Shared.Get<CharacterPart>("weapons/sword").Bind(mount),
+            PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), ArmorSet.Platemail.Bind("gauntlet", mount), ArmorSet.Platemail.Bind("greave", mount), GameResources.Shared.Get<CharacterPart>("weapons/sword").Bind(mount),
             WeaponParts.Bow(mount), GameResources.Shared.Get<CharacterPart>("props/sheath").Bind(mount), GameResources.Shared.Get<CharacterPart>("shields/round-shield").Bind(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
             PersonHair.Wild(mount, PersonHair.Brown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];

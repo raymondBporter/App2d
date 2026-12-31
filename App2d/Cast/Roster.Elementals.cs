@@ -1,9 +1,10 @@
 using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Library.Elementals;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Elementals;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Simulation.Player;
+using AirElementalRig = App2d.Core.Library.Actors.Elementals.AirElemental;
 
 namespace App2d.Cast;
 
@@ -38,7 +39,7 @@ public static partial class Roster
             Name = EarthKey,
             Skeleton = build.Skeleton(),
             Movement = Rectangle2D.FromSize(.89f, 2.02f, new(0, 1.01f)),
-            Body = ElementalBody.Earth(PersonBuild.CombatContacts),
+            Body = ElementalBodies.Earth(PersonBuild.CombatContacts),
             Colliders = PersonLegHurt(build.Legs, build.Width),
             Roles = ElementRoles(heavy: true),
             Actions = [Punch(CharacterAnimator.Attack, 3)],
@@ -58,7 +59,7 @@ public static partial class Roster
             Name = WaterKey,
             Skeleton = PersonSkeleton.Skeleton,
             Movement = PersonBuild.Standard.Movement(),
-            Body = ElementalBody.Water(PersonBuild.CombatContacts),
+            Body = ElementalBodies.Water(PersonBuild.CombatContacts),
             Roles = ElementRoles(),
             Actions =
             [
@@ -85,7 +86,7 @@ public static partial class Roster
             Name = FireKey,
             Skeleton = PersonSkeleton.Skeleton,
             Movement = PersonBuild.Standard.Movement(),
-            Body = ElementalBody.Fire(new() { Torso = Layers.HurtRole, Head = Layers.HurtRole }),
+            Body = ElementalBodies.Fire(new() { Torso = Layers.HurtRole, Head = Layers.HurtRole }),
             Roles = ElementRoles(),
             Actions = [new(CharacterAnimator.Attack, HumanoidClips.EnergyBlast)]
         };

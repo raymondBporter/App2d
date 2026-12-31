@@ -1,4 +1,5 @@
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
 namespace App2d.Cast;
 
 /// <summary>

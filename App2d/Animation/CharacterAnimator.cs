@@ -1,5 +1,5 @@
 using App2d.Core.Animation;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Validation;
 
 namespace App2d.Animation;

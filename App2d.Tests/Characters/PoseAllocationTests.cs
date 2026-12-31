@@ -1,7 +1,7 @@
 using App2d.Animation;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using System.Runtime.InteropServices;

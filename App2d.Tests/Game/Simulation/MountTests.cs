@@ -1,4 +1,4 @@
-using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;

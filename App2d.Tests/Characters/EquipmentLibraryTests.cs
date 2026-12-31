@@ -2,10 +2,11 @@ using App2d.Core.Assets;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
-using App2d.Core.Library;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Equipment;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 
@@ -29,7 +30,7 @@ public sealed class EquipmentLibraryTests
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
         var mesh = new LayeredMesh();
         var parts = catalog.Snapshot().Where(item => item.Type == typeof(CharacterPart));
-        Assert.Contains(parts, item => item.Key == "parts/" + FalchionAssets.Key);
+        Assert.Contains(parts, item => item.Key == "parts/" + WeaponParts.FalchionKey);
         foreach (var item in parts)
         {
             var part = Assert.IsType<CharacterPart>(catalog.Load(item.Key));
@@ -68,7 +69,7 @@ public sealed class EquipmentLibraryTests
         var right = plate.Bind("gauntlet", PersonSkeleton.RightHandArt);
         Assert.Same(left.Visual, right.Visual);
         Assert.NotEqual(left.Mount, right.Mount);
-        Assert.Empty(FalchionAssets.Bind(PersonSkeleton.RightGrip).Colliders);
+        Assert.Empty(WeaponParts.Falchion(PersonSkeleton.RightGrip).Colliders);
         Assert.NotEmpty(PersonWizardClothing.Robe);
         Assert.NotEmpty(new PersonWizardClothing.CapeRig().CapeArt.Behind);
         Assert.NotEmpty(PersonHair.Short(PersonSkeleton.HeadArt).Behind);

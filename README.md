@@ -184,14 +184,14 @@ what the player sees, apply the effect in the view.
 
 ### Reusing the animated person
 
-[App2d.Core.Library.Humanoid](App2d.Core/Library/Humanoid) supplies the rig, body, face and clips.
+[App2d.Core.Library.Actors.Humanoids](App2d.Core/Library/Actors/Humanoids) supplies the rig, body, face and clips.
 The [Person demo](App2d.Demos/PersonDemo.cs) uses them without a reference to the game.
 Use `PersonBody.Standard` for display, or pass `PersonContacts` to enable individual colliders.
 
 ```csharp
 using App2d.Core.Characters;
 using App2d.Core.Collision;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 
 var body = PersonBody.Build(contacts: new PersonContacts { RightHand = CollisionMask.Layer(1) });
 var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, HumanoidClips.Walk, 0.25);
@@ -203,17 +203,17 @@ Clips provide timing markers such as `strike` and `release`. Game code handles d
 
 ### Reusing creatures
 
-[Core's library](App2d.Core/Library) also includes horses, bulls, bears, wolves, hawks, toads,
-undead bodies and elementals. [Hybrids](App2d.Core/Library/Hybrids) combines these rigs into
+[Core's library](App2d.Core/Library/Actors) also includes horses, bulls, bears, wolves, hawks, toads,
+undead bodies and elementals. [Hybrids](App2d.Core/Library/Actors/Hybrids) combines these rigs into
 centaurs, minotaurs and winged characters. The default bodies have no colliders.
 
 ```csharp
 using App2d.Core.Characters;
 using App2d.Core.Collision;
-using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Actors.Quadrupeds;
 
 var wolf = QuadrupedBodies.Wolf(new() { Jaw = new(CollisionMask.Layer(2), "sensor") });
-var pose = CharacterPose.Sample(QuadrupedSkeleton.Wolf, WolfClips.Snap, 0.25);
+var pose = CharacterPose.Sample(QuadrupedSkeleton.Wolf, QuadrupedClips.Snap, 0.25);
 ```
 
 Here only the jaw has a sensor. Build the body once and reuse it as the pose changes.
@@ -222,15 +222,15 @@ The game assigns its own layers and groups in [CreatureBodies](App2d/Cast/Creatu
 
 ### Dressing a character
 
-[EquipmentArt.Standard](App2d.Core/Library/EquipmentArt.cs) supplies clothing, armor, weapons and props
+[EquipmentArt.Standard](App2d.Core/Library/Equipment/EquipmentArt.cs) supplies clothing, armor, weapons and props
 with built-in materials and empty collider lists. A demo can use it with just a reference to Core.
 Binding a shared `CharacterPart` to a mount makes an `Attachment`.
 
 ```csharp
-using App2d.Core.Library;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Equipment.Weapons;
 
 var cuirass = ArmorSet.Leather.Bind("cuirass", PersonSkeleton.BodyArt);
 var sword = EquipmentArt.Standard.Part("weapons/sword").Bind(PersonSkeleton.RightGrip);
@@ -256,17 +256,17 @@ mount. Smaller values sit closer to the camera. This lets a shirt sit under a cu
 Use `Worn.Behind` when the back view needs different art.
 
 The player's [wardrobe](App2d/Views/Hero/Wardrobe.cs) decides what can be equipped together. Each set has its
-own file in [Library/Armor](App2d.Core/Library/Armor) for colors, markings, headgear and foot coverage. Most use the outlines in
-[ArmorParts](App2d.Core/Library/Armor/ArmorParts.cs). [Bone](App2d.Core/Library/Armor/Bone.cs) supplies its own skeleton artwork.
-[ExtraHelmets](App2d.Core/Library/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
+own file in [Library/Equipment/Armor](App2d.Core/Library/Equipment/Armor) for colors, markings, headgear and foot coverage. Most use the outlines in
+[ArmorParts](App2d.Core/Library/Equipment/Armor/ArmorParts.cs). [Bone](App2d.Core/Library/Equipment/Armor/Bone.cs) supplies its own skeleton artwork.
+[ExtraHelmets](App2d.Core/Library/Equipment/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
 the animated face visible. [ArmorArt](App2d/Views/Hero/ArmorArt.cs) groups the shoulder and arm
 mounts into Arms and the hip and leg mounts into Legs. Platemail legs also cover the feet. Each mount still animates
 independently.
 
 ### Changing weapons and projectiles
 
-Edit [WeaponParts](App2d.Core/Library/Weapons/WeaponParts.cs) for held artwork and
-[ShieldArt](App2d.Core/Library/Weapons/ShieldArt.cs) for shield designs. Define attacks, timing and ammunition in
+Edit [WeaponParts](App2d.Core/Library/Equipment/Weapons/WeaponParts.cs) for held artwork and
+[ShieldArt](App2d.Core/Library/Equipment/Weapons/ShieldArt.cs) for shield designs. Define attacks, timing and ammunition in
 [WeaponCatalog](App2d/Cast/WeaponCatalog.cs). Each entry registers [WeaponRules](App2d/Cast/WeaponRules.cs)
 for gameplay and a separate `WeaponDefinition` for presentation. Use `WeaponCatalog.Rules(id)` in simulation.
 
@@ -326,7 +326,7 @@ When adding a file to a folder shared by several kinds, such as `gameplay`, decl
 in the catalog setup. A successful load is cached for the life of the catalog.
 
 For example, the falchion is registered as a mount-independent `CharacterPart` (`weapons/falchion`) in
-[FalchionAssets.cs](App2d.Core/Library/Weapons/FalchionAssets.cs) using 2D shapes with extrusion `Thickness`.
+[WeaponParts.cs](App2d.Core/Library/Equipment/Weapons/WeaponParts.cs) using 2D shapes with extrusion `Thickness`.
 The game requires its blade material from [blade.json](Assets/Static/materials/render/falchion/blade.json).
 Standalone catalogs get a built-in blade material unless they register their own first. Each hand or inventory icon
 binds that shared part to its own mount.

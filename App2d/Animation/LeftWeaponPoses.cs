@@ -1,6 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Kinematics;
-using static App2d.Core.Library.Humanoid.PersonSkeleton;
+using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
 
 namespace App2d.Animation;
 

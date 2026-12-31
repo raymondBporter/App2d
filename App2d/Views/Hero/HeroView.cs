@@ -3,8 +3,8 @@ using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Equipment;
@@ -155,7 +155,7 @@ public sealed class HeroView : IDisposable
             Vector3f? last = null;
             for (var time = start; time <= end + 1e-4f; time += 1 / 240f)
             {
-                var (guard, tip) = Blade(CharacterPose.Sample(Wardrobe.Moves.Skeleton, clip, time), mount, WeaponParts.SwordGuard, WeaponParts.SwordTip);
+                var (guard, tip) = Blade(CharacterPose.Sample(Wardrobe.Moves.Skeleton, clip, time), mount, WeaponShapes.SwordGuard, WeaponShapes.SwordTip);
                 var direction = Vector3f.Normalize(tip - guard);
                 if (last is { } before) yaw += Vector3f.Cross(before, direction).Y;
                 last = direction;

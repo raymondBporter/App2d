@@ -1,6 +1,6 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Library.Elementals;
+using App2d.Core.Library.Actors.Elementals;
 
 namespace App2d.Cast;
 
@@ -19,7 +19,7 @@ internal sealed class ProjectileArt(CharacterPart part)
         Bind(ProjectileId.Bolt, "props/crossbow-bolt");
         Bind(ProjectileId.HeavyBolt, "props/heavy-crossbow-bolt");
         Bind(ProjectileId.Rock, "weapons/throwing-rock");
-        resources.Register(ProjectileId.Water.Name, () => new ProjectileArt(new CharacterPart("water-shot", ElementalBody.WaterShot())), nameof(ProjectileArt));
+        resources.Register(ProjectileId.Water.Name, () => new ProjectileArt(new CharacterPart("water-shot", ElementalBodies.WaterShot())), nameof(ProjectileArt));
         Bind(ProjectileId.Javelin, "weapons/short-spear");
     }
 }

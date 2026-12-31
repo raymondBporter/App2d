@@ -1,5 +1,5 @@
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Physics;
 using App2d.Simulation.Enemies;
 

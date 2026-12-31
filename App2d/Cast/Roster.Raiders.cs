@@ -4,13 +4,14 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
+using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
-using CentaurRig = App2d.Core.Library.Hybrids.Centaur;
+using CentaurRig = App2d.Core.Library.Actors.Hybrids.Centaur;
 
 namespace App2d.Cast;
 

@@ -1,7 +1,7 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using System.Collections.Immutable;
-using static App2d.Core.Library.Weapons.WeaponShapes;
+using static App2d.Core.Library.Equipment.Weapons.WeaponShapes;
 
 namespace App2d.Cast;
 

@@ -1,8 +1,8 @@
 using App2d.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
@@ -100,7 +100,7 @@ internal sealed record WeaponDefinition(
     public WeaponCarrier? Carrier { get; init; }
     public WeaponSounds Sounds { get; init; }
     public Func<MountId, float, Worn>? CustomWear { get; init; }
-    public Vector2f Guard => Part?.EffectiveGuard ?? WeaponParts.SwordGuard;
+    public Vector2f Guard => Part?.EffectiveGuard ?? WeaponShapes.SwordGuard;
 
     public bool IsShield => Rules.ShieldSpec is not null;
     public bool IsDrawRanged => Rules.IsDrawRanged;
@@ -176,7 +176,7 @@ internal static class WeaponCatalog
             Melee = WeaponMelee.Slash(damage: 2, speed: 1f),
             Sounds = WeaponSounds.Blade,
         },
-        new(WeaponId.Falchion, "falchion", "Falchion", WeaponRig.Blade, FalchionAssets.Key)
+        new(WeaponId.Falchion, "falchion", "Falchion", WeaponRig.Blade, WeaponParts.FalchionKey)
         {
             Colliders = WeaponGeometry.Falchion,
             Melee = WeaponMelee.Slash(damage: 3, speed: .8f),
@@ -340,7 +340,7 @@ internal static class WeaponCatalog
                     ? mount => [part.Bind(mount, stateSlot: captured.Rig.StateSlot)]
                     : proceduralBow ? mount => [WeaponParts.Bow(mount)] : _ => [];
                 var icon = part is not null ? part.Visual : proceduralBow ? WeaponParts.BowGraphic() : RenderGraphic.Empty;
-                var tip = part?.EffectiveTip ?? (proceduralBow ? WeaponParts.ArrowRest : default);
+                var tip = part?.EffectiveTip ?? (proceduralBow ? WeaponShapes.ArrowRest : default);
                 var rules = resources.Get<WeaponRules>(captured.Id);
                 return new WeaponDefinition(rules, captured.Name, tip, art)
                 {

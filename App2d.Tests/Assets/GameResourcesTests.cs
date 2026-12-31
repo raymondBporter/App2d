@@ -8,9 +8,9 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Armor;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Weapons;
+using App2d.Core.Library.Equipment.Armor;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -144,9 +144,9 @@ public sealed class GameResourcesTests : IDisposable
     [Fact]
     public void TwoFalchionMountsShareCharacterPartExtrudedShapesAndRenderMaterials()
     {
-        var part = GameResources.Shared.Get<CharacterPart>(FalchionAssets.Key);
-        var right = FalchionAssets.Bind(PersonSkeleton.RightGrip, GameResources.Shared.Equipment);
-        var left = FalchionAssets.Bind(PersonSkeleton.LeftGrip, GameResources.Shared.Equipment);
+        var part = GameResources.Shared.Get<CharacterPart>(WeaponParts.FalchionKey);
+        var right = WeaponParts.Falchion(PersonSkeleton.RightGrip, GameResources.Shared.Equipment);
+        var left = WeaponParts.Falchion(PersonSkeleton.LeftGrip, GameResources.Shared.Equipment);
         Assert.Equal(new Vector2f(.85f, .09f), part.Tip);
         Assert.Equal(PersonSkeleton.RightGrip, right.Mount);
         Assert.Equal(PersonSkeleton.LeftGrip, left.Mount);
@@ -225,9 +225,9 @@ public sealed class GameResourcesTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => centaur.MountIndex("body-art"));
 
         // Plate armor and weapon catalog share their underlying CharacterPart definitions.
-        Assert.Same(PersonPlateArmor.Boot(PersonSkeleton.LeftFootArt).Visual, PersonPlateArmor.Boot(PersonSkeleton.RightFootArt).Visual);
+        Assert.Same(ArmorSet.Platemail.Bind("boot", PersonSkeleton.LeftFootArt).Visual, ArmorSet.Platemail.Bind("boot", PersonSkeleton.RightFootArt).Visual);
         Assert.Equal("weapons/hammer", WeaponCatalog.Get(WeaponId.Hammer).PartKey);
-        Assert.Equal(WeaponParts.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
+        Assert.Equal(WeaponShapes.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
 
         var shield = GameResources.Shared.Get<CharacterPart>("shields/round-shield");
         var shieldColliders = shield.Colliders;
@@ -255,12 +255,12 @@ public sealed class GameResourcesTests : IDisposable
         var raw = new ObjectAsset2D
         {
             Id = "ice-ledge",
-            Shapes = [new() { Shape = Rectangle2D.FromSize(64, 12), MaterialKey = PersonPlateArmor.SteelMaterialKey }],
+            Shapes = [new() { Shape = Rectangle2D.FromSize(64, 12), MaterialKey = ArmorSet.Platemail.MaterialKey }],
             Physics = new() { MotionType = BodyMotionType2D.Static },
             Surface = new() { MaterialKey = "ice", OneWayNormal = Vector2f.UnitY }
         };
         var resolved = GameResources.Shared.Resolve(raw);
-        var expectedRender = GameResources.Shared.Get<RenderMaterial2D>(PersonPlateArmor.SteelMaterialKey);
+        var expectedRender = GameResources.Shared.Get<RenderMaterial2D>(ArmorSet.Platemail.MaterialKey);
         Assert.Same(expectedRender, resolved.Shapes[0].Material);
         Assert.Same(PhysicsMaterial2D.Ice, resolved.Physics!.Material);
 

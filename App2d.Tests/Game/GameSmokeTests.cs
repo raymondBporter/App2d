@@ -1,7 +1,7 @@
 using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.IO;
-using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Rendering;

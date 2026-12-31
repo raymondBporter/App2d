@@ -3,13 +3,13 @@ using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Kinematics;
-using App2d.Core.Library;
-using App2d.Core.Library.Elementals;
-using App2d.Core.Library.Flyers;
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
-using App2d.Core.Library.Quadrupeds;
-using App2d.Core.Library.Toads;
+using App2d.Core.Library.Actors;
+using App2d.Core.Library.Actors.Elementals;
+using App2d.Core.Library.Actors.Flyers;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Actors.Hybrids;
+using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Toads;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using System.Collections.Immutable;
@@ -26,7 +26,7 @@ public sealed class CreatureLibraryTests
         CheckArt(QuadrupedSkeleton.Skeleton, QuadrupedBodies.Horse(), QuadrupedClips.All);
         CheckArt(QuadrupedSkeleton.Bull, QuadrupedBodies.Bull(), QuadrupedClips.All);
         CheckArt(QuadrupedSkeleton.Bear, QuadrupedBodies.Bear(), QuadrupedClips.All);
-        CheckArt(QuadrupedSkeleton.Wolf, QuadrupedBodies.Wolf(), [.. QuadrupedClips.All, WolfClips.Snap, WolfClips.LeapingBite]);
+        CheckArt(QuadrupedSkeleton.Wolf, QuadrupedBodies.Wolf(), [.. QuadrupedClips.All, QuadrupedClips.Snap, QuadrupedClips.LeapingBite]);
         CheckArt(HawkSkeleton.Skeleton, HawkBody.Build(), FlyerClips.All);
         CheckArt(ToadSkeleton.Skeleton, ToadBody.Build(), [ToadClips.Idle, ToadClips.Hop, ToadClips.Hit, ToadClips.Death]);
     }
@@ -44,11 +44,11 @@ public sealed class CreatureLibraryTests
     public void UndeadAndElementalsCanPlayTheirClipsWithoutColliders()
     {
         CheckArt(PersonSkeleton.Skeleton, UndeadBody.Build(), [HumanoidClips.Walk]);
-        CheckArt(PersonSkeleton.Skeleton, ElementalBody.Earth(), [HumanoidClips.HeavyWalk]);
-        CheckArt(PersonSkeleton.Skeleton, ElementalBody.Fire(), [HumanoidClips.EnergyBlast]);
-        CheckArt(PersonSkeleton.Skeleton, ElementalBody.Water(), [HumanoidClips.EnergyBlast]);
-        CheckArt(AirElementalRig.Skeleton, AirElementalRig.BuildBody(),
-            [AirElementalRig.Swirl, AirElementalRig.GatherStorm, AirElementalRig.Dissipate]);
+        CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Earth(), [HumanoidClips.HeavyWalk]);
+        CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Fire(), [HumanoidClips.EnergyBlast]);
+        CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Water(), [HumanoidClips.EnergyBlast]);
+        CheckArt(AirElemental.Skeleton, AirElemental.BuildBody(),
+            [AirElemental.Swirl, AirElemental.GatherStorm, AirElemental.Dissipate]);
     }
 
     private static void CheckArt(Skeleton2D rig, ImmutableArray<Attachment> body, ImmutableArray<SkeletonClip2D> clips)
@@ -104,9 +104,9 @@ public sealed class CreatureLibraryTests
     {
         var contacts = new PersonContacts { LeftHand = Sensor.Mask };
         CheckHand(UndeadBody.Build(contacts));
-        CheckHand(ElementalBody.Earth(contacts));
-        CheckHand(ElementalBody.Fire(contacts));
-        CheckHand(ElementalBody.Water(contacts));
+        CheckHand(ElementalBodies.Earth(contacts));
+        CheckHand(ElementalBodies.Fire(contacts));
+        CheckHand(ElementalBodies.Water(contacts));
 
         static void CheckHand(ImmutableArray<Attachment> body)
         {

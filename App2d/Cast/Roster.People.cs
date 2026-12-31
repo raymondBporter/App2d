@@ -1,5 +1,6 @@
-using App2d.Core.Library.Humanoid;
-using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Actors.Humanoids;
+using App2d.Core.Library.Equipment.Clothing;
+using App2d.Core.Library.Actors.Hybrids;
 using App2d.Simulation.Player;
 
 namespace App2d.Cast;
