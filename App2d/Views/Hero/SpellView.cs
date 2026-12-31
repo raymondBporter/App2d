@@ -1,6 +1,6 @@
 using App2d.Core;
 using App2d.Core.Audio;
-using App2d.Rendering;
+using App2d.Core.Rendering;
 using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
@@ -42,23 +42,23 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds, Enemies? e
         _audio.Advance();
     }
 
-    public void Draw(Renderer2D renderer)
+    public void Draw(ICanvas2D canvas)
     {
-        CastView.DrawCharge(renderer, _state, _clock);
+        CastView.DrawCharge(canvas, _state, _clock);
         if (enemies is not null)
         {
             foreach (var mage in enemies.Casters)
             {
                 if (!mage.IsEnabled) continue;
                 var spells = mage.Spells;
-                if (spells.IsCasting) CastView.DrawCharge(renderer, spells, mage.CastingHand, mage.FacingLeft, _clock);
-                SpellProjectileView.DrawFlights(renderer, spells);
+                if (spells.IsCasting) CastView.DrawCharge(canvas, spells, mage.CastingHand, mage.FacingLeft, _clock);
+                SpellProjectileView.DrawFlights(canvas, spells);
             }
         }
-        _projectiles.Draw(renderer, _state.Spells);
-        _impacts.Draw(renderer, _clock);
-        _projectiles.DrawMeteors(renderer);
-        _cast.DrawHealing(renderer, _state.Spells, Center, _clock);
+        _projectiles.Draw(canvas, _state.Spells);
+        _impacts.Draw(canvas, _clock);
+        _projectiles.DrawMeteors(canvas);
+        _cast.DrawHealing(canvas, _state.Spells, Center, _clock);
     }
 
     public float BurnHeatOn(EntityId2D target) => _impacts.BurnHeatOn(target, _state.Spells);

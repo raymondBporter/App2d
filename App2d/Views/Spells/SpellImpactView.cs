@@ -1,7 +1,7 @@
-using App2d.Cast.Effects;
-using App2d.Cast.Effects.Spells;
 using App2d.Core;
-using App2d.Rendering;
+using App2d.Core.Library.Effects;
+using App2d.Core.Library.Effects.Spells;
+using App2d.Core.Rendering;
 using App2d.Simulation.Player;
 using App2d.Views.Effects;
 
@@ -69,27 +69,27 @@ internal sealed class SpellImpactView
         return heat;
     }
 
-    public void Draw(Renderer2D renderer, float clock)
+    public void Draw(ICanvas2D canvas, float clock)
     {
         for (var i = 0; i < _bursts.Count; i++)
         {
             var (burst, fade) = _bursts[i];
-            ExplodeArt.DrawImpact(renderer, burst.Position, burst.Target.IsValid, fade);
+            ExplodeArt.DrawImpact(canvas, burst.Position, burst.Target.IsValid, fade);
         }
         for (var i = 0; i < _lightning.Count; i++)
         {
             var (bolt, fade) = _lightning[i];
-            LightningArt.DrawImpact(renderer, bolt.Position, bolt.Hit, bolt.Seed, fade, clock);
+            LightningArt.DrawImpact(canvas, bolt.Position, bolt.Hit, bolt.Seed, fade, clock);
         }
         for (var i = 0; i < _pillars.Count; i++)
         {
             var (flame, fade) = _pillars[i];
-            FlamestrikeArt.DrawImpact(renderer, flame.Position, flame.Ground, flame.Hit, fade, clock);
+            FlamestrikeArt.DrawImpact(canvas, flame.Position, flame.Ground, flame.Hit, fade, clock);
         }
         for (var i = 0; i < _poison.Count; i++)
         {
             var (poison, fade) = _poison[i];
-            PoisonArt.DrawImpact(renderer, poison.Position, poison.Hit, fade);
+            PoisonArt.DrawImpact(canvas, poison.Position, poison.Hit, fade);
         }
     }
 

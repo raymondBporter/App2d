@@ -304,12 +304,25 @@ includes in-flight shots for drawing. Pose selection reads cast progress without
 
 ### Changing effects
 
-Edit [AirJumpArt](App2d/Cast/Effects/AirJumpArt.cs) for the cloud and wisps. The view samples the player's feet at
-`TrailTimes` and reuses the same shapes on the next jump. [PoisonArt](App2d/Cast/Effects/PoisonArt.cs) defines the
-cast, impact, aura, tick burst and character tint. Select the artwork for each status in
-[StatusArt](App2d/Cast/Effects/StatusArt.cs). Damage and tick timing stay in the simulation.
+The [spell artwork](App2d.Core/Library/Effects/Spells) draws into [ICanvas2D](App2d.Core/Rendering/ICanvas2D.cs).
+The game passes its live `Renderer2D`. A preview can build the same effect with just Core and a reusable mesh.
 
-For spells, edit the matching [spell artwork](App2d/Cast/Effects/Spells) file for charging, flight or impacts.
+```csharp
+using App2d.Core.Library.Effects.Spells;
+using App2d.Core.Rendering;
+
+var mesh = new LayeredMesh { PixelsPerUnit = 2 };
+MeteorArt.DrawImpact(mesh, position: default, fade: .75f);
+```
+
+Call `mesh.Clear()` before sampling the next frame. Positions and radii use world units. Stroke widths
+stay in pixels, so set `PixelsPerUnit` to the preview scale. With no scale specified, one unit is one pixel.
+
+[AirJumpArt](App2d.Core/Library/Effects/AirJumpArt.cs) owns a reusable group of cloud shapes and wisps.
+The view samples the player's feet at `TrailTimes`. [PoisonArt](App2d.Core/Library/Effects/PoisonArt.cs)
+defines the cast, impact, aura, tick burst and character tint. [StatusEffectsView](App2d/Views/Combat/StatusEffectsView.cs)
+selects the artwork and supplies the target bounds and a stable seed. Damage and tick timing stay in the simulation.
+
 Spell sounds and the healing loop live in
 [SpellAudio](App2d/Views/Audio/SpellAudio.cs). [SpellView](App2d/Views/Hero/SpellView.cs) coordinates
 the [cast, projectile and impact views](App2d/Views/Spells) in draw order. Short-lived effects use

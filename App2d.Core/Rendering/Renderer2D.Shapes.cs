@@ -16,9 +16,15 @@ using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace App2d.Rendering;
 
-public sealed partial class Renderer2D
+public sealed partial class Renderer2D : ICanvas2D
 {
     private LayeredMesh? _surfaceMesh;
+
+    void ICanvas2D.FillDisk(Vector2f center, float radius, Color4b color) => DrawWorldDisk(center, radius, color);
+    void ICanvas2D.StrokeCircle(Vector2f center, float radius, Color4b color, float width) => DrawWorldCircle(center, radius, color, width);
+    void ICanvas2D.StrokeSegment(Vector2f start, Vector2f end, Color4b color, float width) => DrawWorldSegment(start, end, color, width);
+    void ICanvas2D.StrokePolyline(ReadOnlySpan<Vector2f> points, Color4b color, float width) => DrawWorldPolyline(points, color, width);
+    void ICanvas2D.FillConvexPolygon(ReadOnlySpan<Vector2f> points, Color4b color) => DrawWorldConvexPolygon(points, color);
 
     /// <summary>Draws a shape with a material (fill and/or outline), optional local-to-world transform, and optional local surface effects.</summary>
     public void Draw(Shape2D shape, RenderMaterial2D material, Matrix3x2 localToWorld,

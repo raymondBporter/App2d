@@ -20,7 +20,7 @@ internal readonly record struct CachedGraphicVertex(float X, float Y, float Laye
 /// A triangle mesh whose vertices carry a draw-order layer beside their real position, for cutout art drawn by a fixed camera.
 /// Only the fixed-camera GPU adapter encodes Layer into depth; positions and bounds never include it.
 /// </summary>
-public sealed class LayeredMesh(int initialCapacity = 32768)
+public sealed partial class LayeredMesh(int initialCapacity = 32768)
 {
     /// <summary>How much nearer the viewer an outline sits than what it goes round, so it never fights the fill for the same depth.</summary>
     internal const float InkLift = .0005f;

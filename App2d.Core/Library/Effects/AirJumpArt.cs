@@ -1,10 +1,10 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 
-namespace App2d.Cast.Effects;
+namespace App2d.Core.Library.Effects;
 
 /// <summary>A cloud under the launch point with wisps left along the initial lift. Each instance owns its reusable shapes.</summary>
-internal sealed class AirJumpArt
+public sealed class AirJumpArt
 {
     public const float Duration = .42f;
     public static ReadOnlySpan<float> TrailTimes => [.02f, .045f, .07f];

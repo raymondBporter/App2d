@@ -1,5 +1,5 @@
-using App2d.Cast.Effects.Spells;
-using App2d.Rendering;
+using App2d.Core.Library.Effects.Spells;
+using App2d.Core.Rendering;
 using App2d.Simulation.Player;
 using App2d.Views.Effects;
 
@@ -32,46 +32,46 @@ internal sealed class SpellProjectileView
         _meteors.Advance(dt);
     }
 
-    public void Draw(Renderer2D renderer, SpellState spells)
+    public void Draw(ICanvas2D canvas, SpellState spells)
     {
-        DrawFlights(renderer, spells);
+        DrawFlights(canvas, spells);
         for (var i = 0; i < _bolts.Count; i++)
         {
             var (point, fade) = _bolts[i];
-            EnergyBoltArt.DrawImpact(renderer, point, fade);
+            EnergyBoltArt.DrawImpact(canvas, point, fade);
         }
         for (var i = 0; i < _fireballs.Count; i++)
         {
             var (point, fade) = _fireballs[i];
-            FireballArt.DrawImpact(renderer, point, fade);
+            FireballArt.DrawImpact(canvas, point, fade);
         }
     }
 
-    public static void DrawFlights(Renderer2D renderer, SpellState spells)
+    public static void DrawFlights(ICanvas2D canvas, SpellState spells)
     {
         foreach (var bolt in spells.EnergyBolts.AsSpan())
-            EnergyBoltArt.DrawFlight(renderer, bolt.Position, bolt.Velocity);
+            EnergyBoltArt.DrawFlight(canvas, bolt.Position, bolt.Velocity);
         foreach (var fireball in spells.Fireballs.AsSpan())
-            FireballArt.DrawFlight(renderer, fireball.Position, fireball.Velocity);
+            FireballArt.DrawFlight(canvas, fireball.Position, fireball.Velocity);
         foreach (var meteor in spells.Meteors.AsSpan())
-            MeteorArt.DrawFlight(renderer, meteor.Position, meteor.Velocity);
+            MeteorArt.DrawFlight(canvas, meteor.Position, meteor.Velocity);
         foreach (var shot in spells.ExplodeShots.AsSpan())
-            ExplodeArt.DrawFlight(renderer, shot.Position, shot.Velocity);
+            ExplodeArt.DrawFlight(canvas, shot.Position, shot.Velocity);
         foreach (var charge in spells.ExplodeCharges.AsSpan())
-            ExplodeArt.DrawCharge(renderer, charge.Position, charge.FuseProgress);
+            ExplodeArt.DrawCharge(canvas, charge.Position, charge.FuseProgress);
     }
 
-    public void DrawMeteors(Renderer2D renderer)
+    public void DrawMeteors(ICanvas2D canvas)
     {
         for (var i = 0; i < _rifts.Count; i++)
         {
             var (point, fade) = _rifts[i];
-            MeteorArt.DrawRift(renderer, point, fade);
+            MeteorArt.DrawRift(canvas, point, fade);
         }
         for (var i = 0; i < _meteors.Count; i++)
         {
             var (point, fade) = _meteors[i];
-            MeteorArt.DrawImpact(renderer, point, fade);
+            MeteorArt.DrawImpact(canvas, point, fade);
         }
     }
 
