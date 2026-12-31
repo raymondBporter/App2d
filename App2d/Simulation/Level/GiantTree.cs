@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
 using System.Collections.Immutable;
@@ -44,6 +45,7 @@ public readonly record struct GiantTreeBranch(Rect2f Bounds, int Side);
 /// </summary>
 public sealed class GiantTree
 {
+    public MaterialProfile Profile => Materials.Get(Material.Wood).Scaled(22);
     private const float TileSize = 32f;
 
     /// <summary>The tree that stands at a place. Its sizes and limbs follow from the position alone, so a tree can be saved as just that.</summary>

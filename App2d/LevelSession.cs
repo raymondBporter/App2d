@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Core.Audio;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
@@ -34,6 +35,8 @@ internal sealed class LevelSession : IDisposable
     private readonly FollowCamera _camera;
     private readonly LevelView _level;
     private readonly FrontierView? _frontier;
+    private readonly CrossingView? _road;
+    internal CrossingSession? Crossing { get; }
     private readonly HeroView _hero;
     private readonly BowView _weapons;
     private readonly ShotViews _shots;
@@ -54,7 +57,7 @@ internal sealed class LevelSession : IDisposable
     private bool _lastSaveSucceeded;
     private bool _paused;
 
-    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, GameControls controls, bool wilds = false, bool rescue = false)
+    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, GameControls controls, bool wilds = false, bool rescue = false, GameOptions? options = null)
     {
         Asset = asset;
         _controls = controls;
@@ -62,16 +65,22 @@ internal sealed class LevelSession : IDisposable
         _sounds = sounds;
         _scene = scene;
         _terrain = new(asset.TileMap);
-        World = new(LevelFiles.CreateSetup(asset, progress) with { Wilds = wilds, Rescue = rescue });
+        World = new(LevelFiles.CreateSetup(asset, progress) with { Wilds = wilds, Rescue = rescue, Crossing = options?.Crossing == true });
         var traversal = World.Setup.Traversal;
         _camera = new(camera, asset.TileMap.WorldBounds, World.Player.Position);
         camera.Zoom = asset.Info.Zoom;
         _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
-        _level = new(scene, textures, _terrain, World.Level, rescue);
+        _level = new(scene, textures, _terrain, World.Level, rescue, options?.Crossing == true);
         if (World.Wilds is { } frontier)
             _frontier = new(scene, frontier, asset, controls);
+        if (options?.Crossing == true)
+        {
+            Crossing = new(World, options.Link, options.CrossingSave);
+            _road = new(scene, Crossing);
+            Crossing.Sound += (point, cue, shake) => Present(new WildImpact(point, cue, shake));
+        }
         _hero = new(scene, World.Arsenal.Director, Equipment);
         World.Arsenal.EquipWeapons(Equipment.Weapons);
         World.Arsenal.EquipSpells(Equipment.Spells);
@@ -147,7 +156,7 @@ internal sealed class LevelSession : IDisposable
             ShowTraversalDebug = !ShowTraversalDebug;
         }
 
-        Step(_input.Capture(input));
+        Step(_input.Capture(input), Crossing?.CaptureAction(input) ?? 0);
     }
 
     /// <summary>Moves the player somewhere else in the level at once, also while the level is paused. A tenth of a second goes by, in which no key is held.</summary>
@@ -160,10 +169,21 @@ internal sealed class LevelSession : IDisposable
         }
     }
 
-    private void Step(PlayerCommand command)
+    // A player's equipment and pause menus suppress only that player's controls on LAN.
+    public void StepOnlineMenu()
+    {
+        if (Crossing is { IsOnline: true }) Step(default(PlayerCommand));
+    }
+
+    private void Step(PlayerCommand command, int action = 0)
     {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        World.Step(command);
+        if (Crossing == null) World.Step(command);
+        else
+        {
+            Crossing.Step(command, action);
+            _hero.ShapeShifted = Crossing.Morphed;
+        }
         TickMilliseconds += (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds - TickMilliseconds) / 60;
         _player = World.Player.CaptureState();
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), World.Events);
@@ -368,6 +388,7 @@ internal sealed class LevelSession : IDisposable
     {
         PlayerHud.Draw(renderer, _player, _controls);
         _frontier?.DrawHud(renderer);
+        _road?.DrawHud(renderer);
         if (ShowsSaveResult)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));
@@ -405,6 +426,8 @@ internal sealed class LevelSession : IDisposable
     {
         Equipment.LoadoutChanged -= ApplyEquipment;
         EndJumpSound();
+        _road?.Dispose();
+        Crossing?.Dispose();
         _frontier?.Dispose();
         _level.Dispose();
         _enemies.Dispose();

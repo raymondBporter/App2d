@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Objects;
@@ -10,6 +11,7 @@ namespace App2d.Simulation.Level;
 /// <summary>The world owns a placed object and its optional body. An object takes no part in combat and has no AI.</summary>
 public sealed class LevelObject : IDisposable
 {
+    public MaterialProfile Profile => Materials.For(Placement.Id);
     private readonly PhysicsWorld2D _physics;
     private readonly CurveMotion2D? _motion;
     private Vector2f _position;

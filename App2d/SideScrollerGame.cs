@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Core;
 using App2d.Core.Assets;
 using App2d.Core.Audio;
@@ -30,6 +31,9 @@ public sealed record GameOptions
     public bool Silent { get; init; }
     public bool Wilds { get; init; }
     public bool Rescue { get; init; }
+    public bool Crossing { get; init; }
+    public CrossingLink? Link { get; init; }
+    public string? CrossingSave { get; init; }
 }
 
 /// <summary>
@@ -47,6 +51,7 @@ public sealed class SideScrollerGame : Game2D
     private readonly SettingsStore _settingsStore;
     private readonly GameSettings _settings;
     private readonly PauseMenu _pauseMenu;
+    private readonly GameOptions _options;
     private readonly bool _silent, _wilds, _rescue;
     private double _nextPreview;
     private readonly string _levelsFolder;
@@ -75,6 +80,7 @@ public sealed class SideScrollerGame : Game2D
         _settingsStore = SettingsStore.Alongside(_saveStore);
         _settings = _settingsStore.Load();
         _pauseMenu = new(_settings, options.Wilds);
+        _options = options;
         _silent = options.Silent;
         _wilds = options.Wilds;
         _rescue = options.Rescue;
@@ -176,7 +182,7 @@ public sealed class SideScrollerGame : Game2D
         var saveFailed = _session?.ShowsFailedSave == true;
         _editor?.Dispose();
         _session?.Dispose();
-        _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls, _wilds, _rescue);
+        _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls, _wilds, _rescue, _options);
         if (saveFailed)
         {
             _session.ShowSaveResult(false, _session.PlayerState.Position);
@@ -229,6 +235,7 @@ public sealed class SideScrollerGame : Game2D
         _editor.IsLocked = WorldTools.Busy is not null;
         if (_screen == LevelScreen.Paused)
         {
+            _session.StepOnlineMenu();
             UpdatePauseMenu(input, time.TotalSeconds);
             return;
         }
@@ -244,6 +251,7 @@ public sealed class SideScrollerGame : Game2D
 
         if (_toolUi.IsPaperDollOpen)
         {
+            if (_screen == LevelScreen.Playing) _session.StepOnlineMenu();
             _session.Paused = true;
             return;
         }
@@ -253,13 +261,13 @@ public sealed class SideScrollerGame : Game2D
             return;
         }
 
-        if (_wilds && !input.IsSuppressed && !_editor.IsActive && input.Keyboard.WasPressed(Keys.F4))
+        if (_wilds && !_options.Crossing && !input.IsSuppressed && !_editor.IsActive && input.Keyboard.WasPressed(Keys.F4))
         {
             StartLevel(null);
             input.CancelButtons();
             return;
         }
-        if (!_rescue) UpdateEditor(input);
+        if (!_rescue && !_options.Crossing) UpdateEditor(input);
         _session.Paused = _editor.IsActive;
         if (_editor.IsActive)
         {
@@ -470,7 +478,7 @@ public sealed class SideScrollerGame : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                if (!_rescue) LevelHud.DrawZonePanel(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
+                if (!_rescue && !_options.Crossing) LevelHud.DrawZonePanel(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
                 if (_session.Asset.Maps.Count > 1)
                 {
                     _mapPicker.Draw(renderer);

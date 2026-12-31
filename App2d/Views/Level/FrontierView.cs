@@ -31,7 +31,7 @@ internal sealed class FrontierView : IDisposable
             scene.Add(pass, layer);
         }
         Add(DrawLayers.Trees - 1, r => sky.Draw(r, _f.Time, _f.Storm, _f.Wind,
-            Zone.FindAt(asset.Zones.AsSpan(), _f.PlayerPosition)?.Theme ?? "prehistoric"));
+            _f.Crossing ? "medieval" : Zone.FindAt(asset.Zones.AsSpan(), _f.PlayerPosition)?.Theme ?? "prehistoric"));
         Add(DrawLayers.Props, r =>
         {
             foreach (var gate in _f.Gates) DrawPen(r, gate);

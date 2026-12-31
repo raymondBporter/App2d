@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Collision;
@@ -24,6 +25,7 @@ namespace App2d.Simulation.Enemies;
 /// </summary>
 public sealed class Enemy : ICombatant
 {
+    public MaterialProfile Profile => Materials.Get(Material.Flesh);
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private readonly CharacterAnimator _animator;
     private readonly List<EnemyCue> _events = [];

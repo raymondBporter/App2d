@@ -13,6 +13,16 @@ A 2D engine library and a side-scroller that shows it in action.
 
 Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the available shapes, curves and operations.
 
+## The Crossing
+
+Run a medicine delivery solo or bring up to three friends on a private LAN. Cut timber,
+hitch the cart, rebuild a damaged span or freeze the water and race the thaw.
+The river road has its own save, wildlife, craftable gear and trading posts.
+
+On Windows with the .NET 11 SDK, run `dotnet run --project App2d -- --crossing`.
+See [The Crossing guide](CROSSING.md) for controls, host setup and limits of the LAN playtest.
+Starting without a mode flag still loads the campaign.
+
 ## Stampede
 
 This branch adds a timed rescue and free play in existing worlds. On Windows with the .NET 11 SDK,

@@ -17,6 +17,12 @@ public sealed class WildAnimal
         MaximumHealth = Health = predator ? 10 : IsCalf ? 7 : 24;
     }
 
+    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Flesh).Scaled(IsPredator ? 1.4f : IsCalf ? .75f : 12);
+    public int Owner { get; internal set; } = -1;
+    internal int Trust, Coat;
+    internal bool Stay, Harvested;
+    internal float Chill, Scent, Hunger, Destination = -1;
+    internal Vector2f Handler;
     public Vector2f Position { get; internal set; }
     public Vector2f Velocity { get; internal set; }
     public Vector2f Center => Position + new Vector2f(0, IsPredator ? 37 : IsCalf ? 22 : 41);
@@ -112,6 +118,12 @@ public sealed class WildlifePack
         return animal;
     }
 
+    internal void ReconcileCount(int count)
+    {
+        while (_animals.Count < count) AddCalf(400, 1);
+        if (count < _animals.Count) _animals.RemoveRange(count, _animals.Count - count);
+    }
+
     public void Startle(Vector2f near, float radius)
     {
         foreach (var animal in _animals)
@@ -166,6 +178,7 @@ public sealed class WildlifePack
             a.Impact = Math.Max(0, a.Impact - dt * 5.8f);
             a.Landing = Math.Max(0, a.Landing - dt * 6);
             float desired = Intent(a, player);
+            if (a.Chill > 0) { a.Chill -= dt; desired *= .15f; }
             Move(a, desired, dt);
             if (!a.Attacking) continue;
             a.StrikeDelay -= dt;
@@ -225,6 +238,17 @@ public sealed class WildlifePack
         }
 
         var x = a.Position.X;
+        if (a.Owner >= 0)
+        {
+            if (a.Stay || Math.Abs(x - a.Handler.X) < 90)
+            {
+                a.Set(WildAction.Graze);
+                return 0;
+            }
+            Face(a, a.Handler.X);
+            a.Set(WildAction.Sprint);
+            return a.Facing * Math.Min(520, Math.Abs(x - a.Handler.X) * 3);
+        }
         if (a.IsPredator)
         {
             var prey = player;
@@ -317,6 +341,12 @@ public sealed class WildlifePack
 
     private float Wander(WildAnimal a)
     {
+        if (a.Destination > 0 && MathF.Abs(a.Position.X - a.Destination) > 240)
+        {
+            Face(a, a.Destination);
+            a.Set(WildAction.Walk);
+            return a.Facing * 61;
+        }
         if (a.Position.X < _left + 140) a.Facing = 1;
         if (a.Position.X > _right - 140) a.Facing = -1;
         bool walk = a.Clock % 5.1f > 2.55f;

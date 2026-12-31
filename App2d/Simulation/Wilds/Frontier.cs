@@ -10,6 +10,7 @@ public sealed record WildImpact(Vector2f Position, WildCue Kind, float Strength)
 
 public sealed class PenGate(float x, int boards)
 {
+    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Wood);
     public Vector2f Center { get; } = new(x, 46);
     public int Boards { get; internal set; } = boards;
     public int Initial { get; } = boards;
@@ -45,13 +46,15 @@ public sealed class Frontier
     }
 
     public bool Rescue { get; }
+    internal bool Replica { get; set; }
+    public bool Crossing => _world.Setup.Crossing;
     public WildlifePack Herd { get; private set; } = null!;
     public StoneField Field { get; private set; } = null!;
     public IReadOnlyList<PenGate> Gates { get; }
     public int Rescued { get; private set; }
     public int RockHits { get; private set; }
     public int HerdHits { get; private set; }
-    public float Time { get; private set; }
+    public float Time { get; internal set; }
     public float? FinishTime { get; private set; }
     public float Storm { get; private set; }
     public float Wind { get; private set; }
@@ -63,7 +66,19 @@ public sealed class Frontier
         _ground = _world.Player.Feet.Y;
         Field = new(_world);
         Field.Impact += OnImpact;
-        if (Rescue)
+        if (Crossing)
+        {
+            Herd = new(100, 7560, 0, x => x > 2816 && x < 3328 ? -14 : 0);
+            Herd.AddFamily(1130, 1);
+            Herd.AddFamily(2310, -1);
+            Herd.AddFamily(4880, 1);
+            Herd.AddFamily(5960, -1);
+            Herd.AddRaptor(3890, 1);
+            Herd.AddRaptor(6540, -1);
+            int[] drops = [684, 1360, 1710, 2180, 2590, 3440, 3930, 4530, 5040, 6190, 6570];
+            for (var i = 0; i < drops.Length; ++i) Field.Add(new(drops[i], 27), 17 + i % 3 * 4);
+        }
+        else if (Rescue)
         {
             Herd = new(74, 3760, 0);
             Herd.AddFamily(1050, 1);
@@ -114,12 +129,13 @@ public sealed class Frontier
     {
         const float dt = World.TickSeconds;
         Time += dt;
-        var hero = _world.Player;
-        if (!Rescue && (MathF.Abs(_home - hero.Position.X) > 1120 || MathF.Abs(_ground - hero.Feet.Y) > 530))
-            Populate();
         var phase = Time % 48;
         Storm = Math.Clamp(Math.Min((phase - 9) / 5, (33 - phase) / 7), 0, 1);
         Wind = .16f * MathF.Sin(Time * .92f) + Storm * (.65f + .21f * MathF.Sin(Time * 2.5f));
+        if (Replica) return;
+        var hero = _world.Player;
+        if (!Rescue && !Crossing && (MathF.Abs(_home - hero.Position.X) > 1120 || MathF.Abs(_ground - hero.Feet.Y) > 530))
+            Populate();
         var thunder = (int)((Time + 3.45f) / 4.7f);
         if (thunder != _alarm && Storm > .5f)
         {
@@ -235,7 +251,7 @@ public sealed class Frontier
     private void OnStrike(WildAnimal a, Vector2f point, float radius, int damage)
     {
         var hero = _world.Player;
-        if (Near(point, hero.Position, radius + 23))
+        if (a.Owner != 0 && Near(point, hero.Position, radius + 23))
         {
             if (_world.Arsenal.ActiveGuard is not null && hero.GuardFaces(a.Center))
                 hero.OnBlocked(point);

@@ -25,6 +25,7 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
     public bool Wilds { get; init; }
     public bool Rescue { get; init; }
+    public bool Crossing { get; init; }
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>

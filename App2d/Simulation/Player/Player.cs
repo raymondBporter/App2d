@@ -1,3 +1,4 @@
+using App2d.Simulation.Crossing;
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
@@ -15,6 +16,7 @@ namespace App2d.Simulation.Player;
 /// </summary>
 public sealed class Player : ICombatant
 {
+    public MaterialProfile Profile => Materials.Get(Material.Flesh);
     private const float FootstepSpeedThreshold = 65f;
     private const float FootstepIntervalSeconds = 0.29f;
     private const float DefaultDamageKnockbackX = 220f;

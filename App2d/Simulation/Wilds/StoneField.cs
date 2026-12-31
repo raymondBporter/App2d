@@ -13,6 +13,7 @@ public sealed class Stone
         Array.Fill(Track, center);
     }
 
+    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Stone).Scaled(Radius * Radius / 400f);
     public Vector2f Center { get; internal set; }
     public Vector2f Velocity { get; internal set; }
     public float Radius { get; internal set; }
@@ -172,6 +173,7 @@ public sealed class StoneField(World world)
         {
             foreach (var s in _stones)
             {
+                if (s.Held && s != Carrying) continue;
                 if (s.Held)
                 {
                     var target = Limit((anchor - s.Center) * 19 + player.Body.LinearVelocity * .65f, 1450);
@@ -205,12 +207,33 @@ public sealed class StoneField(World world)
         }
     }
 
+    internal void SyncRocks(Crossing.RockFrame[] rocks)
+    {
+        _fallen.Clear();
+        for (int i = 0; i < rocks.Length; i++)
+        {
+            var r = rocks[i];
+            if (_stones.Count == i) Add(new(r.X, r.Y), r.Radius);
+            var stone = _stones[i];
+            stone.Center = new(r.X, r.Y);
+            stone.Velocity = new(r.Vx, r.Vy);
+            if (i >= 11) _fallen.Add(stone);
+            stone.Radius = r.Radius;
+            stone.Angle = r.Angle;
+            stone.Held = r.Held;
+            stone.Flux = r.Flux;
+            Array.Fill(stone.Track, stone.Center);
+        }
+        if (_stones.Count > rocks.Length) _stones.RemoveRange(rocks.Length, _stones.Count - rocks.Length);
+    }
+
     private Stone? FindNearest()
     {
         Stone? best = null;
         var nearest = GrabRange * GrabRange;
         foreach (var s in _stones)
         {
+            if (s.Held) continue;
             var delta = s.Center - Hand;
             var d = delta.LengthSquared();
             if (d > nearest) continue;
@@ -278,8 +301,8 @@ public sealed class StoneField(World world)
         if (delta.LengthSquared() >= sum * sum) return;
         var normal = Unit(delta);
         var overlap = sum - delta.Length();
-        var m1 = a.Radius * a.Radius;
-        var m2 = b.Radius * b.Radius;
+        var m1 = a.Profile.Mass;
+        var m2 = b.Profile.Mass;
         var share = a.Held ? 0 : b.Held ? 1 : m2 / (m1 + m2);
         a.Center += normal * (share * overlap);
         b.Center -= normal * ((1 - share) * overlap);
