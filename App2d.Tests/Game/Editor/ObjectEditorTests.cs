@@ -33,6 +33,8 @@ public sealed class ObjectEditorTests : IDisposable
     [Theory]
     [InlineData("giant-rat")]
     [InlineData("giant-snake")]
+    [InlineData("zombie")]
+    [InlineData("ghost")]
     public void BestiaryPlacesAnEnemyOnABlankMapAndReusesItsDefinition(string key)
     {
         using var editor = CreateEditor(out var map, out var input, out _);

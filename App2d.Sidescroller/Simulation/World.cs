@@ -162,7 +162,7 @@ public sealed class World : IDisposable
         if (_pendingTravel is { } destination)
         {
             _pendingTravel = null;
-            Respawn = new(destination, Player.Health.Maximum);
+            Respawn = new(destination, Player.Health.BaseMaximum);
             command = default;
             Level.SetActiveSavePoint(null);
             RespawnPlayer();
@@ -171,7 +171,7 @@ public sealed class World : IDisposable
         Level.UpdateStreaming(Player.Position);
         Level.UpdateWorldMotion(dt);
         Player.BeginFrame(dt);
-        Level.Enemies.Update(dt, Player.Position);
+        Level.Enemies.Update(dt, Player.Position, Combat.Statuses.Has(Player.Id, StatusEffectKind.Curse));
         var restarting = RestartSeconds > 0f;
         if (restarting)
         {
@@ -318,9 +318,9 @@ public sealed class World : IDisposable
         if (Level.UpdateSavePoints(Player.Body.Collider) is { } checkpoint)
         {
             Player.Health.Reset();
-            Respawn = new(checkpoint.Position, Player.Health.Current, checkpoint.ThingId);
+            Respawn = new(checkpoint.Position, Player.Health.BaseMaximum, checkpoint.ThingId);
             Level.SetActiveSavePoint(checkpoint.ThingId);
-            _events.Add(new CheckpointActivated(checkpoint.ThingId, Player.Health.Current, Player.Position));
+            _events.Add(new CheckpointActivated(checkpoint.ThingId, Respawn.HitPoints, Player.Position));
         }
 
         if (Player.Position.Y < Level.TileMap.WorldBounds.Min.Y - FallOutDepth)

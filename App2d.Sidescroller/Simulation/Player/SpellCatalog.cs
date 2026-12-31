@@ -14,7 +14,9 @@ public enum SpellId
     Flamestrike,
     Poison,
     MeteorSwarm,
-    Telekinesis
+    Telekinesis,
+    Curse,
+    MagicDart
 }
 
 public enum SpellDelivery
@@ -54,7 +56,9 @@ public static class SpellCatalog
         new(SpellId.Flamestrike, SpellDelivery.RaycastGround, static t => new(t.FlamestrikeCost, t.FlamestrikeSeconds, t.FlamestrikeDamage)),
         new(SpellId.Poison, SpellDelivery.RaycastStatus, static t => new(t.PoisonCost, t.PoisonSeconds)),
         new(SpellId.MeteorSwarm, SpellDelivery.SkyBarrage, static t => new(t.MeteorSwarmCost, t.MeteorSwarmSeconds, t.MeteorSwarmDamage)),
-        new(SpellId.Telekinesis, SpellDelivery.ThrowRock, static t => new(t.TelekinesisCost, t.TelekinesisSeconds, t.TelekinesisDamage))
+        new(SpellId.Telekinesis, SpellDelivery.ThrowRock, static t => new(t.TelekinesisCost, t.TelekinesisSeconds, t.TelekinesisDamage)),
+        new(SpellId.Curse, SpellDelivery.Projectile, static t => new(t.CurseCost, t.CurseSeconds)),
+        new(SpellId.MagicDart, SpellDelivery.Projectile, static t => new(t.MagicDartCost, t.MagicDartSeconds, t.MagicDartDamage))
     ];
 
     private static readonly Dictionary<SpellId, SpellDefinition> ById = All.ToDictionary(spell => spell.Id);

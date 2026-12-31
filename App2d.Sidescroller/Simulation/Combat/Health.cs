@@ -8,13 +8,20 @@ public sealed class Health
     {
         Ensure.Positive(maximum);
 
-        Maximum = maximum;
+        BaseMaximum = Maximum = maximum;
         Current = maximum;
     }
 
-    public int Maximum { get; }
+    public int BaseMaximum { get; }
+    public int Maximum { get; private set; }
     public int Current { get; private set; }
     public bool IsAlive => Current > 0;
+
+    internal void SetMaximumReduction(float fraction)
+    {
+        Maximum = Math.Max(1, BaseMaximum - (int)MathF.Round(BaseMaximum * fraction));
+        Current = Math.Min(Current, Maximum);
+    }
 
     public int Heal(int amount)
     {

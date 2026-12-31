@@ -30,6 +30,8 @@ internal static class SpellPresentation
         new(SpellId.Poison, "Poison", "POISON", "Fast venom strike that poisons the target over time.", new(92, 226, 104)),
         new(SpellId.MeteorSwarm, "Meteor Swarm", "METEOR", "Calls a spread of flaming meteors down onto the area ahead.", new(255, 114, 46)),
         new(SpellId.Telekinesis, "Telekinesis", "TELEKINESIS", "Hold to lift. Aim with right stick. Release to throw.", new(89, 242, 217)),
+        new(SpellId.Curse, "Curse", "CURSE", "A violet orb temporarily lowers maximum life.", new(206, 139, 255)),
+        new(SpellId.MagicDart, "Magic Dart", "DART", "A quick dart that can interrupt a spell.", new(113, 235, 255)),
     ];
 
     public static SpellInfo Get(SpellId id)

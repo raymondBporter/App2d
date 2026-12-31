@@ -37,5 +37,13 @@
   "meteorSwarmCount": 5,
   "meteorSwarmRange": 340,
   "meteorSwarmSpread": 150,
-  "meteorSwarmRadius": 68
+  "meteorSwarmRadius": 68,
+  "curseCost": 20,
+  "curseSeconds": 0.45,
+  "curseDuration": 20,
+  "curseReduction": 0.2,
+  "magicDartCost": 5,
+  "magicDartSeconds": 0.15,
+  "magicDartDamage": 1,
+  "magicDartInterruptChance": 0.5
 }

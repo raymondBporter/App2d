@@ -6,7 +6,8 @@ namespace App2d.Simulation.Combat;
 
 public enum StatusEffectKind
 {
-    Poison
+    Poison,
+    Curse
 }
 
 /// <summary>
@@ -48,6 +49,22 @@ public abstract class StatusEffect
     }
 
     public virtual bool TryRefresh(StatusEffect incoming) => false;
+}
+
+/// <summary>Reapplying replaces the timer. Only health above the new cap is clipped.</summary>
+public sealed class CurseStatusEffect(ICombatant target, EntityId2D source, Faction faction, float duration, float reduction)
+    : StatusEffect(StatusEffectKind.Curse, target, source, faction)
+{
+    private double _remaining = duration;
+    public override float RemainingFraction => Realf.Clamp01((float)(_remaining / duration));
+    public override void OnApplied() => Target.Health.SetMaximumReduction(reduction);
+    public override void OnExpired() => Target.Health.SetMaximumReduction(0);
+
+    public override void Update(float dt, Combat combat, List<WorldEvent> events)
+    {
+        _remaining -= dt;
+        IsExpired = _remaining <= 1e-6;
+    }
 }
 
 /// <summary>Deals periodic poison damage after waiting one full interval per tick.</summary>

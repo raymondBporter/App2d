@@ -37,7 +37,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
     {
         public const int InventoryHeight = 44;
         public bool IsSpellCell => SpellSlot is not null || BookSpell is not null;
-        public int Height => IsSpellCell ? (SpellSlot is not null ? 96 : 46) : (Slot is null ? InventoryHeight : 54);
+        public const int BookHeight = 38;
+        public int Height => IsSpellCell ? (SpellSlot is not null ? 96 : BookHeight) : (Slot is null ? InventoryHeight : 54);
         public int Width => IsSpellCell ? 460 : (Slot is null ? 66 : Height);
         public Vector2f Center => new(X + Width / 2f, Y + Height / 2f);
         public ScreenRectangle2D Bounds => new(X, Y, X + Width, Y + Height);
@@ -94,7 +95,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         for (var i = 0; i < SpellLoadout.SlotCount; i++)
             yield return new(46, 152 + i * 112, SpellSlot: i);
         for (var i = 0; i < SpellCatalog.All.Length; i++)
-            yield return new(574, 148 + i * 47, BookSpell: SpellCatalog.All[i].Id);
+            yield return new(574, 148 + i * (Cell.BookHeight + 1), BookSpell: SpellCatalog.All[i].Id);
     }
 
     private Cell[] ActiveCells => _tab == Tab.Gear ? Cells : SpellCells;
@@ -301,14 +302,14 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             var alpha = IsDragging && hovered && !draggingThis ? 90 : 255;
             DrawSpellIcon(layer, iconCenter + dragOffset, iconRadius, info, alpha);
 
-            Text(draw, min + new Vector2f(52, 5) * _scale, info.Name, 17, Color4b.White);
-            Text(draw, min + new Vector2f(52, 24) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
+            Text(draw, min + new Vector2f(52, 2) * _scale, info.Name, 16, Color4b.White);
+            Text(draw, min + new Vector2f(52, 20) * _scale, SpellStatsLine(bookSpell, tuning), 13, Muted);
 
             var equippedSlot = Equipment.Spells.IndexOf(bookSpell);
             if (equippedSlot >= 0)
             {
-                var pillMin = min + new Vector2f(cell.Width - 82, 10) * _scale;
-                var pillMax = min + new Vector2f(cell.Width - 12, 36) * _scale;
+                var pillMin = min + new Vector2f(cell.Width - 82, 6) * _scale;
+                var pillMax = min + new Vector2f(cell.Width - 12, 32) * _scale;
                 draw.AddRectFilled(pillMin.ToVector2(), pillMax.ToVector2(), DropFill.PackedValue, 5 * _scale);
                 draw.AddRect(pillMin.ToVector2(), pillMax.ToVector2(), Accent.PackedValue, 5 * _scale, ImDrawFlags.None, 1.5f * _scale);
                 DrawBinding(draw, equippedSlot, pillMin, pillMax, Accent);
@@ -327,6 +328,8 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} delayed blast",
             SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} sky ray",
             SpellId.Telekinesis => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} rock throw",
+            SpellId.Curse => $"Energy {cost}  /  {secs:0.00}s  /  -{tuning.CurseReduction * 100:0}% max life for {tuning.CurseDuration:0.#}s",
+            SpellId.MagicDart => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage}  /  {tuning.MagicDartInterruptChance * 100:0}% interrupt",
             SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} ground ray",
             SpellId.Poison => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.PoisonTickDamage}x{tuning.PoisonTickCount} poison / {tuning.PoisonTickIntervalSeconds:0.0}s",
             SpellId.MeteorSwarm => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.MeteorSwarmCount}x{damage} meteors",
@@ -378,6 +381,15 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
                 draw.AddLine(P(0.24f, -0.55f), P(-0.22f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
                 draw.AddLine(P(-0.22f, 0.02f), P(0.18f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
                 draw.AddLine(P(0.18f, 0.02f), P(-0.24f, 0.55f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                break;
+            case SpellId.Curse:
+                draw.AddCircle(c, radius * .55f, accent.PackedValue, 0, MathF.Max(1.5f, radius * .13f));
+                draw.AddCircleFilled(P(.4f, -.4f), radius * .18f, white.PackedValue);
+                draw.AddCircleFilled(P(-.4f, .4f), radius * .18f, white.PackedValue);
+                break;
+            case SpellId.MagicDart:
+                draw.AddTriangleFilled(P(-.53f, .1f), P(.66f, -.66f), P(-.1f, .53f), accent.PackedValue);
+                draw.AddLine(P(-.65f, .65f), P(.22f, -.22f), white.PackedValue, MathF.Max(1.5f, radius * .12f));
                 break;
             case SpellId.Telekinesis:
                 draw.AddCircle(c, radius * .7f, accent.PackedValue, 0, MathF.Max(1.5f, radius * .1f));

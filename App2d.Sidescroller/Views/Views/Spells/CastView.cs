@@ -50,6 +50,8 @@ internal sealed class CastView
             case SpellId.Lightning: LightningArt.DrawCast(canvas, center, progress, mirror, clock); break;
             case SpellId.Flamestrike: FlamestrikeArt.DrawCast(canvas, center, progress, clock); break;
             case SpellId.Poison: PoisonArt.DrawCast(canvas, center, progress, clock); break;
+            case SpellId.Curse: SpiritArt.DrawCurse(canvas, center, progress, clock * 7); break;
+            case SpellId.MagicDart: SpiritArt.DrawDart(canvas, center, mirror ? -1 : 1, progress); break;
             case SpellId.MeteorSwarm: MeteorArt.DrawCast(canvas, center, progress, clock); break;
         }
     }

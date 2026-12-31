@@ -74,6 +74,8 @@ public sealed class Shots(CollisionSystem2D collision, EntityId2D owner, Faction
         shot.Weapon = default;
         shot.Attack.Sequence++;
         shot.Attack.Damage = damage;
+        shot.Attack.StatusOnHit = null;
+        shot.Attack.PreserveCast = false;
         shot.Attack.Weapon = default;
         shot.Attack.From = shot.Origin;
         shot.Collider.IsEnabled = true;

@@ -59,7 +59,7 @@ internal sealed class PlayerShots(CollisionSystem2D collision, EntityId2D owner,
         _shots.Launch(projectile, scale, position, velocity);
 
     /// <summary>Launches a projectile from <paramref name="origin"/> the way the player faces, at its speed and rising by its loft.</summary>
-    public void Launch(Projectile projectile, Vector2f owner, Vector2f origin, float direction, WeaponId weapon = default)
+    public Shot? Launch(Projectile projectile, Vector2f owner, Vector2f origin, float direction, WeaponId weapon = default)
     {
         // Nothing starts its flight beyond a thin wall the reach to the launch point crosses.
         var length = projectile.Size.X * scale;
@@ -69,10 +69,10 @@ internal sealed class PlayerShots(CollisionSystem2D collision, EntityId2D owner,
         if (collision.Overlap(reach, reachPose, _overlaps, worldLayer, includeSensors: false) > 0)
         {
             landed(origin, projectile.Pointed, weapon, null);
-            return;
+            return null;
         }
 
-        _shots.Launch(projectile, scale, origin + new Vector2f(direction * length * 0.5f, 0f), new Vector2f(direction * projectile.Speed, projectile.Loft) * scale, origin, weapon);
+        return _shots.Launch(projectile, scale, origin + new Vector2f(direction * length * 0.5f, 0f), new Vector2f(direction * projectile.Speed, projectile.Loft) * scale, origin, weapon);
     }
 
     public void Reset() => _shots.Clear();

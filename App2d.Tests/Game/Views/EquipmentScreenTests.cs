@@ -227,7 +227,7 @@ public sealed class EquipmentScreenTests
         Assert.Equal(slot0Before, _wardrobe.Equipment.Spells[1]);
 
         // Drag Flamestrike, Poison, Meteor Swarm and Telekinesis into the four slots.
-        MoveTo(new(804, 453));
+        MoveTo(new(804, 401));
         Tick(A);
         MoveTo(new(276, 200), A);
         Assert.True(_screen.IsDragging);
@@ -235,7 +235,7 @@ public sealed class EquipmentScreenTests
         Assert.False(_screen.IsDragging);
         Assert.Equal(SpellId.Flamestrike, _wardrobe.Equipment.Spells[0]);
 
-        MoveTo(new(804, 500));
+        MoveTo(new(804, 440));
         Tick(A);
         MoveTo(new(276, 312), A);
         Assert.True(_screen.IsDragging);
@@ -243,7 +243,7 @@ public sealed class EquipmentScreenTests
         Assert.False(_screen.IsDragging);
         Assert.Equal(SpellId.Poison, _wardrobe.Equipment.Spells[1]);
 
-        MoveTo(new(804, 547));
+        MoveTo(new(804, 479));
         Tick(A);
         MoveTo(new(276, 424), A);
         Assert.True(_screen.IsDragging);
@@ -251,11 +251,22 @@ public sealed class EquipmentScreenTests
         Assert.False(_screen.IsDragging);
         Assert.Equal(SpellId.MeteorSwarm, _wardrobe.Equipment.Spells[2]);
 
-        MoveTo(new(804, 594));
+        MoveTo(new(804, 518));
         Tick(A);
         MoveTo(new(276, 536), A);
         Tick();
         Assert.Equal(SpellId.Telekinesis, _wardrobe.Equipment.Spells[3]);
+
+        MoveTo(new(804, 557));
+        Tick(A);
+        MoveTo(new(276, 200), A);
+        Tick();
+        Assert.Equal(SpellId.Curse, _wardrobe.Equipment.Spells[0]);
+        MoveTo(new(804, 596));
+        Tick(A);
+        MoveTo(new(276, 312), A);
+        Tick();
+        Assert.Equal(SpellId.MagicDart, _wardrobe.Equipment.Spells[1]);
     }
 
     [Fact]

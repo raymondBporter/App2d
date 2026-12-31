@@ -1,5 +1,6 @@
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Tiles;
+using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
 
@@ -7,6 +8,138 @@ namespace App2d.Tests.Game.Simulation;
 
 public sealed class UndeadTests
 {
+    [Fact]
+    public void GhostCanOpenWithAnyOfItsSpellsAndDoesNotKeepRefreshingCurse()
+    {
+        var openings = new HashSet<SpellId>();
+        for (var seed = 1; seed <= 50 && openings.Count < 3; seed++)
+        {
+            using var world = Arena(seed, new(), Roster.Ghost);
+            var ghost = Assert.Single(world.Level.Enemies.All);
+            world.Step(default);
+            var spell = ghost.Spells.ActiveSpell;
+            Assert.True(spell is SpellId.Curse or SpellId.MagicDart or SpellId.Fireball);
+            if (!openings.Add(spell)) continue;
+            for (var i = 0; i < 75 && world.Player.Health.Current == 50; i++) world.Step(default);
+            if (spell == SpellId.Curse)
+            {
+                Assert.Equal(40, world.Player.Health.Maximum);
+                for (var i = 0; i < 450; i++)
+                {
+                    world.Step(default);
+                    Assert.NotEqual(SpellId.Curse, ghost.Spells.ActiveSpell);
+                }
+            }
+            else Assert.Equal(50 - world.Setup.Spells.DamageOf(spell), world.Player.Health.Current);
+        }
+        Assert.Equal(3, openings.Count);
+    }
+
+    [Fact]
+    public void GhostBacksAwayButSwipesInReach()
+    {
+        using var world = Arena(4, new(), Roster.Ghost, 90);
+        var ghost = Assert.Single(world.Level.Enemies.All);
+        for (var i = 0; i < 30; i++) world.Step(default);
+        Assert.True(ghost.Position.X > 110);
+        Assert.InRange(ghost.Position.Y, 35, 37);
+        using var close = Arena(4, new(), Roster.Ghost, 40);
+        for (var i = 0; i < 35; i++) close.Step(default);
+        Assert.Equal(48, close.Player.Health.Current);
+        Assert.False(Assert.Single(close.Level.Enemies.All).Spells.IsCasting);
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(1f)]
+    public void DartAlwaysDamagesButOnlyInterruptsOnSuccessfulRoll(float chance)
+    {
+        var tuning = new SpellTuning { MagicDartInterruptChance = chance, EnergyBoltSeconds = .85f };
+        var type = Roster.Ghost with { SpellIndex = static (_, _) => 0 };
+        using var world = Arena(3, tuning, type, 180);
+        world.Step(new() { Spell1Held = true });
+        for (var i = 0; i < 38; i++) world.Step(default);
+        Assert.Equal(49, world.Player.Health.Current);
+        Assert.Equal(chance == 0, world.Arsenal.IsCasting);
+        for (var i = 0; i < 15; i++) world.Step(default);
+        Assert.Equal(chance == 0, !world.Player.CaptureState().Spells.EnergyBolts.IsEmpty);
+    }
+
+    [Fact]
+    public void CurseReducesOnlyTheCapRefreshesWithoutStackingAndExpiresAfterTwentySeconds()
+    {
+        using var world = Arena(1, new(), Roster.Skeleton, 610);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var hp = world.Player.Health;
+        hp.Damage(18);
+        void Curse() => world.Combat.Statuses.Apply(new CurseStatusEffect(world.Player, enemy.Id, enemy.Faction,
+            world.Setup.Spells.CurseDuration, world.Setup.Spells.CurseReduction));
+        Curse();
+        Assert.Equal(32, hp.Current);
+        Assert.Equal(40, hp.Maximum);
+        for (var i = 0; i < 60; i++) world.Step(default);
+        Curse();
+        Assert.Single(world.Combat.Statuses.Active);
+        Assert.Equal(8, hp.Heal(100));
+        for (var i = 0; i < 1199; i++) world.Step(default);
+        Assert.Equal(40, hp.Maximum);
+        world.Step(default);
+        Assert.Equal(50, hp.Maximum);
+        Assert.Equal(40, hp.Current);
+        Assert.Empty(world.Combat.Statuses.Active);
+        Curse();
+        world.Travel(world.Player.Position);
+        world.Step(default);
+        Assert.Equal(50, hp.Current);
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(1f)]
+    public void PlayerDartCanInterruptAnEnemyCaster(float chance)
+    {
+        var tuning = new SpellTuning { MagicDartInterruptChance = chance, CurseSeconds = .85f };
+        var type = Roster.Ghost with { SpellIndex = static (_, _) => 1 };
+        using var world = Arena(3, tuning, type, 180);
+        world.Arsenal.EquipSpells(SpellLoadout.Starting.With(0, SpellId.MagicDart));
+        world.Player.Face(1);
+        world.Step(new() { Spell1Held = true });
+        var ghost = Assert.Single(world.Level.Enemies.All);
+        for (var i = 0; i < 38; i++) world.Step(default);
+        Assert.Equal(ghost.Health.Maximum - 1, ghost.Health.Current);
+        Assert.Equal(chance == 0, ghost.Spells.IsCasting);
+        for (var i = 0; i < 15; i++) world.Step(default);
+        Assert.Equal(chance == 0, !ghost.Spells.Curses.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(120)]
+    [InlineData(-120)]
+    public void ZombieWalksWithBothHandsOutAndSwipesOnceForOneDamage(float distance)
+    {
+        var type = Roster.Zombie;
+        Assert.Equal(2, type.Health);
+        Assert.True(type.Control.WalkSpeed < Roster.Skeleton.Control.WalkSpeed);
+        Assert.Null(type.Character.Clip("run"));
+        using var world = Arena(1, new(), type, distance);
+        var zombie = Assert.Single(world.Level.Enemies.All);
+        for (var i = 0; i < 2 / World.TickSeconds; i++)
+        {
+            world.Step(default);
+            if (i < .4f / World.TickSeconds) continue;
+            Assert.Equal("walk", zombie.ActionName);
+            var pose = zombie.Pose.World;
+            Assert.True(pose[(int)PersonSkeleton.LeftHand].Translation.X - pose[(int)PersonSkeleton.LeftShoulder].Translation.X > .5f);
+            Assert.True(pose[(int)PersonSkeleton.RightHand].Translation.X - pose[(int)PersonSkeleton.RightShoulder].Translation.X > .5f);
+        }
+        Assert.True(Math.Abs(zombie.Position.X) < Math.Abs(distance));
+        Assert.Equal(50, world.Player.Health.Current);
+        for (var i = 0; i < 3 / World.TickSeconds && world.Player.Health.Current == 50; i++) world.Step(default);
+        Assert.Equal(49, world.Player.Health.Current);
+        for (var i = 0; i < 1 / World.TickSeconds; i++) world.Step(default);
+        Assert.Equal(49, world.Player.Health.Current);
+    }
+
     [Fact]
     public void BareSkeletonUsesOnlyItsFist()
     {
@@ -85,7 +218,7 @@ public sealed class UndeadTests
     }
 
     [Fact]
-    public void EveryOffensiveSpellChargesOnThePlayerTimerAndHurtsThePlayer()
+    public void EveryOffensiveSpellChargesOnThePlayerTimerAndAffectsThePlayer()
     {
         var tuning = new SpellTuning { PoisonTickIntervalSeconds = .2f, FireballDamage = 7, EnergyBoltSeconds = .25f };
         var seen = new HashSet<SpellId>();
@@ -108,7 +241,8 @@ public sealed class UndeadTests
             Assert.InRange(Math.Abs(ticks * World.TickSeconds - tuning.For(id).CastSeconds), 0, World.TickSeconds + .00001f);
             for (var i = 0; i < 2 / World.TickSeconds && world.Player.Health.Current == 50; i++) world.Step(default);
             var damage = id == SpellId.Poison ? tuning.PoisonTickDamage : tuning.DamageOf(id);
-            Assert.True(world.Player.Health.Current == 50 - damage, $"{id} dealt {50 - world.Player.Health.Current} instead of {damage}.");
+            Assert.Equal(id == SpellId.Curse ? 40 : 50, world.Player.Health.Maximum);
+            Assert.Equal(world.Player.Health.Maximum - damage, world.Player.Health.Current);
             Assert.Equal(mage.Health.Maximum, mage.Health.Current);
         }
         Assert.True(seen.SetEquals(offensive));

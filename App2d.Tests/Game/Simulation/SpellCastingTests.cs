@@ -14,6 +14,28 @@ public sealed class SpellCastingTests
     private const int CastTicks = 8;
     private static readonly SpellLoadout WithRocks = SpellLoadout.Starting.With(3, SpellId.Telekinesis);
 
+    [Theory]
+    [InlineData(SpellId.Curse, 20, 27)]
+    [InlineData(SpellId.MagicDart, 5, 9)]
+    public void SpiritSpellsFireFromTheSpellbookAndStopAtWalls(SpellId spell, int cost, int ticks)
+    {
+        foreach (var wall in new[] { false, true })
+        {
+            using var world = Arena(enemySide: 1, wall: wall);
+            world.Arsenal.EquipSpells(SpellLoadout.Starting.With(0, spell));
+            var enemy = Assert.Single(world.Level.Enemies.All);
+            var hp = enemy.Health;
+            world.Step(Spell1);
+            for (var i = 1; i < ticks; i++) world.Step(default);
+            var spells = world.Player.CaptureState().Spells;
+            Assert.Equal(90 - cost, spells.Energy);
+            Assert.Single(spell == SpellId.Curse ? spells.Curses : spells.MagicDarts);
+            for (var i = 0; i < 30; i++) world.Step(default);
+            Assert.Equal(!wall && spell == SpellId.Curse, world.Combat.Statuses.Has(enemy.Id, StatusEffectKind.Curse));
+            Assert.Equal(!wall && spell == SpellId.MagicDart ? 1 : 0, hp.Maximum - hp.Current);
+        }
+    }
+
     [Fact]
     public void TelekinesisGuideAndFlightStopAtTheSameWall()
     {

@@ -114,7 +114,7 @@ public sealed class Enemy : ICombatant
             if (venom is not null)
             {
                 var tuning = spells ?? new();
-                attack.StatusOnDamage = target => attack.Group == "bite"
+                attack.StatusOnHit = target => attack.Group == "bite"
                     ? BitePoison(target, tuning, venom.Next(100)) : null;
             }
             attack.Landed = landing =>
@@ -177,13 +177,14 @@ public sealed class Enemy : ICombatant
         }
     }
 
-    private bool TryStartAction(string name)
+    private bool TryStartAction(string name, bool targetCursed = false)
     {
         if (Character.Action(name) is not { } action) return false;
         if (!_resolved.TryGetValue(name, out var resolved)) _resolved[name] = resolved = Character.Resolve(action);
         if (_spellRandom is not null && name == CharacterAnimator.Attack)
         {
-            _casting = Type.Spells[_spellRandom.Next(Type.Spells.Length)];
+            var index = Type.SpellIndex?.Invoke(_spellRandom, targetCursed) ?? _spellRandom.Next(Type.Spells.Length);
+            _casting = Type.Spells[index];
             resolved = resolved with { Timing = new(action, action.Clip.Duration / _casting.Stats(_tuning!).CastSeconds) };
         }
         _animator.Start(resolved);
@@ -202,7 +203,7 @@ public sealed class Enemy : ICombatant
         _comboStep = 0;
     }
 
-    public void Update(float dt, Vector2f targetPosition)
+    public void Update(float dt, Vector2f targetPosition, bool targetCursed = false)
     {
         if (!_enabled)
         {
@@ -235,7 +236,7 @@ public sealed class Enemy : ICombatant
             var velocity = _flight.Update(dt, Body.Position, targetPosition,
                 _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
             if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - Body.Position) &&
-                TryStartAction(CharacterAnimator.Attack))
+                TryStartAction(CharacterAnimator.Attack, targetCursed))
             {
                 _attackTarget = targetPosition;
                 _flight.Begin(Body.Position);
@@ -286,7 +287,9 @@ public sealed class Enemy : ICombatant
             _facing = Math.Sign(delta.X);
         }
 
-        if (config.RetreatRange > 0 && !_retreatUsed && Math.Abs(delta.X) < config.RetreatRange * Scale)
+        var close = config.MeleeRange > 0 && Math.Abs(delta.X) <= config.MeleeRange * Scale;
+        if (close) _retreatRemaining = 0;
+        if (!close && config.RetreatRange > 0 && !_retreatUsed && Math.Abs(delta.X) < config.RetreatRange * Scale)
         {
             _retreatUsed = true;
             _retreatRemaining = config.RetreatSeconds + config.RetreatPause;
@@ -323,10 +326,9 @@ public sealed class Enemy : ICombatant
 
         // The target got away before the next swing: the combo is over.
         if (!inRange && _cooldown <= 0) EndCombo();
-        var attack = config.MeleeRange > 0 && horizontalDistance <= config.MeleeRange * Scale
-            ? CharacterAnimator.CloseAttack : CharacterAnimator.Attack;
+        var attack = close ? CharacterAnimator.CloseAttack : CharacterAnimator.Attack;
         if (_cooldown <= 0 && (inRange || canPounce || (canCharge && ChargeLaneClear(dt, delta))) &&
-            TryStartAction(inRange ? _nextAction ?? attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge))
+            TryStartAction(inRange ? _nextAction ?? attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge, targetCursed))
         {
             _attackTarget = targetPosition;
             _retreatUsed = false;
@@ -585,7 +587,7 @@ public sealed class Enemy : ICombatant
         }
     }
 
-    public bool TakeDamage(int damage, Vector2f knockback)
+    public bool TakeDamage(int damage, Vector2f knockback, bool preserveCast = false)
     {
         if (!Health.Damage(damage))
         {
@@ -593,6 +595,7 @@ public sealed class Enemy : ICombatant
         }
 
         _reaction.Wince(Type.HurtSeconds);
+        if (IsAlive && preserveCast && _casting is not null) return true;
         _casting = null;
         _release = false;
         if (IsAlive && !_chargeBlocked && _animator.Action is { } action && _animator.ActionTime < action.UninterruptibleUntil)

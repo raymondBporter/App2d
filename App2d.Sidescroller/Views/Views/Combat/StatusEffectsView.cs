@@ -16,6 +16,7 @@ public sealed class StatusEffectsView(IReadOnlyList<StatusState> active)
     private static StatusArt ArtFor(StatusEffectKind kind) => kind switch
     {
         StatusEffectKind.Poison => PoisonArt.Status,
+        StatusEffectKind.Curse => SpiritArt.Curse,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
@@ -55,7 +56,8 @@ public sealed class StatusEffectsView(IReadOnlyList<StatusState> active)
         for (var i = 0; i < active.Count; i++)
         {
             var effect = active[i];
-            if (effect.TargetId == targetId) return ArtFor(effect.Kind).CharacterEffects;
+            if (effect.TargetId == targetId && ArtFor(effect.Kind).CharacterEffects is { IsEmpty: false } effects)
+                return effects;
         }
         return [];
     }

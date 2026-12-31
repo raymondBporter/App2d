@@ -12,7 +12,8 @@ public interface ICombatant
     Faction Faction { get; }
     bool IsAlive { get; }
 
-    bool TakeDamage(int damage, Vector2f knockback);
+    bool CanBeHit => IsAlive;
+    bool TakeDamage(int damage, Vector2f knockback, bool preserveCast = false);
 
     /// <summary>Whether its guard faces a blow coming from <paramref name="from"/>. Only asked when the blow touches a guard collider of its own.</summary>
     bool GuardFaces(Vector2f from) => false;

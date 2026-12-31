@@ -37,11 +37,11 @@ public sealed class Enemies
         }
     }
 
-    public void Update(float deltaSeconds, Vector2f targetPosition)
+    public void Update(float deltaSeconds, Vector2f targetPosition, bool targetCursed = false)
     {
         foreach (var enemy in _all)
         {
-            enemy.Update(deltaSeconds, targetPosition);
+            enemy.Update(deltaSeconds, targetPosition, targetCursed);
         }
     }
 

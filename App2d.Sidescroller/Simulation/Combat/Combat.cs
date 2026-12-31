@@ -32,7 +32,8 @@ public sealed class Attack(EntityId2D attacker, Faction faction, HitLedger? ledg
     public Func<ICombatant, Vector2f> Knockback { get; set; } = static _ => Vector2f.Zero;
     /// <summary>Called for each thing the attack lands on, in the tick it lands.</summary>
     public Action<AttackLanding>? Landed { get; set; }
-    internal Func<ICombatant, StatusEffect?>? StatusOnDamage { get; set; }
+    internal Func<ICombatant, StatusEffect?>? StatusOnHit { get; set; }
+    internal bool PreserveCast { get; set; }
 
     internal bool TryHit(EntityId2D target) => ledger?.TryHit(Sequence, Group, target) ?? true;
 
@@ -185,10 +186,11 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
         {
             target.OnBlocked(position);
         }
-        else if (attack.Damage != 0)
+        else
         {
-            damaged = Damage(target, attack, position);
-            if (damaged && target.IsAlive && attack.StatusOnDamage?.Invoke(target) is { } effect)
+            damaged = attack.Damage != 0 && Damage(target, attack, position);
+            var hit = attack.Damage == 0 ? target.CanBeHit : damaged;
+            if (hit && target.IsAlive && attack.StatusOnHit?.Invoke(target) is { } effect)
                 Statuses.Apply(effect);
         }
 
@@ -206,7 +208,7 @@ public sealed class Combat(CollisionSystem2D collision, Combatants combatants)
     {
         var knockback = attack.Knockback(target);
         var wasAlive = target.IsAlive;
-        if (!target.TakeDamage(attack.Damage, knockback))
+        if (!target.TakeDamage(attack.Damage, knockback, attack.PreserveCast))
         {
             return false;
         }

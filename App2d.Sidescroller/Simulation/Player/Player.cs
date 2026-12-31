@@ -276,17 +276,20 @@ public sealed class Player : ICombatant
         Body.IsMirrored = Facing < 0f;
     }
 
-    public bool TakeDamage(int damage, Vector2f knockback)
+    public bool CanBeHit => IsAlive && !IsDashing && InvulnerabilitySeconds <= 0;
+
+    public bool TakeDamage(int damage, Vector2f knockback, bool preserveCast = false)
     {
         Ensure.Positive(damage);
         Ensure.Finite(knockback);
-        if (IsDashing || InvulnerabilitySeconds > 0f || !IsAlive)
+        if (!CanBeHit)
         {
             return false;
         }
 
         Health.Damage(damage);
-        _actions?.InterruptActions(includeReadySpell: false);
+        if (!preserveCast || _actions?.IsCasting != true)
+            _actions?.InterruptActions(includeReadySpell: false);
         _motor.DetachFromLadder();
         InvulnerabilitySeconds = 0.9f;
         Body.LinearVelocity = knockback;

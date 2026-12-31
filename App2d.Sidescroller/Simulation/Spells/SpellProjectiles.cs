@@ -18,13 +18,23 @@ internal sealed class SpellProjectiles
     private readonly TargetedSpells _targeted;
     private readonly MeteorSwarm _meteors;
     private readonly Action<WeaponEvent> _publish;
+    private readonly Func<ICombatant, StatusEffect> _curse;
+    private readonly Random _dartRoll;
+    private readonly float _interruptChance;
 
     public SpellProjectiles(CollisionSystem2D collision, EntityId2D owner, Faction faction, CollisionMask worldLayer,
         HeroCombat hero, SpellTuning tuning, Action<WeaponEvent> publish)
     {
         _publish = publish;
+        _curse = target => new CurseStatusEffect(target, owner, faction, tuning.CurseDuration, tuning.CurseReduction);
+        _dartRoll = new(owner.Value.GetHashCode());
+        _interruptChance = tuning.MagicDartInterruptChance;
         _targeted = new(collision, owner, faction, worldLayer, tuning, publish);
         var blast = hero.BlastProjectile;
+        Register(SpellId.Curse, blast with { Size = new(.34f), Speed = 12f, Lifetime = 1.5f },
+            static point => new CurseFired(point), static point => new CurseImpact(point));
+        Register(SpellId.MagicDart, blast with { Size = new(.28f, .14f), Speed = 26f, Lifetime = .8f },
+            static point => new MagicDartFired(point), static point => new MagicDartImpact(point));
         Register(SpellId.EnergyBolt, blast,
             static point => new EnergyBoltFired(point), static point => new EnergyBoltImpact(point));
         Register(SpellId.Fireball, blast with { Size = new(.36f, .36f), Speed = 23f, Lifetime = 1f },
@@ -64,7 +74,10 @@ internal sealed class SpellProjectiles
             case SpellDelivery.Projectile or SpellDelivery.ThrowRock:
                 var flight = _flights[spell.Id];
                 _publish(flight.Fired(launch.Hand));
-                flight.Shots.Launch(flight.Projectile, launch.Owner, launch.Hand, launch.Facing);
+                var shot = flight.Shots.Launch(flight.Projectile, launch.Owner, launch.Hand, launch.Facing);
+                if (shot is null) break;
+                if (spell.Id == SpellId.Curse) shot.Attack.StatusOnHit = _curse;
+                if (spell.Id == SpellId.MagicDart) shot.Attack.PreserveCast = _dartRoll.NextSingle() >= _interruptChance;
                 break;
             case SpellDelivery.StickyExplode:
                 _explodes.Launch(launch.Owner, launch.Hand, launch.Facing);
@@ -95,6 +108,8 @@ internal sealed class SpellProjectiles
     public SpellState Capture(SpellState casting) => casting with
     {
         EnergyBolts = _flights[SpellId.EnergyBolt].Shots.Capture(),
+        Curses = _flights[SpellId.Curse].Shots.Capture(),
+        MagicDarts = _flights[SpellId.MagicDart].Shots.Capture(),
         Fireballs = _flights[SpellId.Fireball].Shots.Capture(),
         ThrownRocks = _flights[SpellId.Telekinesis].Shots.Capture(),
         ExplodeShots = _explodes.Shots.Capture(),

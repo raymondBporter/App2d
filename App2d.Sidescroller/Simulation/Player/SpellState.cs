@@ -32,6 +32,8 @@ public readonly record struct SpellState(int Energy, int MaximumEnergy)
     public float HealProgress => IsHealing ? CastProgress : 0f;
 
     public ImmutableArray<ShotState> EnergyBolts { get; init; } = [];
+    public ImmutableArray<ShotState> Curses { get; init; } = [];
+    public ImmutableArray<ShotState> MagicDarts { get; init; } = [];
     public ImmutableArray<ShotState> Fireballs { get; init; } = [];
     public ImmutableArray<ShotState> ExplodeShots { get; init; } = [];
     public ImmutableArray<StickyChargeState> ExplodeCharges { get; init; } = [];

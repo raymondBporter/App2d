@@ -1,6 +1,8 @@
 using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Actors;
 using App2d.Core.Kinematics;
 using App2d.Core.Library.Equipment.Armor;
 using App2d.Core.Library.Actors.Humanoids;
@@ -13,13 +15,95 @@ namespace App2d.Cast;
 
 public static partial class Roster
 {
-    private const string SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
+    private const string GhostKey = "ghost";
+    public static EnemyType Ghost => ResolveEnemy(GhostKey);
+
+    private static EnemyType CreateGhost()
+    {
+        var character = new Combatant
+        {
+            Name = GhostKey,
+            Skeleton = GhostRig.Skeleton,
+            Movement = Rectangle2D.FromSize(.66f, 1.8f, new(0, .9f)),
+            Body = GhostRig.Body,
+            Colliders =
+            [
+                CharacterCollider.OnMount("sheet", Layers.HurtRole, Ellipse2D.Create(new(.4f, .76f), new(0, 1.08f)), GhostRig.Sheet),
+                CharacterCollider.OnMount("sleeve", Layers.AttackRole, Ellipse2D.Create(new(.24f, .19f)), GhostRig.Hand),
+            ],
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = GhostRig.Float,
+                [CharacterAnimator.Walk] = GhostRig.Float,
+                [CharacterAnimator.Death] = GhostRig.Collapse,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, GhostRig.Cast),
+                new(CharacterAnimator.CloseAttack, GhostRig.Swipe)
+                {
+                    Hits = [Hit("swipe", GhostRig.Swipe, "strike", "recover", "sleeve", new(2))],
+                },
+            ],
+        };
+        return new("Ghost", character, new()
+        {
+            Range = 7.5f, MeleeRange = 1.08f, WalkSpeed = 2f, Cooldown = 1.15f, RespectTerrain = true,
+            RetreatRange = 3.2f, RetreatSeconds = .68f, RetreatPause = .12f,
+        })
+        {
+            Spells = [SpellCatalog.Get(SpellId.MagicDart), SpellCatalog.Get(SpellId.Curse), SpellCatalog.Get(SpellId.Fireball)],
+            SpellIndex = static (random, cursed) => random.Next(100) switch
+            {
+                < 10 => 2, // Fireball
+                < 35 when !cursed => 1, // Curse
+                _ => 0, // Magic Dart
+            },
+            CastMount = GhostRig.Hand,
+            Health = 6,
+            EditorColor = new(205, 222, 255),
+        };
+    }
+
+    private const string ZombieKey = "zombie", SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
         SkeletonMageKey = "skeleton-mage", SkeletonArcherKey = "skeleton-archer";
 
+    public static EnemyType Zombie => ResolveEnemy(ZombieKey);
     public static EnemyType Skeleton => ResolveEnemy(SkeletonKey);
     public static EnemyType SkeletonKnight => ResolveEnemy(SkeletonKnightKey);
     public static EnemyType SkeletonMage => ResolveEnemy(SkeletonMageKey);
     public static EnemyType SkeletonArcher => ResolveEnemy(SkeletonArcherKey);
+
+    private static EnemyType CreateZombie()
+    {
+        var character = new Combatant
+        {
+            Name = ZombieKey,
+            Skeleton = PersonSkeleton.Skeleton,
+            Body = CreatureBodies.Zombie,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = ZombieClips.Idle,
+                [CharacterAnimator.Walk] = ZombieClips.Walk,
+                [CharacterAnimator.Hit] = HumanoidClips.Hit,
+                [CharacterAnimator.Death] = HumanoidClips.Death,
+            },
+            Actions = [new(CharacterAnimator.Attack, ZombieClips.Swipe)
+            {
+                Hits = [Hit("swipe", ZombieClips.Swipe, "strike", "recover", "right-hand", new(1))],
+            }],
+            Movement = PersonBuild.Standard.Movement(),
+            Colliders = PersonLegHurt(),
+        };
+        return new("Zombie", character, new EnemyControl
+        {
+            WalkSpeed = .75f, Range = .9f, Cooldown = 1.4f, RespectTerrain = true,
+        })
+        {
+            Health = 2,
+            EditorColor = new(148, 182, 108),
+        };
+    }
 
     private static readonly (string Piece, MountId Mount)[] ScrapSlots =
     [

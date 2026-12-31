@@ -60,6 +60,16 @@ public sealed record SpellTuning : IValidatable
     public float TelekinesisSeconds { get; init; } = .18f;
     public int TelekinesisDamage { get; init; } = 4;
 
+    public int CurseCost { get; init; } = 20;
+    public float CurseSeconds { get; init; } = .45f;
+    public float CurseDuration { get; init; } = 20f;
+    public float CurseReduction { get; init; } = .2f;
+
+    public int MagicDartCost { get; init; } = 5;
+    public float MagicDartSeconds { get; init; } = .15f;
+    public int MagicDartDamage { get; init; } = 1;
+    public float MagicDartInterruptChance { get; init; } = .5f;
+
     public SpellStats For(SpellId spell) => SpellCatalog.Get(spell).Stats(this);
     public int CostOf(SpellId spell) => For(spell).Cost;
     public float CastSecondsOf(SpellId spell) => For(spell).CastSeconds;
@@ -120,6 +130,15 @@ public sealed record SpellTuning : IValidatable
         Ensure.InRange(TelekinesisCost, 1, MaximumEnergy);
         Ensure.Positive(TelekinesisSeconds);
         Ensure.Positive(TelekinesisDamage);
+
+        Ensure.InRange(CurseCost, 1, MaximumEnergy);
+        Ensure.Positive(CurseSeconds);
+        Ensure.Positive(CurseDuration);
+        Ensure.InRange(CurseReduction, 0f, 1f, bounds: RangeBounds.OpenClosed);
+        Ensure.InRange(MagicDartCost, 1, MaximumEnergy);
+        Ensure.Positive(MagicDartSeconds);
+        Ensure.Positive(MagicDartDamage);
+        Ensure.InRange(MagicDartInterruptChance, 0f, 1f);
 
         return this;
     }

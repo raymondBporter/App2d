@@ -77,6 +77,10 @@ public sealed record HealCompleted(Vector2f Position, int Amount) : WeaponEvent(
 }
 public sealed record EnergyBoltFired(Vector2f Position) : WeaponEvent(Position);
 public sealed record EnergyBoltImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record CurseFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record CurseImpact(Vector2f Position) : WeaponEvent(Position);
+public sealed record MagicDartFired(Vector2f Position) : WeaponEvent(Position);
+public sealed record MagicDartImpact(Vector2f Position) : WeaponEvent(Position);
 public sealed record FireballFired(Vector2f Position) : WeaponEvent(Position);
 public sealed record FireballImpact(Vector2f Position) : WeaponEvent(Position);
 public sealed record ExplodeFired(Vector2f Position) : WeaponEvent(Position);

@@ -41,7 +41,7 @@ public sealed class CombatTests
         public Vector2f LastKnockback { get; private set; }
         public Action? Struck { get; set; }
 
-        public bool TakeDamage(int damage, Vector2f knockback)
+        public bool TakeDamage(int damage, Vector2f knockback, bool preserveCast = false)
         {
             if (!Health.Damage(damage)) return false;
             LastKnockback = knockback;
