@@ -1,8 +1,8 @@
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Json;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Mathematics.Transforms;
 using System.Numerics;
 using System.Text.Json;

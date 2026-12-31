@@ -1,24 +1,27 @@
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.ToadSkeleton;
+using static App2d.Core.Library.Toads.ToadSkeleton;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Toads;
 
-internal static class ToadBody
+public readonly record struct ToadContacts(PartContact Trunk, PartContact Throat, PartContact Head, CollisionMask Thighs);
+
+public static class ToadBody
 {
     private const string Ink = "#202936", Moss = "#739947", Shade = "#406443", Lime = "#b7cf55", Belly = "#f6db86";
     private const float Line = .033f;
 
-    public static ImmutableArray<Attachment> Body { get; } =
+    public static ImmutableArray<Attachment> Build(ToadContacts contacts = default) =>
     [
-        .. Legs(true),
+        .. Legs(true, contacts.Thighs),
         Attachment.Shape("trunk", Back, SimplePolygon2D.Create([
             new(-1.24f, -.22f), new(-1.19f, .05f), new(-1.02f, .29f), new(-.71f, .53f), new(-.35f, .64f),
             new(.21f, .62f), new(.64f, .36f), new(.86f, -.23f), new(.57f, -.55f), new(-.12f, -.64f), new(-.94f, -.49f)]),
-            Paint(Moss, Line, Ink), collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "slam"),
+            Paint(Moss, Line, Ink), collision: contacts.Trunk.Mask, collisionGroup: contacts.Trunk.Group),
         Attachment.Shape("belly", Back, Ellipse2D.Create(new(.94f, .37f), new(.04f, -.29f)),
             Paint(Belly, Line, Ink), -.02f),
         Attachment.Shape("flank", Back, SimplePolygon2D.Create([
@@ -40,7 +43,7 @@ internal static class ToadBody
         Attachment.Shape("throat", Chin, SimplePolygon2D.Create([
             new(-.26f, -.04f), new(.63f, .05f), new(1.17f, .08f), new(1.13f, -.08f), new(.98f, -.26f),
             new(.7f, -.43f), new(.38f, -.47f), new(.07f, -.38f)]), Paint(Belly, Line, Ink), -.08f,
-            collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "slam"),
+            collision: contacts.Throat.Mask, collisionGroup: contacts.Throat.Group),
         Attachment.Shape("lower-lip", Chin, SimplePolygon2D.Create([
             new(.05f, .015f), new(1.15f, .079f), new(1.075f, -.069f), new(.72f, -.09f), new(.32f, -.14f)]),
             Paint("#c38d52"), -.09f),
@@ -48,7 +51,7 @@ internal static class ToadBody
             new(-.47f, .07f), new(-.36f, .42f), new(-.12f, .59f), new(.25f, .62f), new(.6f, .46f),
             new(.9f, .31f), new(1.01f, .16f), new(.98f, .02f), new(.7f, .016f), new(.2f, -.085f),
             new(-.13f, -.052f), new(-.36f, -.16f)]), Paint(Moss, Line, Ink), -.1f,
-            collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "slam"),
+            collision: contacts.Head.Mask, collisionGroup: contacts.Head.Group),
         Attachment.Shape("lip", Face, SimplePolygon2D.Create([
             new(-.3f, -.085f), new(-.14f, .058f), new(.26f, .034f), new(.75f, .12f), new(.97f, .134f),
             new(.96f, .045f), new(.69f, .04f), new(.2f, -.057f), new(-.13f, -.027f)]), Paint(Lime), -.11f),
@@ -64,10 +67,10 @@ internal static class ToadBody
         Spot("pupil", Face, .355f, .502f, .147f, .075f, Ink, -.18f),
         Spot("glint", Face, .285f, .578f, .05f, .051f, "#fffbe3", -.19f),
         Spot("spark", Face, .419f, .455f, .022f, .021f, "#fffbe3", -.19f),
-        .. Legs(false),
+        .. Legs(false, contacts.Thighs),
     ];
 
-    private static IEnumerable<Attachment> Legs(bool far)
+    private static IEnumerable<Attachment> Legs(bool far, CollisionMask thighs)
     {
         var (thigh, calf, foot, arm, forearm, palm) = far
             ? (FarThigh, FarCalf, FarFoot, FarArm, FarForearm, FarPalm)
@@ -78,7 +81,7 @@ internal static class ToadBody
         var toes = far ? "#739345" : Lime;
         yield return Spot(side + "-calf", calf, 0, .405f, .187f, .51f, Shade, layer, Line);
         yield return Attachment.Shape(side + "-thigh", thigh, Ellipse2D.Create(new(.32f, .591f), new(0, .28f)),
-            Paint(skin, Line, Ink), layer - .02f, collision: Layers.HurtRole);
+            Paint(skin, Line, Ink), layer - .02f, collision: thighs);
         if (!far)
         {
             foreach (var wart in Warts(thigh, layer - .03f, [(-.11f, .08f, .11f), (-.15f, .33f, .068f), (.06f, .23f, .087f), (-.01f, .52f, .054f)]))

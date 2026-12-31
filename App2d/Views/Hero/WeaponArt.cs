@@ -1,7 +1,7 @@
-using App2d.Animation;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
 

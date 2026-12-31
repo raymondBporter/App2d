@@ -31,6 +31,10 @@ public readonly record struct PartCollider(
         return new(name, collision, ToCollisionShape(shape), offset, group);
     }
 
+    /// <summary>Creates a single collider for a graphic, or none when the caller leaves the mask empty.</summary>
+    public static ImmutableArray<PartCollider> Optional(string name, CollisionMask collision, Shape2D shape, string? group = null) =>
+        collision.IsEmpty ? [] : [Of(name, collision, shape, group: group)];
+
     public static Shape2D ToCollisionShape(Shape2D shape) => shape switch
     {
         ConvexShape2D or CompositeShape2D => shape,
@@ -148,7 +152,7 @@ public sealed record CharacterPart(string Name, RenderGraphic Visual) : IValidat
         string? collisionGroup = null) =>
         new(name, RenderGraphic.Shape(shape, material, layer, thickness, effects, name))
         {
-            Colliders = collision.IsEmpty ? [] : [PartCollider.Of(name, collision, shape, group: collisionGroup)]
+            Colliders = PartCollider.Optional(name, collision, shape, collisionGroup)
         };
 
     /// <summary>Local 2D bounding box enclosing this part's visual (or its colliders when purely invisible).</summary>

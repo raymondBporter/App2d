@@ -1,9 +1,9 @@
 using App2d.Core.Animation;
 
-namespace App2d.Animation;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Clip markers for drawing a weapon and showing the trail of a swing.</summary>
-internal static class WeaponMarkers
+public static class WeaponMarkers
 {
     /// <summary>The sword leaves the back for the hand here, and returns at <see cref="Sheathe"/>.</summary>
     public const string Draw = "sword-draw";

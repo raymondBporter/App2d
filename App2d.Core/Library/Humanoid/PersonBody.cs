@@ -1,14 +1,25 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Humanoid;
 
-/// <summary>
-/// The bare person and its colliders. The roster adds the face, hair, clothes and held items to <see cref="Character.Worn"/>.
-/// </summary>
+/// <summary>Optional collision layers for each shape. An empty mask draws the part without a collider.</summary>
+public readonly record struct PersonContacts
+{
+    public CollisionMask Torso { get; init; }
+    public CollisionMask Head { get; init; }
+    public CollisionMask LeftHand { get; init; }
+    public CollisionMask RightHand { get; init; }
+    public CollisionMask LeftFoot { get; init; }
+    public CollisionMask RightFoot { get; init; }
+}
+
+/// <summary>The bare person. Add the face, hair, clothes and held items to <see cref="Character.Worn"/>.</summary>
 public static class PersonBody
 {
     private const string InkColor = Paints.Ink;
@@ -28,17 +39,18 @@ public static class PersonBody
         new(0.4876f, -0.4361f), new(0.4881f, -0.4206f),
     ];
 
-    // Fitted clothes share the torso outline, but only the body carries the hurt collider.
-    internal static Vector2f TorsoPoint(Vector2f point, float torso, float width) =>
+    /// <summary>Maps a point on the unit torso to the fitted body or clothing.</summary>
+    public static Vector2f TorsoPoint(Vector2f point, float torso, float width) =>
         point * new Vector2f(.36f * width, .68f * torso) + new Vector2f(0, .32f * torso);
 
-    internal static SimplePolygon2D TorsoShape(float torso, float width) =>
+    public static SimplePolygon2D TorsoShape(float torso, float width) =>
         SimplePolygon2D.Create(Torso.Select(corner => TorsoPoint(corner, torso, width)));
 
-    /// <summary>The standard body.</summary>
+    /// <summary>The standard appearance without collision sensors.</summary>
     public static ImmutableArray<Attachment> Standard { get; } = Build();
 
-    public static ImmutableArray<Attachment> Build(float torso = 1, float width = 1, float head = 1, string skin = "#fff8e7")
+    public static ImmutableArray<Attachment> Build(float torso = 1, float width = 1, float head = 1,
+        string skin = "#fff8e7", PersonContacts contacts = default)
     {
         static RenderMaterial2D Filled(string fill, float outline) => new() { Fill = fill, Outline = new(InkColor, outline) };
         var limbInk = width == 1 ? Ink : new RenderMaterial2D { Fill = InkColor, StrokeWidth = LimbWidth * Math.Clamp(width, .75f, 1.5f) };
@@ -53,13 +65,13 @@ public static class PersonBody
             Attachment.Limb("left-leg", [LeftHip, LeftKnee, LeftFoot], limbInk),
             Attachment.Limb("right-arm", [RightShoulder, RightElbow, RightHand], limbInk),
             Attachment.Limb("right-leg", [RightHip, RightKnee, RightFoot], limbInk),
-            Attachment.Shape("body", BodyArt, TorsoShape(torso, width), Filled(skin, 0.045f), collision: Layers.HurtRole),
+            Attachment.Shape("body", BodyArt, TorsoShape(torso, width), Filled(skin, 0.045f), collision: contacts.Torso),
             Attachment.Shape("head", HeadArt, Ellipse2D.Create(new Vector2f(0.28f, 0.29f) * head),
-                Filled(skin, 0.045f), layer: -0.12f, collision: Layers.HurtRole),
-            Attachment.Shape("left-hand", LeftHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.AttackRole),
-            Attachment.Shape("right-hand", RightHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.AttackRole),
-            Attachment.Shape("left-foot", LeftFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.HurtRole),
-            Attachment.Shape("right-foot", RightFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: Layers.HurtRole),
+                Filled(skin, 0.045f), layer: -0.12f, collision: contacts.Head),
+            Attachment.Shape("left-hand", LeftHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: contacts.LeftHand),
+            Attachment.Shape("right-hand", RightHandArt, hand, Filled(skin, 0.012f), layer: -0.004f, collision: contacts.RightHand),
+            Attachment.Shape("left-foot", LeftFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: contacts.LeftFoot),
+            Attachment.Shape("right-foot", RightFootArt, foot, Filled(skin, 0.012f), layer: -0.004f, collision: contacts.RightFoot),
         ];
     }
 }

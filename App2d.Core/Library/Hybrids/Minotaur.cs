@@ -2,17 +2,18 @@ using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Hybrids;
 
 /// <summary>
 /// A person with the bull's head grafted onto <see cref="PersonSkeleton.Head"/>. Nothing is cut off
 /// the person host, so every joint, limb and mount of <see cref="PersonSkeleton"/> keeps its numbering and plays standard
-/// person clips directly, while the bull head carries its authored <c>"horns"</c> attack and hurt colliders and tilts down
-/// during a horn charge.
+/// person clips directly. The bull head tilts down during a horn charge.
 /// </summary>
 public static class Minotaur
 {
@@ -43,13 +44,10 @@ public static class Minotaur
     public static JointId BullHeadJoint => Graft.Guest[QuadrupedSkeleton.Head];
     public static MountId BullHeadMount => Graft.Guest[QuadrupedSkeleton.HeadToHeadUp];
 
-    public static ImmutableArray<Attachment> Body { get; } =
+    public static ImmutableArray<Attachment> BuildBody(PersonContacts person = default, PartContact head = default, PartContact horns = default) =>
     [
-        .. PersonBody.Build(skin: "#a4623d").Where(piece => piece.Name != "head"),
-        .. Attachment.Renumbered(
-            [.. QuadrupedBodies.Bull.Where(piece => piece.Mount == QuadrupedSkeleton.HeadToHeadUp)],
-            Graft.Guest,
-            HeadScale),
+        .. PersonBody.Build(skin: "#a4623d", contacts: person).Where(piece => piece.Name != "head"),
+        .. Attachment.Renumbered(QuadrupedBodies.BullHead(head, horns), Graft.Guest, QuadrupedSkeleton.BullScale * HeadScale),
         Attachment.Shape("nose-ring", BullHeadMount, Ellipse2D.Create(new(.078f, .089f), new(.435f, -.29f)),
             Paints.Paint("#d39270", .032f, "#f8bd59"), -.25f)
             .Transformed(Similarity2D.FromScale(QuadrupedSkeleton.BullScale * HeadScale)),

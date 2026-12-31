@@ -3,17 +3,15 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Bare bones on the person rig. Each long bone turns as a unit on its own aimed mount.</summary>
-internal static class UndeadBody
+public static class UndeadBody
 {
     private const string Ivory = "#fff1cc", Shade = "#c9b896", Socket = "#20202c", Ember = "#ff893e";
-
-    public static ImmutableArray<Attachment> Body { get; } = Build();
 
     private static RenderGraphic Plate(string color, float edge, float layer, params Vector2f[] points) =>
         RenderGraphic.Shape(SimplePolygon2D.Create(points), Paint(color, edge), layer);
@@ -21,14 +19,14 @@ internal static class UndeadBody
     private static RenderGraphic Oval(string color, float edge, float layer, float x, float y, float w, float h) =>
         RenderGraphic.Shape(Ellipse2D.Create(new(w, h), new(x, y)), Paint(color, edge), layer);
 
-    private static ImmutableArray<Attachment> Build()
+    public static ImmutableArray<Attachment> Build(PersonContacts contacts = default)
     {
         var parts = ImmutableArray.CreateBuilder<Attachment>();
-        // Keep the ordinary hurt volumes across the open spaces between the ribs.
+        // Use a continuous torso shape across the open spaces between the ribs.
         parts.Add(Attachment.Graphic("body", BodyArt, RibCage(),
-            colliders: [PartCollider.Of("body", Layers.HurtRole, PersonBody.TorsoShape(1, 1))]));
+            colliders: PartCollider.Optional("body", contacts.Torso, PersonBody.TorsoShape(1, 1))));
         parts.Add(Attachment.Graphic("head", HeadArt, Skull(), -.12f,
-            colliders: [PartCollider.Of("head", Layers.HurtRole, Ellipse2D.Create(new(.28f, .29f)))]));
+            colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(.28f, .29f)))));
         parts.Add(Attachment.Graphic("neck", NeckArt, Bone(.38f, Shade), .02f));
         parts.Add(Attachment.Graphic("pelvis", HipsArt, RenderGraphic.Group(
             Plate(Ivory, .018f, 0, new(-.17f, .073f), new(-.074f, .062f), new(0, .015f), new(.11f, .07f),
@@ -50,12 +48,14 @@ internal static class UndeadBody
                 Oval(color, .013f, 0, 0, -.012f, .048f, .053f),
                 Oval(color, .009f, -.002f, .029f, -.018f, .024f, .033f),
                 Oval(color, .009f, -.003f, .023f, .017f, .025f, .019f)), -.004f,
-                colliders: [PartCollider.Of($"{side}-hand", Layers.AttackRole, Ellipse2D.Create(new(.045f, .055f), new(0, -.014f)))]));
+                colliders: PartCollider.Optional($"{side}-hand", hand == LeftHandArt ? contacts.LeftHand : contacts.RightHand,
+                    Ellipse2D.Create(new(.045f, .055f), new(0, -.014f)))));
             parts.Add(Attachment.Graphic($"{side}-foot", foot, RenderGraphic.Group(
                 Plate(color, .012f, 0, new(-.045f, -.023f), new(-.04f, .023f), new(.014f, .037f), new(.112f, -.013f),
                     new(.094f, -.027f), new(.017f, -.014f)),
                 Oval(color, .01f, -.002f, .115f, -.012f, .032f, .019f)), -.004f,
-                colliders: [PartCollider.Of($"{side}-foot", Layers.HurtRole, Ellipse2D.Create(new(.09f, .03f), new(.045f, 0)))]));
+                colliders: PartCollider.Optional($"{side}-foot", foot == LeftFootArt ? contacts.LeftFoot : contacts.RightFoot,
+                    Ellipse2D.Create(new(.09f, .03f), new(.045f, 0)))));
         }
     }
 

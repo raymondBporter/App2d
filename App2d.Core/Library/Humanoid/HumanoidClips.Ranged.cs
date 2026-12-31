@@ -1,9 +1,7 @@
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
-using App2d.Simulation.Player;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Humanoid;
 
 public static partial class HumanoidClips
 {
@@ -21,14 +19,14 @@ public static partial class HumanoidClips
             new(LeftArm, Target: Track.Of<Vector2f>(new(0, new(.02f, .12f)), new(.24f, new(.47f, .56f)),
                 new(.66f, new(.04f, .64f)), new(.73f, new(-.08f, .64f)), new(1.1f, new(.02f, .12f))))
         ],
-        AttachmentStates = [PersonFace.State(Track.Constant("focused")), WeaponParts.BowDraw(BowReleaseTime, release: false)]
+        AttachmentStates = [PersonFace.State(Track.Constant("focused")), RangedWeaponStates.BowDraw(BowReleaseTime, release: false)]
     };
 
     public static SkeletonClip2D BowDrawAndShoot { get; } = new("humanoid-bow-draw-shoot", 1.1f)
     {
         Limbs = BowDraw.Limbs,
         Markers = [new("release", BowReleaseTime)],
-        AttachmentStates = [PersonFace.State(Track.Constant("focused")), WeaponParts.BowDraw(BowReleaseTime, release: true)]
+        AttachmentStates = [PersonFace.State(Track.Constant("focused")), RangedWeaponStates.BowDraw(BowReleaseTime, release: true)]
     };
 
     public static SkeletonClip2D BowShot { get; } = new("humanoid-bow-shot", 0.2f)
@@ -124,7 +122,7 @@ public static partial class HumanoidClips
         AttachmentStates =
         [
             PersonFace.State(Track.Held<string>(new(0f, "focused"), new(0.14f, "strained"), new(0.38f, "focused"), new(0.54f, "determined"))),
-            WeaponParts.CrossbowDrawTrack(CrossbowDrawTime),
+            RangedWeaponStates.CrossbowDrawTrack(CrossbowDrawTime),
         ]
     };
 
@@ -197,11 +195,11 @@ public static partial class HumanoidClips
         AttachmentStates =
         [
             PersonFace.State(Track.Constant("determined")),
-            WeaponParts.CrossbowWallShotTrack(),
+            RangedWeaponStates.CrossbowWallShotTrack(),
         ],
     };
 
-    public static SkeletonClip2D EnergyBlast { get; } = new(HeroCombat.EnergyBlast, .6f)
+    public static SkeletonClip2D EnergyBlast { get; } = new("energy-blast", .6f)
     {
         Joints =
         [

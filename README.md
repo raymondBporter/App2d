@@ -182,9 +182,47 @@ damage events to the visual reactions and sound cues.
 When an animation should move a hitbox, edit the gameplay clip or stance. When it should only change
 what the player sees, apply the effect in the view.
 
+### Reusing the animated person
+
+[App2d.Core.Library.Humanoid](App2d.Core/Library/Humanoid) supplies the rig, body, face and clips.
+The [Person demo](App2d.Demos/PersonDemo.cs) uses them without a reference to the game.
+Use `PersonBody.Standard` for display, or pass `PersonContacts` to enable individual colliders.
+
+```csharp
+using App2d.Core.Characters;
+using App2d.Core.Collision;
+using App2d.Core.Library.Humanoid;
+
+var body = PersonBody.Build(contacts: new PersonContacts { RightHand = CollisionMask.Layer(1) });
+var pose = CharacterPose.Sample(PersonSkeleton.Skeleton, HumanoidClips.Walk, 0.25);
+```
+
+Only the right hand has a collider here. The caller decides what that layer means.
+The game assigns its attack and hurt layers in [PersonBuild](App2d/Cast/Roster.Humanoid.cs).
+Clips provide timing markers such as `strike` and `release`. Game code handles damage and projectiles.
+
+### Reusing creatures
+
+[Core's library](App2d.Core/Library) also includes horses, bulls, bears, wolves, hawks, toads,
+undead bodies and elementals. [Hybrids](App2d.Core/Library/Hybrids) combines these rigs into
+centaurs, minotaurs and winged characters. The default bodies have no colliders.
+
+```csharp
+using App2d.Core.Characters;
+using App2d.Core.Collision;
+using App2d.Core.Library.Quadrupeds;
+
+var wolf = QuadrupedBodies.Wolf(new() { Jaw = new(CollisionMask.Layer(2), "sensor") });
+var pose = CharacterPose.Sample(QuadrupedSkeleton.Wolf, WolfClips.Snap, 0.25);
+```
+
+Here only the jaw has a sensor. Build the body once and reuse it as the pose changes.
+The game assigns its own layers and groups in [CreatureBodies](App2d/Cast/CreatureBodies.cs).
+[Roster.Beasts](App2d/Cast/Roster.Beasts.cs) decides when a bite connects and how much damage it deals.
+
 ### Dressing a character
 
-`PersonBody` supplies the bare shapes and colliders. Add the face, hair and default outfit to `Worn` in the
+Add the face, hair and default outfit to `Worn` in the
 roster. A `CharacterPart` holds reusable art. Binding it to a mount makes an `Attachment`. For a yellow shirt
 with orange spots, give the shirt its color and use an effect for the pattern.
 

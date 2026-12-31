@@ -132,7 +132,7 @@ public sealed record Attachment(string Name, RenderGraphic Visual, MountId Mount
         string? collisionGroup = null) =>
         new(name, RenderGraphic.Shape(shape, material, 0, thickness, effects, name), mount, layer)
         {
-            Colliders = collision.IsEmpty ? [] : [PartCollider.Of(name, collision, shape, group: collisionGroup)]
+            Colliders = PartCollider.Optional(name, collision, shape, collisionGroup)
         };
 
     /// <summary>Mounts a 3D solid (optionally deformed by pose) onto <paramref name="mount"/>.</summary>

@@ -1,8 +1,7 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Quadrupeds;
 
 namespace App2d.Cast;
 
@@ -30,7 +29,7 @@ public static partial class Roster
         {
             Name = HorseKey,
             Skeleton = QuadrupedSkeleton.Skeleton,
-            Body = QuadrupedBodies.Horse,
+            Body = CreatureBodies.Horse,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,

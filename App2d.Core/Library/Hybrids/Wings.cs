@@ -1,11 +1,13 @@
-using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Flyers;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Hybrids;
 
 /// <summary>
 /// The hawk's two wings on the back of another skeleton. Nothing is cut off the host, so the graft keeps its numbering:
@@ -29,7 +31,7 @@ public sealed class Wings
     {
         _graft = new(host, [], HawkSkeleton.Skeleton,
             [HawkSkeleton.BodyUp, HawkSkeleton.Head, HawkSkeleton.NearLeg, HawkSkeleton.FarLeg], onto, new(at), scale, .2f, "wing-");
-        Art = [.. Attachment.Renumbered([.. HawkBody.Body.Where(piece => piece.Name is "far-wing" or "near-wing")], _graft.Guest, scale)
+        Art = [.. Attachment.Renumbered([.. HawkBody.Build().Where(piece => piece.Name is "far-wing" or "near-wing")], _graft.Guest, scale)
             .Select(piece => piece.MapStyle(
                 material => material with { Fill = piece.Name == "near-wing" ? near : far },
                 effect => effect is ClippedMarkingsEffect marks

@@ -1,9 +1,9 @@
-using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using static App2d.Core.Rendering.Paints;
@@ -382,33 +382,11 @@ public static class WeaponParts
     public static Attachment Bow(MountId mount, float scale = 1) =>
         Attachment.Graphic("bow", mount, BowGraphic(scale), stateSlot: "bow");
 
-    private static readonly string[] BowStages =
-        ["nocked", "1/8", "1/4", "3/8", "half", "5/8", "3/4", "7/8", "full"];
-
     private static readonly RenderMaterial2D BowStringPaint = Paint("#ece3cd", .008f, stroke: .014f);
     private static readonly RenderMaterial2D BowLimbPaint = Paint("#c18b53", .014f, stroke: .055f);
     private static readonly RenderMaterial2D BowGripPaint = Paint("#634539", .016f, stroke: .075f);
     private static readonly RenderMaterial2D BowArrowPaint = Paint("#dbc69d", .018f, stroke: .026f);
     private static readonly Rect2f BowBounds = Rect2f.Create(new(-.65f, -.66f), new(.66f, .66f));
-
-    internal static AttachmentStateTrack BowDraw(float duration, bool release)
-    {
-        var count = BowStages.Length;
-        var keys = new Key<string>[release ? count + 1 : count];
-        for (var i = 0; i < count; i++) keys[i] = new(duration * i / count, BowStages[i]);
-        if (release) keys[^1] = new(duration, "rest");
-        return new("bow", Track.Held<string>(keys));
-    }
-
-    public static (float Draw, bool Nocked) ParseBowState(string? state)
-    {
-        if (string.IsNullOrEmpty(state) || state == "rest") return (0f, false);
-        for (var i = 0; i < BowStages.Length; i++)
-        {
-            if (BowStages[i] == state) return ((float)i / (BowStages.Length - 1), true);
-        }
-        return (0f, false);
-    }
 
     public static RenderGraphic BowGraphic(float scale = 1)
     {
@@ -416,7 +394,7 @@ public static class WeaponParts
             BowBounds,
             static (mesh, placement, layer, in context) =>
             {
-                var (draw, nocked) = ParseBowState(context.State);
+                var (draw, nocked) = RangedWeaponStates.ParseBowState(context.State);
                 Vector2f upper = new(-.17f, .62f), lower = new(-.17f, -.62f);
                 var nock = new Vector2f(-.17f - .42f * draw, ArrowRest.Y);
                 ReadOnlySpan<Vector2f> stringPts = [upper, nock, lower];
@@ -431,15 +409,13 @@ public static class WeaponParts
                     RenderGraphic.PaintStroke(mesh, arrowPts, placement, BowArrowPaint, layer);
                 }
             },
-            hasState: static state => state is "" or "rest" || Array.IndexOf(BowStages, state) >= 0,
+            hasState: RangedWeaponStates.IsBowState,
             name: "bow");
         return scale == 1 ? graphic : graphic.Transformed(Similarity2D.FromScale(scale));
     }
 
     public static Worn WearBow(MountId mount, float scale = 1) =>
         new("bow", mount, Bow(mount, scale), ArrowRest * scale);
-
-    private static readonly string[] CrossbowStages = ["1/4", "1/2", "3/4", "cocked", "loaded"];
 
     private static readonly RenderMaterial2D CrossbowProdFarPaint = Paint("#35454e", .012f, stroke: .052f);
     private static readonly RenderMaterial2D CrossbowProdNearPaint = Paint("#617682", .012f, stroke: .058f);
@@ -456,42 +432,14 @@ public static class WeaponParts
     private static readonly Rect2f CrossbowProdBounds = Rect2f.Create(new(0.025f, -0.325f), new(0.85f, 0.35f));
     private static readonly Rect2f HeavyCrossbowProdBounds = Rect2f.Create(new(0.029f, -0.493f), new(1.189f, 0.522f));
 
-    internal static AttachmentStateTrack CrossbowDrawTrack(float duration)
-    {
-        var scale = duration / 0.68f;
-        return new("crossbow", Track.Held<string>(
-            new(0f, "rest"),
-            new(0.14f * scale, "1/4"),
-            new(0.22f * scale, "1/2"),
-            new(0.30f * scale, "3/4"),
-            new(0.36f * scale, "cocked"),
-            new(0.54f * scale, "loaded")));
-    }
-
-    internal static AttachmentStateTrack CrossbowWallShotTrack() =>
-        new("crossbow", Track.Held<string>(new(0f, "loaded"), new(0.02f, "rest")));
-
-    public static (float Draw, bool Loaded) ParseCrossbowState(string? state) => state switch
-    {
-        "1/4" => (0.25f, false),
-        "1/2" => (0.50f, false),
-        "3/4" => (0.75f, false),
-        "cocked" => (1.0f, false),
-        "loaded" => (1.0f, true),
-        _ => (0f, false)
-    };
-
-    private static bool IsCrossbowState(string state) =>
-        string.IsNullOrEmpty(state) || state == "rest" || Array.IndexOf(CrossbowStages, state) >= 0;
-
     private static RenderGraphic CrossbowProdGraphic(bool heavy) =>
         heavy
-            ? RenderGraphic.Dynamic(HeavyCrossbowProdBounds, PaintHeavyCrossbowProd, IsCrossbowState, name: "heavy-crossbow/prod")
-            : RenderGraphic.Dynamic(CrossbowProdBounds, PaintLightCrossbowProd, IsCrossbowState, name: "crossbow/prod");
+            ? RenderGraphic.Dynamic(HeavyCrossbowProdBounds, PaintHeavyCrossbowProd, RangedWeaponStates.IsCrossbowState, name: "heavy-crossbow/prod")
+            : RenderGraphic.Dynamic(CrossbowProdBounds, PaintLightCrossbowProd, RangedWeaponStates.IsCrossbowState, name: "crossbow/prod");
 
     private static void PaintLightCrossbowProd(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
     {
-        var (draw, loaded) = ParseCrossbowState(context.State);
+        var (draw, loaded) = RangedWeaponStates.ParseCrossbowState(context.State);
         Vector2f pivot = new(0.6f, 0.06f);
         Vector2f upperMid = new(0.575f - 0.0375f * draw, 0.2f - 0.0125f * draw);
         Vector2f upperTip = new(0.5125f - 0.125f * draw, 0.3125f - 0.0375f * draw);
@@ -520,7 +468,7 @@ public static class WeaponParts
 
     private static void PaintHeavyCrossbowProd(LayeredMesh mesh, Frame3D placement, float layer, in RenderContext context)
     {
-        var (draw, loaded) = ParseCrossbowState(context.State);
+        var (draw, loaded) = RangedWeaponStates.ParseCrossbowState(context.State);
         Vector2f pivot = new(0.841f, 0.087f);
         Vector2f upperMid = new(0.7975f - 0.05075f * draw, 0.3045f - 0.0174f * draw);
         Vector2f upperTip = new(0.7105f - 0.174f * draw, 0.4785f - 0.058f * draw);
@@ -546,13 +494,4 @@ public static class WeaponParts
             RenderGraphic.PaintStroke(mesh, tipHead, placement, HeavyBoltTipPaint, layer - 0.028f);
         }
     }
-}
-
-/// <summary>The clip decides when a thrown item is in hand. With no throw playing it stays hidden inside its carrier.</summary>
-internal static class ThrownItem
-{
-    public const string Slot = "thrown-item";
-    public const string Held = "held";
-
-    public static Worn Animate(Worn item) => item with { Name = Slot, Pieces = [.. item.Pieces.Select(piece => piece with { StateSlot = Slot, ShownOnlyIn = Held })] };
 }

@@ -1,7 +1,7 @@
 using App2d.Core.Animation;
-using static App2d.Cast.Skeletons.QuadrupedSkeleton;
+using static App2d.Core.Library.Quadrupeds.QuadrupedSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Quadrupeds;
 
 /// <summary>The wolf strikes with its jaws while the shared paw rig handles the ground.</summary>
 public static class WolfClips

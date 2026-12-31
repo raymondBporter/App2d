@@ -1,5 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Player;
 
 namespace App2d.Animation;

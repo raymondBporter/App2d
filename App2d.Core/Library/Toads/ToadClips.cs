@@ -1,9 +1,9 @@
 using App2d.Core.Animation;
-using static App2d.Cast.Skeletons.ToadSkeleton;
+using static App2d.Core.Library.Toads.ToadSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Toads;
 
-internal static class ToadClips
+public static class ToadClips
 {
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
 

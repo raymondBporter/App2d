@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
@@ -6,7 +7,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Frozen;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>
 /// Procedural 2D face graphic for <see cref="PersonSkeleton"/>: eyes, brows, and Bezier mouth expressions with automatic blinking.

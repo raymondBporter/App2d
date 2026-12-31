@@ -1,8 +1,8 @@
 using App2d.Core.Animation;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.QuadrupedSkeleton;
+using static App2d.Core.Library.Quadrupeds.QuadrupedSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Quadrupeds;
 
 /// <summary>Shared four-legged animations. Moves and limb targets are offsets from each animal's rest pose.</summary>
 public static class QuadrupedClips

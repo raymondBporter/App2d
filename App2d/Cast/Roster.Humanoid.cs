@@ -1,10 +1,10 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Hybrids;
 using System.Collections.Immutable;
 
 namespace App2d.Cast;
@@ -28,7 +28,17 @@ internal sealed record PersonBuild(float Legs = 1, float Torso = 1, float Arms =
 
     public Skeleton2D Skeleton() => StandardProportions ? PersonSkeleton.Skeleton : PersonSkeleton.Build(Legs, Torso, Arms, Width);
 
-    public ImmutableArray<Attachment> Body() => PersonBody.Build(Torso, Width, Head, Skin);
+    internal static readonly PersonContacts CombatContacts = new()
+    {
+        Torso = Layers.HurtRole,
+        Head = Layers.HurtRole,
+        LeftHand = Layers.AttackRole,
+        RightHand = Layers.AttackRole,
+        LeftFoot = Layers.HurtRole,
+        RightFoot = Layers.HurtRole
+    };
+
+    public ImmutableArray<Attachment> Body() => PersonBody.Build(Torso, Width, Head, Skin, CombatContacts);
 
     /// <summary>The shape it moves through the world as: feet at the origin, as tall as its legs and torso make it.</summary>
     public Rectangle2D Movement()
@@ -175,7 +185,7 @@ public static partial class Roster
         {
             Name = who.Key,
             Skeleton = who.BullHead ? Minotaur.Skeleton : wings?.Skeleton ?? build.Skeleton(),
-            Body = [.. wings?.Art ?? [], .. who.BullHead ? Minotaur.Body : build.Body(), .. armor, .. kit.Carrier],
+            Body = [.. wings?.Art ?? [], .. who.BullHead ? CreatureBodies.MinotaurBody : build.Body(), .. armor, .. kit.Carrier],
             Worn = worn.ToImmutable(),
             Roles = roles,
             Actions = actions,

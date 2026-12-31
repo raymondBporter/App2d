@@ -1,10 +1,8 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
-using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Kinematics;
+using App2d.Core.Library.Elementals;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Player;
 
 namespace App2d.Cast;
@@ -40,7 +38,7 @@ public static partial class Roster
             Name = EarthKey,
             Skeleton = build.Skeleton(),
             Movement = Rectangle2D.FromSize(.89f, 2.02f, new(0, 1.01f)),
-            Body = ElementalBody.Earth(),
+            Body = ElementalBody.Earth(PersonBuild.CombatContacts),
             Colliders = PersonLegHurt(build.Legs, build.Width),
             Roles = ElementRoles(heavy: true),
             Actions = [Punch(CharacterAnimator.Attack, 3)],
@@ -60,7 +58,7 @@ public static partial class Roster
             Name = WaterKey,
             Skeleton = PersonSkeleton.Skeleton,
             Movement = PersonBuild.Standard.Movement(),
-            Body = ElementalBody.Water(),
+            Body = ElementalBody.Water(PersonBuild.CombatContacts),
             Roles = ElementRoles(),
             Actions =
             [
@@ -87,7 +85,7 @@ public static partial class Roster
             Name = FireKey,
             Skeleton = PersonSkeleton.Skeleton,
             Movement = PersonBuild.Standard.Movement(),
-            Body = ElementalBody.Fire(),
+            Body = ElementalBody.Fire(new() { Torso = Layers.HurtRole, Head = Layers.HurtRole }),
             Roles = ElementRoles(),
             Actions = [new(CharacterAnimator.Attack, HumanoidClips.EnergyBlast)]
         };
@@ -101,43 +99,24 @@ public static partial class Roster
 
     private static EnemyType CreateAir()
     {
-        const JointId funnel = (JointId)0;
-        const MountId wind = (MountId)0, spark = (MountId)1;
-        var swirl = new SkeletonClip2D("swirl", 1.2f, loop: true)
-        {
-            Joints = [new(funnel, Turn: Track.Angle(new(0, -.06f), new(.6f, .06f), new(1.2f, -.06f)))]
-        };
-        var cast = new SkeletonClip2D("gather-storm", .6f)
-        {
-            Joints = [new(funnel, Turn: Track.Angle(new(0, 0), new(.45f, .14f), new(.6f, -.2f)))]
-        };
-        var dissipate = new SkeletonClip2D("dissipate", .55f)
-        {
-            AttachmentStates = [new("vortex", Track.Held<string>(new(0, "weak"), new(.18f, "gust"), new(.38f, "dust")))]
-        };
         var character = new Combatant
         {
             Name = AirKey,
-            Skeleton = new(new Joint2D("funnel", Skeleton2D.NoParent, default))
-            {
-                Mounts = [Mount2D.On("wind", funnel), Mount2D.On("spark", funnel, new(new(.43f, 1.25f)))]
-            },
+            Skeleton = AirElementalRig.Skeleton,
             Movement = Rectangle2D.FromSize(.75f, 1.8f, new(0, .9f)),
-            Body = [Attachment.Graphic("twister", wind, ElementalBody.Air(), stateSlot: "vortex",
-                colliders: [PartCollider.Of("wind", Layers.HurtRole,
-                    ConvexPolygon2D.Create([new(-.12f, .1f), new(.12f, .1f), new(.68f, 1.8f), new(-.68f, 1.8f)]))])],
+            Body = AirElementalRig.BuildBody(Layers.HurtRole),
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                [CharacterAnimator.Idle] = swirl,
-                [CharacterAnimator.Walk] = swirl,
-                [CharacterAnimator.Death] = dissipate
+                [CharacterAnimator.Idle] = AirElementalRig.Swirl,
+                [CharacterAnimator.Walk] = AirElementalRig.Swirl,
+                [CharacterAnimator.Death] = AirElementalRig.Dissipate
             },
-            Actions = [new(CharacterAnimator.Attack, cast)]
+            Actions = [new(CharacterAnimator.Attack, AirElementalRig.GatherStorm)]
         };
         return new("Air elemental", character, new() { Range = 8, WalkSpeed = 2.5f, Cooldown = 2, RespectTerrain = true })
         {
             Spells = [SpellCatalog.Get(SpellId.Lightning), SpellCatalog.Get(SpellId.EnergyBolt)],
-            CastMount = spark,
+            CastMount = AirElementalRig.Spark,
             Health = 4,
             EditorColor = new(185, 232, 255)
         };

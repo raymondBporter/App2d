@@ -1,8 +1,7 @@
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Player;
 
 namespace App2d.Cast;
@@ -27,7 +26,7 @@ public static partial class Roster
         {
             Name = HeroKey,
             Skeleton = skeleton,
-            Body = PersonBody.Standard,
+            Body = PersonBuild.Standard.Body(),
             Worn =
             [
                 PersonWardrobe.LinenShirt.Wear(PersonSkeleton.BodyArt),

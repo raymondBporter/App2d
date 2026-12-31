@@ -5,7 +5,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
 namespace App2d.Cast;
 

@@ -1,8 +1,9 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Flyers;
+using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Toads;
 
 namespace App2d.Cast;
 
@@ -24,7 +25,7 @@ public static partial class Roster
         {
             Name = BullKey,
             Skeleton = QuadrupedSkeleton.Bull,
-            Body = QuadrupedBodies.Bull,
+            Body = CreatureBodies.Bull,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 ["idle"] = QuadrupedClips.Idle,
@@ -84,7 +85,7 @@ public static partial class Roster
         {
             Name = BearKey,
             Skeleton = QuadrupedSkeleton.Bear,
-            Body = QuadrupedBodies.Bear,
+            Body = CreatureBodies.Bear,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,
@@ -133,7 +134,7 @@ public static partial class Roster
         {
             Name = WolfKey,
             Skeleton = QuadrupedSkeleton.Wolf,
-            Body = QuadrupedBodies.Wolf,
+            Body = CreatureBodies.Wolf,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,
@@ -181,7 +182,7 @@ public static partial class Roster
         {
             Name = GiantToadKey,
             Skeleton = ToadSkeleton.Skeleton,
-            Body = ToadBody.Body,
+            Body = CreatureBodies.GiantToad,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = ToadClips.Idle,
@@ -223,7 +224,7 @@ public static partial class Roster
         {
             Name = HawkKey,
             Skeleton = HawkSkeleton.Skeleton,
-            Body = HawkBody.Body,
+            Body = CreatureBodies.Hawk,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 ["idle"] = FlyerClips.Hover,

@@ -1,6 +1,4 @@
 using App2d.Cast.Armor;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Assets;
 using App2d.Core.Audio;
@@ -8,6 +6,10 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Flyers;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
@@ -164,7 +166,7 @@ public sealed class GameResources : IDisposable
         PersonWizardClothing.Register(this);
         WeaponParts.Register(this);
         FalchionAssets.Register(this);
-        Register("humanoid/ready-idle", HumanoidClips.CreateReadyIdle, nameof(HumanoidClips));
+        Register("humanoid/ready-idle", static () => HumanoidClips.ReadyIdle, nameof(HumanoidClips));
         ProjectileArt.Register(this);
         WeaponCatalog.Register(this);
         Roster.RegisterCharacters(this);

@@ -1,8 +1,7 @@
-using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;

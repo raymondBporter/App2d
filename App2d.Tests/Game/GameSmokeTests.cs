@@ -1,6 +1,7 @@
 using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.IO;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Rendering;
@@ -315,7 +316,7 @@ public sealed class GameSmokeTests : IDisposable
         run.Step(30);
         // A thrown spear leaves the rider's hand, not where the hand would be on foot.
         world.Arsenal.EquipWeapons(new(WeaponId.ThrowingSpears, WeaponId.Sword));
-        var lift = horse.Seat.Y - world.Player.Feet.Y - world.Arsenal.Director.Moves.Skeleton.Joints[(int)App2d.Cast.Skeletons.PersonSkeleton.Hips].Rest.Translation.Y * world.Arsenal.Director.Scale;
+        var lift = horse.Seat.Y - world.Player.Feet.Y - world.Arsenal.Director.Moves.Skeleton.Joints[(int)PersonSkeleton.Hips].Rest.Translation.Y * world.Arsenal.Director.Scale;
         Assert.True(lift > 10, "The saddle is well above where the hips are on foot.");
         WeaponThrown? thrown = null;
         input.SetKey(Keys.F, true);

@@ -1,6 +1,6 @@
 using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Player;
 

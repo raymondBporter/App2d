@@ -1,0 +1,59 @@
+using App2d.Core.Characters.Attachments;
+using App2d.Core.Library;
+using App2d.Core.Library.Flyers;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Toads;
+using System.Collections.Immutable;
+
+namespace App2d.Cast;
+
+/// <summary>Assign the game's combat layers and hit groups once per body shared by the roster.</summary>
+internal static class CreatureBodies
+{
+    private static readonly QuadrupedContacts Hoofed = new()
+    {
+        Torso = Layers.HurtRole,
+        Legs = Layers.HurtRole,
+        HindFeet = Layers.HurtRole,
+        FrontFeet = new(Layers.HurtRole | Layers.AttackRole, "hooves")
+    };
+
+    private static readonly QuadrupedContacts Horned = Hoofed with
+    {
+        Shoulders = Layers.HurtRole,
+        Head = new(Layers.HurtRole | Layers.AttackRole, "horns"),
+        Horns = new(Layers.AttackRole, "horns")
+    };
+
+    private static readonly QuadrupedContacts Paws = new()
+    {
+        Torso = Layers.HurtRole,
+        Shoulders = Layers.HurtRole,
+        Head = new(Layers.HurtRole),
+        Legs = Layers.HurtRole,
+        HindFeet = Layers.HurtRole,
+        FrontFeet = new(Layers.HurtRole)
+    };
+
+    private static readonly PartContact Slam = new(Layers.HurtRole | Layers.AttackRole, "slam");
+
+    public static ImmutableArray<Attachment> Horse { get; } = QuadrupedBodies.Horse(Hoofed);
+    public static ImmutableArray<Attachment> Bull { get; } = QuadrupedBodies.Bull(Horned);
+    public static ImmutableArray<Attachment> Bear { get; } = QuadrupedBodies.Bear(Paws with
+    {
+        FrontFeet = new(Layers.HurtRole | Layers.AttackRole, "claws")
+    });
+    public static ImmutableArray<Attachment> Wolf { get; } = QuadrupedBodies.Wolf(Paws with
+    {
+        Muzzle = Layers.HurtRole,
+        Jaw = new(Layers.AttackRole, "bite")
+    });
+    public static ImmutableArray<Attachment> Hawk { get; } = HawkBody.Build(new(
+        Body: Layers.HurtRole, Head: Layers.HurtRole, Beak: new(Layers.HurtRole | Layers.AttackRole, "beak")));
+    public static ImmutableArray<Attachment> GiantToad { get; } = ToadBody.Build(new(Slam, Slam, Slam, Layers.HurtRole));
+    public static ImmutableArray<Attachment> Undead { get; } = UndeadBody.Build(PersonBuild.CombatContacts);
+    public static ImmutableArray<Attachment> CentaurBody { get; } = Centaur.BuildBody(Hoofed, PersonBuild.CombatContacts);
+    public static ImmutableArray<Attachment> MinotaurBody { get; } = Minotaur.BuildBody(PersonBuild.CombatContacts, Horned.Head, Horned.Horns);
+}

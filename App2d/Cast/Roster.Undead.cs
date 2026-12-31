@@ -1,12 +1,11 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Simulation.Player;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
 namespace App2d.Cast;
 
@@ -91,7 +90,7 @@ public static partial class Roster
         {
             Name = key,
             Skeleton = PersonSkeleton.Skeleton,
-            Body = [.. UndeadBody.Body, .. clothes, .. kit?.Carrier ?? []],
+            Body = [.. CreatureBodies.Undead, .. clothes, .. kit?.Carrier ?? []],
             Worn = kit is null ? [] : [kit.Held],
             Roles = new Dictionary<string, SkeletonClip2D>
             {

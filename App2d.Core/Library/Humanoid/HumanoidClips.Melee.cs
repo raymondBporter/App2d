@@ -1,10 +1,8 @@
-using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Kinematics;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Humanoid;
 
 public static partial class HumanoidClips
 {

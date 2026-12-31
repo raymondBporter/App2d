@@ -1,12 +1,13 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -339,7 +340,7 @@ public sealed class CharacterTests
             wardrobe.Dress(drawn, pose, clip, time, WeaponId.Bow);
             var bow = Assert.Single(drawn, piece => piece.Name == "bow");
             Assert.Equal(shieldOnLeft ? PersonSkeleton.BowHand : PersonSkeleton.LeftWeaponHand, bow.Mount);
-            var (drawAmount, nocked) = WeaponParts.ParseBowState(pose.AttachmentState("bow"));
+            var (drawAmount, nocked) = RangedWeaponStates.ParseBowState(pose.AttachmentState("bow"));
             Assert.True(nocked);
             Assert.Equal(stage / 8f, drawAmount, 5);
             mesh.Clear();
@@ -499,8 +500,9 @@ public sealed class CharacterTests
         Assert.Equal(JointId.None, graft.Guest[PersonSkeleton.LeftFoot]);
         Assert.Equal(graft.Host[QuadrupedSkeleton.Body], Centaur.Skeleton.Joints[(int)graft.Guest[PersonSkeleton.Hips]].Parent);
         Assert.Equal(6, Centaur.Skeleton.Limbs.Length);
-        Assert.DoesNotContain(Centaur.Body, piece => piece.Name is "left-leg" or "right-foot");
-        Assert.Contains(Centaur.Body, piece => piece.Name == "left-arm");
+        var body = Centaur.BuildBody();
+        Assert.DoesNotContain(body, piece => piece.Name is "left-leg" or "right-foot");
+        Assert.Contains(body, piece => piece.Name == "left-arm");
 
         var horse = Centaur.Horse(QuadrupedClips.Walk);
         var pose = CharacterPose.Sample(Centaur.Skeleton, horse, .3f,
@@ -814,14 +816,14 @@ public sealed class CharacterTests
             {
                 Assert.Equal(scale, Assert.IsType<RenderGraphic.TransformedGraphic>(bowGraphic).Transform.Scale, 5);
             }
-            var (drawAmount, nocked) = WeaponParts.ParseBowState(firing.AttachmentState("bow"));
+            var (drawAmount, nocked) = RangedWeaponStates.ParseBowState(firing.AttachmentState("bow"));
             Assert.True(nocked);
             Assert.Equal(i / 8f, drawAmount, 5);
         }
         var held = CharacterPose.Sample(hero.Skeleton, draw, release);
         var shot = CharacterPose.Sample(archer.Skeleton, attack.Clip, release);
-        Assert.True(WeaponParts.ParseBowState(held.AttachmentState("bow")).Nocked);
-        Assert.False(WeaponParts.ParseBowState(shot.AttachmentState("bow")).Nocked);
+        Assert.True(RangedWeaponStates.ParseBowState(held.AttachmentState("bow")).Nocked);
+        Assert.False(RangedWeaponStates.ParseBowState(shot.AttachmentState("bow")).Nocked);
     }
 
     [Fact]
@@ -855,11 +857,27 @@ public sealed class CharacterTests
         static float HandWidth(System.Collections.Immutable.ImmutableArray<Attachment> body) =>
             ((Ellipse2D)body.First(p => p.Name == "left-hand").Colliders[0].Shape).Radii.X;
 
-        var lean = PersonBody.Build(width: .8f);
-        var standard = PersonBody.Standard;
-        var broad = PersonBody.Build(width: 1.45f);
+        var lean = new PersonBuild(Width: .8f).Body();
+        var standard = PersonBuild.Standard.Body();
+        var broad = new PersonBuild(Width: 1.45f).Body();
         Assert.True(ArmStroke(lean) < ArmStroke(standard) && ArmStroke(standard) < ArmStroke(broad));
         Assert.True(HandWidth(lean) < HandWidth(standard) && HandWidth(standard) < HandWidth(broad));
+    }
+
+    [Fact]
+    public void HeroAndHumanoidEnemiesKeepTheirCombatContacts()
+    {
+        foreach (var body in new[] { Roster.Hero.Body, PersonBuild.Brute.Body() })
+        {
+            var contacts = body.SelectMany(piece => piece.Colliders).ToDictionary(c => c.Name, c => c.Collision);
+            Assert.Equal(6, contacts.Count);
+            Assert.Equal(Layers.AttackRole, contacts["left-hand"]);
+            Assert.Equal(Layers.AttackRole, contacts["right-hand"]);
+            Assert.Equal(Layers.HurtRole, contacts["head"]);
+            Assert.Equal(Layers.HurtRole, contacts["body"]);
+            Assert.Equal(Layers.HurtRole, contacts["left-foot"]);
+            Assert.Equal(Layers.HurtRole, contacts["right-foot"]);
+        }
     }
 
     [Fact]
@@ -905,7 +923,7 @@ public sealed class CharacterTests
     [Fact]
     public void ConvexSimplePolygonsBecomeConvexCollidersWhileConcaveOnesDecomposeIntoTriangles()
     {
-        var torso = PersonBody.Standard.Single(piece => piece.Name == "body");
+        var torso = PersonBuild.Standard.Body().Single(piece => piece.Name == "body");
         var torsoCollider = Assert.Single(torso.Colliders);
         var convexTorso = Assert.IsType<ConvexPolygon2D>(torsoCollider.Shape);
         // Scaling onto a centaur rider stays a single convex polygon rather than 34 triangles.
@@ -980,13 +998,13 @@ public sealed class CharacterTests
         var shotClip = moves[HeroMoves.CrossbowShot];
         var shotPose = CharacterPose.Sample(moves.Skeleton, shotClip, 0f);
         Assert.Equal("rest", shotPose.AttachmentState("crossbow"));
-        Assert.False(WeaponParts.ParseCrossbowState(shotPose.AttachmentState("crossbow")).Loaded);
+        Assert.False(RangedWeaponStates.ParseCrossbowState(shotPose.AttachmentState("crossbow")).Loaded);
 
         var wallClip = moves[HeroMoves.CrossbowWallShot];
         var wallStart = CharacterPose.Sample(moves.Skeleton, wallClip, 0f);
         var wallAfter = CharacterPose.Sample(moves.Skeleton, wallClip, 0.05f);
-        Assert.True(WeaponParts.ParseCrossbowState(wallStart.AttachmentState("crossbow")).Loaded);
-        Assert.False(WeaponParts.ParseCrossbowState(wallAfter.AttachmentState("crossbow")).Loaded);
+        Assert.True(RangedWeaponStates.ParseCrossbowState(wallStart.AttachmentState("crossbow")).Loaded);
+        Assert.False(RangedWeaponStates.ParseCrossbowState(wallAfter.AttachmentState("crossbow")).Loaded);
     }
 
     [Theory]

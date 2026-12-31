@@ -1,8 +1,8 @@
 using App2d.Core.Animation;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.HawkSkeleton;
+using static App2d.Core.Library.Flyers.HawkSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Flyers;
 
 /// <summary>Shared flying animations, for <see cref="Skeleton"/>. Values are changes from rest, in the skeleton's own units.</summary>
 public static class FlyerClips

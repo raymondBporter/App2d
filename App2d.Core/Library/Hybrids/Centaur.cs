@@ -1,10 +1,11 @@
-using App2d.Cast.Clips;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Quadrupeds;
 using System.Collections.Immutable;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Hybrids;
 
 /// <summary>
 /// A centaur: the quadruped without its head, and a person from the waist up, at nine tenths of the size, where its neck was.
@@ -26,10 +27,10 @@ public static class Centaur
     public static Skeleton2D Skeleton => Graft.Skeleton;
 
     /// <summary>The quadruped's body, then the person's from the waist up.</summary>
-    public static ImmutableArray<Attachment> Body { get; } =
+    public static ImmutableArray<Attachment> BuildBody(QuadrupedContacts horse = default, PersonContacts rider = default) =>
     [
-        .. Attachment.Renumbered(QuadrupedBodies.Horse, Graft.Host),
-        .. Attachment.Renumbered(PersonBody.Standard, Graft.Guest, RiderScale),
+        .. Attachment.Renumbered(QuadrupedBodies.Horse(horse), Graft.Host),
+        .. Attachment.Renumbered(PersonBody.Build(contacts: rider), Graft.Guest, RiderScale),
     ];
 
     /// <summary>What the rider's clip owns: the person's upper body.</summary>

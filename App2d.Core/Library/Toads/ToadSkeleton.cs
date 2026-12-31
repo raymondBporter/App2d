@@ -1,9 +1,9 @@
 using App2d.Core.Kinematics;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Toads;
 
 /// <summary>Forward-folding knees and rear-facing elbows. The long heels fold almost back to the hips at rest.</summary>
-internal static class ToadSkeleton
+public static class ToadSkeleton
 {
     public const JointId
         Trunk = (JointId)0, Head = (JointId)1, Jaw = (JointId)2,

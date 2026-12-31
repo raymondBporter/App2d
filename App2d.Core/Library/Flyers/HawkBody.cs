@@ -1,17 +1,20 @@
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Collision;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.HawkSkeleton;
+using static App2d.Core.Library.Flyers.HawkSkeleton;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Flyers;
+
+public readonly record struct HawkContacts(CollisionMask Body, CollisionMask Head, PartContact Beak);
 
 /// <summary>The hawk's drawn body, as attachments on <see cref="HawkSkeleton"/>.</summary>
 public static class HawkBody
 {
     /// <summary>Body, head, legs, and two wings whose skin stretches between shoulder, bend and tip.</summary>
-    public static ImmutableArray<Attachment> Body { get; } =
+    public static ImmutableArray<Attachment> Build(HawkContacts contacts = default) =>
     [
         Attachment.Skin("far-wing", SimplePolygon2D.Create([new(0.1f, 0.12f), new(0.31f, -0.02f), new(0.62f, 0.12f), new(0.79f, 0.35f), new(1.08f, 0.85f), new(0.48f, 0.6f)]),
             [
@@ -39,17 +42,17 @@ public static class HawkBody
         Attachment.Shape("tail", BodyToBodyUp, SimplePolygon2D.Create([
             new(-.55f, -.22f), new(-.53f, -.08f), new(-.47f, -.12f), new(-.49f, .01f), new(-.13f, .055f), new(-.12f, -.1f)]), Paint("#854936", 0.028f, "#302632"), -0.04f),
         Attachment.Shape("body", BodyToBodyUp, Ellipse2D.Create(new(0.225f, 0.19f), new(0f, -0.01f)),
-            Paint("#854936", 0.028f, "#302632"), -0.07f, collision: Layers.HurtRole),
+            Paint("#854936", 0.028f, "#302632"), -0.07f, collision: contacts.Body),
         Attachment.Shape("breast", BodyToBodyUp, Ellipse2D.Create(new(.145f, .166f), new(.11f, -.055f)),
             Paint("#eac083"), -.09f),
         Attachment.Shape("head", HeadToHeadUp, Ellipse2D.Create(new(0.165f, 0.145f), new(0.015f, 0.015f)),
-            Paint("#fff1cd", 0.028f, "#302632"), -0.16f, collision: Layers.HurtRole),
+            Paint("#fff1cd", 0.028f, "#302632"), -0.16f, collision: contacts.Head),
         Attachment.Shape("beak", HeadToHeadUp, SimplePolygon2D.Create([
             new(.12f, .07f), new(.28f, .036f), new(.355f, -.025f), new(.345f, -.13f), new(.29f, -.065f), new(.12f, -.06f)]), Paint("#edbd71", 0.028f, "#302632"), -0.17f,
-            collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "beak"),
+            collision: contacts.Beak.Mask, collisionGroup: contacts.Beak.Group),
         Attachment.Shape("lower-beak", JawToJawUp, SimplePolygon2D.Create([
             new(-0.03f, 0.0125f), new(.155f, -.025f), new(-0.03f, -0.0625f)]), Paint("#d99a54", 0.028f, "#302632"), -0.18f,
-            collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "beak"),
+            collision: contacts.Beak.Mask, collisionGroup: contacts.Beak.Group),
         Attachment.Shape("eye", HeadToHeadUp, Ellipse2D.Create(new(0.024f, 0.0345f), new(0.079f, 0.019f)), Paint("#302632"), -0.19f),
         Attachment.Shape("brow", HeadToHeadUp, SimplePolygon2D.Create([
             new(0.025f, 0.1095f), new(0.125f, 0.0885f), new(0.115f, 0.0745f), new(0.025f, 0.0962f)]), Paint("#302632"), -0.19f),

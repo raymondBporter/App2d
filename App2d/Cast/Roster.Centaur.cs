@@ -1,13 +1,14 @@
 using App2d.Animation;
-using App2d.Cast.Clips;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Hybrids;
+using App2d.Core.Library.Quadrupeds;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Player;
-using CentaurRig = App2d.Cast.Skeletons.Centaur;
+using CentaurRig = App2d.Core.Library.Hybrids.Centaur;
 
 namespace App2d.Cast;
 
@@ -50,7 +51,7 @@ public static partial class Roster
         {
             Name = winged ? WingedCentaurKey : archer ? CentaurArcherKey : CentaurKey,
             Skeleton = wings?.Skeleton ?? CentaurRig.Skeleton,
-            Body = [.. wings?.Art ?? [], .. CentaurRig.Body, .. riderGear],
+            Body = [.. wings?.Art ?? [], .. CreatureBodies.CentaurBody, .. riderGear],
             Worn =
             [
                 PersonWardrobe.LinenShirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(CentaurRig.RiderScale)),

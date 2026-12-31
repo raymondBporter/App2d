@@ -4,7 +4,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Equipment;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
 namespace App2d.Views.Hero;
 

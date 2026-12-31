@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
@@ -87,7 +88,7 @@ public sealed class CharacterLayerRenderingTests
     [Fact]
     public void CopySpatialToMapsFlatLayersAnd3DSolidsIntoRealWorldZForPerspectiveRendering()
     {
-        var pose = Core.Characters.CharacterPose.Rest(Cast.Skeletons.PersonSkeleton.Skeleton);
+        var pose = Core.Characters.CharacterPose.Rest(PersonSkeleton.Skeleton);
         var mesh = new LayeredMesh();
         AttachmentPainter.Paint(mesh, pose.Posed, Roster.Hero.Drawn(pose));
 

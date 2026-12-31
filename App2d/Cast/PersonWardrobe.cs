@@ -1,7 +1,7 @@
-using App2d.Cast.Skeletons;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Rendering.Paints;

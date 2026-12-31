@@ -1,14 +1,14 @@
 using App2d.Animation;
 using App2d.Cast.Armor;
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using System.Collections;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
 namespace App2d.Views.Hero;
 

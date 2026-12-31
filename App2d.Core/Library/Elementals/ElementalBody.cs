@@ -2,14 +2,15 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast.Skeletons;
+namespace App2d.Core.Library.Elementals;
 
-internal static class ElementalBody
+public static class ElementalBody
 {
     private const string Foam = "#e0ffff", Spray = "#66efff", Surf = "#18baf2", Sea = "#1260c2", Deep = "#102c74";
     private const string Coal = "#751534", Red = "#ef3222", Orange = "#ff8516", Gold = "#ffdb35", Hot = "#fffac4";
@@ -47,17 +48,17 @@ internal static class ElementalBody
             Facet(far ? "#aa916f" : "#f0cc96", -.008f, b, c, P(-.26f, .78f), p));
     }
 
-    public static ImmutableArray<Attachment> Earth()
+    public static ImmutableArray<Attachment> Earth(PersonContacts contacts = default)
     {
         var pieces = ImmutableArray.CreateBuilder<Attachment>();
         pieces.Add(Attachment.Graphic("granite", BodyArt, RenderGraphic.Group(
             Rock(0, .05f, .29f, .23f, true), Rock(0, .29f, .31f, .24f), Rock(0, .59f, .5f, .34f),
             Facet("#49383f", -.012f, new(.16f, .89f), new(.01f, .62f), new(.13f, .59f), new(-.04f, .33f), new(.03f, .54f), new(-.09f, .6f)),
             Facet("#ffbf43", -.014f, new(.135f, .845f), new(.002f, .596f), new(.091f, .58f), new(.015f, .449f), new(.045f, .556f), new(-.047f, .592f))),
-            colliders: [PartCollider.Of("body", Layers.HurtRole, Capsule2.Create(default, new(0, .58f), .34f))]));
+            colliders: PartCollider.Optional("body", contacts.Torso, Capsule2.Create(default, new(0, .58f), .34f))));
         pieces.Add(Attachment.Graphic("basalt", HeadArt, RenderGraphic.Group(
             Rock(.05f, -.16f, .25f, .17f, true), Rock(0, .01f, .325f, .26f), Eyes("#2c2732", "#ffdf5d")), -.13f,
-            colliders: [PartCollider.Of("head", Layers.HurtRole, Ellipse2D.Create(new(.31f, .29f)))]));
+            colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(.31f, .29f)))));
         Side("left", false, LeftShoulderArt, LeftUpperArmArt, LeftForearmArt, LeftHandArt, LeftThighArt, LeftShinArt, LeftFootArt);
         Side("right", true, RightShoulderArt, RightUpperArmArt, RightForearmArt, RightHandArt, RightThighArt, RightShinArt, RightFootArt);
         return pieces.ToImmutable();
@@ -69,7 +70,8 @@ internal static class ElementalBody
             pieces.Add(Attachment.Graphic($"{side}-forearm", forearm, Rock(0, .23f, .195f, .22f, far)));
             pieces.Add(Attachment.Graphic($"{side}-hand", fist, RenderGraphic.Group(
                 Rock(0, -.04f, .239f, .21f, far), Rock(.142f, .04f, .103f, .11f, far).WithLayerOffset(-.02f)), -.03f,
-                colliders: [PartCollider.Of($"{side}-hand", Layers.AttackRole, Ellipse2D.Create(new(.23f, .22f)))]));
+                colliders: PartCollider.Optional($"{side}-hand", fist == LeftHandArt ? contacts.LeftHand : contacts.RightHand,
+                    Ellipse2D.Create(new(.23f, .22f)))));
             pieces.Add(Attachment.Graphic($"{side}-thigh", thigh, Rock(0, .22f, .162f, .21f, far)));
             pieces.Add(Attachment.Graphic($"{side}-shin", shin, Rock(0, .226f, .177f, .224f, far)));
             pieces.Add(Attachment.Graphic($"{side}-foot", foot, Rock(.076f, .055f, .22f, .105f, far), -.02f));
@@ -88,16 +90,16 @@ internal static class ElementalBody
         Oval(Surf, -.01f, .018f, .008f, .17f, .15f), Oval(Spray, -.02f, .05f, .04f, .124f, .1f),
         Oval(Foam, -.03f, .086f, .08f, .058f, .037f), Oval(Spray, 0, -.37f, -.04f, .044f, .027f));
 
-    public static ImmutableArray<Attachment> Water() => Fluid(false);
-    public static ImmutableArray<Attachment> Fire() => Fluid(true);
+    public static ImmutableArray<Attachment> Water(PersonContacts contacts = default) => Fluid(false, contacts);
+    public static ImmutableArray<Attachment> Fire(PersonContacts contacts = default) => Fluid(true, contacts);
 
-    private static ImmutableArray<Attachment> Fluid(bool fire)
+    private static ImmutableArray<Attachment> Fluid(bool fire, PersonContacts contacts)
     {
         var parts = ImmutableArray.CreateBuilder<Attachment>();
         parts.Add(Attachment.Graphic("current", HipsArt, fire ? Pyre() : Wave(),
-            colliders: [PartCollider.Of("body", Layers.HurtRole, Capsule2.Create(new(0, -.56f), new(0, .54f), .25f))]));
+            colliders: PartCollider.Optional("body", contacts.Torso, Capsule2.Create(new(0, -.56f), new(0, .54f), .25f))));
         parts.Add(Attachment.Graphic("crest", HeadArt, fire ? FlameHead() : WaveHead(), -.115f,
-            colliders: [PartCollider.Of("head", Layers.HurtRole, Ellipse2D.Create(new(.29f, .31f)))]));
+            colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(.29f, .31f)))));
         Side("left", LeftUpperArmArt, LeftForearmArt, LeftHandArt);
         Side("right", RightUpperArmArt, RightForearmArt, RightHandArt);
         return parts.ToImmutable();
@@ -117,7 +119,8 @@ internal static class ElementalBody
             parts.Add(Attachment.Graphic($"{side}-hand", hand, RenderGraphic.Group(
                 Oval(dark, 0, 0, 0, .168f, .176f), Oval(mid, -.01f, 0, .01f, .142f, .14f), Oval(light, -.02f, .036f, -.014f, .1f, .088f),
                 Oval(fire ? Hot : Foam, -.03f, -.043f, .073f, .042f, .024f)), -.04f,
-                colliders: fire ? [] : [PartCollider.Of($"{side}-hand", Layers.AttackRole, Ellipse2D.Create(new(.17f, .18f)))]));
+                colliders: PartCollider.Optional($"{side}-hand", hand == LeftHandArt ? contacts.LeftHand : contacts.RightHand,
+                    Ellipse2D.Create(new(.17f, .18f)))));
         }
     }
 

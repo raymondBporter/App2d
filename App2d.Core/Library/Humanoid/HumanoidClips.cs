@@ -1,10 +1,9 @@
-using App2d.Cast.Skeletons;
 using App2d.Core.Animation;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using static App2d.Cast.Skeletons.PersonSkeleton;
+using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
-namespace App2d.Cast.Clips;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Shared humanoid animations, for <see cref="PersonSkeleton"/> and builds derived from it. Values are changes from rest, in the standard skeleton's units.</summary>
 public static partial class HumanoidClips
@@ -700,9 +699,7 @@ public static partial class HumanoidClips
         AttachmentStates = [PersonFace.State(Track.Held<string>(new(0f, "strained"), new(0.2f, "relaxed")))],
     };
 
-    public static SkeletonClip2D ReadyIdle => GameResources.Shared.Get<SkeletonClip2D>("humanoid/ready-idle");
-
-    internal static SkeletonClip2D CreateReadyIdle() => new("humanoid-ready-idle", 2.4f, loop: true)
+    public static SkeletonClip2D ReadyIdle { get; } = new("humanoid-ready-idle", 2.4f, loop: true)
     {
         Joints =
         [
@@ -972,12 +969,12 @@ public static partial class HumanoidClips
     private static ImmutableArray<SkeletonClip2D> CreateAll() =>
     [
         BalanceBackward, BalanceForward, Celebrate, ChargeBrake, Climb, ClimbOff, ClimbOn, Dash, Death, Fall, FootScrape,
-        Gather, HeavyDeath, HeavyWalk, Hit, Idle, Jump, Land, Run, StaggerHit, StandingJump, Walk, WallGrip,
+        Gather, HeavyDeath, HeavyWalk, Hit, Idle, Jump, Land, ReadyIdle, Run, StaggerHit, StandingJump, Walk, WallGrip,
         LeftPunch, RightPunch, SideSlash, BackhandSlash, ForehandSlash, DownSlash, SheatheFromForehand, SheatheFromBackhand, Sheathe,
         OverheadSwing, HeavyOverheadSwing, Thrust, GuardIdle, GuardWalk, ShieldBash, HeavyShieldBash,
         BowDraw, BowDrawAndShoot, BowShot, BowWallShot, CrossbowDraw, CrossbowShot, CrossbowWallShot, OverheadThrow, EnergyBlast,
     ];
 
-    /// <summary>Every directly constructed humanoid clip (excludes <see cref="ReadyIdle"/>, which resolves through <see cref="GameResources"/>).</summary>
+    /// <summary>All built-in clips for the person skeleton.</summary>
     public static ImmutableArray<SkeletonClip2D> All => AllClips.Value;
 }

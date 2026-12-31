@@ -1,6 +1,6 @@
-using App2d.Cast.Skeletons;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Mathematics.Transforms;
 
 namespace App2d.Simulation.Player;

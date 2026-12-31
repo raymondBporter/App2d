@@ -1,9 +1,9 @@
 using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Simulation.Equipment;
