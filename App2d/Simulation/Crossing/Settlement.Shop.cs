@@ -29,11 +29,11 @@ public sealed partial class Settlement
             return Tell(p, $"Reclaimed {Goods[item]}", true);
         }
 
-        if (!TrySpend(id, p.Selected)) return Tell(p, "Select a carried item with N", false);
+        if (!TrySpend(id, p.Selected)) return Tell(p, "Select a carried item", false);
         p.Listing = p.Choice;
         p.ListedAt = State.Clock;
         Spark(Home, p.Listing);
-        return Tell(p, $"Listed {Goods[p.Listing]} for {ListPrice(p)}g    F10 to reclaim", true);
+        return Tell(p, $"Listed {Goods[p.Listing]} for {ListPrice(p)}g    List again to reclaim", true);
     }
 
     private bool BuyListing(int id, Traveller buyer)

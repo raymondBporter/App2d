@@ -12,14 +12,16 @@ internal sealed class CrossingView : IDisposable
 {
     private readonly Scene2D _scene;
     private readonly CrossingSession _s;
+    private readonly CrossingPlayerInput _input;
     private readonly List<RenderPass2D> _passes = [];
     private static readonly Color4b Ink = new(33, 32, 43), Paper = new(255, 243, 211), Gold = new(255, 197, 89),
         Mint = new(142, 232, 208), Blue = new(44, 134, 164), Skin = new(255, 253, 239), Oak = new(128, 74, 53);
     private readonly Dictionary<int, Vector2f> _shown = [];
-    public CrossingView(Scene2D scene, CrossingSession session)
+    public CrossingView(Scene2D scene, CrossingSession session, CrossingPlayerInput input)
     {
         _scene = scene;
         _s = session;
+        _input = input;
         Add(DrawLayers.BackGrass, r => SettlementView.Draw(r, _s.Village));
         Add(DrawLayers.Props, r => MatterView.Draw(r, _s.Matter));
         Add(DrawLayers.Mounts, DrawActors);
@@ -164,7 +166,7 @@ internal sealed class CrossingView : IDisposable
 
     private void DrawMarks(Renderer2D r)
     {
-        if (!_s.Inspect) return;
+        if (!_input.Inspecting) return;
         var b = Nearest();
         if (b != null) r.DrawWorldCircle(b.Center, Max(b.Width, b.Height) + 8, Gold, 2);
     }
@@ -176,6 +178,16 @@ internal sealed class CrossingView : IDisposable
     {
         var size = r.View.TargetBounds.Size;
         int id = _s.LocalId;
+        if (_input.Wheel.Open)
+        {
+            CrossingWheelView.Draw(r, _input, _s);
+            return;
+        }
+        if (_input.BagOpen)
+        {
+            SettlementView.DrawPack(r, _s.Village, id, _input);
+            return;
+        }
         float width = Min(size.X - 32, 450);
         if (width < 120 || size.Y < 220) return;
         float x = size.X - width - 18, y = size.X < 861 ? size.Y - 145 : 20;
@@ -185,23 +197,30 @@ internal sealed class CrossingView : IDisposable
             if (s.Length > 0) r.DrawScreenText(s, new(left, top), color, Min(scale, max / Max(1, r.MeasureScreenText(s))));
         }
         void Row(string s, float dy, Color4b color, float scale = .8f) => Text(s, x + 16, y + dy, width - 32, scale, color);
+        var here = _s.Player.Position.X;
+        if (_input.ShowMap)
+        {
+            DrawMap();
+            return;
+        }
         r.DrawScreenRoundedRectangle(new(x, y, x + width, y + 119), 9, bg);
         Row(_s.Village.Status(id), 26, Gold, .91f);
         string prompt = _s.Village.Prompt(id, _s.Player.Position);
-        var here = _s.Player.Position.X;
         if (prompt.Length == 0 || prompt.StartsWith("Explore", StringComparison.Ordinal) ||
-            prompt.StartsWith("Tab ", StringComparison.Ordinal) || (here is > 2630 and < 3520 && prompt.StartsWith("Backspace", StringComparison.Ordinal)))
+            prompt.StartsWith("{Pack} ", StringComparison.Ordinal) || (here is > 2630 and < 3520 && prompt.StartsWith("{Cart}", StringComparison.Ordinal)))
             prompt = here switch
             {
-                > 2500 and < 3450 => "Z  Cut rope or turn sluice    2  Freeze",
-                > 3950 and < 4610 => "3  Chain lightning   9  Pull metal",
-                _ => "Z  Chop    B  Lift    O  Feed    X  Stay"
+                > 2500 and < 3450 => "{Chop}  Cut rope or turn sluice    {Ice}  Freeze",
+                > 3950 and < 4610 => "{Lightning}  Chain lightning   {Pull}  Pull metal",
+                _ => "{Chop}  Chop    {Gravity}  Lift    {Feed}  Feed    {Stay}  Stay"
             };
-        Row(prompt, 54, Paper);
-        Row(_s.Message.Length > 0 ? _s.Message : "Tab  Pack    M  Map & spells    F9  Inspect", 81, Mint);
-        var saving = _s.Authority ? "F8  Save" : "Host saves";
+        Row(_input.Format(prompt), 54, Paper);
+        var help = _input.UsingPad ? "Tilt right stick for wheel    LB / RB  Pages    RT  Confirm"
+            : "{Pack}  Pack    {Map}  Map & spells    {Inspect}  Inspect";
+        Row(_input.Format(_s.Message.Length > 0 ? _s.Message : help), 81, Mint);
+        var saving = _s.Authority ? _input.Format("{Save}  Save") : "Host saves";
         Row($"{_s.Network}     {saving}     {(int)here} / 7680", 105, new(181, 198, 194), .68f);
-        if (_s.Inspect && Nearest() is { } b)
+        if (_input.Inspecting && Nearest() is { } b)
         {
             y = y > 200 ? y - 109 : y + 126;
             r.DrawScreenRoundedRectangle(new(x, y, x + width, y + 100), 9, bg);
@@ -210,34 +229,39 @@ internal sealed class CrossingView : IDisposable
             Row($"Friction {p.Friction:0.00}   Float {p.Buoyancy:0.00}   HP {b.Health:0}", 54, Paper);
             Row($"Conductivity {p.Conductivity:0.00}    Flammability {p.Flammability:0.00}", 80, Mint);
         }
-        if (_s.BagOpen) SettlementView.DrawPack(r, _s.Village, id);
-        if (!_s.ShowMap) return;
-        string[] lines =
-        [
-            "THE CROSSING      /      ROAD BOOK",
-            "320   Buy 2 herbs [Y]  ·  K to brew  ·  Backspace to hitch the cart",
-            "1020   I to build   /   1380 timber   /   2200 iron   /   2816 river",
-            "3430   Sluice   /   4060 copper   /   5340 farm   /   6950 clinic [I]",
-            "Z   Chop   /   1   Fire   /   2   Ice   /   3   Lightning   /   4   Wind",
-            "5   Blast   /   6   Earth   /   7   Gravity   /   8   Slow   /   9   Pull",
-            "0   Glider   /   B   Lift   /   T   Rockfall   /   H   Call a charge",
-            "O   Feed twice   /   X   Stay or follow   /   M   Close",
-            "Insert   Build lift or repair bridge   /   F10   List at cabin"
-        ];
-        width = Min(size.X - 30, 745);
-        x = (size.X - width) * .5f;
-        y = (size.Y - 393) * .5f;
-        r.DrawScreenRoundedRectangle(new(x, y, x + width, y + 393), 12, bg);
-        for (int i = 0; i < lines.Length; ++i) Row(lines[i], i == 0 ? 37 : 76 + i * 35, i == 0 ? Gold : i >= 4 ? Mint : Paper, i == 0 ? 1.09f : .8f);
-        float left = x + 20, end = x + width - 20;
-        r.DrawScreenRoundedRectangle(new(left, y + 69, end, y + 73), 2, Oak);
-        foreach (int n in new[] { 320, 1020, 1380, 2200, 2816, 3430, 4060, 5340, 6950 })
+
+        void DrawMap()
         {
-            float q = left + (end - left) * n / 7680;
-            r.DrawScreenRoundedRectangle(new(q - 3, y + 64, q + 3, y + 78), 2, n == 2816 ? Blue : Paper);
+            string[] lines =
+            [
+                "THE CROSSING      /      ROAD BOOK",
+                _input.UsingPad ? "320   Trade wheel    /    Buy 2 herbs, craft a tonic and hitch the cart"
+                    : "320   Buy 2 herbs [{Buy}]   /   {Craft} to brew   /   {Cart} to hitch the cart",
+                "1020   {Use} to build   /   1380 timber   /   2200 iron   /   2816 river",
+                "3430   Sluice   /   4060 copper   /   5340 farm   /   6950 clinic [{Use}]",
+                _input.UsingPad ? "Right stick   Open wheel    /    LB or RB   Pages    /    RT   Confirm"
+                    : "{Chop}   Chop   /   {Fire}   Fire   /   {Ice}   Ice   /   {Lightning}   Lightning   /   {Wind}   Wind",
+                _input.UsingPad ? "Powers   Fire, ice, lightning, wind, blast, earth, gravity, slow, pull"
+                    : "{Blast}   Blast   /   {Earth}   Earth   /   {GravityWell}   Gravity   /   {Slow}   Slow   /   {Pull}   Pull",
+                "{Glider}   Glider   /   {Gravity}   Lift   /   {Rockfall}   Rockfall   /   {Rally}   Call a charge",
+                "{Feed}   Feed twice   /   {Stay}   Stay or follow   /   {Map}   Close",
+                "{Build}   Build lift or repair bridge   /   {ListGoods}   List at cabin"
+            ];
+            width = Min(size.X - 30, 745);
+            x = (size.X - width) * .5f;
+            y = (size.Y - 393) * .5f;
+            r.DrawScreenRoundedRectangle(new(x, y, x + width, y + 393), 12, bg);
+            for (int i = 0; i < lines.Length; ++i) Row(_input.Format(lines[i]), i == 0 ? 37 : 76 + i * 35, i == 0 ? Gold : i >= 4 ? Mint : Paper, i == 0 ? 1.09f : .8f);
+            float left = x + 20, end = x + width - 20;
+            r.DrawScreenRoundedRectangle(new(left, y + 69, end, y + 73), 2, Oak);
+            foreach (int n in new[] { 320, 1020, 1380, 2200, 2816, 3430, 4060, 5340, 6950 })
+            {
+                float q = left + (end - left) * n / 7680;
+                r.DrawScreenRoundedRectangle(new(q - 3, y + 64, q + 3, y + 78), 2, n == 2816 ? Blue : Paper);
+            }
+            float marker = left + (end - left) * here / 7680;
+            r.DrawScreenRoundedRectangle(new(marker - 6, y + 60, marker + 6, y + 82), 5, Gold);
         }
-        float marker = left + (end - left) * here / 7680;
-        r.DrawScreenRoundedRectangle(new(marker - 6, y + 60, marker + 6, y + 82), 5, Gold);
     }
 
     public void Dispose()

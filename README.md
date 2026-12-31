@@ -23,7 +23,8 @@ hitch the cart, rebuild a damaged span or freeze the water and race the thaw.
 The river road has its own save, wildlife, craftable gear and trading posts.
 
 On Windows with the .NET 11 SDK, run `dotnet run --project App2d -- --crossing`.
-See [The Crossing guide](CROSSING.md) for controls, host setup and limits of the LAN playtest.
+Tilt the Xbox right stick to open the [Crossing action wheel](CROSSING.md#xbox-controls). Use LB or RB to change pages and RT to confirm.
+See [The Crossing guide](CROSSING.md) for keyboard controls, host setup and limits of the LAN playtest.
 Starting without a mode flag still loads the campaign.
 
 ## Stampede
@@ -91,7 +92,8 @@ Each action has one Xbox binding and two keyboard bindings. Reset either device 
 The left stick still moves and climbs, and left and right clicks always use the corresponding hands.
 
 Switch to **Audio** with `LB`/`RB`, `Tab` or the mouse. Adjust master volume, sound effects and music with left/right or drag a slider.
-Use `B`, `Esc` or **Save & back** to save both tabs to `%LOCALAPPDATA%\App2d\settings.json`. The same preferences apply in standalone levels.
+Use `B`, `Esc` or **Save & back** to save the settings to `%LOCALAPPDATA%\App2d\settings.json`.
+Crossing has its own bindings and two extra settings tabs, **Field** and **Powers**. Audio settings apply across games.
 Progress stays in `save.json`. A save of another world is not used, and stays there until you reach a save point.
 
 ### Default controls

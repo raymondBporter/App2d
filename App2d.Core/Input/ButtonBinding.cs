@@ -1,14 +1,12 @@
-using App2d.Core.Input;
-
-namespace App2d;
+namespace App2d.Core.Input;
 
 /// <summary>One gameplay action can be held by any of its physical controls.</summary>
-internal readonly record struct ButtonBinding(GamepadButton2D Xbox, Keys Key, Keys Alternate = Keys.None)
+public readonly record struct ButtonBinding(GamepadButton2D Xbox, Keys Key, Keys Alternate = Keys.None)
 {
-    public (bool Held, bool Pressed) Read(InputState input, MouseButtons mouse)
+    public (bool Held, bool Pressed) Read(InputState input, MouseButtons mouse = MouseButtons.None, GamepadButton2D blocked = GamepadButton2D.None)
     {
-        var held = input.Gamepad.IsDown(Xbox) || input.Mouse.IsDown(mouse);
-        var pressed = input.Gamepad.WasPressed(Xbox) || input.Mouse.WasPressed(mouse);
+        var held = input.Gamepad.IsDown(Xbox & ~blocked) || input.Mouse.IsDown(mouse);
+        var pressed = input.Gamepad.WasPressed(Xbox & ~blocked) || input.Mouse.WasPressed(mouse);
         ReadKey(Key, input.Keyboard, ref held, ref pressed);
         ReadKey(Alternate, input.Keyboard, ref held, ref pressed);
         return (held, pressed);

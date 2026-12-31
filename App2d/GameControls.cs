@@ -22,14 +22,17 @@ internal enum GameAction
     Down,
     Gravity,
     Rally,
-    Rockfall
+    Rockfall,
+
+    // Extra actions in the Crossing profile. As above, names are stable settings keys.
+    Use, Craft, Buy, Sell, Steal, NextItem, Drop, Cart, ListGoods, Build, Feed, Stay, Glider,
+    Chop, Fire, Ice, Lightning, Wind, Blast, Earth, GravityWell, Slow, Pull,
+    Pack, Map, Inspect, Save
 }
 
-internal readonly record struct ActionDefinition(GameAction Action, string Name, ButtonBinding Default, MouseButtons Mouse = MouseButtons.None);
-
-internal sealed class GameControls
+internal sealed class GameControls : InputBindings<GameAction>
 {
-    public static ImmutableArray<ActionDefinition> Actions { get; } =
+    public static ImmutableArray<ActionDefinition<GameAction>> Actions { get; } =
     [
         new(Jump, "Jump", new(GamepadButton2D.A, Keys.Space)),
         new(Dash, "Dash", new(GamepadButton2D.LeftShoulder, Keys.ShiftKey)),
@@ -49,96 +52,39 @@ internal sealed class GameControls
         new(Rockfall, "Rockfall (wilds)", new(GamepadButton2D.None, Keys.T))
     ];
 
-    private readonly ButtonBinding[] _bindings = new ButtonBinding[Actions.Length];
-    private readonly string[] _badges = new string[Actions.Length];
+    private readonly Dictionary<GameAction, string> _badges = [];
     private readonly Dictionary<(string Template, bool Xbox), string> _hints = [];
+    public bool IsCrossing { get; }
 
-    public GameControls(IReadOnlyDictionary<string, ButtonBinding>? saved = null)
+    public GameControls(IReadOnlyDictionary<string, ButtonBinding>? saved = null, bool crossing = false)
+        : base(crossing ? CrossingControls.Actions : Actions, key => CanBind(key, crossing), CanBind, saved)
     {
-        // Load existing actions first. A newly introduced default must never steal a player's button.
-        var buttons = new HashSet<GamepadButton2D>();
-        var keys = new HashSet<Keys>();
-        foreach (var action in Actions)
-        {
-            if (saved is not null && saved.TryGetValue(action.Action.ToString(), out var binding))
-                Set(action.Action, Available(binding));
-        }
-        foreach (var action in Actions)
-        {
-            if (saved?.ContainsKey(action.Action.ToString()) != true)
-                Set(action.Action, Available(action.Default));
-        }
-
-        ButtonBinding Available(ButtonBinding binding) => new(
-            CanBind(binding.Xbox) && buttons.Add(binding.Xbox) ? binding.Xbox : GamepadButton2D.None,
-            AvailableKey(binding.Key), AvailableKey(binding.Alternate));
-        Keys AvailableKey(Keys key) => CanBind(key) && keys.Add(key) ? key : Keys.None;
+        IsCrossing = crossing;
+        Changed += Refresh;
+        foreach (var item in Definitions) Refresh(item.Action);
     }
 
-    public ButtonBinding this[GameAction action] => _bindings[(int)action];
-    public string Badge(GameAction action) => _badges[(int)action];
+    public string Badge(GameAction action) => _badges[action];
     public string SpellBadge(int slot) => Badge(Spell1 + slot);
 
     // Menu, View, Pause and tool shortcuts always work, even if every gameplay action is cleared.
     public static bool CanBind(GamepadButton2D button) =>
         button is not (GamepadButton2D.None or GamepadButton2D.Menu or GamepadButton2D.View) && Enum.IsDefined(button);
 
-    public static bool CanBind(Keys key) => key != Keys.P && key is
+    public static bool CanBind(Keys key, bool crossing = false) =>
+        crossing && key is Keys.F8 or Keys.F9 or Keys.F10 || key != Keys.P && key is
         >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or >= Keys.NumPad0 and <= Keys.Divide or
         >= Keys.Space and <= Keys.Down or >= Keys.OemSemicolon and <= Keys.Oemtilde or
         >= Keys.OemOpenBrackets and <= Keys.OemQuotes or Keys.OemBackslash or
         Keys.Back or Keys.Tab or Keys.Enter or Keys.ShiftKey or Keys.ControlKey or Keys.Insert or Keys.Delete;
 
-    /// <summary>Swap an occupied input with the old one. Binding None clears just this cell.</summary>
-    public GameAction? Bind(GameAction action, GamepadButton2D button)
+    private void Refresh(GameAction action)
     {
-        if (button != GamepadButton2D.None && !CanBind(button)) throw new ArgumentOutOfRangeException(nameof(button));
-        var previous = this[action].Xbox;
-        if (previous == button) return null;
-        GameAction? swapped = null;
-        foreach (var other in Actions)
-        {
-            if (button == GamepadButton2D.None || this[other.Action].Xbox != button) continue;
-            Set(other.Action, this[other.Action] with { Xbox = previous });
-            swapped = other.Action;
-            break;
-        }
-        Set(action, this[action] with { Xbox = button });
-        return swapped;
-    }
-
-    public GameAction? Bind(GameAction action, Keys key, bool alternate = false)
-    {
-        if (key != Keys.None && !CanBind(key)) throw new ArgumentOutOfRangeException(nameof(key));
-        var previous = alternate ? this[action].Alternate : this[action].Key;
-        if (previous == key) return null;
-        GameAction? swapped = null;
-        foreach (var other in Actions)
-        {
-            var binding = this[other.Action];
-            if (key == Keys.None || (binding.Key != key && binding.Alternate != key)) continue;
-            Set(other.Action, binding.Key == key ? binding with { Key = previous } : binding with { Alternate = previous });
-            swapped = other.Action;
-            break;
-        }
-        Set(action, alternate ? this[action] with { Alternate = key } : this[action] with { Key = key });
-        return swapped;
-    }
-
-    public void RestoreDefaults(bool xbox)
-    {
-        foreach (var (action, _, defaults, _) in Actions)
-            Set(action, xbox ? this[action] with { Xbox = defaults.Xbox } : defaults with { Xbox = this[action].Xbox });
-    }
-
-    private void Set(GameAction action, ButtonBinding binding)
-    {
-        _bindings[(int)action] = binding;
-        _badges[(int)action] = $"{ButtonName(binding.Xbox)}/{KeyboardHint(action)}";
+        _badges[action] = $"{ButtonName(this[action].Xbox)}/{KeyboardHint(action)}";
         _hints.Clear();
     }
 
-    private string KeyboardHint(GameAction action)
+    public string KeyboardHint(GameAction action)
     {
         var binding = this[action];
         if (binding.Key != Keys.None) return KeyName(binding.Key);
@@ -151,7 +97,7 @@ internal sealed class GameControls
         if (!template.Contains('{')) return template;
         if (_hints.TryGetValue((template, xbox), out var text)) return text;
         text = template;
-        foreach (var (action, _, _, _) in Actions)
+        foreach (var (action, _, _, _) in Definitions)
         {
             var name = xbox ? ButtonName(this[action].Xbox) : KeyboardHint(action);
             text = text.Replace($"{{{action}}}", name, StringComparison.Ordinal);
@@ -159,52 +105,4 @@ internal sealed class GameControls
         _hints[(template, xbox)] = text;
         return text;
     }
-
-    public static string ButtonName(GamepadButton2D button, bool full = false) => button switch
-    {
-        GamepadButton2D.None => "-",
-        GamepadButton2D.LeftShoulder => "LB",
-        GamepadButton2D.RightShoulder => "RB",
-        GamepadButton2D.LeftTrigger => "LT",
-        GamepadButton2D.RightTrigger => "RT",
-        GamepadButton2D.LeftThumb => full ? "LS click" : "LS",
-        GamepadButton2D.RightThumb => full ? "RS click" : "RS",
-        GamepadButton2D.DPadUp => full ? "D-pad up" : "D-Up",
-        GamepadButton2D.DPadDown => full ? "D-pad down" : "D-Dn",
-        GamepadButton2D.DPadLeft => full ? "D-pad left" : "D-L",
-        GamepadButton2D.DPadRight => full ? "D-pad right" : "D-R",
-        _ => button.ToString()
-    };
-
-    public static string KeyName(Keys key) => key switch
-    {
-        Keys.None => "—",
-        Keys.ShiftKey => "Shift",
-        Keys.ControlKey => "Ctrl",
-        Keys.Enter => "Enter",
-        Keys.Prior => "PgUp",
-        Keys.Next => "PgDn",
-        Keys.Delete => "Del",
-        Keys.Insert => "Ins",
-        >= Keys.D0 and <= Keys.D9 => ((char)('0' + (key - Keys.D0))).ToString(),
-        >= Keys.NumPad0 and <= Keys.NumPad9 => $"Num{key - Keys.NumPad0}",
-        Keys.Multiply => "Num*",
-        Keys.Divide => "Num/",
-        Keys.Add => "Num+",
-        Keys.Subtract => "Num-",
-        Keys.Decimal => "Num.",
-        Keys.Separator => "Num,",
-        Keys.OemSemicolon => ";",
-        Keys.Oemplus => "=",
-        Keys.Oemcomma => ",",
-        Keys.OemMinus => "-",
-        Keys.OemPeriod => ".",
-        Keys.OemQuestion => "/",
-        Keys.Oemtilde => "`",
-        Keys.OemOpenBrackets => "[",
-        Keys.OemCloseBrackets => "]",
-        Keys.OemPipe or Keys.OemBackslash => "\\",
-        Keys.OemQuotes => "'",
-        _ => key.ToString()
-    };
 }

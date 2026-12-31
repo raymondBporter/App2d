@@ -15,7 +15,9 @@ public sealed class PlayerInput
     private readonly bool _wilds;
     internal PlayerInput(GameControls controls, bool wilds = false) => (_controls, _wilds) = (controls, wilds);
 
-    public PlayerCommand Capture(InputState input)
+    public PlayerCommand Capture(InputState input) => Capture(input, GamepadButton2D.None);
+
+    internal PlayerCommand Capture(InputState input, GamepadButton2D blocked)
     {
         Ensure.NotNull(input);
         if (input.IsSuppressed)
@@ -27,7 +29,7 @@ public sealed class PlayerInput
         Span<bool> active = stackalloc bool[_held.Length];
         foreach (var (action, _, _, mouse) in GameControls.Actions)
         {
-            var (held, pressed) = _controls[action].Read(input, mouse);
+            var (held, pressed) = _controls[action].Read(input, mouse, blocked);
             var index = (int)action;
             active[index] = held || (pressed && !_held[index]);
             _held[index] = held;

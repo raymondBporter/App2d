@@ -14,7 +14,7 @@ internal sealed partial class CrossingSession
         if (!feed)
         {
             var pet = list.Where(a => a.Alive && a.Owner == id).MinBy(a => (a.Center - point).LengthSquared());
-            if (pet == null) { Note(id, "Feed a grazing animal with O first"); return; }
+            if (pet == null) { Note(id, "Feed a grazing animal first"); return; }
             pet.Stay = !pet.Stay;
             Note(id, pet.Stay ? "Staying here" : "Following you");
             return;
@@ -41,7 +41,7 @@ internal sealed partial class CrossingSession
             target.Stay = false;
             target.Alarm = 0;
             target.Set(WildAction.Graze);
-            Note(id, "Bonded   X  Stay or follow");
+            Note(id, "Bonded   Stay or follow unlocked");
         }
         else Note(id, "Trust  1 / 2    Feed again");
         Sound?.Invoke(point, WildCue.Free, 0);

@@ -13,6 +13,7 @@ using App2d.Views.Hud;
 using App2d.WorldGeneration;
 using System.Globalization;
 using System.Text;
+using Pad = App2d.Core.Input.GamepadButton2D;
 
 namespace App2d.Tests.Game;
 
@@ -33,6 +34,53 @@ public sealed class GameSmokeTests : IDisposable
     private readonly SaveStore _store;
 
     public GameSmokeTests() => _store = new(Path.Combine(_saves, "save.json"));
+
+    [Fact]
+    public void CrossingBuysTwoHerbsAndBrewsTonicWithTheXboxWheel()
+    {
+        using var road = new RiverRoad();
+        using var run = new SmokeRun(new GameOptions
+        {
+            Level = road.Manifest, SaveStore = _store, Wilds = true, Crossing = true
+        }, _output);
+
+        void Tick(Vector2f stick, Pad press = Pad.None, int ticks = 1)
+        {
+            run.Input.SetGamepad(new(default, press, press, default) { IsConnected = true, RightStick = stick });
+            run.Step(ticks);
+        }
+
+        Tick(default, Pad.A);
+        Tick(default, ticks: 24);
+        var session = run.Game.Session.Crossing!;
+        var pack = session.Village.Pack(0);
+        run.Capture("crossing-hud");
+        Tick(Vector2f.UnitY);
+        Assert.True(run.Capture("crossing-trade", count: true) > 50);
+        Tick(Vector2f.UnitY, Pad.RightTrigger, 15);
+        Assert.Equal(1, pack.Count("leaf"));
+        Tick(Vector2f.UnitY);
+        Tick(Vector2f.UnitY, Pad.RightTrigger);
+        Assert.Equal(2, pack.Count("leaf"));
+        var brew = new Vector2f(-.7f, .7f);
+        Tick(brew);
+        Tick(brew, Pad.RightTrigger);
+        Assert.Equal(1, pack.Count("tonic"));
+        Tick(Vector2f.UnitY, Pad.RightShoulder);
+        Tick(Vector2f.UnitY);
+        Tick(Vector2f.UnitX, Pad.RightShoulder);
+        run.Capture("crossing-powers");
+        Tick(default);
+        Tick(default, Pad.DPadLeft);
+        run.Capture("crossing-pack");
+        Tick(default, Pad.Menu);
+        Tick(default, Pad.DPadDown);
+        Tick(default);
+        Tick(default, Pad.A);
+        Tick(default, Pad.RightShoulder);
+        run.Capture("crossing-bindings");
+        Assert.Equal(LevelScreen.Paused, run.Game.Screen);
+    }
 
     [Fact]
     public void PauseMenuRemapsSavesAndResumesWithoutAdvancingTheWorld()

@@ -78,7 +78,7 @@ public sealed class SideScrollerGame : Game2D
         _musicDirector = new(_soundtrack, _music.Select);
         _saveStore = options.SaveStore ?? SaveStore.CreateDefault();
         _settingsStore = SettingsStore.Alongside(_saveStore);
-        _settings = _settingsStore.Load();
+        _settings = _settingsStore.Load(options.Crossing);
         _pauseMenu = new(_settings, options.Wilds);
         _options = options;
         _silent = options.Silent;

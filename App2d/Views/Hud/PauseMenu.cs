@@ -21,7 +21,29 @@ internal sealed partial class PauseMenu(GameSettings settings, bool wilds = fals
     private string? _note;
     public bool Dirty { get; private set; }
 
-    private int VisibleActions => wilds ? GameControls.Actions.Length : (int)GameAction.Gravity;
+    private int _tab;
+    private bool Crossing => settings.Controls.IsCrossing;
+    private int AudioIndex => Crossing ? 3 : 1;
+    private int VisibleActions => _tab switch
+    {
+        1 when Crossing => CrossingControls.FieldActions.Length,
+        2 when Crossing => CrossingControls.Powers.Length,
+        _ => wilds || Crossing ? GameControls.Actions.Length : (int)GameAction.Gravity
+    };
+
+    private ActionDefinition<GameAction> Item(int row) => _tab switch
+    {
+        1 => CrossingControls.FieldActions[row],
+        2 => CrossingControls.Powers[row],
+        _ => settings.Controls.Definitions[row]
+    };
+
+    private void SelectTab(int index)
+    {
+        _tab = index;
+        Show(index == AudioIndex ? Page.Audio : Page.Controls);
+    }
+
     private bool InSettings => _page is Page.Controls or Page.Audio;
     private int RowCount => _page switch
     {
@@ -103,13 +125,18 @@ internal sealed partial class PauseMenu(GameSettings settings, bool wilds = fals
         {
             if (keyboard.WasPressed(Keys.Tab) || pad.WasPressed(Pad.LeftShoulder | Pad.RightShoulder))
             {
-                Show(_page == Page.Controls ? Page.Audio : Page.Controls);
+                int delta = pad.WasPressed(Pad.LeftShoulder) ? -1 : 1;
+                SelectTab((_tab + delta + AudioIndex + 1) % (AudioIndex + 1));
                 return PauseResult.Stay;
             }
-            if (click && (ControlsTab.Contains(local.X, local.Y) || AudioTab.Contains(local.X, local.Y)))
+            if (click)
             {
-                Show(ControlsTab.Contains(local.X, local.Y) ? Page.Controls : Page.Audio);
-                return PauseResult.Stay;
+                for (var i = 0; i <= AudioIndex; i++)
+                {
+                    if (!TabBounds(i).Contains(local.X, local.Y)) continue;
+                    SelectTab(i);
+                    return PauseResult.Stay;
+                }
             }
         }
 
@@ -184,7 +211,7 @@ internal sealed partial class PauseMenu(GameSettings settings, bool wilds = fals
             case Page.Pause:
                 if (_row == 0) return PauseResult.Resume;
                 _column = _usingPad ? Column.Xbox : Column.Key;
-                if (_row == 1) Show(Page.Controls);
+                if (_row == 1) SelectTab(0);
                 // Keep Cancel under the mouse if the player double-clicks Quit.
                 else Show(Page.Quit, 1);
                 break;
@@ -258,19 +285,19 @@ internal sealed partial class PauseMenu(GameSettings settings, bool wilds = fals
                 var other => other
             };
             if (key == Keys.None) return;
-            if (GameControls.CanBind(key)) Assign(Pad.None, key);
+            if (GameControls.CanBind(key, Crossing)) Assign(Pad.None, key);
             else _note = "That key is reserved. Choose another key.";
         }
     }
 
     private void Assign(Pad button, Keys key)
     {
-        var item = GameControls.Actions[_row];
+        var item = Item(_row);
         var other = _column == Column.Xbox
             ? settings.Controls.Bind(item.Action, button)
             : settings.Controls.Bind(item.Action, key, _column == Column.Alternate);
         _note = other is { } swapped && swapped != item.Action
-            ? $"Swapped bindings with {GameControls.Actions.First(a => a.Action == swapped).Name}"
+            ? $"Swapped bindings with {settings.Controls.Definitions.First(a => a.Action == swapped).Name}"
             : button == Pad.None && key == Keys.None ? "Binding cleared" : "Binding updated";
         Dirty = true;
         _capturing = false;

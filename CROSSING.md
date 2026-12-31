@@ -4,7 +4,7 @@ Take medicine across the river, build a cabin and trade with other travellers. T
 
 ## Start on Windows
 
-Extract the full Windows x64 package. Open **Play The Crossing.cmd** for solo play or **Stampede.cmd** for the separate rescue challenge. Press **Enter** at the briefing.
+Extract the full Windows x64 package. Open **Play The Crossing.cmd** for solo play or **Stampede.cmd** for the separate rescue challenge. Press **Enter** or **Xbox A** at the briefing.
 
 From the source folder with the .NET 11 SDK installed, choose one command. Replace the example IP with your host's address.
 
@@ -21,6 +21,31 @@ Use identical builds on a trusted private LAN only. There is no authentication. 
 One player opens **Host on LAN.cmd**, starts playing and finds the active adapter's IPv4 address with `ipconfig`. Up to three guests open **Join on LAN.cmd** and enter that address. Use `127.0.0.1` for two windows on one PC. Guests occupy reusable slots. A later guest can inherit a previous traveller's inventory and skills. Opening menus leaves the shared world running. Closing the host ends the session.
 
 Solo and host games save every 12 seconds of play, on exit and with **F8**. Look in `%LOCALAPPDATA%\App2d` for `crossing.json` or `crossing-lan.json`. A custom host port gets a separate save. Guests rely on the host's save.
+
+## Xbox controls
+
+Tilt the **right stick** toward an action and tap **RT** to confirm. Keep pointing and tap RT again to repeat.
+**LB** and **RB** switch pages. Let the stick return to center to close the wheel without making a selection.
+The world keeps running. You can move or aim with the left stick while choosing an action.
+
+| Wheel page | Actions |
+| --- | --- |
+| Trade | Buy, sell, select the next item, drop, hitch or park, list or reclaim, steal, craft |
+| Field | Use, chop, build or repair, rockfall, glider, feed, stay or follow |
+| Powers | Fire, ice, lightning, wind, blast, earth, gravity, slow, pull |
+| Journal | Pack, road book, inspect, save (solo or host) |
+
+**D-pad Up** interacts or gathers, **Left** opens the pack, **Right** opens the road book and **Down** drops through platforms.
+Click the left stick to call the herd. Hold the right stick button to lift a rock and release to throw.
+Outside the wheel, **LB** dashes, **RB** casts spell 4 and **RT** uses the right hand.
+
+For the first delivery, stand at the stall, point straight up on **Trade** and tap **RT** twice to buy two herbs.
+Point up-left at **Craft / brew** and tap **RT** once. At the cart, point down at **Hitch / park** and confirm.
+Use **D-pad Up** at the east clinic.
+
+Open **Menu → Settings** and use **LB / RB** to browse Controls, Field, Powers and Audio.
+You can assign a direct button even when an action already has a wheel position. The wheel itself stays fixed.
+Crossing saves its own bindings separately from the campaign. Keyboard defaults are listed below.
 
 ## First freight run
 

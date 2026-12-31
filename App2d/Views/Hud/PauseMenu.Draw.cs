@@ -14,7 +14,13 @@ internal sealed partial class PauseMenu
     private static readonly Color4b Accent = new(132, 226, 205), Warning = new(255, 143, 120);
     private static readonly ScreenRectangle2D ControlsTab = new(440, 21, 635, 66), AudioTab = new(643, 21, 805, 66);
     private const float XboxLeft = 454, ColumnWidth = 156, TrackLeft = 64, TrackRight = 886;
-    private int ResetTop => 127 + VisibleActions * 36 + 32;
+    private int ResetTop => 127 + (Crossing ? GameControls.Actions.Length : VisibleActions) * 36 + 32;
+    private ScreenRectangle2D TabBounds(int index)
+    {
+        if (!Crossing) return index == 0 ? ControlsTab : AudioTab;
+        float left = 255 + index * 139;
+        return new(left, 21, left + 132, 66);
+    }
     private Vector2f PanelSize => _page switch
     {
         Page.Pause => new(554, 386),
@@ -66,8 +72,13 @@ internal sealed partial class PauseMenu
         }
 
         canvas.Text("Settings", 32, 58, GameUiTheme.Text, 1.36f);
-        DrawTab(ControlsTab, "Controls", _page == Page.Controls);
-        DrawTab(AudioTab, "Audio", _page == Page.Audio);
+        DrawTab(TabBounds(0), "Controls", _tab == 0);
+        if (Crossing)
+        {
+            DrawTab(TabBounds(1), "Field", _tab == 1);
+            DrawTab(TabBounds(2), "Powers", _tab == 2);
+        }
+        DrawTab(TabBounds(AudioIndex), "Audio", _tab == AudioIndex);
         canvas.Center(_usingPad ? "LB / RB" : "Tab", new(813, 21, 918, 66), Muted, .68f);
         canvas.Box(new(32, 84, 918, 85), Line);
         if (_page == Page.Controls) DrawControls(canvas, wardrobe);
@@ -129,7 +140,7 @@ internal sealed partial class PauseMenu
     private void DrawControls(Canvas canvas, Wardrobe wardrobe)
     {
         canvas.Text("ACTION", 45, 113, Muted, .59f);
-        canvas.Text("EQUIPPED", 254, 113, Muted, .59f);
+        canvas.Text(_tab == 0 ? "EQUIPPED" : "WHEEL", 254, 113, Muted, .59f);
         for (var col = 0; col < 3; col++)
         {
             var x = XboxLeft + col * ColumnWidth;
@@ -139,7 +150,7 @@ internal sealed partial class PauseMenu
 
         for (var row = 0; row < VisibleActions; row++)
         {
-            var (action, name, _, _) = GameControls.Actions[row];
+            var (action, name, _, _) = Item(row);
             var binding = settings.Controls[action];
             var bounds = Row(row);
             if (_row == row) canvas.Box(bounds, Focus, 5);
@@ -150,7 +161,7 @@ internal sealed partial class PauseMenu
                 GameAction.LeftWeapon => WeaponCatalog.Get(wardrobe.Equipment.Weapons.Left).Name,
                 GameAction.RightWeapon => WeaponCatalog.Get(wardrobe.Equipment.Weapons.Right).Name,
                 >= GameAction.Spell1 and <= GameAction.Spell4 => SpellPresentation.Get(wardrobe.Equipment.Spells[action - GameAction.Spell1]).Name,
-                _ => null
+                _ => Crossing ? CrossingWheel.PageFor(action) : null
             };
             if (equipped is not null) canvas.Text(equipped, 254, baseline, Muted, .67f, 190);
 
@@ -227,7 +238,8 @@ internal sealed partial class PauseMenu
         var tip = _page == Page.Audio ? "Volume changes take effect as you adjust the sliders."
             : _capturing ? "An assigned control will swap places with this one."
             : _row == RowCount - 1 ? "Reset one device and keep the other as it is."
-            : GameControls.Actions[_row].Action switch
+            : Crossing && _tab != 0 ? "Tilt right stick for wheel. LB / RB change page. RT confirms."
+            : Item(_row).Action switch
             {
                 GameAction.LeftWeapon or GameAction.RightWeapon => "Left and right mouse buttons also use the corresponding hand.",
                 >= GameAction.Left and <= GameAction.Down => "The left stick always moves and climbs.",

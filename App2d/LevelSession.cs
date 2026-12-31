@@ -29,6 +29,7 @@ internal sealed class LevelSession : IDisposable
     private const int TravelTicks = 6;
     private readonly GameControls _controls;
     private readonly PlayerInput _input;
+    private readonly CrossingPlayerInput? _crossingInput;
     private readonly TerrainSource _terrain;
     private readonly SoundEffectBank2D<SoundEffect> _sounds;
     private readonly SpatialSoundEffectSink2D<SoundEffect> _worldSounds;
@@ -95,7 +96,8 @@ internal sealed class LevelSession : IDisposable
         if (options?.Crossing == true)
         {
             Crossing = new(World, options.Link, options.CrossingSave);
-            _road = new(scene, Crossing);
+            _crossingInput = new(controls);
+            _road = new(scene, Crossing, _crossingInput);
             Crossing.Sound += (point, cue, shake) => Present(new WildImpact(point, cue, shake));
         }
         _hero = new(scene, World.Arsenal.Director, Equipment);
@@ -173,7 +175,15 @@ internal sealed class LevelSession : IDisposable
             ShowTraversalDebug = !ShowTraversalDebug;
         }
 
-        Step(_input.Capture(input), Crossing?.CaptureAction(input) ?? 0);
+        if (_crossingInput is null)
+        {
+            Step(_input.Capture(input));
+            return;
+        }
+
+        var (command, action) = _crossingInput.Capture(input, _input);
+        if (_crossingInput.SaveRequested) Crossing!.SaveNow();
+        Step(command, action);
     }
 
     /// <summary>Moves the player somewhere else in the level at once, also while the level is paused. A tenth of a second goes by, in which no key is held.</summary>
@@ -381,6 +391,7 @@ internal sealed class LevelSession : IDisposable
         _enemies.ResetContact();
         _hero.Presentation.ResetContact();
         _input.Reset();
+        _crossingInput?.Wheel.Reset();
     }
 
     private void DrawSaveFeedback(Renderer2D renderer)
@@ -403,7 +414,7 @@ internal sealed class LevelSession : IDisposable
 
     public void DrawHud(Renderer2D renderer)
     {
-        PlayerHud.Draw(renderer, _player, _controls);
+        if (_crossingInput?.OverlayOpen != true) PlayerHud.Draw(renderer, _player, _controls);
         _frontier?.DrawHud(renderer);
         _road?.DrawHud(renderer);
         if (ShowsSaveResult)

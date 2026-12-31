@@ -54,7 +54,7 @@ internal sealed class RiverRoad : IDisposable
         var manifest = new WorldFile.WorldDocument(1, [new("valley", "Valley", 0, [new("road", "River road", 0, "level.db")])])
         {
             Name = "The Crossing",
-            Briefing = "Buy two herbs with Y. Press K to brew a tonic. Deliver it to the east clinic with I.",
+            Briefing = "Buy two herbs, brew a tonic and deliver it to the east clinic. On Xbox, tilt the right stick and press RT to buy.",
             Zoom = 2.33f
         };
         File.WriteAllText(Manifest, JsonSerializer.Serialize(manifest, JsonProfiles.World));

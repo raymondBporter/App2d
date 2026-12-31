@@ -1,4 +1,3 @@
-using App2d.Core.Input;
 using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Simulation.Wilds;
@@ -35,9 +34,6 @@ internal sealed partial class CrossingSession : IDisposable
     public Hero Player => _world.Player;
     public int LocalId => Math.Max(0, _link?.LocalId ?? 0);
     public bool Authority => _link is not { IsHost: false };
-    public bool BagOpen { get; private set; }
-    public bool ShowMap { get; private set; }
-    public bool Inspect { get; private set; }
     public string Network => _link?.Status ?? "Solo";
     public bool Morphed => WalkerFor(LocalId).Morph > 0;
     public bool IsOnline => _link != null;
@@ -65,31 +61,9 @@ internal sealed partial class CrossingSession : IDisposable
         return w;
     }
 
-    // Actions are edge triggered and never repeat on dropped input. All purchases use host inventory and position.
-    internal int CaptureAction(InputState input)
+    internal void SaveNow()
     {
-        if (input.IsSuppressed) return 0;
-        bool Press(Keys k) => input.Keyboard.WasPressed(k);
-        if (Press(Keys.Tab)) { BagOpen = !BagOpen; ShowMap = false; }
-        if (Press(Keys.M)) { ShowMap = !ShowMap; BagOpen = false; }
-        if (Press(Keys.F8) && Authority) Save(true);
-        if (Press(Keys.F9)) Inspect = !Inspect;
-        if (Press(Keys.Back)) return 21;
-        if (Press(Keys.F10)) return 22;
-        if (Press(Keys.Insert)) return 23;
-        if (Press(Keys.Z)) return 1;
-        for (int i = 1; i <= 9; i++) if (Press(Keys.D0 + i)) return 1 + i;
-        if (Press(Keys.D0)) return 18;
-        if (Press(Keys.O)) return 19;
-        if (Press(Keys.X)) return 20;
-        if (Press(Keys.I)) return 11;
-        if (Press(Keys.K)) return 12;
-        if (Press(Keys.Y)) return 13;
-        if (Press(Keys.U)) return 14;
-        if (Press(Keys.J)) return 15;
-        if (Press(Keys.N)) return 16;
-        if (Press(Keys.L)) return 17;
-        return 0;
+        if (Authority) Save(true);
     }
 
     private static CrossingInput Encode(PlayerCommand c, int action) =>

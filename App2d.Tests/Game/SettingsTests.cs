@@ -46,6 +46,33 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void CrossingHasItsOwnSavedKeysAndDPadEvenWhenCampaignSettingsChange()
+    {
+        var store = new SettingsStore(_user.Settings);
+        var crossing = store.Load(crossing: true);
+        crossing.Controls.Bind(GameAction.Use, Pad.A);
+        crossing.Controls.Bind(GameAction.Buy, Keys.F);
+        crossing.Controls.Bind(GameAction.ListGoods, Keys.None);
+        Assert.True(store.TrySave(crossing));
+
+        var campaign = store.Load();
+        Assert.Equal(Pad.A, campaign.Controls[GameAction.Jump].Xbox);
+        Assert.Equal(Pad.DPadUp, campaign.Controls[GameAction.Mount].Xbox);
+        Assert.Equal(Keys.F, campaign.Controls[GameAction.LeftWeapon].Key);
+        campaign.Controls.Bind(GameAction.Jump, Keys.K);
+        Assert.True(store.TrySave(campaign));
+
+        var reloaded = store.Load(crossing: true).Controls;
+        Assert.Equal(Pad.A, reloaded[GameAction.Use].Xbox);
+        Assert.Equal(Pad.DPadUp, reloaded[GameAction.Jump].Xbox);
+        Assert.Equal(Keys.F, reloaded[GameAction.Buy].Key);
+        Assert.Equal(Keys.K, reloaded[GameAction.Craft].Key);
+        Assert.Equal(Keys.None, reloaded[GameAction.ListGoods].Key);
+        Assert.Equal(Keys.F8, reloaded[GameAction.Save].Key);
+        Assert.Equal(Keys.F9, reloaded[GameAction.Inspect].Key);
+    }
+
+    [Fact]
     public void InvalidFileAndUnwritableDestinationAreRecoverable()
     {
         Directory.CreateDirectory(_user.Root);

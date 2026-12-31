@@ -455,7 +455,7 @@ public static class SettlementView
         }
     }
 
-    public static void DrawPack(Renderer2D r, Settlement s, int id)
+    internal static void DrawPack(Renderer2D r, Settlement s, int id, CrossingPlayerInput input)
     {
         var p = s.Pack(id);
         var size = r.View.TargetBounds.Size;
@@ -493,12 +493,12 @@ public static class SettlementView
             row++;
         }
         Panel(21, 329, 638, 2, new(80, 111, 115), 0);
-        Type("N  Select     L  Drop     I  Take or use     K  Craft     Tab  Close", 25, 357, .69f, Brass);
-        Type("Stalls       Y  Buy       U  Sell       J  Steal       I  Arrest a thief", 25, 385, .69f, Paper);
+        Type(input.Format("{NextItem}  Select     {Drop}  Drop     {Use}  Use     {Craft}  Craft     {Pack}  Close"), 25, 357, .69f, Brass);
+        Type(input.Format("Stalls       {Buy}  Buy       {Sell}  Sell       {Steal}  Steal       {Use}  Arrest"), 25, 385, .69f, Paper);
         Type("Clinic       Brew 2 herbs into tonic. Follow the road east.", 25, 412, .69f, Paper);
-        Type(p.House > 0 ? "Cabin       F10  List or reclaim one unit      Y  Buy a listing" :
+        Type(p.House > 0 ? input.Format("Cabin       {ListGoods}  List or reclaim one unit      {Buy}  Buy a listing") :
              "Cabin       2 timber + 1 iron at west plot. Snare costs 1 of each.", 25, 439, .69f, Paper);
-        Type("Cart         Backspace to hitch or park. Earn 8g per crossing.", 25, 466, .69f, Paper);
+        Type(input.Format("Cart         {Cart}  Hitch or park. Earn 8g per crossing."), 25, 466, .69f, Paper);
         Type(s.Notice(id) is { Length: > 0 } note ? note : s.Status(id), 25, 494, .73f, Mint);
     }
 }

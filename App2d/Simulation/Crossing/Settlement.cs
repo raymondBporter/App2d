@@ -189,7 +189,7 @@ public sealed partial class Settlement
     {
         var p = Pack(id);
         var task = p.Wanted > 0 ? $"Wanted  {Math.Ceiling(p.Wanted)}s" :
-            p.Bag[Tonic] > 0 ? "Take tonic east" : p.Bag[Leaf] >= 2 ? "K  Brew tonic" :
+            p.Bag[Tonic] > 0 ? "Take tonic east" : p.Bag[Leaf] >= 2 ? "Brew tonic" :
             p.Deliveries == 0 ? "Gather 2 herbs" : p.House < 2 ? "Build west" : $"{p.Deliveries} deliveries";
         return $"{p.Gold}g   {p.Weight}/{p.Capacity} kg   {(p.Towing ? "Cart   " : "")}{task}";
     }
@@ -340,35 +340,35 @@ public sealed partial class Settlement
     public string Prompt(int id, Vector2f pos)
     {
         var p = Pack(id);
-        if (Fugitive(id, pos) is { } target) return $"I  Make an arrest   +{Math.Min(target.Gold, 6)}g bounty";
-        if (Pickup(pos) is { } d) return $"I  Take {Goods[d.Item]} x{d.Units}";
+        if (Fugitive(id, pos) is { } target) return $"{{Use}}  Make an arrest   +{Math.Min(target.Gold, 6)}g bounty";
+        if (Pickup(pos) is { } d) return $"{{Use}}  Take {Goods[d.Item]} x{d.Units}";
         if (pos.Y > 109) return "Drop down to interact";
         int side = Shop(pos.X);
         if (side >= 0)
         {
             int i = p.Choice;
-            return $"{Goods[i]}   Y  Buy {Price(side, i, true, p)}g    U  Sell {Price(side, i, false, p)}g    N  Next";
+            return $"{Goods[i]}   {{Buy}}  Buy {Price(side, i, true, p)}g    {{Sell}}  Sell {Price(side, i, false, p)}g    {{NextItem}}  Next";
         }
-        if (Near(pos.X, Clinic)) return $"I  Deliver tonic  +{(Recovered ? 7 : 20) + Freight(id, 1)}g";
-        if (State.Cart.Driver < 0 && CartNear(pos)) return "Backspace  Hitch cart   +32 kg";
+        if (Near(pos.X, Clinic)) return $"{{Use}}  Deliver tonic  +{(Recovered ? 7 : 20) + Freight(id, 1)}g";
+        if (State.Cart.Driver < 0 && CartNear(pos)) return "{Cart}  Hitch cart   +32 kg";
         if (Near(pos.X, Home) && FindSeller(id) is { } seller)
-            return $"Y  Buy {Goods[seller.Listing]}  {ListPrice(seller)}g     I  Use plot";
+            return $"{{Buy}}  Buy {Goods[seller.Listing]}  {ListPrice(seller)}g     {{Use}}  Use plot";
         if (Near(pos.X, Home) && p.Listing >= 0)
-            return $"Selling {Goods[p.Listing]}   {ListPrice(p)}g     F10  Reclaim";
+            return $"Selling {Goods[p.Listing]}   {ListPrice(p)}g     {{ListGoods}}  Reclaim";
         if (Near(pos.X, Home)) return p.House switch
         {
-            0 => "I  Build cabin   2 timber + 1 iron",
-            1 => "I  Expand  2 timber + 1 hide    F10  List item",
-            _ => "I  Collect herbs    F10  List item"
+            0 => "{Use}  Build cabin   2 timber + 1 iron",
+            1 => "{Use}  Expand  2 timber + 1 hide    {ListGoods}  List item",
+            _ => "{Use}  Collect herbs    {ListGoods}  List item"
         };
         int site = SiteAt(pos.X);
-        if (site == 4) return State.TrapAt < 0 ? "I  Set snare    K  Craft from timber + iron" :
-            State.TrapAt > State.Clock ? $"Trap set   {Math.Ceiling(State.TrapAt - State.Clock)}s" : "I  Collect hide";
+        if (site == 4) return State.TrapAt < 0 ? "{Use}  Set snare    {Craft}  Craft from timber + iron" :
+            State.TrapAt > State.Clock ? $"Trap set   {Math.Ceiling(State.TrapAt - State.Clock)}s" : "{Use}  Collect hide";
         if (site >= 0) return State.Clock >= State.Ready[site]
-            ? $"I  Gather {Goods[Sites[site].Item]} x{Sites[site].Count}"
+            ? $"{{Use}}  Gather {Goods[Sites[site].Item]} x{Sites[site].Count}"
             : $"Regrowing  {Math.Ceiling(State.Ready[site] - State.Clock)}s";
-        if (p.Towing) return "Backspace  Park cart    Cross town for +8g";
-        return p.Bag[Leaf] >= 2 ? "K  Brew tonic" : p.Bag[Tonic] > 0 ? "Clinic east   >" : "Tab  Pack and field guide";
+        if (p.Towing) return "{Cart}  Park cart    Cross town for +8g";
+        return p.Bag[Leaf] >= 2 ? "{Craft}  Brew tonic" : p.Bag[Tonic] > 0 ? "Clinic east   >" : "{Pack}  Pack and field guide";
     }
 
     public bool Act(int id, Vector2f pos, VillageAct act)
@@ -393,7 +393,7 @@ public sealed partial class Settlement
                 p.Choice = (p.Choice + 1) % Goods.Length;
                 return Tell(p, $"{Goods[p.Choice]}   x{p.Bag[p.Choice]}", true);
             case VillageAct.Drop:
-                if (!TrySpend(id, Keys[i])) return Fail("Select a carried item with N");
+                if (!TrySpend(id, Keys[i])) return Fail("Select a carried item");
                 SpawnDrop(pos, Keys[i], 1);
                 return Tell(p, $"Dropped {Goods[i]}", true);
             case VillageAct.Craft:
@@ -431,7 +431,7 @@ public sealed partial class Settlement
                     return Done($"Sold {Goods[i]}   +{price}g" + (freight > 0 ? "   +8g freight" : ""), i);
                 }
                 if (stock[i] == 0) return Fail("Sold out   Caravan due soon");
-                if (!Fits(i, 1)) return Fail("Too heavy   L drops the selected item");
+                if (!Fits(i, 1)) return Fail("Too heavy   Drop an item first");
                 if (act == VillageAct.Buy && p.Gold < price) return Fail("Short on gold   Gather nearby");
                 --stock[i]; ++p.Bag[i];
                 if (act == VillageAct.Steal)
@@ -461,7 +461,7 @@ public sealed partial class Settlement
         if (pos.Y > 109) return Fail("Get closer to the ground");
         if (Near(pos.X, Clinic))
         {
-            if (!TrySpend(id, "tonic")) return Fail("Bring tonic   K brews two herbs");
+            if (!TrySpend(id, "tonic")) return Fail("Bring tonic   Brew two herbs");
             int reward = Recovered ? 7 : 20;
             int bonus = PayFreight(id, 1);
             p.Gold += reward + bonus;
@@ -495,7 +495,7 @@ public sealed partial class Settlement
         {
             if (State.TrapAt < 0)
             {
-                if (!TrySpend(id, "snare")) return Fail("Need a snare   K for timber + ore");
+                if (!TrySpend(id, "snare")) return Fail("Craft a snare from timber and ore");
                 State.TrapAt = State.Clock + 12 - Math.Min(7, p.Skills.GetValueOrDefault("Trapping") / 2);
                 State.Trapper = id;
                 return Done("Snare set   Come back in 12s", Snare);
@@ -511,7 +511,7 @@ public sealed partial class Settlement
 
         var (_, Item, Count, Delay) = Sites[index];
         if (State.Ready[index] > State.Clock) return Fail("Give it time to recover");
-        if (!Fits(Item, Count)) return Fail("Pack full   L to drop");
+        if (!Fits(Item, Count)) return Fail("Pack full   Drop an item first");
         p.Bag[Item] += Count;
         p.Choice = Item;
         var skill = Item switch { Ore => "Mining", Wood => "Forestry", Grain => "Farming", _ => "Foraging" };
