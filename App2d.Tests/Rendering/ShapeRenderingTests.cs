@@ -221,6 +221,30 @@ public sealed class ShapeRenderingTests
         Assert.Equal(Color4b.Transparent, pixels[64 * 128 + 64]);
     }
 
+    [Theory]
+    [InlineData(1f, false)]
+    [InlineData(2f, true)]
+    public void WorldEllipseFillsAsymmetricAxesAndOutlinesInWorldUnits(float zoom, bool coversThreePixelsIn)
+    {
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.Transparent);
+        renderer.DrawWorldEllipse(Vector2f.Zero, new(24, 12), Color4b.Lime, Color4b.Red, 4);
+        renderer.DrawWorldEllipse(Vector2f.Zero, new(0, 10), Color4b.White);
+        renderer.EndFrame();
+
+        var pixels = graphics.ReadPixels();
+        var rx = (int)(24 * zoom);
+        var ry = (int)(12 * zoom);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + 64]);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + 64 + (int)(16 * zoom)]);
+        Assert.Equal(Color4b.Transparent, pixels[(64 - (int)(16 * zoom)) * 128 + 64]);
+        Assert.Equal(Color4b.Red, pixels[64 * 128 + 64 + rx - 1]);
+        Assert.Equal(coversThreePixelsIn ? Color4b.Red : Color4b.Lime, pixels[64 * 128 + 64 + rx - 3]);
+        Assert.Equal(Color4b.Red, pixels[(64 - ry + 1) * 128 + 64]);
+    }
+
     [Fact]
     public void AWorldCircleCanUseTheFullTableWhenOnlyItsRimIsOnScreen()
     {
@@ -329,6 +353,8 @@ public sealed class ShapeRenderingTests
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldSegment(Vector2f.Zero, Vector2f.UnitX, Color4b.Red, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldPolyline([Vector2f.Zero, Vector2f.UnitX], Color4b.Red, -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldCircle(Vector2f.Zero, 5, Color4b.Red, 0));
+        Assert.Throws<ArgumentException>(() => renderer.DrawWorldEllipse(Vector2f.Zero, new(5, 3), null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawWorldEllipse(Vector2f.Zero, new(-1, 3), Color4b.Red));
         Assert.Throws<ArgumentException>(() => renderer.DrawWorldConvexPolygon([Vector2f.Zero, Vector2f.UnitX, Vector2f.UnitY], null));
         Assert.Throws<ArgumentException>(() => RenderMaterial2D.FromColors());
         renderer.EndFrame();

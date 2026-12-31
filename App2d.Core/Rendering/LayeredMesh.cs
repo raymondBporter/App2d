@@ -214,8 +214,6 @@ public sealed partial class LayeredMesh(int initialCapacity = 32768)
     public void Disk(Vector2f center, float radius, Color4b color) => Disk(new Vector3f(center, 0), radius, color);
     [OverloadResolutionPriority(1)]
     public void Disk(Vector3f center, float radius, Color4b color, bool dome = false) => _geometry.Disk(center, radius, new(color, Layer), dome);
-    public void Ellipse(Vector2f center, Vector2f radii, Func<Vector2f, Vector3f> place, Color4b color, int segments = 24) =>
-        _geometry.Ellipse(center, radii, place, new(color, Layer), segments);
     public void Line(Vector2f start, Vector2f end, float width, Color4b color) => Line(new Vector3f(start, 0), new Vector3f(end, 0), width, color);
     [OverloadResolutionPriority(1)]
     public void Line(Vector3f start, Vector3f end, float width, Color4b color) => _geometry.Line(start, end, width, new(color, Layer), CapSides(width * 0.5f));

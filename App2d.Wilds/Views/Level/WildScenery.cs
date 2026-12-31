@@ -16,7 +16,7 @@ internal sealed class WildScenery
     private enum Age { Ferns, Keeps, Dust }
     private static readonly Rectangle2D Paper = Rectangle2D.Create(new(0, 0), new(1, 1));
     private Renderer2D _r = null!;
-    private float _unit, _w, _cameraX, _rise, _wind, _storm, _t, _travel, _lastTime;
+    private float _unit, _worldUnit, _w, _cameraX, _rise, _wind, _storm, _t, _travel, _lastTime;
     private Age _age;
 
     private static float Sin(float a) => MathF.Sin(a);
@@ -48,16 +48,8 @@ internal sealed class WildScenery
     private void Line(float x, float y, float x2, float y2, float width, Color4b color) =>
         _r.DrawWorldSegment(P(x, y), P(x2, y2), color, MathF.Max(.7f, width * _unit));
 
-    private void Oval(float x, float y, float rx, float ry, Color4b color, int sides = 14)
-    {
-        Span<Vector2f> p = stackalloc Vector2f[sides];
-        for (int i = 0; i < sides; ++i)
-        {
-            var (s, c) = MathF.SinCos(MathF.Tau * i / sides);
-            p[i] = P(x + c * rx, y + s * ry);
-        }
-        _r.DrawWorldConvexPolygon(p, color);
-    }
+    private void Oval(float x, float y, float rx, float ry, Color4b color) =>
+        _r.DrawWorldEllipse(P(x, y), new(rx * _worldUnit, ry * _worldUnit), color);
 
     private void Wash(float y1, float y2, Color4b top, Color4b bottom)
     {
@@ -70,6 +62,7 @@ internal sealed class WildScenery
     {
         _r = renderer;
         _unit = renderer.View.TargetBounds.Height / 1000f;
+        _worldUnit = _unit / renderer.View.PixelsPerWorldUnit;
         _w = renderer.View.TargetBounds.Width / _unit;
         var centre = renderer.View.DeviceToWorld(renderer.View.TargetBounds.Center);
         _cameraX = centre.X;
@@ -96,9 +89,9 @@ internal sealed class WildScenery
         for (int i = 6; i > 0; --i)
         {
             float r = 60 + i * i * 4;
-            Oval(sunX, sunY, r, r, new(255, 222, 125, (int)((43 - i * 5) * (1 - _storm))), 48);
+            Oval(sunX, sunY, r, r, new(255, 222, 125, (int)((43 - i * 5) * (1 - _storm))));
         }
-        Oval(sunX, sunY, 57, 57, Fade(new(255, 250, 192), 255 - 221 * _storm), 48);
+        Oval(sunX, sunY, 57, 57, Fade(new(255, 250, 192), 255 - 221 * _storm));
         Clouds();
         Lightning();
         Flock();
@@ -136,15 +129,15 @@ internal sealed class WildScenery
                     row == 0 ? new(81, 105, 131) : new Color4b(47, 60, 86), _storm);
                 var light = Color4b.Lerp(c, new(255, 248, 212), .54f - .43f * _storm);
                 var shade = Color4b.Lerp(c, new(75, 111, 141), .18f + .09f * _storm);
-                Oval(x + 18 * s, y, 203 * s, 15 * h, shade, 22);
+                Oval(x + 18 * s, y, 203 * s, 15 * h, shade);
                 for (int b = 0; b < 5; ++b)
                 {
                     float cx = x + s * (b - 2) * 54, r = 32 + 19 * Noise(k + b) + (2 - Math.Abs(b - 2)) * 21;
                     float cy = y - .35f * r * h;
-                    Oval(cx, cy - 4 * h, r * s, r * h * .67f, light, 20);
-                    Oval(cx + 5 * s, cy + 3 * h, r * s, r * h * .66f, c, 20);
+                    Oval(cx, cy - 4 * h, r * s, r * h * .67f, light);
+                    Oval(cx + 5 * s, cy + 3 * h, r * s, r * h * .66f, c);
                 }
-                Oval(x + 12 * s, y + 4 * h, 170 * s, 12 * h, shade, 18);
+                Oval(x + 12 * s, y + 4 * h, 170 * s, 12 * h, shade);
                 Oval(x - 122 * s, y + 26 * h, 76 * s, 3 * h, c);
                 Oval(x + 94 * s, y + 35 * h, 41 * s, 2 * h, c);
             }
@@ -256,7 +249,7 @@ internal sealed class WildScenery
                 }
                 else
                 {
-                    Oval(x, y + 4, 44, 21 + 18 * Noise(i + 6), c, 10);
+                    Oval(x, y + 4, 44, 21 + 18 * Noise(i + 6), c);
                     if (i % 5 == 0 || Noise(i + 47) > .87f)
                     {
                         float h = 49 + 106 * Noise(i + 33);
@@ -307,8 +300,8 @@ internal sealed class WildScenery
             right[j] = P(tx, ty + r);
         }
         _r.DrawWorldQuadStrip(left, right, ink);
-        Oval(x, y, 72 * s, 39 * s, ink, 30);
-        Oval(x + 37 * s, y - 7 * s, 43 * s, 34 * s, ink, 22);
+        Oval(x, y, 72 * s, 39 * s, ink);
+        Oval(x + 37 * s, y - 7 * s, 43 * s, 34 * s, ink);
         for (int j = 0; j < 23; ++j)
         {
             float u = j / 22f;
@@ -321,7 +314,7 @@ internal sealed class WildScenery
         _r.DrawWorldQuadStrip(left, right, ink);
         Oval(headX + 6 * s, headY, 16 * s, 11 * s, ink);
         Oval(headX + 16 * s, headY + 3 * s, 13 * s, 7 * s, ink);
-        Oval(headX + 8 * s, headY - 2 * s, 1.4f * s, 1.4f * s, shadow, 8);
+        Oval(headX + 8 * s, headY - 2 * s, 1.4f * s, 1.4f * s, shadow);
     }
 
     private void Castle(float x, float y, Color4b ink)

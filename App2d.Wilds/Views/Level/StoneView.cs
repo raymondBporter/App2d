@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Rendering;
 using App2d.Rendering;
 using App2d.Simulation.Wilds;
@@ -149,7 +150,7 @@ public static class StoneView
     {
         if (MathF.Abs(sweep) < .01f) return;
         Span<Vector2f> path = stackalloc Vector2f[33];
-        for (var i = 0; i < path.Length; i++) path[i] = p + Ray(start + sweep * i / 32) * r;
+        VertexGenerator2D.WriteArc(path, p, new(r), start, sweep);
         g.DrawWorldPolyline(path, color, width);
     }
 

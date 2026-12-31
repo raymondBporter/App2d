@@ -5,6 +5,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
 using static App2d.Core.Rendering.Paints;
 
@@ -15,16 +16,10 @@ public static class ElementalBodies
     private const string Foam = "#e0ffff", Spray = "#66efff", Surf = "#18baf2", Sea = "#1260c2", Deep = "#102c74";
     private const string Coal = "#751534", Red = "#ef3222", Orange = "#ff8516", Gold = "#ffdb35", Hot = "#fffac4";
 
-    private static RenderGraphic Facet(string fill, float layer, params Vector2f[] points) =>
-        RenderGraphic.Shape(SimplePolygon2D.Create(points), Paint(fill), layer);
-
-    private static RenderGraphic Oval(string fill, float layer, float x, float y, float w, float h) =>
-        RenderGraphic.Shape(Ellipse2D.Create(new(w, h), new(x, y)), Paint(fill), layer);
-
     private static RenderGraphic Eyes(string shadow, string light) => RenderGraphic.Group(
-        Facet(shadow, -.04f, new(-.125f, .09f), new(.13f, .01f), new(.256f, .085f), new(.218f, -.065f), new(.04f, -.096f), new(-.067f, -.05f)),
-        Facet(light, -.05f, new(-.065f, .035f), new(.108f, -.012f), new(.032f, -.059f), new(-.03f, -.035f)),
-        Facet(light, -.05f, new(.16f, -.012f), new(.236f, .038f), new(.205f, -.042f), new(.176f, -.047f)));
+        Polygon(shadow, -.04f, new(-.125f, .09f), new(.13f, .01f), new(.256f, .085f), new(.218f, -.065f), new(.04f, -.096f), new(-.067f, -.05f)),
+        Polygon(light, -.05f, new(-.065f, .035f), new(.108f, -.012f), new(.032f, -.059f), new(-.03f, -.035f)),
+        Polygon(light, -.05f, new(.16f, -.012f), new(.236f, .038f), new(.205f, -.042f), new(.176f, -.047f)));
 
     // Each stone has a broken top plane, a shadow face and a narrow chipped edge.
     private static RenderGraphic Rock(float x, float y, float w, float h, bool far = false)
@@ -42,10 +37,10 @@ public static class ElementalBodies
         var r = P(.42f, -.38f);
         return RenderGraphic.Group(
             RenderGraphic.Shape(SimplePolygon2D.Create([a, b, c, d, e, f, g]), Paint(far ? "#605359" : "#907566", .028f, "#302a38")),
-            Facet(far ? "#89766b" : "#d2ad84", -.002f, a, b, c, d, q, p),
-            Facet(far ? "#41394b" : "#5a4a50", -.004f, a, p, P(-.25f, -.46f), r, e, f, g),
-            Facet(far ? "#786560" : "#b78e69", -.006f, q, d, e, r),
-            Facet(far ? "#aa916f" : "#f0cc96", -.008f, b, c, P(-.26f, .78f), p));
+            Polygon(far ? "#89766b" : "#d2ad84", -.002f, a, b, c, d, q, p),
+            Polygon(far ? "#41394b" : "#5a4a50", -.004f, a, p, P(-.25f, -.46f), r, e, f, g),
+            Polygon(far ? "#786560" : "#b78e69", -.006f, q, d, e, r),
+            Polygon(far ? "#aa916f" : "#f0cc96", -.008f, b, c, P(-.26f, .78f), p));
     }
 
     public static ImmutableArray<Attachment> Earth(PersonContacts contacts = default)
@@ -53,8 +48,8 @@ public static class ElementalBodies
         var pieces = ImmutableArray.CreateBuilder<Attachment>();
         pieces.Add(Attachment.Graphic("granite", BodyArt, RenderGraphic.Group(
             Rock(0, .05f, .29f, .23f, true), Rock(0, .29f, .31f, .24f), Rock(0, .59f, .5f, .34f),
-            Facet("#49383f", -.012f, new(.16f, .89f), new(.01f, .62f), new(.13f, .59f), new(-.04f, .33f), new(.03f, .54f), new(-.09f, .6f)),
-            Facet("#ffbf43", -.014f, new(.135f, .845f), new(.002f, .596f), new(.091f, .58f), new(.015f, .449f), new(.045f, .556f), new(-.047f, .592f))),
+            Polygon("#49383f", -.012f, new(.16f, .89f), new(.01f, .62f), new(.13f, .59f), new(-.04f, .33f), new(.03f, .54f), new(-.09f, .6f)),
+            Polygon("#ffbf43", -.014f, new(.135f, .845f), new(.002f, .596f), new(.091f, .58f), new(.015f, .449f), new(.045f, .556f), new(-.047f, .592f))),
             colliders: PartCollider.Optional("body", contacts.Torso, Capsule2.Create(default, new(0, .58f), .34f))));
         pieces.Add(Attachment.Graphic("basalt", HeadArt, RenderGraphic.Group(
             Rock(.05f, -.16f, .25f, .17f, true), Rock(0, .01f, .325f, .26f), Eyes("#2c2732", "#ffdf5d")), -.13f,
@@ -85,8 +80,7 @@ public static class ElementalBodies
         RenderGraphic.Shape(SimplePolygon2D.Create(points), Paint(fill), layer, effects: [wave]);
 
     public static RenderGraphic WaterShot() => RenderGraphic.Group(
-        Facet(Deep, 0, new(-.38f, .1f), new(.02f, .184f), new(.15f, .147f), new(.213f, .03f), new(.18f, -.119f),
-            new(.038f, -.178f), new(-.34f, -.09f), new(-.165f, -.015f)),
+        Polygon(Deep, 0, new(-.38f, .1f), new(.02f, .184f), new(.15f, .147f), new(.213f, .03f), new(.18f, -.119f), new(.038f, -.178f), new(-.34f, -.09f), new(-.165f, -.015f)),
         Oval(Surf, -.01f, .018f, .008f, .17f, .15f), Oval(Spray, -.02f, .05f, .04f, .124f, .1f),
         Oval(Foam, -.03f, .086f, .08f, .058f, .037f), Oval(Spray, 0, -.37f, -.04f, .044f, .027f));
 

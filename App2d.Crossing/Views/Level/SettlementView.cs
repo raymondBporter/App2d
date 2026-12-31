@@ -25,7 +25,7 @@ public static class SettlementView
         public void Tri(float a, float b, float d, float e, float f, float g, Color4b c, float outline = 1.5f) =>
             r.DrawWorldConvexPolygon([P(a, b), P(d, e), P(f, g)], c, outline > 0 ? Ink : null, outline);
         public void Line(float a, float b, float d, float e, Color4b c, float width) =>
-            r.DrawWorldSegment(P(a, b), P(d, e), c, width * r.PixelsPerWorldUnit);
+            r.DrawWorldSegment(P(a, b), P(d, e), c, width, units: StrokeUnits2D.World);
         public void Disc(float a, float b, float size, Color4b c, float border = 1.3f)
         {
             if (border > 0) r.DrawWorldDisk(P(a, b), size + border, Ink);
@@ -274,7 +274,7 @@ public static class SettlementView
                     if (trapping)
                     {
                         Line(6, 48, 6, 30, Pine, 2);
-                        r.DrawWorldCircle(P(6, 19), 11, Pine, 2 * r.PixelsPerWorldUnit);
+                        r.DrawWorldCircle(P(6, 19), 11, Pine, 2, StrokeUnits2D.World);
                         if (caught) Item(5, 6, 19);
                     }
                     break;
@@ -314,7 +314,7 @@ public static class SettlementView
                     Tri(a - 7, b + 7, a - 11, b + 11, a + 4, b + 8, Pine, 1);
                     Line(a - 5, b + 3, a + 5, b - 2, Pine, 2);
                     break;
-                case 6: r.DrawWorldCircle(P(a, b), 8, Brass, 3 * r.PixelsPerWorldUnit); break;
+                case 6: r.DrawWorldCircle(P(a, b), 8, Brass, 3, StrokeUnits2D.World); break;
             }
         }
     }

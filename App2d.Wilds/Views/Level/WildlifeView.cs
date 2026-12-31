@@ -212,15 +212,7 @@ public static class WildlifeView
         }
         public void Tri(float x, float y, float xx, float yy, float tx, float ty, Color4b fill, bool edge = true) =>
             renderer.DrawWorldConvexPolygon([Point(x, y), Point(xx, yy), Point(tx, ty)], fill, edge ? Ink : null, 1.5f * scale);
-        public void Oval(float x, float y, float rx, float ry, Color4b fill, bool edge = true)
-        {
-            Span<Vector2f> ring = stackalloc Vector2f[16];
-            for (var i = 0; i < ring.Length; i++)
-            {
-                var (s, c) = SinCos(i * Tau / ring.Length);
-                ring[i] = Point(x + c * rx, y + s * ry);
-            }
-            renderer.DrawWorldConvexPolygon(ring, fill, edge ? Ink : null, 1.75f * scale);
-        }
+        public void Oval(float x, float y, float rx, float ry, Color4b fill, bool edge = true) =>
+            renderer.DrawWorldEllipse(Point(x, y), new(rx * scale, ry * scale * vertical), fill, edge ? Ink : null, 1.75f * scale);
     }
 }

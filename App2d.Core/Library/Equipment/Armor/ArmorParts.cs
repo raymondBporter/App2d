@@ -78,14 +78,5 @@ internal static class ArmorParts
         }
     }
 
-    internal static RenderGraphic Patch(string color, float layer, params Vector2f[] points) =>
-        RenderGraphic.Shape(SimplePolygon2D.Create(points), Paints.Paint(color), layer);
-
-    internal static RenderGraphic Oval(string color, float layer, float x, float y, float rx, float ry) =>
-        RenderGraphic.Shape(Ellipse2D.Create(new(rx, ry), new(x, y)), Paints.Paint(color), layer);
-
-    internal static RenderGraphic Line(string color, float layer, float width, params ImmutableArray<Vector2f> points) =>
-        RenderGraphic.Path(points, Paints.Paint(color, stroke: width), layer);
-
     internal static ConvexPolygon2D Shade(params ImmutableArray<Vector2f> corners) => ConvexPolygon2D.Create(corners);
 }

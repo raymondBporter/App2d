@@ -233,6 +233,29 @@ public sealed partial class Renderer2D : ICanvas2D
         DrawWorldConvexPolygon(points[..segments], color);
     }
 
+    /// <summary>Draws a filled world-space ellipse without allocating a shape or material.</summary>
+    public void DrawWorldEllipse(Vector2f center, Vector2f radii, Color4b color) =>
+        DrawWorldEllipse(center, radii, color, null, 0f);
+
+    /// <summary>Draws a world-space ellipse with optional fill and outline, without allocating a shape or material.</summary>
+    public void DrawWorldEllipse(Vector2f center, Vector2f radii, Color4b? fillColor,
+        Color4b? outlineColor = null, float strokeWidth = 0f, StrokeUnits2D units = StrokeUnits2D.World)
+    {
+        RequireFrame();
+        Ensure.Finite(center);
+        Ensure.NonNegative(radii);
+        if (fillColor is null && outlineColor is null)
+        {
+            throw new ArgumentException("Provide a fill color, an outline color, or both.", nameof(fillColor));
+        }
+
+        if (radii.X == 0 || radii.Y == 0) return;
+        Span<Vector2f> points = stackalloc Vector2f[VertexGenerator2D.UnitCircleSegments];
+        var segments = ShapeTessellation2D.CurveSegments(MathF.Max(radii.X, radii.Y), View.WorldToDeviceMatrix);
+        VertexGenerator2D.WriteEllipse(points[..segments], center, radii);
+        DrawWorldConvexPolygon(points[..segments], fillColor, outlineColor, strokeWidth, units);
+    }
+
     /// <summary>Draws a world-space circle outline with width in device pixels or world units.</summary>
     public void DrawWorldCircle(Vector2f center, float radius, Color4b color,
         float strokeWidth = 2f, StrokeUnits2D units = StrokeUnits2D.Pixels)

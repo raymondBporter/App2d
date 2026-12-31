@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
+using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Equipment.Armor.ArmorParts;
 
 namespace App2d.Core.Library.Equipment.Armor;
@@ -31,13 +32,13 @@ public sealed partial record ArmorSet
 
         const string socket = "#221f2a", glow = "#74e7cc";
         return RenderGraphic.Group(lining, crown, crack,
-            Patch(socket, -.144f, new(-.202f, .128f), new(-.139f, .156f), new(-.008f, .082f),
+            Polygon(socket, -.144f, new(-.202f, .128f), new(-.139f, .156f), new(-.008f, .082f),
                 new(-.012f, .006f), new(-.087f, -.047f), new(-.184f, -.025f), new(-.221f, .043f)),
-            Patch(socket, -.144f, new(.097f, .081f), new(.257f, .147f), new(.291f, .115f),
+            Polygon(socket, -.144f, new(.097f, .081f), new(.257f, .147f), new(.291f, .115f),
                 new(.282f, .015f), new(.222f, -.038f), new(.135f, -.023f), new(.097f, .023f)),
             Oval(glow, -.146f, -.087f, .047f, .022f, .028f),
             Oval(glow, -.146f, .219f, .047f, .021f, .028f),
-            Patch(socket, -.144f, new(.047f, .009f), new(.105f, -.103f), new(.079f, -.127f),
+            Polygon(socket, -.144f, new(.047f, .009f), new(.105f, -.103f), new(.079f, -.127f),
                 new(.043f, -.105f), new(.009f, -.123f), new(-.014f, -.1f)),
             Line(Bone.Shadow, -.144f, .022f, new(-.215f, -.085f), new(-.13f, -.13f), new(-.106f, -.201f)),
             Line(Bone.Shadow, -.144f, .022f, new(.285f, -.088f), new(.207f, -.134f), new(.185f, -.196f)),
@@ -55,7 +56,7 @@ public sealed partial record ArmorSet
         {
             "cuirass" => RibCage(),
             "fauld" => RenderGraphic.Group(
-                Patch(shade, 0, new(-.201f, .118f), new(0, .08f), new(.203f, .116f), new(.15f, -.064f),
+                Polygon(shade, 0, new(-.201f, .118f), new(0, .08f), new(.203f, .116f), new(.15f, -.064f),
                     new(.061f, -.106f), new(-.065f, -.106f), new(-.172f, -.054f)),
                 Line(ivory, -.002f, .06f, new(-.177f, .097f), new(-.078f, .047f), new(.004f, -.056f),
                     new(.083f, .048f), new(.18f, .094f)),
@@ -87,7 +88,7 @@ public sealed partial record ArmorSet
     {
         var ribs = new List<RenderGraphic>
         {
-            Patch(Bone.Ink, 0, new(-.188f, .023f), new(-.158f, .57f), new(-.102f, .656f),
+            Polygon(Bone.Ink, 0, new(-.188f, .023f), new(-.158f, .57f), new(-.102f, .656f),
                 new(.12f, .656f), new(.178f, .554f), new(.186f, .023f)),
             Line(Bone.Shadow, -.002f, .054f, new(.03f, .076f), new(.049f, .584f)),
             Line(Bone.Fill, -.004f, .049f, new(-.137f, .572f), new(.036f, .527f), new(.148f, .579f)),

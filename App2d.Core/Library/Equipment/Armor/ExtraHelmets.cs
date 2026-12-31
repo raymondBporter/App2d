@@ -1,6 +1,7 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
+using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Equipment.Armor.ArmorParts;
 
 namespace App2d.Core.Library.Equipment.Armor;
@@ -33,7 +34,7 @@ public static class ExtraHelmets
         return RenderGraphic.Group(dome,
             Line(Light, -.142f, .021f, new(-.054f, .322f), new(.048f, .319f), new(.141f, .284f)),
             Line(Steel.Ink, -.142f, .018f, new(-.208f, .158f), new(.099f, .128f), new(.312f, .164f)),
-            Patch(Dark, -.143f, new(-.157f, .102f), new(.306f, .103f), new(.304f, .053f),
+            Polygon(Dark, -.143f, new(-.157f, .102f), new(.306f, .103f), new(.304f, .053f),
                 new(.078f, .021f), new(-.146f, .048f)),
             Oval(Dark, -.143f, -.049f, -.046f, .022f, .022f),
             Oval(Dark, -.143f, .046f, -.067f, .022f, .022f),
@@ -55,9 +56,9 @@ public static class ExtraHelmets
             Line(Steel.Ink, -.142f, .064f, new(-.337f, .08f), new(-.108f, .168f), new(.108f, .18f), new(.333f, .126f)),
             Line(Brass, -.143f, .041f, new(-.337f, .08f), new(-.108f, .168f), new(.108f, .18f), new(.333f, .126f)),
             Line(Brass, -.144f, .043f, new(-.009f, .391f), new(.039f, .297f), new(.062f, .181f)),
-            behind ? RenderGraphic.Empty : RenderGraphic.Shape(SimplePolygon2D.Create([
+            behind ? RenderGraphic.Empty : Polygon(Paints.Paint(Brass, .012f), -.145f,
                 new(.013f, .196f), new(.106f, .196f), new(.098f, .048f), new(.116f, -.022f),
-                new(.065f, -.076f), new(.014f, -.032f), new(.03f, .045f)]), Paints.Paint(Brass, .012f), -.145f),
+                new(.065f, -.076f), new(.014f, -.032f), new(.03f, .045f)),
             Oval(Light, -.146f, .06f, .17f, .021f, .021f));
     }
 

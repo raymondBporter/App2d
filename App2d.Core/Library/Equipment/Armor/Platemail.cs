@@ -1,5 +1,6 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
+using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Equipment.Armor.ArmorParts;
 
 namespace App2d.Core.Library.Equipment.Armor;
@@ -27,7 +28,7 @@ public sealed partial record ArmorSet
             Line(Platemail.Ink, -.142f, .014f, new(-.32f, .255f), new(.32f, .255f)),
             Oval("#dce3ec", -.143f, -.243f, .182f, .019f, .019f),
             Oval("#dce3ec", -.143f, -.232f, -.126f, .019f, .019f),
-            behind ? RenderGraphic.Empty : Patch("#151f2e", -.143f, new(-.132f, .107f), new(.329f, .107f),
+            behind ? RenderGraphic.Empty : Polygon("#151f2e", -.143f, new(-.132f, .107f), new(.329f, .107f),
                 new(.329f, .042f), new(-.133f, .021f), new(-.159f, .063f)));
     }
 }

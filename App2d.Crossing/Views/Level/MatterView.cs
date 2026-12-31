@@ -18,10 +18,10 @@ public static class MatterView
         private readonly float _c = Cos(angle), _s = Sin(angle);
         public Vector2f P(float x, float y) => origin + new Vector2f(_c * x + _s * y, _c * y - _s * x);
         public void Line(float x, float y, float u, float v, float w, Color4b c) =>
-            r.DrawWorldSegment(P(x, y), P(u, v), c, w * r.PixelsPerWorldUnit);
+            r.DrawWorldSegment(P(x, y), P(u, v), c, w, units: StrokeUnits2D.World);
         public void Dot(float x, float y, float radius, Color4b c) => r.DrawWorldDisk(P(x, y), radius, c);
         public void Ring(float x, float y, float radius, float width, Color4b c) =>
-            r.DrawWorldCircle(P(x, y), radius, c, width * r.PixelsPerWorldUnit);
+            r.DrawWorldCircle(P(x, y), radius, c, width, StrokeUnits2D.World);
         public void Tri(float a, float b, float c, float d, float e, float f, Color4b color) =>
             r.DrawWorldConvexPolygon([P(a, b), P(c, d), P(e, f)], color);
         public void Box(float x, float y, float w, float h, Color4b color) =>

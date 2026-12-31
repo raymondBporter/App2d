@@ -77,13 +77,12 @@ public sealed class FrontierView : IDisposable
 
     public static void Plank(Renderer2D r, Vector2f a, Vector2f b, float width)
     {
-        var scale = r.PixelsPerWorldUnit;
-        r.DrawWorldSegment(a, b, Ink, (width + 4) * scale);
-        r.DrawWorldSegment(a, b, Bark, width * scale);
+        r.DrawWorldSegment(a, b, Ink, width + 4, units: StrokeUnits2D.World);
+        r.DrawWorldSegment(a, b, Bark, width, units: StrokeUnits2D.World);
         var d = Vector2f.Normalize(b - a);
         var edge = new Vector2f(-d.Y, d.X) * (width * .19f);
-        r.DrawWorldSegment(a + edge, b + edge, Wood, width * .56f * scale);
-        r.DrawWorldSegment(a + edge * 2, Vector2f.Lerp(a, b, .72f) + edge * 2, Light, scale);
+        r.DrawWorldSegment(a + edge, b + edge, Wood, width * .56f, units: StrokeUnits2D.World);
+        r.DrawWorldSegment(a + edge * 2, Vector2f.Lerp(a, b, .72f) + edge * 2, Light, 1, units: StrokeUnits2D.World);
     }
 
     private void DrawPen(Renderer2D r, PenGate gate)
