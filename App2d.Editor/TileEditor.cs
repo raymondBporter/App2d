@@ -342,6 +342,8 @@ public sealed class TileEditor : IDisposable
         InspectorView.RefreshFromEditor();
     }
 
+    internal void CancelThingPlacement() => _isPlacingThing = false;
+
     internal void ApplyPositionDefinition(long? definitionId, string typeKey, ThingDefinitionProperties properties, string? asset = null)
     {
         Ensure.NotNull(properties);
@@ -523,6 +525,12 @@ public sealed class TileEditor : IDisposable
 
     private void UpdateThings(InputState input)
     {
+        if (IsPointerOverUi)
+        {
+            if (!input.Mouse.IsDown(MouseButtons.Left)) CommitThingDrag();
+            return;
+        }
+
         if (_isPlacingThing && input.Mouse.WasPressed(MouseButtons.Left))
         {
             PlaceThing();

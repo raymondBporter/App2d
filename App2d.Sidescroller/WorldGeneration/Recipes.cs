@@ -45,7 +45,7 @@ internal static class Recipes
             ],
             [
                 Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"), Easy("giant-toad"),
-                Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
                 Hard("maul-brute"), Hard("minotaur-club"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],
@@ -57,7 +57,7 @@ internal static class Recipes
             ],
             [
                 Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
-                Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
                 Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],

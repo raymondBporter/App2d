@@ -1,19 +1,26 @@
 using App2d.Animation;
 using App2d.Core.Animation;
+using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Library.Actors.Flyers;
+using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Snakes;
 using App2d.Core.Library.Actors.Toads;
+using App2d.Core.Library.Equipment.Armor;
 
 namespace App2d.Cast;
 
-/// <summary>The quadruped and flying beasts.</summary>
+/// <summary>The beasts.</summary>
 public static partial class Roster
 {
     private const string BullKey = "bull";
     private const string BearKey = "bear";
     private const string WolfKey = "wolf";
     private const string GiantToadKey = "giant-toad";
+    private const string GiantRatKey = "giant-rat";
+    private const string RatmanKey = "ratman";
+    private const string GiantSnakeKey = "giant-snake";
     private const string HawkKey = "hawk";
 
     /// <summary>A brown bull that lowers its head and charges.</summary>
@@ -170,6 +177,101 @@ public static partial class Roster
             Health = 4,
             KnockbackResistance = .8f,
             EditorColor = new(123, 141, 161)
+        };
+    }
+
+    public static EnemyType GiantRat => ResolveEnemy(GiantRatKey);
+
+    private static EnemyType CreateGiantRat()
+    {
+        var snap = QuadrupedClips.Snap;
+        var character = new Combatant
+        {
+            Name = GiantRatKey,
+            Skeleton = QuadrupedSkeleton.Wolf,
+            Body = CreatureBodies.GiantRat,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = QuadrupedClips.Idle,
+                [CharacterAnimator.Walk] = QuadrupedClips.Run,
+                [CharacterAnimator.Hit] = QuadrupedClips.Hit,
+                [CharacterAnimator.Death] = QuadrupedClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, snap)
+                {
+                    Hits = [Hit("bite", snap, "strike", "recover", "bite", new(1, "hit"))],
+                    Cues = [new("squeak", .05f, "rat-squeak")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(1.55f, 1.1f, new(-.1f, .55f)),
+        };
+        return new("Giant rat", character, new()
+        {
+            WalkSpeed = 1.9f, Range = 1.25f, VerticalRange = 1.1f, Cooldown = 1.15f, RespectTerrain = true,
+        })
+        {
+            Health = 2, KnockbackResistance = .75f, EditorColor = new(119, 105, 89)
+        };
+    }
+
+    public static EnemyType Ratman => ResolveEnemy(RatmanKey);
+
+    private static EnemyType CreateRatman(GameResources resources, int? seed = null)
+    {
+        var random = new Random(seed ?? 0);
+        var weapon = random.Next(2) == 0 ? "spear" : "sword";
+        var armor = ScrapArmor(resources, random, ArmorSet.Leather, ArmorSet.StuddedLeather);
+        if (!armor.Any(piece => piece.Mount == PersonSkeleton.BodyArt))
+        {
+            var leather = random.Next(2) == 0 ? ArmorSet.Leather : ArmorSet.StuddedLeather;
+            armor = armor.Add(resources.Get<CharacterPart>(leather.PartKey("cuirass")).Bind(PersonSkeleton.BodyArt));
+        }
+        var ratman = new Humanoid(RatmanKey, "Ratman", weapon)
+        {
+            Look = new() { Wrap = "#844633" },
+            Control = new() { WalkSpeed = 1.85f, Cooldown = .9f, RespectTerrain = true },
+            Health = 5,
+            EditorColor = new(190, 115, 67),
+        };
+        var type = CreateHumanoid(resources, ratman, [.. CreatureBodies.Ratman, .. armor]);
+        return seed is null ? type with { Loadout = value => CreateRatman(resources, value) } : type;
+    }
+
+    public static EnemyType GiantSnake => ResolveEnemy(GiantSnakeKey);
+
+    private static EnemyType CreateGiantSnake()
+    {
+        var bite = SnakeClips.Bite;
+        var character = new Combatant
+        {
+            Name = GiantSnakeKey,
+            Skeleton = SnakeSkeleton.Skeleton,
+            Body = CreatureBodies.GiantSnake,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = SnakeClips.Idle,
+                [CharacterAnimator.Walk] = SnakeClips.Slither,
+                [CharacterAnimator.Hit] = SnakeClips.Hit,
+                [CharacterAnimator.Death] = SnakeClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, bite)
+                {
+                    Hits = [Hit("bite", bite, "strike", "recover", "bite", new(2, "hit"))],
+                    Cues = [Cue("hiss", bite, "hiss", "snake-hiss")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(2.6f, 1f, new(0, .5f)),
+        };
+        return new("Giant snake", character, new()
+        {
+            WalkSpeed = 1.65f, Range = 2f, VerticalRange = 1.25f, Cooldown = .87f, RespectTerrain = true,
+        })
+        {
+            Health = 7, VenomousBite = true, EditorColor = new(65, 140, 96)
         };
     }
 

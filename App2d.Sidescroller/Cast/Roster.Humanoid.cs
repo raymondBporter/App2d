@@ -104,7 +104,7 @@ public static partial class Roster
     /// <summary>A graft keeps its host's numbering, so this carries the person's mounts onto anyone built on a person.</summary>
     private static SkeletonMap2D PersonMounts => Minotaur.Graft.Host;
 
-    private static EnemyType CreateHumanoid(GameResources resources, Humanoid who)
+    private static EnemyType CreateHumanoid(GameResources resources, Humanoid who, ImmutableArray<Attachment>? customBody = null)
     {
         var (build, look) = (who.Build, who.Look);
         var wings = who.Control.Flight is null ? null : Wings.OnPerson;
@@ -115,9 +115,10 @@ public static partial class Roster
         // In the air the attack plays over the beating wings.
         var kit = Arm(resources.Get<WeaponDefinition>(who.Weapon), PersonMounts, 1f, static clip => clip, wings is null ? null : PersonSkeleton.UpperBody, centaurCharge: false, scrapeTime: 0f);
 
+        var humanHead = !who.BullHead && customBody is null;
         var hasHelmet = false;
         var armor = look.ArmorSeed is { } seed
-            ? RandomUpperArmor(resources, seed, allowHelmet: !who.BullHead, out hasHelmet)
+            ? RandomUpperArmor(resources, seed, allowHelmet: humanHead, out hasHelmet)
             : [.. look.Armor.Select(piece => resources.Get<CharacterPart>(piece.Part).Bind(piece.Mount))];
 
         var worn = ImmutableArray.CreateBuilder<Worn>();
@@ -126,10 +127,10 @@ public static partial class Roster
             var part = look.Spotted ? PersonWardrobe.SpottedHide(shirt, build.Skin, build.Torso, build.Width) : PersonWardrobe.Shirt(shirt, build.Torso, build.Width);
             worn.Add(part.Wear(PersonSkeleton.BodyArt));
         }
-        if (!who.BullHead && !hasHelmet) worn.Add(PersonFace.Wear(PersonSkeleton.HeadArt, build.Head, look.Face));
+        if (humanHead && !hasHelmet) worn.Add(PersonFace.Wear(PersonSkeleton.HeadArt, build.Head, look.Face));
         worn.Add(kit.Held);
         if (look.Wrap is { } wrap) worn.Add(new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, wrap, wide: build.Width > 1.25f)));
-        if (look.Hair is { } hair && !who.BullHead && look.ArmorSeed is null)
+        if (look.Hair is { } hair && humanHead && look.ArmorSeed is null)
         {
             worn.Add(new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, hair.Color, hair.Large)));
             if (hair.Beard) worn.Add(new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, hair.Color, hair.Large)));
@@ -186,7 +187,7 @@ public static partial class Roster
         {
             Name = who.Key,
             Skeleton = who.BullHead ? Minotaur.Skeleton : wings?.Skeleton ?? build.Skeleton(),
-            Body = [.. wings?.Art ?? [], .. who.BullHead ? CreatureBodies.MinotaurBody : build.Body(), .. armor, .. kit.Carrier],
+            Body = [.. wings?.Art ?? [], .. customBody ?? (who.BullHead ? CreatureBodies.MinotaurBody : build.Body()), .. armor, .. kit.Carrier],
             Worn = worn.ToImmutable(),
             Roles = roles,
             Actions = actions,

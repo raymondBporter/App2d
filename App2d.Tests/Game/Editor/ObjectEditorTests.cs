@@ -17,6 +17,74 @@ public sealed class ObjectEditorTests : IDisposable
     }
 
     [Fact]
+    public void BlankMapOffersEveryEnemyInTheBestiaryAndEverythingElseInThings()
+    {
+        using var editor = CreateEditor(out _, out _, out _);
+        var palette = editor.InspectorView;
+        Assert.Equal(Roster.Enemies.OrderBy(enemy => enemy.Name, StringComparer.OrdinalIgnoreCase),
+            palette.Choices(enemies: true).Select(item => item.Type.Enemy));
+        Assert.Equal(ThingTypes.All.Where(type => type.Enemy is null).OrderBy(type => type.DisplayName, StringComparer.OrdinalIgnoreCase),
+            palette.Choices(enemies: false).Select(item => item.Type));
+        Assert.Same(Roster.GiantRat, Assert.Single(palette.Choices(true, "GIANT RAT")).Type.Enemy);
+        Assert.Same(Roster.GiantSnake, Assert.Single(palette.Choices(true, "giant-snake")).Type.Enemy);
+        Assert.Empty(editor.ThingDefinitions);
+    }
+
+    [Theory]
+    [InlineData("giant-rat")]
+    [InlineData("giant-snake")]
+    public void BestiaryPlacesAnEnemyOnABlankMapAndReusesItsDefinition(string key)
+    {
+        using var editor = CreateEditor(out var map, out var input, out _);
+        var palette = editor.InspectorView;
+        for (var i = 0; i < 2; i++)
+        {
+            palette.Select(Assert.Single(palette.Choices(true, key)));
+            Assert.Equal(i, editor.ThingDefinitions.Count);
+            palette.Place();
+            Assert.True(editor.TryGetPositionPlacementPreview(out var preview, out _));
+            Assert.Equal(key, preview.TypeKey);
+            input.Mouse.SetClientPosition(new(400 + i * 64, 300));
+            input.SetMouseButton(MouseButtons.Left, true);
+            editor.Update(input);
+            input.SetMouseButton(MouseButtons.Left, false);
+            input.EndFrame();
+        }
+        using var database = LevelDatabase.OpenRead(map.DatabasePath);
+        var definition = Assert.Single(database.LoadThingDefinitions());
+        var placed = database.LoadPositionThings();
+        Assert.Equal(2, placed.Count);
+        Assert.All(placed, thing =>
+        {
+            Assert.Equal(definition.DefinitionId, thing.DefinitionId);
+            Assert.Equal(key, ThingTypes.ToRuntime(thing).Enemy?.Key);
+        });
+        editor.UndoThingEdit();
+        Assert.Single(editor.PositionThings);
+    }
+
+    [Fact]
+    public void SwitchingFromACustomEnemyToThingsCancelsTheOldPlacement()
+    {
+        using var editor = CreateEditor(out _, out var input, out _);
+        var palette = editor.InspectorView;
+        editor.ApplyPositionDefinition(null, Roster.GiantRat.Key, new() { Name = "Sewer rat" });
+        editor.ApplyPositionDefinition(null, Roster.GiantRat.Key, new() { Name = "Whiskers" });
+        Assert.Equal(2, palette.Choices(true, "giant rat").Count());
+        palette.Select(Assert.Single(palette.Choices(true, "sewer")));
+        palette.Place();
+        Assert.Equal("Sewer rat", editor.SelectedDefinition?.Name);
+        editor.IsPointerOverUi = true;
+        input.SetMouseButton(MouseButtons.Left, true);
+        editor.Update(input);
+        Assert.Empty(editor.PositionThings);
+        palette.Select(Assert.Single(palette.Choices(false, "save-point")));
+        Assert.False(editor.IsPlacingThing);
+        palette.Place();
+        Assert.Equal(ThingTypes.SavePoint.TypeKey, editor.SelectedDefinition?.TypeKey);
+    }
+
+    [Fact]
     public void ObjectDefinitionPlacesDragsUndoesAndNotifiesTheRuntime()
     {
         var map = WorldFile.LoadMap(Path.Combine(_root, "map.db"), "map", "Map", "zone", 3, worldRoot: _root);

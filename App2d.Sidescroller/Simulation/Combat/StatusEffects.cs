@@ -55,6 +55,7 @@ public sealed class PoisonStatusEffect : StatusEffect
 {
     private readonly Attack _attack;
     private int _tickDamage;
+    private bool _greater;
     private double _intervalSeconds;
     private int _totalTicks;
     private int _remainingTicks;
@@ -66,7 +67,8 @@ public sealed class PoisonStatusEffect : StatusEffect
         Faction sourceFaction,
         int tickDamage,
         float tickIntervalSeconds,
-        int totalTicks)
+        int totalTicks,
+        bool greater = false)
         : base(StatusEffectKind.Poison, target, source, sourceFaction)
     {
         Ensure.Positive(tickDamage);
@@ -74,6 +76,7 @@ public sealed class PoisonStatusEffect : StatusEffect
         Ensure.Positive(totalTicks);
 
         _tickDamage = tickDamage;
+        _greater = greater;
         _intervalSeconds = tickIntervalSeconds;
         _totalTicks = totalTicks;
         _remainingTicks = totalTicks;
@@ -116,6 +119,13 @@ public sealed class PoisonStatusEffect : StatusEffect
         _elapsedSinceTick = Math.Max(0, _elapsedSinceTick - _intervalSeconds);
         _remainingTicks--;
 
+        // Carry half points to the next tick so 1.5x a one-point poison alternates 1, 2.
+        if (_greater)
+        {
+            var evenTick = (_totalTicks - _remainingTicks) % 2 == 0;
+            _attack.Damage = _tickDamage + _tickDamage / 2 + (evenTick ? _tickDamage % 2 : 0);
+        }
+
         var position = Target.Position;
         _attack.From = position;
         _attack.Sequence++;
@@ -136,6 +146,7 @@ public sealed class PoisonStatusEffect : StatusEffect
         }
 
         _tickDamage = poison._tickDamage;
+        _greater = poison._greater;
         _intervalSeconds = poison._intervalSeconds;
         _totalTicks = poison._totalTicks;
         _remainingTicks = poison._totalTicks;

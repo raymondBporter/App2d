@@ -53,6 +53,7 @@ public sealed record EnemyType(string Name, Combatant Character, EnemyControl Co
     /// <summary>Optional equipment variation, seeded by the placement so a reload keeps the same gear.</summary>
     internal Func<int, EnemyType>? Loadout { get; init; }
     internal ImmutableArray<SpellDefinition> Spells { get; init; } = [];
+    internal bool VenomousBite { get; init; }
     internal MountId CastMount { get; init; } = PersonSkeleton.RightGrip;
     /// <summary>The colour of its marker in the level editor.</summary>
     public Color4b EditorColor { get; init; } = new(215, 163, 72);

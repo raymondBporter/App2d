@@ -9,8 +9,8 @@ public sealed class ThingInspector(TileEditor editor)
     private readonly TileEditor _editor = editor;
     private readonly PropertyInspector _inspector = new();
     private object? _properties;
-    private string _selection = "Select or create a definition";
-    private string _typeKey = ThingTypes.All[0].TypeKey;
+    private string _selection = "Choose an enemy or thing to place.";
+    private string _search = "";
     private long? _editingDefinitionId, _editingThingId;
     private string? _editingTypeKey, _error, _assetPath;
     private bool _isNewDefinition;
@@ -20,28 +20,8 @@ public sealed class ThingInspector(TileEditor editor)
         var deleteRequested = false;
         Ui.Section("Definitions", () =>
         {
-            ImGui.TextUnformatted("Definition");
-            ImGui.SetNextItemWidth(-1);
-            if (ImGui.BeginCombo("##definition", _isNewDefinition ? "New draft" : _editor.SelectedDefinition?.Name ?? "Choose a definition"))
-            {
-                foreach (var definition in _editor.ThingDefinitions)
-                {
-                    if (ImGui.Selectable($"{definition.Name} [{ThingTypes.Require(definition.TypeKey).DisplayName}]##{definition.DefinitionId}",
-                        definition.DefinitionId == _editor.SelectedDefinitionId))
-                    {
-                        _editor.SelectDefinition(definition.DefinitionId);
-                        ShowDefinitionCore(definition);
-                    }
-                }
-
-                ImGui.EndCombo();
-            }
-            if (_isNewDefinition && Ui.Combo("New type", _typeKey, ThingTypes.All.Select(t => t.TypeKey),
-                key => ThingTypes.Require(key).DisplayName) is { } type)
-            {
-                _typeKey = type;
-                BeginNewDefinition();
-            }
+            DrawPalette("Bestiary", enemies: true);
+            DrawPalette("Things", enemies: false);
             if (_editingThingId is null && _editingTypeKey == ThingTypes.Object.TypeKey &&
                 Ui.Combo("Asset", _assetPath ?? "Choose an asset", _editor.ObjectAssetPaths) is { } chosen)
             {
@@ -52,12 +32,12 @@ public sealed class ThingInspector(TileEditor editor)
                 }
             }
             Ui.Row(
-                () => Ui.Button("New definition", BeginNewDefinition),
-                () => Ui.Button("Delete definition", DeleteDefinition, _editor.SelectedDefinitionId is not null));
+                () => Ui.Button("New definition", () => BeginNewDefinition(_editingTypeKey ?? ThingTypes.Object.TypeKey)),
+                () => Ui.Button("Delete definition", DeleteDefinition, !_isNewDefinition && _editor.SelectedDefinitionId is not null));
         });
         Ui.Section("Placement", () => Ui.Row(
-            () => Ui.Button(_editor.IsPlacingThing ? "Placing…" : "Place", _editor.BeginThingPlacement, _editor.SelectedDefinitionId is not null),
-            () => Ui.Button("Delete thing", () => deleteRequested = true, _editor.HasSelectedThing),
+            () => Ui.Button(_editor.IsPlacingThing ? "Placing…" : "Place", Place, _isNewDefinition || _editor.SelectedDefinitionId is not null),
+            () => Ui.Button("Delete thing", () => deleteRequested = true, !_isNewDefinition && _editor.HasSelectedThing),
             () => Ui.Button("Undo", _editor.UndoThingEdit, _editor.CanUndoThingEdit)));
         Ui.Help(_selection);
         Ui.Panel("properties", () => _inspector.Draw(_properties),
@@ -89,6 +69,84 @@ public sealed class ThingInspector(TileEditor editor)
         }
     }
 
+    internal readonly record struct Choice(ThingType Type, ThingDefinition? Definition)
+    {
+        public string Label => Definition is { } saved && saved.Name != Type.DisplayName
+            ? $"{Type.DisplayName} — {saved.Name}" : Type.DisplayName;
+    }
+
+    // A map only stores definitions it has used. Offer every catalog type even on a blank map,
+    // retaining each custom definition when a type has more than one.
+    internal IEnumerable<Choice> Choices(bool enemies, string search = "")
+    {
+        var saved = _editor.ThingDefinitions.ToLookup(d => d.TypeKey);
+        foreach (var type in ThingTypes.All.OrderBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase))
+        {
+            if ((type.Enemy is not null) != enemies) continue;
+            foreach (var definition in saved[type.TypeKey].DefaultIfEmpty())
+            {
+                var choice = new Choice(type, definition);
+                if (choice.Label.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    type.TypeKey.Contains(search, StringComparison.OrdinalIgnoreCase))
+                    yield return choice;
+            }
+        }
+    }
+
+    private void DrawPalette(string label, bool enemies)
+    {
+        var type = _editingTypeKey is null ? null : ThingTypes.Require(_editingTypeKey);
+        var preview = type is not null && (type.Enemy is not null) == enemies
+            ? new Choice(type, _isNewDefinition ? null : _editor.SelectedDefinition).Label
+            : enemies ? "Choose an enemy" : "Choose a thing";
+        ImGui.TextUnformatted(label);
+        ImGui.SetNextItemWidth(-1);
+        if (!ImGui.BeginCombo("##" + label, preview, ImGuiComboFlags.HeightLarge)) return;
+
+        if (ImGui.IsWindowAppearing())
+        {
+            _search = "";
+            if (enemies) ImGui.SetKeyboardFocusHere();
+        }
+        if (enemies)
+        {
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", "Search enemies", ref _search, 80);
+        }
+        var found = false;
+        foreach (var choice in Choices(enemies, enemies ? _search.Trim() : ""))
+        {
+            found = true;
+            var selected = _isNewDefinition ? choice.Type == type && choice.Definition is null
+                : choice.Definition is not null && choice.Definition.DefinitionId == _editor.SelectedDefinitionId;
+            if (ImGui.Selectable($"{choice.Label}##{choice.Type.TypeKey}/{choice.Definition?.DefinitionId}", selected))
+                Select(choice);
+        }
+        if (!found) Ui.Help("No matching enemies.");
+        ImGui.EndCombo();
+    }
+
+    internal void Select(Choice choice)
+    {
+        _error = null;
+        if (choice.Definition is { } definition)
+        {
+            _editor.SelectDefinition(definition.DefinitionId);
+            ShowDefinitionCore(definition);
+        }
+        else
+        {
+            BeginNewDefinition(choice.Type.TypeKey);
+        }
+    }
+
+    internal void Place()
+    {
+        if (_isNewDefinition) Apply();
+        if (!_isNewDefinition && _editor.SelectedDefinitionId is not null)
+            _editor.BeginThingPlacement();
+    }
+
     public void RefreshFromEditor()
     {
         if (_editor.SelectedPositionThing is { } position)
@@ -106,13 +164,15 @@ public sealed class ThingInspector(TileEditor editor)
     }
     public void ShowPositionThing(PlacedThing thing) => ShowPositionThingCore(thing);
 
-    internal void BeginNewDefinition()
+    private void BeginNewDefinition(string typeKey)
     {
-        var descriptor = ThingTypes.Require(_typeKey);
+        var descriptor = ThingTypes.Require(typeKey);
+        _editor.CancelThingPlacement();
+        _error = null;
         _isNewDefinition = true;
         _editingDefinitionId = null;
         _editingThingId = null;
-        _editingTypeKey = _typeKey;
+        _editingTypeKey = typeKey;
         _assetPath = null;
         _selection = $"New {descriptor.DisplayName} definition";
         _properties = new ThingDefinitionProperties { Name = descriptor.DisplayName };
@@ -200,7 +260,7 @@ public sealed class ThingInspector(TileEditor editor)
         _editingDefinitionId = null;
         _editingThingId = null;
         _editingTypeKey = null;
-        _selection = "Select or create a definition";
+        _selection = "Choose an enemy or thing to place.";
         _properties = null;
     }
 }

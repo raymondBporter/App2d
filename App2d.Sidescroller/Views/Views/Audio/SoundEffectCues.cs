@@ -35,6 +35,8 @@ public static class SoundEffectCues
         (SoundEffect.HealCharge, "heal-charge", SoundCue2D.Of(0.3f, "heal-charge")),
         (SoundEffect.HealComplete, "heal-complete", SoundCue2D.Of(0.55f, "heal-complete")),
         (SoundEffect.HealCancel, "heal-cancel", SoundCue2D.Of(0.25f, "heal-cancel")),
+        (SoundEffect.RatSqueak, "rat-squeak", SoundCue2D.Of(.62f, "rat-squeak")),
+        (SoundEffect.SnakeHiss, "snake-hiss", SoundCue2D.Of(.65f, "snake-hiss")),
     ];
 
     private static readonly Lazy<ImmutableDictionary<SoundEffect, SoundCue2D>> Resolved =

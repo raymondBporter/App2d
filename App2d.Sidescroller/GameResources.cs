@@ -10,6 +10,7 @@ using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Snakes;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
@@ -161,6 +162,7 @@ public sealed class GameResources : IDisposable
         Register("bull", static () => QuadrupedSkeleton.Bull, nameof(QuadrupedSkeleton));
         Register("bear", static () => QuadrupedSkeleton.Bear, nameof(QuadrupedSkeleton));
         Register("wolf", static () => QuadrupedSkeleton.Wolf, nameof(QuadrupedSkeleton));
+        Register("snake", static () => SnakeSkeleton.Skeleton, nameof(SnakeSkeleton));
         Register("hawk", static () => HawkSkeleton.Skeleton, nameof(HawkSkeleton));
         Register("centaur", static () => Centaur.Skeleton, nameof(Centaur));
 

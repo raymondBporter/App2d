@@ -107,9 +107,16 @@ public sealed class Enemy : ICombatant
         Body.Restitution = 0;
         Body.GravityScale = _flight is null ? 1 : 0;
         Health = new(type.Health);
+        var venom = type.VenomousBite ? new Random(placement) : null;
         Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
         {
             attack.Knockback = target => Attack.Away(target, Body.Position.X);
+            if (venom is not null)
+            {
+                var tuning = spells ?? new();
+                attack.StatusOnDamage = target => attack.Group == "bite"
+                    ? BitePoison(target, tuning, venom.Next(100)) : null;
+            }
             attack.Landed = landing =>
             {
                 if (landing.Damaged)
@@ -123,6 +130,10 @@ public sealed class Enemy : ICombatant
         _rootBefore = Root;
         Evaluate(0, true);
     }
+
+    internal PoisonStatusEffect? BitePoison(ICombatant target, SpellTuning tuning, int roll) =>
+        roll < 20 ? new(target, Id, Faction, tuning.PoisonTickDamage, tuning.PoisonTickIntervalSeconds,
+            tuning.PoisonTickCount, greater: roll < 2) : null;
 
     /// <summary>The registered attached colliders, as the collision system holds them (world units).</summary>
     public CharacterColliders Colliders { get; }

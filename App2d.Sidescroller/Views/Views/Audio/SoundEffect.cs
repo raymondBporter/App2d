@@ -23,5 +23,7 @@ public enum SoundEffect
     ArrowImpact,
     HealCharge,
     HealComplete,
-    HealCancel
+    HealCancel,
+    RatSqueak,
+    SnakeHiss
 }

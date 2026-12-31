@@ -32,6 +32,8 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
         "charge-scrape" or "charge-stop" or "land" => SoundEffect.PlayerLandHard,
         "charge-rush" => SoundEffect.HammerWindup,
         "hawk-screech" => SoundEffect.HammerWindup,
+        "rat-squeak" => SoundEffect.RatSqueak,
+        "snake-hiss" => SoundEffect.SnakeHiss,
         "hawk-rush" or "hawk-reset" => SoundEffect.SwordSwing,
         "hawk-brake" or "flight-stop" => SoundEffect.PlayerLandHard,
         "shield-block" => SoundEffect.HammerImpact,

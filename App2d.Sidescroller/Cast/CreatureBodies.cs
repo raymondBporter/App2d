@@ -4,6 +4,7 @@ using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Snakes;
 using App2d.Core.Library.Actors.Toads;
 using System.Collections.Immutable;
 
@@ -53,6 +54,12 @@ internal static class CreatureBodies
     public static ImmutableArray<Attachment> Hawk { get; } = HawkBody.Build(new(
         Body: Layers.HurtRole, Head: Layers.HurtRole, Beak: new(Layers.HurtRole | Layers.AttackRole, "beak")));
     public static ImmutableArray<Attachment> GiantToad { get; } = ToadBody.Build(new(Slam, Slam, Slam, Layers.HurtRole));
+    public static ImmutableArray<Attachment> GiantRat { get; } = QuadrupedBodies.Rat(Paws with
+    {
+        Jaw = new(Layers.AttackRole, "bite")
+    });
+    public static ImmutableArray<Attachment> GiantSnake { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"));
+    public static ImmutableArray<Attachment> Ratman { get; } = RatmanBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Undead { get; } = UndeadBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> CentaurBody { get; } = Centaur.BuildBody(Hoofed, PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> MinotaurBody { get; } = Minotaur.BuildBody(PersonBuild.CombatContacts, Horned.Head, Horned.Horns);
