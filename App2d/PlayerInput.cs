@@ -12,7 +12,8 @@ public sealed class PlayerInput
     private readonly bool[] _held = new bool[GameControls.Actions.Length];
 
     public PlayerInput() : this(new GameControls()) { }
-    internal PlayerInput(GameControls controls) => _controls = controls;
+    private readonly bool _wilds;
+    internal PlayerInput(GameControls controls, bool wilds = false) => (_controls, _wilds) = (controls, wilds);
 
     public PlayerCommand Capture(InputState input)
     {
@@ -44,7 +45,10 @@ public sealed class PlayerInput
             Spell2Held: active[(int)Spell2],
             Spell3Held: active[(int)Spell3],
             Spell4Held: active[(int)Spell4],
-            MountHeld: active[(int)Mount]);
+            MountHeld: active[(int)Mount],
+            GravityHeld: _wilds && active[(int)Gravity],
+            RallyHeld: _wilds && active[(int)Rally],
+            RockfallHeld: _wilds && active[(int)Rockfall]);
     }
 
     public void Reset() => Array.Clear(_held);

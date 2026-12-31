@@ -84,6 +84,7 @@ public sealed class HeroView : IDisposable
         Update();
     }
 
+    internal bool ShapeShifted { get; set; }
     private bool Visible() => _state.InvulnerabilitySeconds <= 0 || ((int)(_clock * 20) & 1) == 0 || !_state.IsAlive;
 
     private void Update()
@@ -100,7 +101,7 @@ public sealed class HeroView : IDisposable
         _visual.Pose = pose;
         Wardrobe.Dress(_visual.Drawn, pose, frame.PropClip, seconds, frame.Gear, _capeAirflow);
         RecordSwoosh(frame, seconds, pose);
-        _visual.IsVisible = Visible();
+        _visual.IsVisible = !ShapeShifted && Visible();
         StraddleMount(pose);
     }
 

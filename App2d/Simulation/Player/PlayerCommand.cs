@@ -17,7 +17,10 @@ public readonly record struct PlayerCommand(
     bool Spell2Held = false,
     bool Spell3Held = false,
     bool Spell4Held = false,
-    bool MountHeld = false)
+    bool MountHeld = false,
+    bool GravityHeld = false,
+    bool RallyHeld = false,
+    bool RockfallHeld = false)
 {
     public bool IsSpellHeld(int slot) => slot switch
     {

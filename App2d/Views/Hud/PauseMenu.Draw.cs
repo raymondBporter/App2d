@@ -14,7 +14,7 @@ internal sealed partial class PauseMenu
     private static readonly Color4b Accent = new(132, 226, 205), Warning = new(255, 143, 120);
     private static readonly ScreenRectangle2D ControlsTab = new(440, 21, 635, 66), AudioTab = new(643, 21, 805, 66);
     private const float XboxLeft = 454, ColumnWidth = 156, TrackLeft = 64, TrackRight = 886;
-    private static int ResetTop => 127 + GameControls.Actions.Length * 36 + 32;
+    private int ResetTop => 127 + VisibleActions * 36 + 32;
     private Vector2f PanelSize => _page switch
     {
         Page.Pause => new(554, 386),
@@ -137,7 +137,7 @@ internal sealed partial class PauseMenu
             canvas.Center(label, new(x, 90, x + ColumnWidth, 124), col == (int)_column ? Copper : Muted, .59f);
         }
 
-        for (var row = 0; row < GameControls.Actions.Length; row++)
+        for (var row = 0; row < VisibleActions; row++)
         {
             var (action, name, _, _) = GameControls.Actions[row];
             var binding = settings.Controls[action];

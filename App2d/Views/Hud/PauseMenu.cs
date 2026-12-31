@@ -6,7 +6,7 @@ namespace App2d.Views.Hud;
 internal enum PauseResult { Stay, Resume, SaveSettings, Quit }
 
 /// <summary>Menu controls stay fixed, including while the player is changing gameplay buttons.</summary>
-internal sealed partial class PauseMenu(GameSettings settings)
+internal sealed partial class PauseMenu(GameSettings settings, bool wilds = false)
 {
     private enum Page { Pause, Controls, Audio, Quit, ResetControls, ResetAudio }
     private enum Column { Xbox, Key, Alternate }
@@ -21,11 +21,12 @@ internal sealed partial class PauseMenu(GameSettings settings)
     private string? _note;
     public bool Dirty { get; private set; }
 
+    private int VisibleActions => wilds ? GameControls.Actions.Length : (int)GameAction.Gravity;
     private bool InSettings => _page is Page.Controls or Page.Audio;
     private int RowCount => _page switch
     {
         Page.Pause => 3,
-        Page.Controls => GameControls.Actions.Length + 1,
+        Page.Controls => VisibleActions + 1,
         Page.Audio => 4,
         _ => 2
     };
@@ -226,7 +227,7 @@ internal sealed partial class PauseMenu(GameSettings settings)
                 Show(Page.Pause, 2);
                 break;
             case Page.ResetControls:
-                Show(Page.Controls, GameControls.Actions.Length);
+                Show(Page.Controls, VisibleActions);
                 break;
             case Page.ResetAudio:
                 Show(Page.Audio, 3);

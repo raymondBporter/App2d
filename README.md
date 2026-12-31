@@ -13,6 +13,52 @@ A 2D engine library and a side-scroller that shows it in action.
 
 Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the available shapes, curves and operations.
 
+## The Crossing
+
+Run a medicine delivery solo or bring up to three friends on a private LAN. Cut timber,
+hitch the cart, rebuild a damaged span or freeze the water and race the thaw.
+The river road has its own save, wildlife, craftable gear and trading posts.
+
+On Windows with the .NET 11 SDK, run `dotnet run --project App2d -- --crossing`.
+See [The Crossing guide](CROSSING.md) for controls, host setup and limits of the LAN playtest.
+Starting without a mode flag still loads the campaign.
+
+## Stampede
+
+This branch adds a timed rescue and free play in existing worlds. On Windows with the .NET 11 SDK,
+run `Stampede.cmd` or choose a mode below. Press Enter or Xbox A to start.
+
+```powershell
+dotnet run --project App2d -- --wild
+dotnet run --project App2d -- --wild world-1
+```
+
+The first command creates a temporary trail. Free three triceratops calves and beat your time.
+The second lets you experiment with wildlife and boulders in World 1 without a timer.
+Neither command loads campaign progress. Starting the game normally plays the original campaign.
+
+| Default input | What happens |
+| --- | --- |
+| Hold B or click and hold the right stick | Pull in a nearby boulder. The gold ring shows full power. |
+| W / S or left stick up / down | Aim high or low. Release B or the right stick to throw. Try a low bank shot. |
+| H or click the left stick | Call a charge toward your position. Jump over the horns or block. |
+| T | Drop five rocks ahead. Grab one on the bounce. |
+| Shift | Dash into stones to kick them. |
+| F4 | Return to the start of the run. |
+
+The gold fasteners show the strength of a pen. A fully charged direct hit can break all three.
+Sword strikes, spell impacts and charging adults can break wood too. Raptors hunt calves and the
+player. Adults brace before a charge. Thunder scatters families and gusts bend shots. The clock
+stops at the last release, so you can keep experimenting afterward.
+
+The trail, sky, weather, animals, stones, effects and pens use geometry drawn in code.
+The original renderer, cast, equipment and assets are shared with the base game.
+The optional simulation lives in `App2d/Simulation/Wilds`. To run its regression tests on Windows,
+
+```powershell
+dotnet test App2d.Tests --filter "FullyQualifiedName~WildlifeTests|FullyQualifiedName~StoneFieldTests|FullyQualifiedName~FrontierTests"
+```
+
 ## Running
 
 ```powershell
