@@ -5,7 +5,6 @@ namespace App2d.Simulation.Crossing;
 
 internal readonly record struct ActorFrame(int Id, float X, float Y, float Vx, float Vy, float Face,
     int Health, float Morph, bool Attack, bool Guard);
-internal readonly record struct RockFrame(float X, float Y, float Vx, float Vy, float Radius, float Angle, float Flux, bool Held);
 internal readonly record struct AnimalFrame(float X, float Y, float Vx, float Vy, int Face, int Health,
     WildAction Action, float Phase, float Time, float Left, int Owner, int Trust, int Coat, bool Stay,
     bool Harvested, float Hunger, float Crouch, float Hurry, float Chill);

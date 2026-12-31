@@ -1,9 +1,9 @@
-using App2d.Simulation.Crossing;
 using App2d.Animation;
 using App2d.Core.Collision;
 using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Materials;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Simulation.Level;
@@ -18,7 +18,7 @@ namespace App2d.Simulation.Mounts;
 /// </summary>
 public sealed class Mount
 {
-    public static MaterialProfile Profile => Materials.Get(Material.Flesh).Scaled(5);
+    public static MaterialProfile Profile => MaterialProfiles.Get(Material.Flesh).Scaled(5);
     /// <summary>The layer of a riderless mount's body: a team lane nothing else uses, so only the terrain meets it.</summary>
     private static readonly CollisionMask BodyLayer = Layers.BodyRole.ForTeam(2);
     private readonly CharacterAnimator _animator;

@@ -1,4 +1,6 @@
+using App2d.Core.Library.Materials;
 using App2d.Simulation.Crossing;
+using App2d.Simulation.Level;
 using System.Text.Json;
 
 namespace App2d.Tests.Game;
@@ -11,21 +13,37 @@ public sealed class MatterTests
     }
 
     [Fact]
-    public void ProfilesSeparateFloatingCargoFromConductiveFreight()
+    public void EveryMaterialHasAUsableReferenceProfile()
     {
         foreach (var kind in Enum.GetValues<Material>())
         {
-            var p = Materials.Get(kind);
+            var p = MaterialProfiles.Get(kind);
             Assert.Equal(kind, p.Kind);
             Assert.True(p.Weight > 0 && p.Durability > 0);
             Assert.InRange(p.Friction, 0, 1);
             Assert.InRange(p.Flammability, 0, 1);
             Assert.InRange(p.Conductivity, 0, 1);
         }
-        Assert.True(Materials.For("log").BuoyantAcceleration(1) > 0);
-        Assert.True(Materials.For("iron").BuoyantAcceleration(1) < 0);
-        Assert.True(Materials.For("copper").Conductivity > Materials.For("timber").Conductivity);
-        Assert.True(Materials.For("horse").Mass > Materials.For("player").Mass);
+    }
+
+    [Fact]
+    public void ScalingChangesMassWithoutChangingTheMaterialOrItsBuoyancy()
+    {
+        var wood = MaterialProfiles.Get(Material.Wood);
+        var log = wood.Scaled(4);
+        Assert.Equal(wood with { Mass = 76 }, log);
+        Assert.Equal(wood, MaterialProfiles.Get(Material.Wood));
+        Assert.Equal(-1f, log.BuoyantAcceleration(-1));
+        Assert.Equal(log.Buoyancy - 1, log.BuoyantAcceleration(2));
+    }
+
+    [Fact]
+    public void ContentKeysSelectTheMaterialAndSize()
+    {
+        Assert.True(ContentMaterials.For("log").BuoyantAcceleration(1) > 0);
+        Assert.True(ContentMaterials.For("iron").BuoyantAcceleration(1) < 0);
+        Assert.True(ContentMaterials.For("copper").Conductivity > ContentMaterials.For("timber").Conductivity);
+        Assert.True(ContentMaterials.For("horse").Mass > ContentMaterials.For("player").Mass);
     }
 
     [Fact]

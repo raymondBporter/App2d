@@ -1,3 +1,4 @@
+using App2d.Core.Library.Materials;
 using App2d.Core.Tiles;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
@@ -10,7 +11,7 @@ public sealed record WildImpact(Vector2f Position, WildCue Kind, float Strength)
 
 public sealed class PenGate(float x, int boards)
 {
-    public static Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Wood);
+    public static MaterialProfile Profile => MaterialProfiles.Get(Material.Wood);
     public Vector2f Center { get; } = new(x, 46);
     public int Boards { get; internal set; } = boards;
     public int Initial { get; } = boards;

@@ -1,3 +1,5 @@
+using App2d.Core.Library.Materials;
+
 namespace App2d.Simulation.Wilds;
 
 internal enum WildAction { Graze, Walk, Stalk, Sprint, Brace, Rush, Recover, Recoil, Flee, Fallen }
@@ -17,7 +19,7 @@ public sealed class WildAnimal
         MaximumHealth = Health = predator ? 10 : IsCalf ? 7 : 24;
     }
 
-    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Flesh).Scaled(IsPredator ? 1.4f : IsCalf ? .75f : 12);
+    public MaterialProfile Profile => MaterialProfiles.Get(Material.Flesh).Scaled(IsPredator ? 1.4f : IsCalf ? .75f : 12);
     public int Owner { get; internal set; } = -1;
     internal int Trust, Coat;
     internal bool Stay, Harvested;

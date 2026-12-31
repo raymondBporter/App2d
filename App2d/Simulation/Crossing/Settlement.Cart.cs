@@ -1,10 +1,12 @@
+using App2d.Core.Library.Materials;
+
 namespace App2d.Simulation.Crossing;
 
 /// <summary>One shared cart. Only the driver's pack receives its payload allowance.</summary>
 public sealed record Handcart
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public static MaterialProfile Profile => Materials.Get(Material.Wood).Scaled(1.8f);
+    public static MaterialProfile Profile => MaterialProfiles.Get(Material.Wood).Scaled(1.8f);
     public const int Payload = 32;
     public int Driver { get; set; } = -1;
     public int Origin { get; set; }

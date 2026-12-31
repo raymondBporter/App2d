@@ -68,7 +68,9 @@ public sealed class GameResources : IDisposable
         _catalog.DefineKind<Traversal>("gameplay");
 
         _catalog.RequireFile<SpellTuning>("player-spells");
-        _catalog.RequireFile<RenderMaterial2D>("falchion/blade");
+        // Honor an authored blade finish before EquipmentArt supplies its built-in paint.
+        if (File.Exists(Path.Combine(Root, "materials/render/falchion/blade.json")))
+            _catalog.RequireFile<RenderMaterial2D>("falchion/blade");
         Equipment = new(_catalog, WeaponCatalog.PartContacts);
         RegisterBuiltIns();
     }

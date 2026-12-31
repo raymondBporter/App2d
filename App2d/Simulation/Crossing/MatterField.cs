@@ -1,3 +1,4 @@
+using App2d.Core.Library.Materials;
 using System.Collections.Immutable;
 using static System.MathF;
 
@@ -21,7 +22,7 @@ public sealed class MatterBody
 
     public int Id { get; }
     public MatterKind Kind { get; internal set; }
-    public MaterialProfile Profile => Materials.Get(Kind switch
+    public MaterialProfile Profile => MaterialProfiles.Get(Kind switch
     {
         MatterKind.Keg => Material.Powder,
         MatterKind.Ingot or MatterKind.Sluice => Material.Iron,
@@ -213,7 +214,7 @@ public sealed class MatterField
         var x = Math.Clamp(playerX, 124, 7556);
         if (OverLift(x)) return false;
         LiftX = x;
-        LiftHealth = Materials.Get(Material.Wood).Durability;
+        LiftHealth = MaterialProfiles.Get(Material.Wood).Durability;
         _liftTime = 0;
         Effect(MatterPower.Chop, new(x, LiftY), new(x, LiftY));
         Impact?.Invoke(new(x, LiftY), .88f);
@@ -610,7 +611,7 @@ public sealed class MatterField
                     Damage(b, 28, 1);
             }
             b.VY = b.VY < -84 ? -b.VY * .31f : Max(0, b.VY);
-            float friction = b.Frost > 0 || b.InRiver && Freeze > 0 ? Materials.Get(Material.Ice).Friction : p.Friction;
+            float friction = b.Frost > 0 || b.InRiver && Freeze > 0 ? MaterialProfiles.Get(Material.Ice).Friction : p.Friction;
             b.VX *= Max(0, 1 - dt * 16 * friction);
             b.Spin *= Max(0, 1 - dt * 12);
             b.Angle *= Max(0, 1 - dt * 14);

@@ -44,7 +44,7 @@ public sealed class GameResourcesTests : IDisposable
     }
 
     [Fact]
-    public void FalchionRulesLoadWithoutItsBladeMaterialOrCharacterPart()
+    public void FalchionRulesDoNotLoadThePartOrPaint()
     {
         using var resources = new GameResources(_root);
         var weapon = resources.Get<WeaponRules>("falchion");
@@ -52,6 +52,26 @@ public sealed class GameResourcesTests : IDisposable
         Assert.True(Assert.Single(weapon.Colliders).Collision.Overlaps(Layers.AttackRole));
         var part = Assert.Single(resources.Snapshot(), info => info.Key == "characters/parts/weapons/falchion");
         Assert.False(part.IsLoaded);
+        Assert.False(Assert.Single(resources.Snapshot(), info => info.Key == "materials/render/falchion/blade").IsLoaded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FalchionUsesBuiltInPaintUnlessTheGameSuppliesItsOwn(bool custom)
+    {
+        if (custom)
+            AtomicFile.WriteAllText(Path.Combine(_root, "materials", "render", "falchion", "blade.json"),
+                """{"fill":"#dd8822"}""");
+
+        using var resources = new GameResources(_root);
+        resources.DiscoverFiles();
+        var part = resources.Get<CharacterPart>(WeaponParts.FalchionKey);
+        var group = Assert.IsType<RenderGraphic.GroupGraphic>(part.Visual);
+        var blade = Assert.Single(group.Items.OfType<RenderGraphic.ShapeGraphic>(), shape => shape.Name == "falchion/blade");
+        Assert.Same(resources.Get<RenderMaterial2D>("falchion/blade"), blade.Material);
+        Assert.Equal(custom ? "#dd8822" : "#c4dcde", blade.Material.Fill);
+        if (!custom) Assert.Equal(new RenderOutline2D("#222b32", .016f), blade.Material.Outline);
     }
 
     [Fact]
@@ -161,7 +181,6 @@ public sealed class GameResourcesTests : IDisposable
             Assert.NotNull(shape.ExtrudedSolid);
             Assert.Same(GameResources.Shared.Get<RenderMaterial2D>(shape.Name!), shape.Material);
         }
-        Assert.Equal("#c4dcde", GameResources.Shared.Get<RenderMaterial2D>("falchion/blade").Fill);
     }
 
     [Fact]

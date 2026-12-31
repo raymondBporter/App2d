@@ -1,3 +1,5 @@
+using App2d.Core.Library.Materials;
+
 namespace App2d.Simulation.Level;
 
 public enum ThingKind
@@ -12,7 +14,7 @@ public enum ThingKind
 public sealed record LevelThing(long ThingId, ThingKind Kind, string? Name, bool Enabled, Vector2f Position)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public Crossing.MaterialProfile Profile => Crossing.Materials.For(Name ?? Kind.ToString());
+    public MaterialProfile Profile => ContentMaterials.For(Name ?? Kind.ToString());
     public EnemyType? Enemy { get; init; }
     public MountType? Mount { get; init; }
 }

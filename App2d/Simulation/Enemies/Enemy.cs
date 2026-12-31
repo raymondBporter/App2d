@@ -1,4 +1,3 @@
-using App2d.Simulation.Crossing;
 using App2d.Animation;
 using App2d.Core;
 using App2d.Core.Collision;
@@ -7,6 +6,7 @@ using App2d.Core.Geometry.Bounds;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Library.Materials;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
@@ -27,7 +27,7 @@ namespace App2d.Simulation.Enemies;
 /// </summary>
 public sealed class Enemy : ICombatant
 {
-    public static MaterialProfile Profile => Materials.Get(Material.Flesh);
+    public static MaterialProfile Profile => MaterialProfiles.Get(Material.Flesh);
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private const float MinimumArrowForwardSpeed = 3f * Scale;
     private readonly CharacterAnimator _animator;

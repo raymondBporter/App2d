@@ -1,3 +1,4 @@
+using App2d.Core.Library.Materials;
 using System.Text.Json.Serialization;
 
 namespace App2d.Simulation.Crossing;
@@ -93,7 +94,7 @@ public sealed partial class Settlement
     internal bool Recovered => State.ClinicUntil > State.Clock;
     private static readonly Material[] Kinds =
         [Material.Leaf, Material.Wood, Material.Iron, Material.Leaf, Material.Glass, Material.Hide, Material.Rope];
-    internal static MaterialProfile ItemProfile(int index) => Materials.Get(Kinds[index]) with { Mass = Mass[index] };
+    internal static MaterialProfile ItemProfile(int index) => MaterialProfiles.Get(Kinds[index]) with { Mass = Mass[index] };
     internal static int Index(string key) => Array.IndexOf(Keys, key switch
     {
         "timber" or "plank" or "log" => "wood",

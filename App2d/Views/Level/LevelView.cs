@@ -18,7 +18,6 @@ namespace App2d.Views.Level;
 public sealed class LevelView : IDisposable
 {
     private readonly Scene2D _scene;
-    private readonly bool _rescue, _crossing;
     private readonly TextureCache2D _textures;
     private readonly TerrainSource _terrain;
     private readonly SimulationLevel _level;
@@ -29,18 +28,16 @@ public sealed class LevelView : IDisposable
     private readonly List<RenderPass2D> _passes = [];
     private long _revision = -1;
 
-    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level, bool rescue = false, bool crossing = false)
+    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level, Action<Renderer2D>? drawTerrain = null)
     {
         _scene = scene;
-        _rescue = rescue;
-        _crossing = crossing;
         _textures = textures;
         _terrain = terrain;
         _level = level;
         Vegetation = new(terrain);
         AddPass(DrawLayers.Trees, DrawTrees);
         AddPass(DrawLayers.BackWalls, DrawBackWalls);
-        AddPass(DrawLayers.Terrain, DrawTerrain);
+        AddPass(DrawLayers.Terrain, drawTerrain ?? DrawTerrain);
         AddPass(DrawLayers.BackGrass, renderer => Vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Back));
         AddPass(DrawLayers.FrontGrass, renderer => Vegetation.DrawGrass(renderer, renderer.View.VisibleWorldBounds, VegetationLayer.Front));
         _terrain.ChunkChanged += InvalidateTerrain;
@@ -84,16 +81,6 @@ public sealed class LevelView : IDisposable
 
     private void DrawTerrain(Renderer2D renderer)
     {
-        if (_crossing)
-        {
-            CrossingView.DrawTerrain(renderer);
-            return;
-        }
-        if (_rescue)
-        {
-            FrontierView.DrawTrail(renderer);
-            return;
-        }
         foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
         {
             foreach (var visual in GetTerrainVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))

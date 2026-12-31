@@ -1,3 +1,4 @@
+using App2d.Core.Library.Materials;
 using App2d.Core.Tiles;
 
 namespace App2d.Simulation.Wilds;
@@ -13,7 +14,7 @@ public sealed class Stone
         Array.Fill(Track, center);
     }
 
-    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Stone).Scaled(Radius * Radius / 400f);
+    public MaterialProfile Profile => MaterialProfiles.Get(Material.Stone).Scaled(Radius * Radius / 400f);
     public Vector2f Center { get; internal set; }
     public Vector2f Velocity { get; internal set; }
     public float Radius { get; internal set; }
@@ -207,7 +208,7 @@ public sealed class StoneField(World world)
         }
     }
 
-    internal void SyncRocks(Crossing.RockFrame[] rocks)
+    internal void SyncRocks(RockFrame[] rocks)
     {
         _fallen.Clear();
         for (int i = 0; i < rocks.Length; i++)

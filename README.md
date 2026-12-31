@@ -334,18 +334,23 @@ the [cast, projectile and impact views](App2d/Views/Spells) in draw order. Short
 materials, meshes, clips, sound cues and gameplay tuning support JSON under `Assets/Static`. Skeletons, character parts,
 combatants, enemies and weapons use C# factories. Before starting a session the game discovers and validates its catalog,
 including surface material references and sound cue stems. Duplicate definitions report the key and its sources.
-`GameResources` declares the required `gameplay/player-spells.json` and `materials/render/falchion/blade.json` files.
+`GameResources` requires `gameplay/player-spells.json`.
 When adding a file to a folder shared by several kinds, such as `gameplay`, declare its type with `RequireFile<T>(name)`
 in the catalog setup. A successful load is cached for the life of the catalog.
 
 For example, the falchion is registered as a mount-independent `CharacterPart` (`weapons/falchion`) in
 [WeaponParts.cs](App2d.Core/Library/Equipment/Weapons/WeaponParts.cs) using 2D shapes with extrusion `Thickness`.
-The game requires its blade material from [blade.json](Assets/Static/materials/render/falchion/blade.json).
-Standalone catalogs get a built-in blade material unless they register their own first. Each hand or inventory icon
-binds that shared part to its own mount.
+Each hand or inventory icon binds that shared part to its own mount. The blade uses the built-in paint by default.
+To customize it, add `Assets/Static/materials/render/falchion/blade.json` before the game creates its catalog.
 
 Level objects save a named material as `materialKey`. Loading resolves the key to a shared definition in the catalog.
 An object with its own inline `material` saves that definition directly.
+
+For simulation, [MaterialProfiles](App2d.Core/Library/Materials/MaterialProfiles.cs) provides reference values for
+mass, buoyancy, flammability and conductivity. For example, `MaterialProfiles.Get(Material.Wood).Scaled(4)` gives
+a piece of wood four times the reference mass. [ContentMaterials](App2d/Simulation/Level/ContentMaterials.cs)
+maps game keys to profiles. Each game decides how to use the values, such as how fire spreads in
+[MatterField](App2d/Simulation/Crossing/MatterField.cs). Rigid body contacts still use `PhysicsMaterial2D`.
 
 ### Drawing shapes with effects
 

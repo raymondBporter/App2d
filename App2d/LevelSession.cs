@@ -72,7 +72,9 @@ internal sealed class LevelSession : IDisposable
         _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
-        _level = new(scene, textures, _terrain, World.Level, rescue, options?.Crossing == true);
+        Action<Renderer2D>? drawTerrain = World.Setup.Crossing ? CrossingView.DrawTerrain
+            : rescue ? FrontierView.DrawTrail : null;
+        _level = new(scene, textures, _terrain, World.Level, drawTerrain);
         if (World.Wilds is { } frontier)
             _frontier = new(scene, frontier, asset, controls);
         if (options?.Crossing == true)
