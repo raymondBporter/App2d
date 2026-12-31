@@ -92,6 +92,8 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
         session.Paint(10, 10, new TileCell2D(TileKind2D.Spikes, 0), TileBrush.Tile); // far chunk: (2,2)
         session.PaintLine(12, 2, 12, 5, new TileCell2D(TileKind2D.Empty, 0, 1), TileBrush.BackWall);
         session.PaintLine(6, 1, 6, 12, new TileCell2D(TileKind2D.Ladder, 0), TileBrush.Tile);
+        session.PaintLine(8, 3, 12, 3, new TileCell2D(TileKind2D.SlopeUp, 0), TileBrush.Tile);
+        session.PaintLine(13, 3, 15, 3, new TileCell2D(TileKind2D.SlopeDown, 0), TileBrush.Tile);
         var chunks = session.EndStroke();
 
         using (var edit = LevelDatabase.Open(path))
@@ -113,8 +115,12 @@ public sealed class TileEditCommitRoundTripTests : IDisposable
 
         for (var y = 2; y <= 5; y++)
         {
-            Assert.Equal(new TileCell2D(TileKind2D.Empty, 0, 1), loaded.GetTile(12, y));
+            Assert.Equal(new TileCell2D(y == 3 ? TileKind2D.SlopeUp : TileKind2D.Empty, 0, 1), loaded.GetTile(12, y));
         }
+
+        var ramps = loaded.BuildCollisionRectangles(new(3, 0));
+        Assert.Equal(new TileSlope2D(25.6f, 32f), ramps[0].Slope);
+        Assert.Equal(new TileSlope2D(32f, 0f), ramps[1].Slope);
     }
 
     [Fact]

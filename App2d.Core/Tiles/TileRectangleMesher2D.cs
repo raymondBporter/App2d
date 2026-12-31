@@ -39,7 +39,7 @@ public static class TileRectangleMesher2D
                 }
 
                 var rectangleHeight = 1;
-                while (kind.IsSolid() && y + rectangleHeight < height && IsUnconsumedRun(getKind, consumed, width, x, y + rectangleHeight, rectangleWidth, kind))
+                while (kind.IsSolid() && !kind.IsSlope() && y + rectangleHeight < height && IsUnconsumedRun(getKind, consumed, width, x, y + rectangleHeight, rectangleWidth, kind))
                 {
                     rectangleHeight++;
                 }

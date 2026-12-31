@@ -16,7 +16,7 @@ public static class GrassPlacement
     /// <summary>Grass, and the trees that stand in it, grow only on a block under open sky: nothing in the cell above, and no back wall there.</summary>
     public static bool HasGrass(IChunkedTileMap2D map, int x, int y) =>
         x >= 0 && x < map.Width && y >= 0 && y < map.Height - 1 &&
-        map.GetTileKind(x, y) is var kind && kind.IsSolid() && !kind.IsSpikes() &&
+        map.GetTileKind(x, y) is var kind && kind.IsSolid() && !kind.IsSpikes() && !kind.IsSlope() &&
         map.GetTileKind(x, y + 1) == TileKind2D.Empty && map.GetBackWall(x, y + 1) == 0;
 
     public static Rect2f GrassBounds(IChunkedTileMap2D map, GrassCell cell)

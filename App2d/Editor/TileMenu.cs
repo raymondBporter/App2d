@@ -13,7 +13,8 @@ internal static class TileMenu
     private static readonly (string Label, TileKind2D Kind)[] TileTypes =
     [
         ("Filled", TileKind2D.Solid), ("Grippable", TileKind2D.Solid | TileKind2D.Grippable),
-        ("One-way", TileKind2D.OneWay), ("Spikes", TileKind2D.Spikes), ("Ladder", TileKind2D.Ladder)
+        ("One-way", TileKind2D.OneWay), ("Spikes", TileKind2D.Spikes), ("Ladder", TileKind2D.Ladder),
+        ("Slope up", TileKind2D.SlopeUp), ("Slope down", TileKind2D.SlopeDown)
     ];
 
     public static void Draw(TileEditor editor, TextureCache2D textures, Func<string, nint> textureId)
@@ -63,14 +64,15 @@ internal static class TileMenu
                 {
                     ImGui.TableNextColumn();
                     ImGui.PushID(label);
-                    var path = PreviewPath(textures, editor.SelectedTilesetId, kind);
                     var selected = editor.SelectedKind == kind;
                     if (selected)
                     {
                         ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetStyle().Colors[(int)ImGuiCol.HeaderActive]);
                     }
 
-                    if (ImGui.ImageButton("preview", textureId(path), new Vector2(58, 58) * Ui.Scale))
+                    var size = new Vector2(58, 58) * Ui.Scale;
+                    if (kind.IsSlope() ? SlopeButton(kind, size) :
+                        ImGui.ImageButton("preview", textureId(PreviewPath(textures, editor.SelectedTilesetId, kind)), size))
                     {
                         editor.SelectKind(kind);
                     }
@@ -89,7 +91,21 @@ internal static class TileMenu
                 }
                 ImGui.EndTable();
             }
+            if (editor.SelectedKind.IsSlope())
+            {
+                Ui.Help("Paint across one row. Five matching tiles make one ramp five tiles wide and one tile high.");
+            }
         });
+
+    private static bool SlopeButton(TileKind2D kind, Vector2 size)
+    {
+        var clicked = ImGui.Button("##preview", size + 2 * ImGui.GetStyle().FramePadding);
+        var min = ImGui.GetItemRectMin() + ImGui.GetStyle().FramePadding;
+        var max = min + size;
+        ImGui.GetWindowDrawList().AddTriangleFilled(new(min.X, max.Y), max,
+            kind == TileKind2D.SlopeUp ? new(max.X, min.Y) : min, ImGui.GetColorU32(new Vector4(.8f, .54f, .28f, 1f)));
+        return clicked;
+    }
 
     private static string PreviewPath(TextureCache2D textures, string tileset, TileKind2D kind)
     {

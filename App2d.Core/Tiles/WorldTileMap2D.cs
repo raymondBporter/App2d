@@ -106,7 +106,10 @@ public sealed class WorldTileMap2D : IChangingTileMap2D, IDisposable
             (cx, cy) => GetTileKind(x + cx, y + cy), cells);
         return [.. cells.Select(c => new TileCollisionRectangle2D(Rect2f.Create(
             Origin + new Vector2f(x + c.X, y + c.Y) * TileSize,
-            Origin + new Vector2f(x + c.X + c.Width, y + c.Y + c.Height) * TileSize), c.Kind))];
+            Origin + new Vector2f(x + c.X + c.Width, y + c.Y + c.Height) * TileSize), c.Kind)
+        {
+            Slope = TileSlope2D.FromRun(this, c.Kind, x + c.X, y + c.Y, c.Width)
+        })];
     }
 
     private void Invalidate(EditableTileMap2D map, int x, int y, TileChunk2D chunk)
@@ -116,6 +119,17 @@ public sealed class WorldTileMap2D : IChangingTileMap2D, IDisposable
         var minY = Math.Max(0, y + chunk.Y * ChunkSize - 1) / ChunkSize;
         var maxX = Math.Min(Width - 1, x + Math.Min(map.Width, (chunk.X + 1) * ChunkSize)) / ChunkSize;
         var maxY = Math.Min(Height - 1, y + Math.Min(map.Height, (chunk.Y + 1) * ChunkSize)) / ChunkSize;
+        // A ramp can continue into another map. A change at the seam alters that part's pitch too.
+        if (_entries.Length > 1 && (chunk.X == 0 || chunk.X == map.ChunkColumns - 1))
+        {
+            for (var row = y + chunk.Y * ChunkSize; row < y + Math.Min(map.Height, (chunk.Y + 1) * ChunkSize); row++)
+            {
+                if (chunk.X == 0 && x > 0)
+                    minX = Math.Min(minX, TileSlope2D.RunEnd(this, x - 1, row, -1) / ChunkSize);
+                if (chunk.X == map.ChunkColumns - 1 && x + map.Width < Width)
+                    maxX = Math.Max(maxX, TileSlope2D.RunEnd(this, x + map.Width, row, 1) / ChunkSize);
+            }
+        }
         for (var cy = minY; cy <= maxY; cy++)
         {
             for (var cx = minX; cx <= maxX; cx++)

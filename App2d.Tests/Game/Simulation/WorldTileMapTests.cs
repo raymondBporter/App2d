@@ -6,6 +6,23 @@ namespace App2d.Tests.Game.Simulation;
 public sealed class WorldTileMapTests
 {
     [Fact]
+    public void EditingOneEndChangesThePitchInEveryChunkOfTheRamp()
+    {
+        var map = new EditableTileMap2D(16, 4, 32, 4, new(-64, 0));
+        map.Fill((x, y) => y == 1 && x < 12 ? TileKind2D.SlopeUp : TileKind2D.Empty);
+        using var world = new WorldTileMap2D([map]);
+        using var terrain = new TerrainSource(world);
+        var far = new TileChunk2D(2, 0);
+        var before = terrain.GetChunk(far);
+        Assert.Equal(new TileSlope2D(32f * 8 / 12, 32f), Assert.Single(before.Collisions).Slope);
+
+        map.SetTileKind(1, 1, TileKind2D.Empty);
+        var after = terrain.GetChunk(far);
+        Assert.NotSame(before, after);
+        Assert.Equal(new TileSlope2D(32f * 6 / 10, 32f), Assert.Single(after.Collisions).Slope);
+    }
+
+    [Fact]
     public void AdjacentMapsShareTerrainHalosCollisionAndCatalogs()
     {
         var left = new EditableTileMap2D(3, 4, 32, 2, new(-96, 0), ["grass"]);

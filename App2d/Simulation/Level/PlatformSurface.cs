@@ -1,5 +1,8 @@
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
+using App2d.Core.Tiles;
 using App2d.Core.Validation;
 
 namespace App2d.Simulation.Level;
@@ -7,6 +10,11 @@ namespace App2d.Simulation.Level;
 /// <summary>Side-scroller traversal metadata, separate from the engine's rigid body.</summary>
 public sealed class PlatformSurface
 {
+    internal TileSlope2D? Slope { get; set; }
+
+    internal float FloorGap(Rect2f platform, Rect2f rider) =>
+        rider.Bottom - (Slope?.FloorY(platform, rider) ?? platform.Top);
+
     private Vector2f? _oneWaySurfaceNormal;
     private RigidBody2D? _normalFrame;
 

@@ -142,6 +142,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
             for (var x = startX; x < endX; x++)
             {
                 var kind = _tileMap.GetTileKind(x, y);
+                if (kind.IsSlope()) continue;
                 if (kind.IsLadder())
                 {
                     visuals.Add(_tilesets.GetTileset(x, y).CreateLadder(
@@ -197,6 +198,7 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
         {
             for (var x = startX; x < endX; x++)
             {
+                if (_tileMap.GetTileKind(x, y).IsSlope()) continue;
                 var corners = _tileMap.GetCorners(x, y);
                 if (corners == TileCorner2D.None)
                 {

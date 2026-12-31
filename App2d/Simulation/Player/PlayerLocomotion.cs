@@ -22,6 +22,7 @@ public sealed partial class PlayerLocomotion
     private float _verticalSpeedBeforePhysics;
     private float _gravityScaleBeforePhysics;
     private bool _wasGroundedBeforePhysics;
+    private bool _followingSlope;
     private float _coyoteTime;
     private float _jumpBufferTime;
     private float _jumpInitialSpeed;
@@ -86,6 +87,7 @@ public sealed partial class PlayerLocomotion
         float deltaSeconds)
     {
         _wasGroundedBeforePhysics = IsGrounded;
+        _followingSlope = false;
         _intent = intent;
         _ladderRelatchTime = Math.Max(0f, _ladderRelatchTime - deltaSeconds);
         _wallRelatchTime = Math.Max(0f, _wallRelatchTime - deltaSeconds);
@@ -119,6 +121,7 @@ public sealed partial class PlayerLocomotion
             IsWallGripping = false;
             _wallDirection = 0f;
             _body.GravityScale = 0f;
+            FollowSlope(deltaSeconds);
             RecordPrePhysicsState();
             return;
         }
@@ -163,11 +166,17 @@ public sealed partial class PlayerLocomotion
 
         UpdateGravityScale();
         ApplyFallResistance(deltaSeconds);
+        FollowSlope(deltaSeconds);
         RecordPrePhysicsState();
     }
 
     public void UpdateAfterPhysics(float deltaSeconds)
     {
+        // The rise during a ground step isn't launch velocity at the crest.
+        if (_followingSlope)
+        {
+            _body.LinearVelocity = new(_body.LinearVelocity.X, 0f);
+        }
         if (IsClimbingLadder && TryFindLadder(out _) &&
             !(_intent.ClimbY <= 0f && HasGroundSupport(Metrics.GroundProbeDistance)))
         {
@@ -526,6 +535,46 @@ public sealed partial class PlayerLocomotion
         return false;
     }
 
+    private void FollowSlope(float deltaSeconds)
+    {
+        if (!IsGrounded || deltaSeconds <= 0f) return;
+
+        // Aim the foot at the actual edge for this step. Gravity would otherwise slide a
+        // stationary body downhill and a horizontal step would leave the ground on descents.
+        var feet = _body.WorldBounds;
+        var dx = _body.LinearVelocity.X * deltaSeconds;
+        var next = feet.TranslatedBy(new(dx, 0f));
+        var reach = MathF.Abs(dx) + Metrics.GroundProbeDistance;
+        QueryBodyBounds(Rect2f.Create(new(Math.Min(feet.Left, next.Left), feet.Bottom - reach),
+            new(Math.Max(feet.Right, next.Right), feet.Bottom + reach)));
+        var floor = float.NegativeInfinity;
+        var end = float.NegativeInfinity;
+        foreach (var collider in _queryResults)
+        {
+            if (collider.UserData is not RigidBody2D other || !CanSupport(other) ||
+                _platformRules.Surface(other).Slope is not { } slope) continue;
+
+            var bounds = other.WorldBounds;
+            var height = slope.FloorY(bounds, next);
+            if (MathF.Abs(height - feet.Bottom) > reach) continue;
+            if (next.Left < bounds.Right && next.Right > bounds.Left)
+            {
+                floor = Math.Max(floor, height);
+            }
+            else
+            {
+                // A new piece across a chunk boundary takes priority over this endpoint.
+                end = Math.Max(end, height);
+            }
+        }
+
+        if (!float.IsFinite(floor)) floor = end;
+        if (!float.IsFinite(floor)) return;
+        _followingSlope = true;
+        _body.GravityScale = 0f;
+        _body.LinearVelocity = new(_body.LinearVelocity.X, (floor - feet.Bottom) / deltaSeconds);
+    }
+
     private bool HasGroundSupport(float maximumGap)
     {
         if (HasGroundContact())
@@ -568,7 +617,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var gap = bodyBounds.Bottom - otherBounds.Top;
+            var gap = _platformRules.Surface(other).FloorGap(otherBounds, bodyBounds);
             if (gap >= minimumGap && gap <= maximumGap && gap < nearestGap)
             {
                 nearestGap = gap;
@@ -598,7 +647,7 @@ public sealed partial class PlayerLocomotion
             }
 
             var support = other.WorldBounds;
-            var gap = bounds.Bottom - support.Top;
+            var gap = _platformRules.Surface(other).FloorGap(support, bounds);
             if (!support.IsFinite || gap < -0.01f || gap > Metrics.GroundProbeDistance ||
                 support.Right <= bounds.Left || support.Left >= bounds.Right)
             {
@@ -643,7 +692,7 @@ public sealed partial class PlayerLocomotion
             if (!HasGroundContact(other))
             {
                 var bounds = other.WorldBounds;
-                var gap = bodyBounds.Bottom - bounds.Top;
+                var gap = surface.FloorGap(bounds, bodyBounds);
                 if (!CanProbeFloorBounds(other) || !bounds.IsFinite || !HasHorizontalSupport(bodyBounds, bounds) ||
                     gap < -surface.OneWaySlop || gap > Metrics.GroundProbeDistance)
                 {
@@ -738,7 +787,7 @@ public sealed partial class PlayerLocomotion
                 continue;
             }
 
-            var gap = bodyBounds.Bottom - otherBounds.Top;
+            var gap = _platformRules.Surface(other).FloorGap(otherBounds, bodyBounds);
             if (gap >= -0.01f && gap <= Metrics.LandingSnapDistance)
             {
                 Consider(other.LinearVelocity);

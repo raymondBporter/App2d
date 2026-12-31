@@ -122,11 +122,13 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
                 ? Rect2f.Create(new Vector2f(collision.Bounds.Min.X, collision.Bounds.Max.Y - OneWaySurfaceThickness), collision.Bounds.Max)
                 : collision.Bounds;
 
-            var body = _physics.AddBody(AxisAlignedRectangle2D.FromSize(bounds.Size), Similarity2D.FromTranslation(bounds.Center), BodyMotionType2D.Static);
+            Shape2D shape = collision.Slope is { } slope ? slope.Shape(bounds.Size) : AxisAlignedRectangle2D.FromSize(bounds.Size);
+            var body = _physics.AddBody(shape, Similarity2D.FromTranslation(bounds.Center), BodyMotionType2D.Static);
             body.Restitution = 0f;
             body.CollisionLayer = worldLayer;
             body.CollisionMask = collisionMask;
             var surface = PlatformRules.Attach(_physics).Surface(body);
+            surface.Slope = collision.Slope;
             surface.OneWaySurfaceNormal = isOneWay ? Vector2f.UnitY : null;
             surface.IsWallGrippable = collision.Kind.IsGrippable();
             bodies.Add(body);

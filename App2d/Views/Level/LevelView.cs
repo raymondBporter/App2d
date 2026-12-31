@@ -1,3 +1,4 @@
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
@@ -165,7 +166,14 @@ public sealed class LevelView : IDisposable
         var visuals = new List<WorldObject2D>();
         foreach (var collision in chunk.Collisions)
         {
-            if (collision.Kind.IsSolid())
+            if (collision.Slope is { } slope)
+            {
+                visuals.Add(new WorldObject2D(slope.Shape(collision.Bounds.Size), new SolidColorShader(new Color4b(203, 137, 72)))
+                {
+                    Position = collision.Bounds.Center
+                });
+            }
+            else if (collision.Kind.IsSolid())
             {
                 visuals.AddRange(factory.CreateSolidFill(collision.Bounds));
             }

@@ -84,6 +84,7 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
             return;
         }
 
+        var previous = _tiles[index].Kind;
         _tiles[index] = tile;
 
         if (ChunkChanged is null)
@@ -91,21 +92,23 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
             return;
         }
 
-        // Terrain visuals sample the tile's 3x3 neighbourhood across chunk borders, so a
-        // tile on a chunk edge or corner can change up to four chunks' appearance. Chunk
-        // assignment is monotonic in x and y independently, so the distinct chunks touched
-        // by the (clamped) 3x3 neighbourhood are exactly the outer product of the chunk
-        // columns/rows at its min and max corners -- at most four, deduplicated below.
-        var minChunkX = TileToChunk(Math.Max(0, x - 1), 0).X;
-        var maxChunkX = TileToChunk(Math.Min(Width - 1, x + 1), 0).X;
+        // Visuals sample a one-cell halo. Splitting or joining a ramp also changes its pitch
+        // all the way to both ends, including parts in other chunks.
+        var left = Math.Max(0, x - 1);
+        var right = Math.Min(Width - 1, x + 1);
+        if (previous != tile.Kind && (previous.IsSlope() || tile.Kind.IsSlope()))
+        {
+            left = TileSlope2D.RunEnd(this, left, y, -1);
+            right = TileSlope2D.RunEnd(this, right, y, 1);
+        }
+        var minChunkX = TileToChunk(left, 0).X;
+        var maxChunkX = TileToChunk(right, 0).X;
         var minChunkY = TileToChunk(0, Math.Max(0, y - 1)).Y;
         var maxChunkY = TileToChunk(0, Math.Min(Height - 1, y + 1)).Y;
 
-        // DistinctPair already collapses each axis to its unique values, so the cross
-        // product below can never repeat a (chunkX, chunkY) pair.
-        foreach (var chunkX in DistinctPair(minChunkX, maxChunkX))
+        for (var chunkX = minChunkX; chunkX <= maxChunkX; chunkX++)
         {
-            foreach (var chunkY in DistinctPair(minChunkY, maxChunkY))
+            for (var chunkY = minChunkY; chunkY <= maxChunkY; chunkY++)
             {
                 ChunkChanged.Invoke(new TileChunk2D(chunkX, chunkY));
             }
@@ -124,9 +127,6 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
             Ensure.ThrowOutOfRange(tile.BackWall, "The tileset of a back wall must exist in the map catalog.");
         }
     }
-
-    private static int[] DistinctPair(int first, int second) =>
-        first == second ? [first] : [first, second];
 
     /// <summary>Seeds every tile from <paramref name="source"/> without raising per-tile change events.</summary>
     public void Fill(Func<int, int, TileKind2D> source)
@@ -240,7 +240,10 @@ public sealed class EditableTileMap2D : IChangingTileMap2D
         {
             var cells = new GridCellRange2D(new(startX + cell.X, startY + cell.Y),
                 new(startX + cell.X + cell.Width - 1, startY + cell.Y + cell.Height - 1));
-            rectangles.Add(new TileCollisionRectangle2D(GridGeometry.GetBounds(cells), cell.Kind));
+            rectangles.Add(new TileCollisionRectangle2D(GridGeometry.GetBounds(cells), cell.Kind)
+            {
+                Slope = TileSlope2D.FromRun(this, cell.Kind, startX + cell.X, startY + cell.Y, cell.Width)
+            });
         }
 
         return rectangles;
