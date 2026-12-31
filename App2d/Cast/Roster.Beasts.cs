@@ -109,10 +109,17 @@ public static partial class Roster
         };
         return new("Bear", character, new()
         {
-            WalkSpeed = 1.3f, Range = 1.45f, PounceRange = 4f, VerticalRange = 1.1f, Cooldown = .95f, RespectTerrain = true,
+            WalkSpeed = 1.3f,
+            Range = 1.45f,
+            PounceRange = 4f,
+            VerticalRange = 1.1f,
+            Cooldown = .95f,
+            RespectTerrain = true,
         })
         {
-            Health = 12, KnockbackResistance = 2f, EditorColor = new(125, 83, 59)
+            Health = 12,
+            KnockbackResistance = 2f,
+            EditorColor = new(125, 83, 59)
         };
     }
 
@@ -151,10 +158,17 @@ public static partial class Roster
         };
         return new("Wolf", character, new()
         {
-            WalkSpeed = 2.5f, Range = 1.35f, PounceRange = 4.6f, VerticalRange = 1.1f, Cooldown = .68f, RespectTerrain = true,
+            WalkSpeed = 2.5f,
+            Range = 1.35f,
+            PounceRange = 4.6f,
+            VerticalRange = 1.1f,
+            Cooldown = .68f,
+            RespectTerrain = true,
         })
         {
-            Health = 4, KnockbackResistance = .8f, EditorColor = new(123, 141, 161)
+            Health = 4,
+            KnockbackResistance = .8f,
+            EditorColor = new(123, 141, 161)
         };
     }
 
@@ -186,10 +200,17 @@ public static partial class Roster
         };
         return new("Giant toad", character, new()
         {
-            Hops = true, WalkSpeed = 0, PounceRange = 4.6f, VerticalRange = 2.5f, Cooldown = .42f, RespectTerrain = true,
+            Hops = true,
+            WalkSpeed = 0,
+            PounceRange = 4.6f,
+            VerticalRange = 2.5f,
+            Cooldown = .42f,
+            RespectTerrain = true,
         })
         {
-            Health = 6, KnockbackResistance = 1.4f, EditorColor = new(145, 183, 72)
+            Health = 6,
+            KnockbackResistance = 1.4f,
+            EditorColor = new(145, 183, 72)
         };
     }
 

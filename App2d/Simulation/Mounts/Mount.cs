@@ -18,7 +18,7 @@ namespace App2d.Simulation.Mounts;
 /// </summary>
 public sealed class Mount
 {
-    public MaterialProfile Profile => Materials.Get(Material.Flesh).Scaled(5);
+    public static MaterialProfile Profile => Materials.Get(Material.Flesh).Scaled(5);
     /// <summary>The layer of a riderless mount's body: a team lane nothing else uses, so only the terrain meets it.</summary>
     private static readonly CollisionMask BodyLayer = Layers.BodyRole.ForTeam(2);
     private readonly CharacterAnimator _animator;

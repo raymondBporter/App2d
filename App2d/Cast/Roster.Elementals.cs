@@ -47,7 +47,9 @@ public static partial class Roster
         };
         return new("Earth elemental", character, new() { Range = 1.02f, WalkSpeed = 1.35f, RespectTerrain = true })
         {
-            Health = 8, KnockbackResistance = 3, EditorColor = new(175, 135, 87)
+            Health = 8,
+            KnockbackResistance = 3,
+            EditorColor = new(175, 135, 87)
         };
     }
 
@@ -73,7 +75,8 @@ public static partial class Roster
         };
         return new("Water elemental", character, new() { Range = 7, MeleeRange = .9f, Cooldown = 1.25f, RespectTerrain = true })
         {
-            Health = 5, EditorColor = new(38, 173, 244)
+            Health = 5,
+            EditorColor = new(38, 173, 244)
         };
     }
 
@@ -91,7 +94,8 @@ public static partial class Roster
         return new("Fire elemental", character, new() { Range = 8, Cooldown = 2.2f, RespectTerrain = true })
         {
             Spells = [SpellCatalog.Get(SpellId.Fireball), SpellCatalog.Get(SpellId.Explode), SpellCatalog.Get(SpellId.Flamestrike)],
-            Health = 4, EditorColor = new(255, 86, 31)
+            Health = 4,
+            EditorColor = new(255, 86, 31)
         };
     }
 
@@ -124,14 +128,18 @@ public static partial class Roster
                     ConvexPolygon2D.Create([new(-.12f, .1f), new(.12f, .1f), new(.68f, 1.8f), new(-.68f, 1.8f)]))])],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                [CharacterAnimator.Idle] = swirl, [CharacterAnimator.Walk] = swirl, [CharacterAnimator.Death] = dissipate
+                [CharacterAnimator.Idle] = swirl,
+                [CharacterAnimator.Walk] = swirl,
+                [CharacterAnimator.Death] = dissipate
             },
             Actions = [new(CharacterAnimator.Attack, cast)]
         };
         return new("Air elemental", character, new() { Range = 8, WalkSpeed = 2.5f, Cooldown = 2, RespectTerrain = true })
         {
             Spells = [SpellCatalog.Get(SpellId.Lightning), SpellCatalog.Get(SpellId.EnergyBolt)],
-            CastMount = spark, Health = 4, EditorColor = new(185, 232, 255)
+            CastMount = spark,
+            Health = 4,
+            EditorColor = new(185, 232, 255)
         };
     }
 }

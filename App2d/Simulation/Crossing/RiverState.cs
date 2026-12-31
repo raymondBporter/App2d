@@ -39,8 +39,8 @@ internal sealed partial class CrossingSession
     {
         if (state.Version != 1 || !float.IsFinite(state.Clock) || state.Animals.Length is < 14 or > 32 ||
             state.Stones.Length is < 11 or > 21 || state.Actors.Length is < 1 or > 4 ||
-            state.Village.Ready.Length != Settlement.Sites.Length ||
-            state.Village.Players.Values.Any(p => p.Bag.Length != Settlement.Keys.Length))
+            state.Village.Ready.Count != Settlement.Sites.Length ||
+            state.Village.Players.Values.Any(p => p.Bag.Count != Settlement.Keys.Length))
             throw new InvalidDataException("Unsupported crossing state.");
         Matter.Restore(state.Matter);
         Village.Restore(state.Village);

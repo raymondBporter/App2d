@@ -11,7 +11,7 @@ namespace App2d.Simulation.Level;
 /// <summary>Checkpoint sensor collider and activation hysteresis for the player.</summary>
 public sealed class SavePoint : IDisposable
 {
-    public MaterialProfile Profile => Materials.Get(Material.Stone);
+    public static MaterialProfile Profile => Materials.Get(Material.Stone);
     private readonly CollisionSystem2D _collision;
     private bool _playerWasInside;
 

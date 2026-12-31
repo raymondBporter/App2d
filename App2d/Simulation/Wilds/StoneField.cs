@@ -364,29 +364,29 @@ public sealed class StoneField(World world)
         var upper = (p - _map.Origin + new Vector2f(r)) / size;
         var best = 0f;
         for (var y = Math.Max(0, (int)MathF.Floor(lower.Y)); y <= Math.Min(_map.Height - 1, (int)upper.Y); y++)
-        for (var x = Math.Max(0, (int)MathF.Floor(lower.X)); x <= Math.Min(_map.Width - 1, (int)upper.X); x++)
-        {
-            var kind = _map.GetTileKind(x, y);
-            if (!kind.IsCollidable()) continue;
-            var min = _map.Origin + new Vector2f(x, y) * size;
-            var max = min + new Vector2f(size);
-            if (kind.IsOneWay())
+            for (var x = Math.Max(0, (int)MathF.Floor(lower.X)); x <= Math.Min(_map.Width - 1, (int)upper.X); x++)
             {
-                var depth = max.Y + r - p.Y;
-                if (old.Y - r >= max.Y - .6f && old.Y >= p.Y && depth > best && p.X >= min.X && p.X <= max.X)
+                var kind = _map.GetTileKind(x, y);
+                if (!kind.IsCollidable()) continue;
+                var min = _map.Origin + new Vector2f(x, y) * size;
+                var max = min + new Vector2f(size);
+                if (kind.IsOneWay())
                 {
-                    best = depth;
-                    axis = Vector2f.UnitY;
+                    var depth = max.Y + r - p.Y;
+                    if (old.Y - r >= max.Y - .6f && old.Y >= p.Y && depth > best && p.X >= min.X && p.X <= max.X)
+                    {
+                        best = depth;
+                        axis = Vector2f.UnitY;
+                    }
+                    continue;
                 }
-                continue;
+                var delta = p - Vector2f.Clamp(p, min, max);
+                if (delta.LengthSquared() >= r * r) continue;
+                var length = delta.Length();
+                if (r - length <= best) continue;
+                best = r - length;
+                axis = length > .001f ? delta / length : Vector2f.UnitY;
             }
-            var delta = p - Vector2f.Clamp(p, min, max);
-            if (delta.LengthSquared() >= r * r) continue;
-            var length = delta.Length();
-            if (r - length <= best) continue;
-            best = r - length;
-            axis = length > .001f ? delta / length : Vector2f.UnitY;
-        }
         return best;
     }
 

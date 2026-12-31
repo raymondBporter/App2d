@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using static System.MathF;
 
 namespace App2d.Simulation.Crossing;
@@ -46,15 +47,30 @@ public sealed class MatterBody
     public bool Active => Health > 0;
     public float Height => Kind switch
     {
-        MatterKind.Tree => 58, MatterKind.Log => 10, MatterKind.Rope => 44, MatterKind.Keg => 26,
-        MatterKind.Pole => 37, MatterKind.Cargo => 30, MatterKind.Bridge => 5, MatterKind.Ingot => 14,
-        MatterKind.Vein => 31, MatterKind.Column => Rise * .5f, _ => 22
+        MatterKind.Tree => 58,
+        MatterKind.Log => 10,
+        MatterKind.Rope => 44,
+        MatterKind.Keg => 26,
+        MatterKind.Pole => 37,
+        MatterKind.Cargo => 30,
+        MatterKind.Bridge => 5,
+        MatterKind.Ingot => 14,
+        MatterKind.Vein => 31,
+        MatterKind.Column => Rise * .5f,
+        _ => 22
     };
     public float Width => Kind switch
     {
-        MatterKind.Log => 109, MatterKind.Column => 48, MatterKind.Tree => 15,
-        MatterKind.Rope => 6, MatterKind.Bridge => 32, MatterKind.Cargo => 37, MatterKind.Pole => 10,
-        MatterKind.Vein => 38, MatterKind.Ingot => 19, _ => 22
+        MatterKind.Log => 109,
+        MatterKind.Column => 48,
+        MatterKind.Tree => 15,
+        MatterKind.Rope => 6,
+        MatterKind.Bridge => 32,
+        MatterKind.Cargo => 37,
+        MatterKind.Pole => 10,
+        MatterKind.Vein => 38,
+        MatterKind.Ingot => 19,
+        _ => 22
     };
     public bool Loose => Kind is MatterKind.Ingot or MatterKind.Log or MatterKind.Keg or MatterKind.Crate or MatterKind.Boulder ||
                          Released && Kind is MatterKind.Cargo or MatterKind.Bridge;
@@ -81,8 +97,17 @@ public sealed class MatterBody
 public readonly record struct MatterState(MatterKind Kind, float X, float Y, float VX, float VY, float Health, float Temperature,
     bool Released, float Angle, float Spin, float Rise, float Frost, float Shock, float Reverse, float Slow, float Flash, float Grace, float Life);
 public readonly record struct MatterFlash(MatterPower Power, float X, float Y, float ToX, float ToY, float Born);
-public sealed record MatterSnapshot(float Time, float Freeze, float WaterCharge, float WaterLevel, bool Draining, MatterState[] Bodies, MatterFlash[] Effects,
-    float LiftX = 0, float LiftTime = 0, float LiftHealth = 0);
+public sealed record MatterSnapshot(
+    float Time, 
+    float Freeze, 
+    float WaterCharge, 
+    float WaterLevel, 
+    bool Draining, 
+    ImmutableArray<MatterState> Bodies,
+    ImmutableArray<MatterFlash> Effects,
+    float LiftX = 0, 
+    float LiftTime = 0, 
+    float LiftHealth = 0);
 
 /// <summary>Props use explicit world-space impulses. Shared spells, horn strikes and throws all resolve through Damage.</summary>
 public sealed class MatterField
@@ -203,7 +228,7 @@ public sealed class MatterField
         if (!HasLift) Drop?.Invoke(position, "wood", 1);
     }
 
-    public MatterSnapshot Capture() => new(Time, Freeze, WaterCharge, WaterLevel, Draining, _bodies.Select(b => b.State).ToArray(), [.. _effects], LiftX, _liftTime, LiftHealth);
+    public MatterSnapshot Capture() => new(Time, Freeze, WaterCharge, WaterLevel, Draining, [.. _bodies.Select(b => b.State)], [.. _effects], LiftX, _liftTime, LiftHealth);
 
     public void Restore(MatterSnapshot state)
     {

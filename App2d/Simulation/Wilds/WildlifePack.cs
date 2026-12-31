@@ -58,9 +58,9 @@ public sealed class WildlifePack
 {
     private readonly List<WildAnimal> _animals = [];
     private readonly float _left, _right;
-    private readonly Func<float,float> _floor;
+    private readonly Func<float, float> _floor;
     private const float HornTell = .52f, BiteTell = .42f, Gravity = 1380f;
-    public WildlifePack(float left, float right, float ground, Func<float,float>? groundAt = null)
+    public WildlifePack(float left, float right, float ground, Func<float, float>? groundAt = null)
     {
         _left = left;
         _right = right;

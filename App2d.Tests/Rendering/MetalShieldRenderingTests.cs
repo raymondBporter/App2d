@@ -67,13 +67,13 @@ public sealed class MetalShieldRenderingTests
         using (graphics.Device.UseRenderTarget(target, background))
         {
             for (var i = 0; i < shields.Length; i++)
-            for (var j = 0; j < angles.Length; j++)
-            {
-                scene.Clear();
-                shields[i].Part!.Visual.Paint(scene, Frame3D.FromRotation(new(0, angles[j], 0)));
-                var anchor = new Vector2f(i * cell + cell / 2, j * row + row / 2);
-                renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, scale), Matrix.Identity);
-            }
+                for (var j = 0; j < angles.Length; j++)
+                {
+                    scene.Clear();
+                    shields[i].Part!.Visual.Paint(scene, Frame3D.FromRotation(new(0, angles[j], 0)));
+                    var anchor = new Vector2f(i * cell + cell / 2, j * row + row / 2);
+                    renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, scale), Matrix.Identity);
+                }
         }
         if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
         {
@@ -82,10 +82,10 @@ public sealed class MetalShieldRenderingTests
         }
         var pixels = new Color4b[cell * row];
         for (var i = 0; i < shields.Length; i++)
-        for (var j = 0; j < angles.Length; j++)
-        {
-            target.GetData(0, new Microsoft.Xna.Framework.Rectangle(i * cell, j * row, cell, row), pixels, 0, pixels.Length);
-            Assert.True(pixels.Count(pixel => pixel != background) > 900, $"{shields[i].Name} disappeared at {angles[j]}.");
-        }
+            for (var j = 0; j < angles.Length; j++)
+            {
+                target.GetData(0, new Microsoft.Xna.Framework.Rectangle(i * cell, j * row, cell, row), pixels, 0, pixels.Length);
+                Assert.True(pixels.Count(pixel => pixel != background) > 900, $"{shields[i].Name} disappeared at {angles[j]}.");
+            }
     }
 }

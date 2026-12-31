@@ -216,7 +216,7 @@ internal static class ElementalBody
 
                 var orbit = MathF.Sin(phase);
                 var side = MathF.Cos(phase);
-                RenderGraphic.PaintEllipse(mesh, new(x+(w + .26f)*orbit, y - .15f * side), new(.065f, .028f),
+                RenderGraphic.PaintEllipse(mesh, new(x + (w + .26f) * orbit, y - .15f * side), new(.065f, .028f),
                     frame, i % 2 == 0 ? Color4b.White : new(62, 80, 125), layer - .14f * side);
             }
             mesh.Layer = previous;

@@ -17,7 +17,7 @@ public sealed partial class Settlement
     private bool ListGoods(int id, Traveller p, Vector2f pos)
     {
         if (p.House < 1) return Tell(p, "Build a cabin on the west plot first", false);
-        if (!Near(pos.X,Home) || pos.Y > 109) return Tell(p, "Stand at your cabin to trade", false);
+        if (!Near(pos.X, Home) || pos.Y > 109) return Tell(p, "Stand at your cabin to trade", false);
         if (p.Wanted > 0) return Tell(p, "Wanted   Evade the guards first", false);
         if (p.Listing >= 0)
         {
@@ -25,14 +25,14 @@ public sealed partial class Settlement
             if (p.Weight + Mass[item] > p.Capacity) return Tell(p, "Too heavy to recover stock", false);
             ++p.Bag[item];
             p.Listing = -1;
-            Spark(Home,item);
+            Spark(Home, item);
             return Tell(p, $"Reclaimed {Goods[item]}", true);
         }
 
-        if (!TrySpend(id,p.Selected)) return Tell(p, "Select a carried item with N", false);
+        if (!TrySpend(id, p.Selected)) return Tell(p, "Select a carried item with N", false);
         p.Listing = p.Choice;
         p.ListedAt = State.Clock;
-        Spark(Home,p.Listing);
+        Spark(Home, p.Listing);
         return Tell(p, $"Listed {Goods[p.Listing]} for {ListPrice(p)}g    F10 to reclaim", true);
     }
 
@@ -49,8 +49,8 @@ public sealed partial class Settlement
         ++buyer.Bag[item];
         buyer.Choice = item;
         CloseSale(seller);
-        Gain(id,"Trading");
-        return Tell(buyer,$"Bought {Goods[item]}    -{price}g",true);
+        Gain(id, "Trading");
+        return Tell(buyer, $"Bought {Goods[item]}    -{price}g", true);
     }
 
     private void CloseSale(Traveller seller)
@@ -59,8 +59,8 @@ public sealed partial class Settlement
         seller.Gold += price;
         seller.Listing = -1;
         seller.Skills["Trading"] = Math.Min(100, seller.Skills.GetValueOrDefault("Trading") + 2);
-        Spark(Home,item);
-        Tell(seller,$"Cabin sold {Goods[item]}   +{price}g",true);
+        Spark(Home, item);
+        Tell(seller, $"Cabin sold {Goods[item]}   +{price}g", true);
     }
 
     /// <summary>Travels between the west market and the cabin. One sale per visit in solo play.</summary>
@@ -84,21 +84,21 @@ public sealed partial class Settlement
         {
             if (other == id || suspect.Wanted <= 0 || suspect.Gold < 1 || State.Clock - suspect.SeenAt > .25f) continue;
             float x = pos.X - suspect.LastX, y = pos.Y - suspect.LastY;
-            if (x*x+y*y <= 94*94) return suspect;
+            if (x * x + y * y <= 94 * 94) return suspect;
         }
         return null;
     }
 
     private bool AssistPatrol(int id, Traveller hunter, Traveller suspect)
     {
-        int fine = Math.Min(12,suspect.Gold);
-        int reward = Math.Min(6,fine);
+        int fine = Math.Min(12, suspect.Gold);
+        int reward = Math.Min(6, fine);
         suspect.Wanted = 0;
         suspect.Gold -= fine;
         hunter.Gold += reward;
-        Gain(id,"Bounty hunting",2);
-        Tell(suspect,$"Arrested   -{fine}g",false);
-        Spark(suspect.LastX,Snare);
-        return Tell(hunter,$"Bounty collected   +{reward}g",true);
+        Gain(id, "Bounty hunting", 2);
+        Tell(suspect, $"Arrested   -{fine}g", false);
+        Spark(suspect.LastX, Snare);
+        return Tell(hunter, $"Bounty collected   +{reward}g", true);
     }
 }

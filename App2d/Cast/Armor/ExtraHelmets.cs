@@ -8,6 +8,7 @@ namespace App2d.Cast.Armor;
 /// <summary>Standalone choices for the Head slot, independent of the armor sets.</summary>
 internal static class ExtraHelmets
 {
+    
     public static ImmutableArray<Headgear> All { get; } =
     [
         new("bascinet", "Bascinet", true, Bascinet),

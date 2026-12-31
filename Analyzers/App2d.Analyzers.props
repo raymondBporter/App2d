@@ -1,0 +1,26 @@
+<Project>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)App2d.Analyzers/App2d.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)App2d.Analyzers.CodeFixes/App2d.Analyzers.CodeFixes.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Visual Studio only builds projects in the open solution. Core builds first, so it can
+       prepare both DLLs once for the whole game. Command-line builds follow the references above. -->
+  <ItemGroup Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(MSBuildProjectName)' == 'App2d.Core'
+                    and '$(SolutionName)' != 'App2d.Analyzers'">
+    <AnalyzerSource Include="$(MSBuildThisFileDirectory)App2d.Analyzers/*;$(MSBuildThisFileDirectory)App2d.Analyzers.CodeFixes/*" />
+    <AnalyzerBinary Include="$(MSBuildThisFileDirectory)App2d.Analyzers/bin/$(Configuration)/netstandard2.0/App2d.Analyzers.dll" />
+    <AnalyzerBinary Include="$(MSBuildThisFileDirectory)App2d.Analyzers.CodeFixes/bin/$(Configuration)/netstandard2.0/App2d.Analyzers.CodeFixes.dll" />
+    <UpToDateCheckInput Include="@(AnalyzerSource)" Set="App2dAnalyzers" />
+    <UpToDateCheckOutput Include="@(AnalyzerBinary)" Set="App2dAnalyzers" />
+  </ItemGroup>
+
+  <Target Name="BuildApp2dAnalyzers" BeforeTargets="PrepareForBuild"
+          Condition="'@(AnalyzerSource)' != '' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(AnalyzerSource)" Outputs="@(AnalyzerBinary)">
+    <Exec WorkingDirectory="$(MSBuildThisFileDirectory)"
+          Command="dotnet build App2d.Analyzers.CodeFixes/App2d.Analyzers.CodeFixes.csproj --configuration &quot;$(Configuration)&quot; --nologo" />
+  </Target>
+</Project>

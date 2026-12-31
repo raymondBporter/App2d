@@ -9,7 +9,10 @@ A 2D engine library and a side-scroller that shows it in action.
 | `App2d.EditorUi` | Shared Dear ImGui host and controls for the in-game editor, equipment screen, standalone demos, and ImageLab. |
 | `App2d.Demos` | Standalone Person demo for trying animation clips, upper-body overlays, and body proportions. |
 | `App2d.Tests` | Tests for Core and the game. |
-| `App2d.Analyzers*` | Roslyn analyzers that keep geometry construction and vector use consistent. |
+| [Analyzers](Analyzers/App2d.Analyzers.slnx) | Roslyn analyzers, code fixes and their tests. |
+
+For game development, open `App2d.slnx` and run `App2d`. The first build prepares the analyzers automatically.
+Open `Analyzers/App2d.Analyzers.slnx` only when working on the rules or code fixes.
 
 Browse the [Core geometry catalog](App2d.Core/Geometry/README.md) for the available shapes, curves and operations.
 
@@ -294,6 +297,7 @@ within each stage. Markings follow their parent triangles and the outline follow
 
 ```powershell
 dotnet test App2d.Tests
+dotnet test Analyzers/App2d.Analyzers.slnx
 ```
 
 `GameSmokeTests` boots the real game without a window, plays a small level and the start of the opened world from scripted keys and draws them.

@@ -61,7 +61,8 @@ public sealed class UndeadTests
         return new(new(TestLevels.Body(), map, [
             new(100, ThingKind.PlayerSpawn, "Hero", true, new(0, 28)),
             new(seed, ThingKind.Enemy, null, true, new(distance, 35)) { Enemy = type ?? Roster.SkeletonMage },
-        ]) { Spells = tuning, PlayerMaximumHealth = 50 });
+        ])
+        { Spells = tuning, PlayerMaximumHealth = 50 });
     }
 
     [Theory]

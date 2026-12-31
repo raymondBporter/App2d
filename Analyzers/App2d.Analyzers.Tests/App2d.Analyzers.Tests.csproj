@@ -13,6 +13,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
     <ProjectReference Include="../App2d.Analyzers/App2d.Analyzers.csproj" />
     <ProjectReference Include="../App2d.Analyzers.CodeFixes/App2d.Analyzers.CodeFixes.csproj" />
-    <ProjectReference Include="../App2d.Core/App2d.Core.csproj" />
+    <ProjectReference Include="../../App2d.Core/App2d.Core.csproj" />
   </ItemGroup>
 </Project>

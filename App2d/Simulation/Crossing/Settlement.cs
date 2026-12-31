@@ -16,7 +16,7 @@ public sealed class Traveller
     public float GardenReady { get; set; }
     public bool Towing { get; set; }
     public int Explored { get; set; }
-    public int[] Bag { get; set; } = new int[Settlement.Keys.Length];
+    public List<int> Bag { get; init; } = [.. Enumerable.Repeat(0, Settlement.Keys.Length)];
     public Dictionary<string, int> Skills { get; set; } = [];
     public float Wanted { get; set; }
     public float SeenAt { get; set; } = -10;
@@ -30,12 +30,13 @@ public sealed class Traveller
         return i < 0 ? 0 : Bag[i];
     }
     [JsonIgnore] public string Selected => Settlement.Keys[Choice];
-    [JsonIgnore] public int Weight
+    [JsonIgnore]
+    public int Weight
     {
         get
         {
             int sum = 0;
-            for (var i = 0; i < Bag.Length; i++) sum += Bag[i] * Settlement.Mass[i];
+            for (var i = 0; i < Bag.Count; i++) sum += Bag[i] * Settlement.Mass[i];
             return sum;
         }
     }
@@ -61,12 +62,12 @@ public sealed class SettlementState
     public float LastPurchase { get; set; } = -100;
     public float ClinicUntil { get; set; }
     public float Restock { get; set; } = 50;
-    public float[] Ready { get; set; } = new float[Settlement.Sites.Length];
+    public List<float> Ready { get; init; } = [.. Enumerable.Repeat(0f, Settlement.Sites.Length)];
     public Dictionary<int, Traveller> Players { get; set; } = [];
     public List<VillageDrop> Drops { get; set; } = [];
-    public int[][] Stores { get; set; } = [[8, 5, 4, 6, 1, 3, 1], [1, 6, 7, 3, 0, 2, 0]];
-    public float[] Guards { get; set; } = [675, 7230];
-    public int[] Chase { get; set; } = [-1, -1];
+    public List<List<int>> Stores { get; init; } = [[8, 5, 4, 6, 1, 3, 1], [1, 6, 7, 3, 0, 2, 0]];
+    public List<float> Guards { get; init; } = [675, 7230];
+    public List<int> Chase { get; init; } = [-1, -1];
     public float FlashX { get; set; }
     public float FlashUntil { get; set; }
     public int FlashItem { get; set; }
@@ -95,9 +96,13 @@ public sealed partial class Settlement
     internal static MaterialProfile ItemProfile(int index) => Materials.Get(Kinds[index]) with { Mass = Mass[index] };
     internal static int Index(string key) => Array.IndexOf(Keys, key switch
     {
-        "timber" or "plank" or "log" => "wood", "metal" or "iron" or "stone" or "rock" => "ore",
-        "herb" or "herbs" => "leaf", "food" or "wheat" => "grain", "leather" or "pelt" => "hide",
-        "medicine" => "tonic", _ => key
+        "timber" or "plank" or "log" => "wood",
+        "metal" or "iron" or "stone" or "rock" => "ore",
+        "herb" or "herbs" => "leaf",
+        "food" or "wheat" => "grain",
+        "leather" or "pelt" => "hide",
+        "medicine" => "tonic",
+        _ => key
     });
 
     public SettlementState Capture()
@@ -105,22 +110,48 @@ public sealed partial class Settlement
         // Do not let a network sender enumerate the live bags while the next command is applied.
         var a = State;
         var players = new Dictionary<int, Traveller>();
-        foreach (var (id,p) in a.Players)
+        foreach (var (id, p) in a.Players)
             players[id] = new()
             {
-                Gold = p.Gold, Listing = p.Listing, ListedAt = p.ListedAt, Choice = p.Choice, Towing = p.Towing, GardenReady = p.GardenReady, Deliveries = p.Deliveries, House = p.House,
-                Explored = p.Explored, Bag = [..p.Bag], Skills = new(p.Skills), Wanted = p.Wanted,
-                SeenAt = p.SeenAt, LastX = p.LastX, LastY = p.LastY, MessageUntil = p.MessageUntil, Message = p.Message
+                Gold = p.Gold,
+                Listing = p.Listing,
+                ListedAt = p.ListedAt,
+                Choice = p.Choice,
+                Towing = p.Towing,
+                GardenReady = p.GardenReady,
+                Deliveries = p.Deliveries,
+                House = p.House,
+                Explored = p.Explored,
+                Bag = [.. p.Bag],
+                Skills = [with(p.Skills)],
+                Wanted = p.Wanted,
+                SeenAt = p.SeenAt,
+                LastX = p.LastX,
+                LastY = p.LastY,
+                MessageUntil = p.MessageUntil,
+                Message = p.Message
             };
         return new()
         {
-            Players = players, Cart = a.Cart with { }, Clock = a.Clock, LastPurchase = a.LastPurchase, Ready = [..a.Ready], ClinicUntil = a.ClinicUntil, Restock = a.Restock,
-            Guards = [..a.Guards], Chase = [..a.Chase], Stores = [[..a.Stores[0]], [..a.Stores[1]]],
-            Drops = a.Drops.Select(d => new VillageDrop
+            Players = players,
+            Cart = a.Cart with { },
+            Clock = a.Clock,
+            LastPurchase = a.LastPurchase,
+            Ready = [.. a.Ready],
+            ClinicUntil = a.ClinicUntil,
+            Restock = a.Restock,
+            Guards = [.. a.Guards],
+            Chase = [.. a.Chase],
+            Stores = [[.. a.Stores[0]], [.. a.Stores[1]]],
+            Drops = [.. a.Drops.Select(d => new VillageDrop
             {
                 X = d.X, Y = d.Y, Vx = d.Vx, Vy = d.Vy, Units = d.Units, Item = d.Item
-            }).ToList(),
-            FlashX = a.FlashX, FlashUntil = a.FlashUntil, FlashItem = a.FlashItem, TrapAt = a.TrapAt, Trapper = a.Trapper
+            })],
+            FlashX = a.FlashX,
+            FlashUntil = a.FlashUntil,
+            FlashItem = a.FlashItem,
+            TrapAt = a.TrapAt,
+            Trapper = a.Trapper
         };
     }
 
@@ -202,8 +233,12 @@ public sealed partial class Settlement
         if (drops.Count >= 96) drops.RemoveAt(0);
         drops.Add(new()
         {
-            X = Math.Clamp(pos.X, 45, 7635), Y = MathF.Max(24, pos.Y),
-            Item = i, Units = Math.Min(999, count), Vx = (drops.Count % 2 == 0 ? 1 : -1) * 64, Vy = 152
+            X = Math.Clamp(pos.X, 45, 7635),
+            Y = MathF.Max(24, pos.Y),
+            Item = i,
+            Units = Math.Min(999, count),
+            Vx = (drops.Count % 2 == 0 ? 1 : -1) * 64,
+            Vy = 152
         });
     }
 
@@ -217,15 +252,15 @@ public sealed partial class Settlement
         {
             State.Restock = State.Clock + 50;
             foreach (var market in State.Stores)
-                for (int i = 0; i < market.Length; ++i) market[i] += market[i] < 4 ? 1 : market[i] > 12 ? -1 : 0;
+                for (int i = 0; i < market.Count; ++i) market[i] += market[i] < 4 ? 1 : market[i] > 12 ? -1 : 0;
         }
         foreach (var d in State.Drops)
         {
             bool river = InWater(d.X);
             var profile = d.Profile;
             float floor = !river ? 10 : Frozen ? WaterLevel + 13 : profile.Buoyancy < 1 ? -86 : WaterLevel - 4;
-            if(river && !Frozen && d.Y <= WaterLevel) d.Vx += (Flow-d.Vx)*Math.Min(1,dt*4);
-            if(Surface?.Invoke(d.X, d.Y-10) is { } support && support+10>floor && d.Vy<=0) floor = support+10;
+            if (river && !Frozen && d.Y <= WaterLevel) d.Vx += (Flow - d.Vx) * Math.Min(1, dt * 4);
+            if (Surface?.Invoke(d.X, d.Y - 10) is { } support && support + 10 > floor && d.Vy <= 0) floor = support + 10;
             d.Vy -= 990 * dt;
             d.X = Math.Clamp(d.X + d.Vx * dt, 45, 7635);
             d.Y += d.Vy * dt;
@@ -304,14 +339,14 @@ public sealed partial class Settlement
     public string Prompt(int id, Vector2f pos)
     {
         var p = Pack(id);
-        if (Fugitive(id,pos) is { } target) return $"I  Make an arrest   +{Math.Min(target.Gold,6)}g bounty";
+        if (Fugitive(id, pos) is { } target) return $"I  Make an arrest   +{Math.Min(target.Gold, 6)}g bounty";
         if (Pickup(pos) is { } d) return $"I  Take {Goods[d.Item]} x{d.Units}";
         if (pos.Y > 109) return "Drop down to interact";
         int side = Shop(pos.X);
         if (side >= 0)
         {
             int i = p.Choice;
-            return $"{Goods[i]}   Y  Buy {Price(side,i,true,p)}g    U  Sell {Price(side,i,false,p)}g    N  Next";
+            return $"{Goods[i]}   Y  Buy {Price(side, i, true, p)}g    U  Sell {Price(side, i, false, p)}g    N  Next";
         }
         if (Near(pos.X, Clinic)) return $"I  Deliver tonic  +{(Recovered ? 7 : 20) + Freight(id, 1)}g";
         if (State.Cart.Driver < 0 && CartNear(pos)) return "Backspace  Hitch cart   +32 kg";
@@ -382,14 +417,14 @@ public sealed partial class Settlement
             case VillageAct.Steal:
                 int side = Shop(pos.X);
                 if (side < 0 || pos.Y > 109) return Fail("Stand by a striped market stall");
-                int[] stock = State.Stores[side];
-                int price = Price(side,i,act == VillageAct.Buy,p);
+                var stock = State.Stores[side];
+                int price = Price(side, i, act == VillageAct.Buy, p);
                 if (p.Wanted > 0) return Fail("Wanted   Lose the patrol first");
                 if (act == VillageAct.Sell)
                 {
                     if (p.Bag[i] <= 0) return Fail("You have none to sell");
                     if (stock[i] >= 60) return Fail("The stall is full");
-                    int freight = PayFreight(id,side);
+                    int freight = PayFreight(id, side);
                     ++stock[i]; --p.Bag[i]; p.Gold += price + freight;
                     Gain(id, "Trading");
                     return Done($"Sold {Goods[i]}   +{price}g" + (freight > 0 ? "   +8g freight" : ""), i);
@@ -411,7 +446,7 @@ public sealed partial class Settlement
             default: return false;
         }
 
-        if (Fugitive(id,pos) is { } wanted) return AssistPatrol(id, p, wanted);
+        if (Fugitive(id, pos) is { } wanted) return AssistPatrol(id, p, wanted);
         if (Pickup(pos) is { } drop)
         {
             int amount = Math.Min(drop.Units, (p.Capacity - p.Weight) / Mass[drop.Item]);
@@ -425,9 +460,9 @@ public sealed partial class Settlement
         if (pos.Y > 109) return Fail("Get closer to the ground");
         if (Near(pos.X, Clinic))
         {
-            if (!TrySpend(id,"tonic")) return Fail("Bring tonic   K brews two herbs");
+            if (!TrySpend(id, "tonic")) return Fail("Bring tonic   K brews two herbs");
             int reward = Recovered ? 7 : 20;
-            int bonus = PayFreight(id,1);
+            int bonus = PayFreight(id, 1);
             p.Gold += reward + bonus;
             ++p.Deliveries;
             Gain(id, "Trading", 3);
@@ -440,7 +475,7 @@ public sealed partial class Settlement
             if (p.House >= 2)
             {
                 if (p.GardenReady > State.Clock) return Fail("Garden regrowing");
-                if (!Fits(Leaf,2)) return Fail("Pack full");
+                if (!Fits(Leaf, 2)) return Fail("Pack full");
                 p.GardenReady = State.Clock + 20;
                 p.Bag[Leaf] += 2;
                 return Done("Garden harvest   +2 herbs", Leaf);
@@ -459,29 +494,30 @@ public sealed partial class Settlement
         {
             if (State.TrapAt < 0)
             {
-                if (!TrySpend(id,"snare")) return Fail("Need a snare   K for timber + ore");
+                if (!TrySpend(id, "snare")) return Fail("Need a snare   K for timber + ore");
                 State.TrapAt = State.Clock + 12 - Math.Min(7, p.Skills.GetValueOrDefault("Trapping") / 2);
                 State.Trapper = id;
                 return Done("Snare set   Come back in 12s", Snare);
             }
             if (State.TrapAt > State.Clock) return Fail("Snare waiting");
             if (State.Trapper != id && State.Clock - State.TrapAt < 40) return Fail("Another hunter set this trap");
-            if (!Fits(Hide,1)) return Fail("Pack full");
+            if (!Fits(Hide, 1)) return Fail("Pack full");
             ++p.Bag[Hide];
             Gain(id, "Trapping", 2);
             State.TrapAt = -1;
             return Done("Hide recovered   Expand your cabin", Hide);
         }
-        var node = Sites[index];
+
+        var (_, Item, Count, Delay) = Sites[index];
         if (State.Ready[index] > State.Clock) return Fail("Give it time to recover");
-        if (!Fits(node.Item,node.Count)) return Fail("Pack full   L to drop");
-        p.Bag[node.Item] += node.Count;
-        p.Choice = node.Item;
-        var skill = node.Item switch { Ore => "Mining", Wood => "Forestry", Grain => "Farming", _ => "Foraging" };
+        if (!Fits(Item, Count)) return Fail("Pack full   L to drop");
+        p.Bag[Item] += Count;
+        p.Choice = Item;
+        var skill = Item switch { Ore => "Mining", Wood => "Forestry", Grain => "Farming", _ => "Foraging" };
         // More experienced workers leave a site in better condition for everyone.
         float recovery = 1f - Math.Min(35, p.Skills.GetValueOrDefault(skill)) * .01f;
-        State.Ready[index] = State.Clock + node.Delay * recovery;
-        Gain(id,skill);
-        return Done($"+{node.Count}  {Goods[node.Item]}", node.Item);
+        State.Ready[index] = State.Clock + Delay * recovery;
+        Gain(id, skill);
+        return Done($"+{Count}  {Goods[Item]}", Item);
     }
 }

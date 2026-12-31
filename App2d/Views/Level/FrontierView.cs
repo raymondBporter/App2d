@@ -110,7 +110,7 @@ internal sealed class FrontierView : IDisposable
     {
         var box = r.View.VisibleWorldBounds;
         void Fill(float x, float y, float right, float top, Color4b c) =>
-            r.DrawWorldConvexPolygon([new(x,y), new(right,y), new(right,top), new(x,top)], c);
+            r.DrawWorldConvexPolygon([new(x, y), new(right, y), new(right, top), new(x, top)], c);
         Fill(0, -512, 3840, 0, new(105, 60, 50));
         Fill(0, -86, 3840, 0, new(147, 80, 52));
         Fill(0, -37, 3840, 0, new(182, 103, 60));
@@ -119,10 +119,10 @@ internal sealed class FrontierView : IDisposable
             int x = i * 42;
             int n = (i * 171 + 11 * i * i) % 53;
             r.DrawWorldConvexPolygon([new(x, -85), new(x + 9 + n / 3, -100 - n), new(x + 45, -85)], new(147, 80, 52));
-            r.DrawWorldConvexPolygon([new(x,-35), new(x + 21,-39 - n / 3), new(x + 43,-35)], new(182,103,60));
+            r.DrawWorldConvexPolygon([new(x, -35), new(x + 21, -39 - n / 3), new(x + 43, -35)], new(182, 103, 60));
             r.DrawWorldDisk(new(x + n / 2, -56 - n), 2 + n % 5, new(99, 54, 46));
             r.DrawWorldDisk(new(x + 31, -26 - n % 12), 1 + n % 3, new(225, 142, 81));
-            r.DrawWorldConvexPolygon([new(x,-10), new(x + 28,-13 - n % 11), new(x + 45,-10)], new(60, 87, 50));
+            r.DrawWorldConvexPolygon([new(x, -10), new(x + 28, -13 - n % 11), new(x + 45, -10)], new(60, 87, 50));
         }
         Fill(0, -14, 3840, 0, Ink);
         Fill(0, -11, 3840, 0, Leaf);

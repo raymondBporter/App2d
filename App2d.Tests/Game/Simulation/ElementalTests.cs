@@ -14,7 +14,8 @@ public sealed class ElementalTests
         return new(new(TestLevels.Body(), map, [
             new(100, ThingKind.PlayerSpawn, "Hero", true, new(0, 28)),
             new(seed, ThingKind.Enemy, null, true, new(distance, 42)) { Enemy = type }
-        ]) { PlayerMaximumHealth = 50 });
+        ])
+        { PlayerMaximumHealth = 50 });
     }
 
     [Theory]

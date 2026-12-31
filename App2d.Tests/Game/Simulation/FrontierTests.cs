@@ -15,7 +15,7 @@ public sealed class FrontierTests
         map.Fill((x, y) => y < 16 || x is 0 or 119 ? TileKind2D.Solid : TileKind2D.Empty);
         return new World(new(LevelFiles.HeroTraversal(), map,
             [new(1, ThingKind.PlayerSpawn, "Start", true, new(320, 34))])
-            { Wilds = enabled, Rescue = rescue, PlayerMaximumHealth = Roster.HeroHealth });
+        { Wilds = enabled, Rescue = rescue, PlayerMaximumHealth = Roster.HeroHealth });
     }
 
     [Theory]

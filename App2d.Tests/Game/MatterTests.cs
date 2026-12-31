@@ -175,13 +175,13 @@ public sealed class MatterTests
     public void RebuildingRecoversTheOriginalSlatsAfterTheyDrift()
     {
         var f = new MatterField();
-        var initial = f.Bodies.Where(b => b.Kind == MatterKind.Bridge).Select(b => (b.Id,b.Center)).ToArray();
+        var initial = f.Bodies.Where(b => b.Kind == MatterKind.Bridge).Select(b => (b.Id, b.Center)).ToArray();
         Assert.False(f.TryBuild(2760));
         f.Cast(MatterPower.Chop, new(3324, 40), 1);
         Step(f, 96);
         Assert.False(f.BridgeIntact);
         Assert.True(f.TryBuild(3390));
-        Assert.Equal(initial,f.Bodies.Where(b => b.Kind == MatterKind.Bridge).Select(b => (b.Id,b.Center)).ToArray());
+        Assert.Equal(initial, f.Bodies.Where(b => b.Kind == MatterKind.Bridge).Select(b => (b.Id, b.Center)).ToArray());
         Assert.True(f.BridgeIntact);
         Assert.Equal(16f, f.Surface(2990, 0));
         Assert.False(f.TryBuild(2770));
@@ -208,7 +208,7 @@ public sealed class MatterTests
         Assert.True(b.TryBuild(1200));
         Assert.False(b.OverLift(808));
         Assert.True(b.OverLift(1201));
-        b.Cast(MatterPower.Blast, new(1200,20),1);
+        b.Cast(MatterPower.Blast, new(1200, 20), 1);
         Assert.False(b.HasLift);
     }
 
@@ -220,7 +220,7 @@ public sealed class MatterTests
         f.Drop += (_, key, amount) => { if (key == "wood") timber += amount; };
         for (var round = 0; round < 2; ++round)
         {
-            f.Strike(new(3072, 15), new(1000,0), 245);
+            f.Strike(new(3072, 15), new(1000, 0), 245);
             Assert.Equal(round + 1, timber);
             Assert.True(f.TryBuild(3370));
         }

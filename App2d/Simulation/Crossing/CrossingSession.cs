@@ -150,8 +150,8 @@ internal sealed partial class CrossingSession : IDisposable
             }
         }
         foreach (var d in Village.State.Drops)
-            if (Matter.OverLift(d.X) && d.Y-10 >= Matter.LiftY-16 && d.Y-10 <= Matter.LiftY+3 && d.Vy <= 0)
-                d.Y = Matter.LiftY+10;
+            if (Matter.OverLift(d.X) && d.Y - 10 >= Matter.LiftY - 16 && d.Y - 10 <= Matter.LiftY + 3 && d.Vy <= 0)
+                d.Y = Matter.LiftY + 10;
         StepLife();
         StepTracks();
         foreach (var stone in Wilds.Field.Stones)
@@ -241,7 +241,7 @@ internal sealed partial class CrossingSession : IDisposable
             if (e is PlayerDied)
             {
                 var pack = Village.Pack(id);
-                int item = Array.FindIndex(pack.Bag, count => count > 0);
+                int item = pack.Bag.FindIndex(count => count > 0);
                 if (item >= 0 && Village.TrySpend(id, Settlement.Keys[item]))
                     Village.SpawnDrop(hero.Position, Settlement.Keys[item], 1);
             }
@@ -272,7 +272,7 @@ internal sealed partial class CrossingSession : IDisposable
         else if (feet.X is > 2816 and < 3328 && feet.Y < Matter.WaterLevel)
         {
             var depth = Math.Clamp((Matter.WaterLevel - feet.Y) / 50, 0, 1);
-            v = new(v.X * .93f + Matter.Flow * .065f, v.Y * .82f + 39 * depth * p.Profile.Buoyancy);
+            v = new(v.X * .93f + Matter.Flow * .065f, v.Y * .82f + 39 * depth * Hero.Profile.Buoyancy);
             if (c.JumpHeld) v = new(v.X, 640);
             if (Matter.WaterCharge > 0 && Authority) p.TakeDamage(3, new(0, 340));
         }
@@ -355,7 +355,7 @@ internal sealed partial class CrossingSession : IDisposable
             Wilds.Herd.Startle(pos, 680);
             Wilds.Field.Kick(pos, 160, new(401, 445));
             foreach (var a in Wilds.Herd.Animals)
-                if (a.Alive && !a.IsCalf && (pos - a.Center).LengthSquared() < 156*156)
+                if (a.Alive && !a.IsCalf && (pos - a.Center).LengthSquared() < 156 * 156)
                     Wilds.Herd.Hit(a, new(a.Center.X < pos.X ? -617 : 617, 311), 5);
             Recoil(Player);
             foreach (var guest in _guests.Values) Recoil(guest.Player);

@@ -110,9 +110,9 @@ internal sealed partial class CrossingSession
                 .OrderBy(a => a.Position.X).ToArray();
             for (var i = 1; i < pair.Length; ++i)
             {
-                if (pair[i].Position.X - pair[i-1].Position.X > 1040) continue;
+                if (pair[i].Position.X - pair[i - 1].Position.X > 1040) continue;
                 var newborn = Wilds.Herd.AddCalf(pair[i].Position.X, -1);
-                newborn.Coat = _generation % 4 == 0 ? 1 : pair[i-1].Coat;
+                newborn.Coat = _generation % 4 == 0 ? 1 : pair[i - 1].Coat;
                 break;
             }
         }

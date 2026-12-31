@@ -27,7 +27,7 @@ namespace App2d.Simulation.Enemies;
 /// </summary>
 public sealed class Enemy : ICombatant
 {
-    public MaterialProfile Profile => Materials.Get(Material.Flesh);
+    public static MaterialProfile Profile => Materials.Get(Material.Flesh);
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private const float MinimumArrowForwardSpeed = 3f * Scale;
     private readonly CharacterAnimator _animator;

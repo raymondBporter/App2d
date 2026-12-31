@@ -204,20 +204,20 @@ public static class WildlifeView
         private Vector2f Point(float x, float y) => feet + new Vector2f(x * scale * facing, y * scale * vertical);
         public void Dot(float x, float y, float radius, Color4b fill) => renderer.DrawWorldDisk(Point(x, y), radius * scale, fill);
         public void Line(float x, float y, float xx, float yy, Color4b fill, float width) =>
-            renderer.DrawWorldSegment(Point(x,y), Point(xx,yy), fill, scale * width, LineCap2D.Round, StrokeUnits2D.World);
+            renderer.DrawWorldSegment(Point(x, y), Point(xx, yy), fill, scale * width, LineCap2D.Round, StrokeUnits2D.World);
         public void Limb(float x, float y, float xx, float yy, float width, Color4b fill)
         {
             Line(x, y, xx, yy, Ink, width + 3.1f);
             Line(x, y, xx, yy, fill, width);
         }
         public void Tri(float x, float y, float xx, float yy, float tx, float ty, Color4b fill, bool edge = true) =>
-            renderer.DrawWorldConvexPolygon([Point(x,y),Point(xx,yy),Point(tx,ty)], fill, edge ? Ink : null, 1.5f * scale);
+            renderer.DrawWorldConvexPolygon([Point(x, y), Point(xx, yy), Point(tx, ty)], fill, edge ? Ink : null, 1.5f * scale);
         public void Oval(float x, float y, float rx, float ry, Color4b fill, bool edge = true)
         {
             Span<Vector2f> ring = stackalloc Vector2f[16];
             for (var i = 0; i < ring.Length; i++)
             {
-                var (s,c) = SinCos(i * Tau / ring.Length);
+                var (s, c) = SinCos(i * Tau / ring.Length);
                 ring[i] = Point(x + c * rx, y + s * ry);
             }
             renderer.DrawWorldConvexPolygon(ring, fill, edge ? Ink : null, 1.75f * scale);

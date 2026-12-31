@@ -74,7 +74,7 @@ internal static class MetalShields
         void Plate(string name, RenderMaterial2D material, float z, float depth, params Vector2f[] outline) =>
             Add(name, material, MeshGenerators3D.Extrude([.. outline.Select(p => new Vector3f(p, z))], depth));
         void Bar(string name, RenderMaterial2D material, float z, float x, float y, float w, float h) =>
-            Plate(name, material, z, .018f, new(x-w,y-h), new(x+w,y-h), new(x+w,y+h), new(x-w,y+h));
+            Plate(name, material, z, .018f, new(x - w, y - h), new(x + w, y - h), new(x + w, y + h), new(x - w, y + h));
         void Rivet(Vector2f at, float z = -.058f) =>
             Plate("rivet", Brass, z, .018f, Circle(buckler ? .014f : .022f, 8, at));
 
@@ -101,9 +101,9 @@ internal static class MetalShields
         {
             // A two-tone field and a raised brass chevron following the point of the shield.
             Plate("half", Dark, -.054f, .009f, [.. Ring(inset).Take(8), new(0, .48f * inset)]);
-            Plate("chevron", Brass, -.061f, .024f, new(-.346f,.13f), new(0,-.149f), new(.346f,.13f),
-                new(.329f,.021f), new(0,-.254f), new(-.329f,.021f));
-            Plate("crest", Bright, -.062f, .026f, new(0,.34f), new(-.087f,.194f), new(0,.048f), new(.087f,.194f));
+            Plate("chevron", Brass, -.061f, .024f, new(-.346f, .13f), new(0, -.149f), new(.346f, .13f),
+                new(.329f, .021f), new(0, -.254f), new(-.329f, .021f));
+            Plate("crest", Bright, -.062f, .026f, new(0, .34f), new(-.087f, .194f), new(0, .048f), new(.087f, .194f));
             foreach (var i in new[] { 0, 3, 6, 7, 8, 9, 12 }) Rivet(design.Outline[i] * .80f);
         }
         else if (tower)
@@ -115,8 +115,8 @@ internal static class MetalShields
                 Bar("brace", Bright, -.071f, 0, side * .445f, .4f, .039f);
                 foreach (var x in new[] { -.33f, -.135f, .135f, .33f }) Rivet(new(x, side * .445f), -.084f);
             }
-            Plate("spine", Brass, -.073f, .048f, new(0,-.648f), new(.054f,-.55f), new(.054f,.55f),
-                new(0,.648f), new(-.054f,.55f), new(-.054f,-.55f));
+            Plate("spine", Brass, -.073f, .048f, new(0, -.648f), new(.054f, -.55f), new(.054f, .55f),
+                new(0, .648f), new(-.054f, .55f), new(-.054f, -.55f));
             Plate("boss-seat", Dark, -.098f, .017f, Circle(.15f, 8));
             Add("boss", Bright, Boss(.11f, -.106f, .078f));
         }

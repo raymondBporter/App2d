@@ -10,7 +10,7 @@ public sealed record WildImpact(Vector2f Position, WildCue Kind, float Strength)
 
 public sealed class PenGate(float x, int boards)
 {
-    public Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Wood);
+    public static Crossing.MaterialProfile Profile => Crossing.Materials.Get(Crossing.Material.Wood);
     public Vector2f Center { get; } = new(x, 46);
     public int Boards { get; internal set; } = boards;
     public int Initial { get; } = boards;

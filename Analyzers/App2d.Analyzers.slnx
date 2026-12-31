@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="App2d.Analyzers/App2d.Analyzers.csproj" />
+  <Project Path="App2d.Analyzers.CodeFixes/App2d.Analyzers.CodeFixes.csproj" />
+  <Project Path="App2d.Analyzers.Tests/App2d.Analyzers.Tests.csproj" />
+  <Project Path="../App2d.Core/App2d.Core.csproj" />
+</Solution>

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Immutable;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
@@ -25,10 +26,11 @@ public sealed class CrossingLink : IDisposable
     private const int MaxGuests = 3;
     private const int InputBytes = 16;
     private const int Version = 0x31433241; // A2C1, little endian
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly TcpListener? _listener;
     private readonly Peer?[] _slots = new Peer?[MaxGuests];
+    private ImmutableArray<int> _guestIds = [];
     private readonly Channel<CrossingInput> _outgoing = Channel.CreateBounded<CrossingInput>(
         new BoundedChannelOptions(32) { FullMode = BoundedChannelFullMode.DropOldest });
     private TcpClient? _server;
@@ -63,21 +65,11 @@ public sealed class CrossingLink : IDisposable
     public string Status => _status;
 
     /// <summary>Slots become visible only after a successful protocol handshake.</summary>
-    public int[] GuestIds
+    public ImmutableArray<int> GuestIds
     {
         get
         {
-            lock (_gate)
-            {
-                var count = 0;
-                foreach (var peer in _slots)
-                    if (peer is { Ready: true }) ++count;
-                if (count == 0) return [];
-                var ids = new int[count];
-                for (int i = 0, j = 0; i < _slots.Length; ++i)
-                    if (_slots[i] is { Ready: true }) ids[j++] = i + 1;
-                return ids;
-            }
+            lock (_gate) return _guestIds;
         }
     }
 
@@ -90,7 +82,7 @@ public sealed class CrossingLink : IDisposable
             link._listener!.Start(MaxGuests);
             link.Port = ((IPEndPoint)link._listener.LocalEndpoint).Port;
             link._localId = 0;
-            link.HostStatus();
+            link.UpdateHostStatus();
             _ = link.AcceptAsync(link._stop.Token);
         }
         catch (SocketException)
@@ -158,7 +150,15 @@ public sealed class CrossingLink : IDisposable
 
     public byte[]? Receive() => Interlocked.Exchange(ref _snapshot, null);
 
-    private void HostStatus() => _status = $"LAN host {Port}  |  {GuestIds.Length + 1}/4 players";
+    // Rebuild the snapshot when membership changes, so the game can read it every tick.
+    private void UpdateHostStatus()
+    {
+        var ids = ImmutableArray.CreateBuilder<int>(MaxGuests);
+        for (int i = 0; i < _slots.Length; ++i)
+            if (_slots[i] is { Ready: true }) ids.Add(i + 1);
+        _guestIds = ids.ToImmutable();
+        _status = $"LAN host {Port}  |  {_guestIds.Length + 1}/4 players";
+    }
 
     private async Task AcceptAsync(CancellationToken stop)
     {
@@ -214,7 +214,7 @@ public sealed class CrossingLink : IDisposable
             {
                 if (_disposed) return;
                 peer.Ready = true;
-                HostStatus();
+                UpdateHostStatus();
             }
             sender = ForwardFramesAsync(stream, peer, closing);
             uint next = 1;
@@ -241,12 +241,12 @@ public sealed class CrossingLink : IDisposable
         catch (Exception e) when (ConnectionEnded(e)) { }
         finally
         {
-            closing.Cancel();
+            await closing.CancelAsync().ConfigureAwait(false);
             peer.Socket.Dispose();
             lock (_gate)
             {
                 _slots[slot] = null;
-                if (!_disposed) HostStatus();
+                if (!_disposed) UpdateHostStatus();
             }
             await sender.ConfigureAwait(false);
         }
@@ -259,7 +259,10 @@ public sealed class CrossingLink : IDisposable
             await foreach (var frame in peer.Frames.Reader.ReadAllAsync(closing.Token).ConfigureAwait(false))
                 await stream.WriteAsync(frame, closing.Token).ConfigureAwait(false);
         }
-        catch (Exception e) when (ConnectionEnded(e)) { closing.Cancel(); }
+        catch (Exception e) when (ConnectionEnded(e))
+        {
+            await closing.CancelAsync().ConfigureAwait(false);
+        }
     }
 
     private async Task ConnectAsync(string host, CancellationToken stop)
@@ -299,7 +302,7 @@ public sealed class CrossingLink : IDisposable
         catch (Exception e) when (ConnectionEnded(e)) { }
         finally
         {
-            closing.Cancel();
+            await closing.CancelAsync().ConfigureAwait(false);
             _server!.Dispose();
             lock (_gate)
             {
@@ -326,7 +329,10 @@ public sealed class CrossingLink : IDisposable
                 await stream.WriteAsync(bytes, closing.Token).ConfigureAwait(false);
             }
         }
-        catch (Exception e) when (ConnectionEnded(e)) { closing.Cancel(); }
+        catch (Exception e) when (ConnectionEnded(e))
+        {
+            await closing.CancelAsync().ConfigureAwait(false);
+        }
     }
 
     public void Dispose()
@@ -335,6 +341,7 @@ public sealed class CrossingLink : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
+            _guestIds = [];
             _localId = -1;
             _status = "Offline";
         }

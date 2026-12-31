@@ -11,7 +11,7 @@ public sealed class CrossingSessionTests
 
     private static World NewWorld() => new(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
         [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
-        { Wilds = true, Crossing = true, PlayerMaximumHealth = 30 });
+    { Wilds = true, Crossing = true, PlayerMaximumHealth = 30 });
 
     private static void Idle(CrossingSession session, int count = 15)
     {
