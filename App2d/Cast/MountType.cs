@@ -22,6 +22,8 @@ public sealed record MountType(string Name, Combatant Character)
     public float SpeedScale { get; init; } = 1;
     /// <summary>The ground speed above which it runs rather than walks.</summary>
     public float RunSpeed { get; init; } = 3;
-    /// <summary>The fastest ground speed its legs keep pace with; above it the gait plays at this pace.</summary>
+    /// <summary>The ground speed at which the gait reaches its fastest cadence.</summary>
     public float MaximumGaitSpeed { get; init; } = 9;
+    /// <summary>Maximum complete leg cycles per second, independent of the rider's speed limit.</summary>
+    public float MaximumStridesPerSecond { get; init; } = 3.5f;
 }

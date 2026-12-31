@@ -1,5 +1,4 @@
 using App2d.Animation;
-using App2d.Cast.Skeletons;
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Collision.Queries;
@@ -28,6 +27,7 @@ namespace App2d.Simulation.Enemies;
 public sealed class Enemy : ICombatant
 {
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
+    private const float MinimumArrowForwardSpeed = 3f * Scale;
     private readonly CharacterAnimator _animator;
     private readonly List<WorldEvent> _events = [];
     private readonly List<CharacterEvent> _scratch = [];
@@ -62,14 +62,12 @@ public sealed class Enemy : ICombatant
     /// <summary>The movement shape's local bounds: feet at the origin, +X toward facing, authored units.</summary>
     private readonly Rect2f _movement;
 
-    private static readonly SpellDefinition[] OffensiveSpells =
-        [.. SpellCatalog.All.Where(spell => !spell.IsSelfCast && spell.Delivery != SpellDelivery.None)];
     private readonly Random? _spellRandom;
     private readonly SpellTuning? _tuning;
     private SpellDefinition? _casting;
     private bool _release;
     internal SpellProjectiles? Magic { get; }
-    internal Vector2f CastingHand => Pose.Place(Pose.MountPoint(PersonSkeleton.RightGrip, default)) * Scale;
+    internal Vector2f CastingHand => Pose.Place(Pose.MountPoint(Type.CastMount, default)) * Scale;
     internal bool FacingLeft => _facing < 0;
     internal SpellState Spells => Magic?.Capture(SpellState.Empty with
     {
@@ -93,7 +91,7 @@ public sealed class Enemy : ICombatant
         _collision = physics.CollisionSystem;
         _physics = physics;
         _worldLayer = worldLayer;
-        if (type.CastsSpells)
+        if (!type.Spells.IsEmpty)
         {
             _spellRandom = new(placement);
             _tuning = spells ?? new();
@@ -144,7 +142,7 @@ public sealed class Enemy : ICombatant
     public string ActionName => _animator.Action?.Name ?? _animator.Role;
     /// <summary>How far through <see cref="ActionName"/> it is.</summary>
     public double ActionSeconds => _animator.Action is null ? _animator.RoleTime : _animator.ActionTime;
-    public bool IsAttacking => _animator.Action?.Name is CharacterAnimator.Attack or CharacterAnimator.Pounce || IsChargeAction;
+    public bool IsAttacking => _animator.Action?.Name is CharacterAnimator.Attack or CharacterAnimator.CloseAttack or CharacterAnimator.Pounce || IsChargeAction;
     /// <summary>What it has shot or thrown that is still in flight. They keep flying after it falls.</summary>
     public IReadOnlyList<Shot> Shots => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
@@ -174,7 +172,7 @@ public sealed class Enemy : ICombatant
         if (!_resolved.TryGetValue(name, out var resolved)) _resolved[name] = resolved = Character.Resolve(action);
         if (_spellRandom is not null && name == CharacterAnimator.Attack)
         {
-            _casting = OffensiveSpells[_spellRandom.Next(OffensiveSpells.Length)];
+            _casting = Type.Spells[_spellRandom.Next(Type.Spells.Length)];
             resolved = resolved with { Timing = new(action, action.Clip.Duration / _casting.Stats(_tuning!).CastSeconds) };
         }
         _animator.Start(resolved);
@@ -314,8 +312,10 @@ public sealed class Enemy : ICombatant
 
         // The target got away before the next swing: the combo is over.
         if (!inRange && _cooldown <= 0) EndCombo();
+        var attack = config.MeleeRange > 0 && horizontalDistance <= config.MeleeRange * Scale
+            ? CharacterAnimator.CloseAttack : CharacterAnimator.Attack;
         if (_cooldown <= 0 && (inRange || canPounce || (canCharge && ChargeLaneClear(dt, delta))) &&
-            TryStartAction(inRange ? _nextAction ?? CharacterAnimator.Attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge))
+            TryStartAction(inRange ? _nextAction ?? attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge))
         {
             _attackTarget = targetPosition;
             _retreatUsed = false;
@@ -522,6 +522,9 @@ public sealed class Enemy : ICombatant
         var aim = _attackTarget - from;
         var seconds = projectile.FlightSeconds > 0 ? projectile.FlightSeconds : MathF.Max(.05f, aim.Length() / (projectile.Speed * Scale));
         var velocity = aim / seconds + new Vector2f(0, projectile.Gravity * Scale * seconds / 2);
+        // Up close the target can be inside the bow's reach, even behind the release point.
+        if (projectile.Id == ProjectileId.Arrow && velocity.X * _facing < MinimumArrowForwardSpeed)
+            velocity = new(_facing * MinimumArrowForwardSpeed, velocity.Y);
         _shots.Launch(projectile, Scale, from, velocity);
     }
 

@@ -1,3 +1,8 @@
+using App2d.Cast.Skeletons;
+using App2d.Core.Kinematics;
+using App2d.Simulation.Player;
+using System.Collections.Immutable;
+
 namespace App2d.Cast;
 
 /// <summary>How a flying enemy flies: the height it hovers above its target, and its speeds when cruising, diving and skimming low.</summary>
@@ -10,6 +15,8 @@ public sealed record EnemyControl
     public float WalkSpeed { get; init; } = 1.5f;
     /// <summary>How near its target must be, sideways and in height, before it attacks.</summary>
     public float Range { get; init; } = 1.5f;
+    /// <summary>A ranged fighter can switch to its close attack inside this distance.</summary>
+    public float MeleeRange { get; init; }
     public float VerticalRange { get; init; } = 2;
     /// <summary>The wait after an attack before the next.</summary>
     public float Cooldown { get; init; } = 1;
@@ -45,7 +52,8 @@ public sealed record EnemyType(string Name, Combatant Character, EnemyControl Co
     public string Key => Character.Name;
     /// <summary>Optional equipment variation, seeded by the placement so a reload keeps the same gear.</summary>
     internal Func<int, EnemyType>? Loadout { get; init; }
-    internal bool CastsSpells { get; init; }
+    internal ImmutableArray<SpellDefinition> Spells { get; init; } = [];
+    internal MountId CastMount { get; init; } = PersonSkeleton.RightGrip;
     /// <summary>The colour of its marker in the level editor.</summary>
     public Color4b EditorColor { get; init; } = new(215, 163, 72);
     public int Health { get; init; } = 3;

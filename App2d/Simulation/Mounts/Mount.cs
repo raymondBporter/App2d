@@ -22,6 +22,8 @@ public sealed class Mount
     private readonly CharacterAnimator _animator;
     private readonly List<CharacterEvent> _scratch = [];
     private readonly float _halfHeight;
+    private readonly float _walkStride;
+    private readonly float _runStride;
     private Vector2f _feetBefore;
     private bool _enabled = true;
     private readonly Vector2f _home;
@@ -32,6 +34,8 @@ public sealed class Mount
         Scale = WorldUnits.WorldUnitsPerAuthoredUnit * type.Size;
         _home = position;
         _animator = new(type.Character);
+        _walkStride = MathF.Abs(Character.Clip(CharacterAnimator.Walk)!.Stride(Character.Skeleton).X);
+        _runStride = MathF.Abs(Character.Clip(CharacterAnimator.Run)!.Stride(Character.Skeleton).X);
         var movement = ShapeBounds2D.Calculate(type.Character.Movement);
         _halfHeight = movement.Size.Y * Scale / 2;
         Body = physics.AddBody(AxisAlignedRectangle2D.FromSize(movement.Size * Scale), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
@@ -128,7 +132,10 @@ public sealed class Mount
         _feetBefore = feet;
         var speed = dt > 0 ? moved / dt : 0;
         var role = speed > Type.RunSpeed ? CharacterAnimator.Run : speed > .1f ? CharacterAnimator.Walk : CharacterAnimator.Idle;
-        var paced = MathF.Min(moved, Type.MaximumGaitSpeed * dt);
+        // Let strides lengthen as speed rises. Both clips follow the same cadence through the gait change.
+        var stride = role == CharacterAnimator.Run ? _runStride : _walkStride;
+        var cadence = Type.MaximumStridesPerSecond * MathF.Sqrt(MathF.Min(speed / Type.MaximumGaitSpeed, 1f));
+        var paced = MathF.Min(moved, stride * cadence * dt);
         // In the air it holds the stride it left the ground with.
         _animator.Step(dt, feet / Scale, Facing, grounded ? role : _animator.Role, grounded ? paced : 0, hold: !grounded, _scratch, planted: grounded && paced == moved);
         _scratch.Clear();

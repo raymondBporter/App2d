@@ -114,7 +114,7 @@ public static partial class Roster
         {
             Health = health,
             EditorColor = color,
-            CastsSpells = mage,
+            Spells = mage ? [.. SpellCatalog.All.Where(spell => !spell.IsSelfCast && spell.Delivery != SpellDelivery.None)] : [],
             Loadout = kit is not null && seed is null ? value => CreateUndead(resources, key, value) : null,
         };
 

@@ -36,6 +36,26 @@ public sealed class EnemyWeaponTests
         }
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void ArrowsHaveASmallForwardMinimumOnlyAtCloseRange(int facing)
+    {
+        var type = Roster.CinderArcher;
+        var flight = type.Character.Action("attack")!.Projectile!.FlightSeconds;
+        foreach (var distance in new[] { 10, 60, 170 })
+        {
+            var enemy = Spawn(type);
+            var target = new Vector2f(facing * distance, 0);
+            for (var tick = 0; tick < 180 && enemy.Shots.Count == 0; tick++) Step(enemy, target);
+            var arrow = Assert.Single(enemy.Shots);
+            Assert.Equal(ProjectileId.Arrow, arrow.ProjectileId);
+            var expected = distance == 170 ? (target.X - arrow.Origin.X) / flight : facing * 120f;
+            Assert.Equal(expected, arrow.Velocity.X, .01f);
+            Assert.Equal((target.Y - arrow.Origin.Y) / flight + arrow.Gravity * (flight / 2 - Tick), arrow.Velocity.Y, .01f);
+        }
+    }
+
     [Fact]
     public void TheSwordsmanChainsThePlayersThreeSwingsThenWaits()
     {

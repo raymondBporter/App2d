@@ -18,6 +18,7 @@ internal sealed class ProjectileArt(CharacterPart part)
         Bind(ProjectileId.Bolt, "props/crossbow-bolt");
         Bind(ProjectileId.HeavyBolt, "props/heavy-crossbow-bolt");
         Bind(ProjectileId.Rock, "weapons/throwing-rock");
+        resources.Register(ProjectileId.Water.Name, () => new ProjectileArt(new CharacterPart("water-shot", Skeletons.ElementalBody.WaterShot())), nameof(ProjectileArt));
         Bind(ProjectileId.Javelin, "weapons/short-spear");
     }
 }
