@@ -12,6 +12,7 @@ public static partial class Roster
     private const string BullKey = "bull";
     private const string BearKey = "bear";
     private const string WolfKey = "wolf";
+    private const string GiantToadKey = "giant-toad";
     private const string HawkKey = "hawk";
 
     /// <summary>A brown bull that lowers its head and charges.</summary>
@@ -154,6 +155,41 @@ public static partial class Roster
         })
         {
             Health = 4, KnockbackResistance = .8f, EditorColor = new(123, 141, 161)
+        };
+    }
+
+    public static EnemyType GiantToad => ResolveEnemy(GiantToadKey);
+
+    private static EnemyType CreateGiantToad()
+    {
+        var hop = ToadClips.Hop;
+        var character = new Combatant
+        {
+            Name = GiantToadKey,
+            Skeleton = ToadSkeleton.Skeleton,
+            Body = ToadBody.Body,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = ToadClips.Idle,
+                [CharacterAnimator.Hit] = ToadClips.Hit,
+                [CharacterAnimator.Death] = ToadClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Pounce, hop)
+                {
+                    Hits = [Hit("slam", hop, "strike", "recover", "slam", new(2, "heavy"))],
+                    Cues = [Cue("takeoff", hop, "takeoff"), Cue("land", hop, "land", "land")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(2.4f, 1.6f, new(0, .8f)),
+        };
+        return new("Giant toad", character, new()
+        {
+            Hops = true, WalkSpeed = 0, PounceRange = 4.6f, VerticalRange = 2.5f, Cooldown = .42f, RespectTerrain = true,
+        })
+        {
+            Health = 6, KnockbackResistance = 1.4f, EditorColor = new(145, 183, 72)
         };
     }
 

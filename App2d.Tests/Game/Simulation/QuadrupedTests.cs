@@ -98,6 +98,68 @@ public sealed class QuadrupedTests
     }
 
     [Fact]
+    public void GiantToadShortensAHopToKeepBothFeetOnTheLedge()
+    {
+        using var world = Arena(Roster.GiantToad, 32, 360, gap: true);
+        var toad = Assert.Single(world.Level.Enemies.All);
+        for (var tick = 0; tick < 72; tick++) world.Step(default);
+        Assert.InRange(toad.Position.X, 1304, 1316);
+        Assert.True(toad.Body.WorldBounds.Max.X <= 43 * 32);
+        Assert.InRange(toad.Position.Y, 31, 33);
+        Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
+    }
+
+    [Fact]
+    public void GiantToadWaitsWhenThereIsNoRoomToJump()
+    {
+        using var world = Arena(Roster.GiantToad, 32, 140, tunnel: true);
+        var toad = Assert.Single(world.Level.Enemies.All);
+        for (var tick = 0; tick < 100; tick++)
+        {
+            world.Step(default);
+            Assert.Equal(CharacterAnimator.Idle, toad.ActionName);
+            Assert.Equal(1200, toad.Position.X);
+        }
+    }
+
+    [Theory]
+    [InlineData(-48, 1)]
+    [InlineData(160, 1)]
+    [InlineData(-310, 2)]
+    [InlineData(430, 3)]
+    public void GiantToadClosesInByHoppingAndSlamsOnceOnDescent(int offset, int hops)
+    {
+        using var world = Arena(Roster.GiantToad, 32, offset);
+        var toad = Assert.Single(world.Level.Enemies.All);
+        var jumps = 0;
+        var idleTicks = 0;
+        var airborne = false;
+        for (var tick = 0; tick < (hops - 1) * 84 + 65; tick++)
+        {
+            world.Step(default);
+            Assert.NotEqual(CharacterAnimator.Walk, toad.ActionName);
+            if (toad.ActionName == CharacterAnimator.Idle)
+            {
+                Assert.Equal(0, toad.Body.LinearVelocity.X);
+                idleTicks++;
+            }
+            if (toad.Position.Y > 52 && !airborne)
+            {
+                airborne = true;
+                jumps++;
+            }
+            if (toad.Position.Y <= 33) airborne = false;
+            if (toad.Colliders.Find("trunk", Layers.AttackRole)!.Enabled)
+                Assert.True(toad.Body.LinearVelocity.Y <= 1);
+        }
+        Assert.Equal(hops, jumps);
+        Assert.True(idleTicks >= (hops - 1) * 20);
+        Assert.InRange(toad.Position.Y, 31, 33);
+        Assert.InRange((toad.Position.X - 1200) * Math.Sign(offset), Math.Abs(offset) - 40, Math.Abs(offset) - 28);
+        Assert.Equal(world.Player.Health.Maximum - 2, world.Player.Health.Current);
+    }
+
+    [Fact]
     public void BearWalksUnderALowCeilingInsteadOfPouncing()
     {
         using var world = Arena(Roster.Bear, 30, 140, tunnel: true);
@@ -128,10 +190,11 @@ public sealed class QuadrupedTests
         Assert.Equal(world.Player.Health.Maximum - 3, world.Player.Health.Current);
     }
 
-    private static World Arena(EnemyType type, float height, int offset, bool tunnel = false)
+    private static World Arena(EnemyType type, float height, int offset, bool tunnel = false, bool gap = false)
     {
         var map = new EditableTileMap2D(128, 48, 32, 32, new(0, -384));
-        map.Fill((x, y) => y < 12 || (tunnel && y == 14 && x < 40) ? TileKind2D.Solid : TileKind2D.Empty);
+        map.Fill((x, y) => (y < 12 && !(gap && x is >= 43 and <= 46)) || (tunnel && y == 14 && x < 40)
+            ? TileKind2D.Solid : TileKind2D.Empty);
         return new(new(LevelFiles.HeroTraversal(), map,
         [
             new(1, ThingKind.PlayerSpawn, "Hero", true, new(1200 + offset, 34)),

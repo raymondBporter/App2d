@@ -166,6 +166,9 @@ internal static class ZonePopulation
             {
                 var type = kinds[kind].Type;
                 var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
+                // A hopper needs two extra rows for the arc and a short stretch to land on either side.
+                if (type.Control.Hops && TryStand(check, reach, floor, size + new Vector2f(6, 2) * WorldPlan.TileSize, 0) is null)
+                    continue;
                 if (TryStand(check, reach, floor, size, type.Control.Flight is null ? 0 : HoverRows) is { } position &&
                     Clear(position, size, group))
                 {

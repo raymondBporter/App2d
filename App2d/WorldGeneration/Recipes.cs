@@ -44,7 +44,7 @@ internal static class Recipes
                 new("giant-tree", 7), new("mountain", 1), new("castle-tower", 1),
             ],
             [
-                Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"),
+                Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"), Easy("giant-toad"),
                 Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
                 Hard("maul-brute"), Hard("minotaur-club"),
             ]),
@@ -56,7 +56,7 @@ internal static class Recipes
                 new("mountain", 7), new("castle-tower", 1), new("giant-tree", 1),
             ],
             [
-                Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"),
+                Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
                 Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
                 Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"),
             ]),

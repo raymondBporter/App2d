@@ -27,6 +27,8 @@ public sealed record EnemyControl
     public float ChargeRange { get; init; }
     /// <summary>Beyond melee range, leap at a fixed target point within this distance.</summary>
     public float PounceRange { get; init; }
+    /// <summary>Use successive pounces for the entire approach, including the close-range attack.</summary>
+    public bool Hops { get; init; }
     public float ChargeStartSeconds { get; init; }
     public float ChargeEndSeconds { get; init; }
     public float BrakeSeconds { get; init; } = .3f;

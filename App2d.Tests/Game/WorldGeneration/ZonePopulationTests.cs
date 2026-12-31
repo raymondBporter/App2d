@@ -79,6 +79,25 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     public void EnemiesStandAloneOrInGroupsOfUpToThree() => Assert.All(zones.Whole, WorldRules.AssertGroups);
 
     [Fact]
+    public void GiantToadsSpawnWithRoomForTheirJump()
+    {
+        var toads = zones.All.SelectMany(zone => ThingsOf(zone)
+            .Where(thing => thing.TypeKey == Roster.GiantToad.Key).Select(thing => (zone, thing))).ToArray();
+        Assert.NotEmpty(toads);
+        foreach (var (zone, thing) in toads)
+        {
+            var x = (int)(thing.Position.X / Tile);
+            var floor = (int)(thing.Position.Y / Tile) - 1;
+            for (var col = x - 4; col <= x + 4; col++)
+            {
+                Assert.True(zone.Reach.IsReached(col, floor));
+                for (var row = floor; row < floor + 4; row++)
+                    Assert.Equal(ReachCell.Open, zone.Check.Grid[col, row]);
+            }
+        }
+    }
+
+    [Fact]
     public void OldKingdomHasOneGroupOfSkeletonsTogether() => Assert.All(zones.All, zone =>
     {
         var undead = ThingsOf(zone).Where(thing => thing.TypeKey.StartsWith("skeleton", StringComparison.Ordinal)).ToArray();

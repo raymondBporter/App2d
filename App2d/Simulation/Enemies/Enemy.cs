@@ -296,6 +296,13 @@ public sealed class Enemy : ICombatant
         }
         var horizontalDistance = MathF.Abs(delta.X);
         var inHeight = MathF.Abs(delta.Y) < config.VerticalRange * Scale;
+        var canPursue = horizontalDistance <= 14 * Scale;
+        if (config.Hops)
+        {
+            Body.LinearVelocity = new(0, Body.LinearVelocity.Y);
+            if (_cooldown <= 0 && inHeight && canPursue) TryHop(horizontalDistance, delta.Y);
+            return;
+        }
         var inRange = horizontalDistance <= config.Range * Scale && inHeight;
         var canCharge = !inRange && _cooldown <= 0 && config.ChargeRange > 0 && horizontalDistance <= config.ChargeRange * Scale && inHeight;
         var canPounce = !inRange && _cooldown <= 0 && config.PounceRange > 0 && horizontalDistance <= config.PounceRange * Scale &&
@@ -315,7 +322,7 @@ public sealed class Enemy : ICombatant
             Body.LinearVelocity = new(0, Body.LinearVelocity.Y);
             return;
         }
-        var move = inRange || horizontalDistance > 14 * Scale ? 0 : _facing;
+        var move = inRange || !canPursue ? 0 : _facing;
         if (config.RespectTerrain && move != 0 && !CanAdvance(dt, move))
         {
             move = 0;
@@ -334,6 +341,23 @@ public sealed class Enemy : ICombatant
 
     private bool ChargeLaneClear(float dt, Vector2f toTarget) => CanAdvance(dt, _facing) &&
         !_physics.Raycast(Ray2D.Create(Body.Position, toTarget), toTarget.Length(), out _, _worldLayer, includeSensors: false);
+
+    // Commit at crouch time. Shorten the approach if the full hop would land beyond a ledge.
+    private void TryHop(float distance, float height)
+    {
+        var step = MathF.Min(distance, Type.Control.PounceRange * Scale);
+        do
+        {
+            var aim = new Vector2f(_facing * step, height);
+            if (CanPounce(aim))
+            {
+                _attackTarget = Body.Position + aim;
+                TryStartAction(CharacterAnimator.Pounce);
+                return;
+            }
+            step -= Scale;
+        } while (step >= 2 * Scale);
+    }
 
     // Stop short by the reach of the extended forepaws.
     private float PounceDistance(float deltaX) => MathF.Max(0, deltaX * _facing - .85f * Scale);
@@ -447,7 +471,7 @@ public sealed class Enemy : ICombatant
         }
 
         var moved = MathF.Abs(root.X - _rootBefore.X) / Scale;
-        var role = IsAlive && grounded && _flight is null && MathF.Abs(Body.LinearVelocity.X) > 1 ? CharacterAnimator.Walk : CharacterAnimator.Idle;
+        var role = IsAlive && grounded && _flight is null && !Type.Control.Hops && MathF.Abs(Body.LinearVelocity.X) > 1 ? CharacterAnimator.Walk : CharacterAnimator.Idle;
         if (IsChargeAction)
         {
             var at = _animator.ActionTime;

@@ -23,6 +23,7 @@ public static partial class Roster
         (BullKey, _ => CreateBull()),
         (BearKey, _ => CreateBear()),
         (WolfKey, _ => CreateWolf()),
+        (GiantToadKey, _ => CreateGiantToad()),
         (ShieldDefenderKey, resources => CreateHumanoid(resources, ShieldDefenderRecipe())),
         (SwordsmanKey, resources => CreateHumanoid(resources, SwordsmanRecipe())),
         (SkeletonKey, resources => CreateUndead(resources, SkeletonKey)),
