@@ -31,7 +31,7 @@ public enum AttackKind
     Melee, Downward, Shot, Punch, Throw
 }
 
-/// <summary>Something the player's weapons or spells did.</summary>
+/// <summary>Something the player's weapons or either side's spells did.</summary>
 public abstract record WeaponEvent(Vector2f Position) : WorldEvent;
 public sealed record PlayerActionSound(Vector2f Position, string Sound) : WeaponEvent(Position)
 {

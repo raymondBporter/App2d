@@ -22,7 +22,7 @@ public sealed class CombatContactPresentationTests
     public void HitstopKeepsTheLiveExpressionOnlyOnCharactersWithFaces(bool person, bool kill, string? expression)
     {
         var damage = Hit(Vector2f.UnitX, kill);
-        var enemy = new Enemy(damage.TargetId, person ? Roster.ClubCaveman : Roster.StalkerPest, new(), default, default);
+        var enemy = new Enemy(damage.TargetId, person ? Roster.ClubCaveman : Roster.Bull, new(), default, default);
         enemy.SetSimulationEnabled(true);
         Assert.True(enemy.TakeDamage(kill ? enemy.Health.Maximum : 1, Vector2f.UnitX));
         var hitstop = new EnemyHitstop(Hitstop.Curve);

@@ -26,9 +26,6 @@ internal static class WeaponGeometry
     public static readonly SimplePolygon2D WoodenClubOutline = SimplePolygon2D.Create([
         new(-0.14f, -0.04f), new(0.35f, -0.055f), new(0.68f, -0.16f), new(0.94f, -0.14f), new(1.06f, -0.07f),
         new(1.08f, 0.05f), new(0.99f, 0.13f), new(0.72f, 0.17f), new(0.35f, 0.055f), new(-0.14f, 0.04f)]);
-    private static readonly SimplePolygon2D ShieldOutline = SimplePolygon2D.Create([
-        new(-0.08f, -0.61f), new(0.11f, -0.58f), new(0.23f, -0.32f), new(0.25f, 0.01f), new(0.22f, 0.33f),
-        new(0.10f, 0.58f), new(-0.08f, 0.61f), new(-0.16f, 0.39f), new(-0.18f, 0.06f), new(-0.16f, -0.34f)]);
     public static readonly SimplePolygon2D FalchionBlade = SimplePolygon2D.Create([
         new(.12f, -.04f), new(.61f, -.09f), new(.78f, -.06f), new(.85f, .09f), new(.67f, .04f), new(.14f, .04f)]);
 
@@ -43,7 +40,4 @@ internal static class WeaponGeometry
         PartCollider.Of("spear/mesh-4", Layers.AttackRole, Triangle2D.Create(new(.45f, -.076f), SpearTip, new(.45f, .076f))),
         PartCollider.Of("reach", Layers.Trigger, Circle2D.Create(.35f), SpearTip)
     ];
-
-    private static readonly PartCollider Rim = PartCollider.Of("scavenged-shell/rim", Layers.GuardRole, ShieldOutline);
-    public static readonly ImmutableArray<PartCollider> Shield = [Rim, new("shell-bash", Layers.AttackRole, Rim.Shape, new(.28f, 0))];
 }

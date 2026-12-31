@@ -228,11 +228,11 @@ public sealed class GameResourcesTests : IDisposable
         Assert.Equal("weapons/hammer", WeaponCatalog.Get(WeaponId.Hammer).PartKey);
         Assert.Equal(WeaponParts.HammerTip, WeaponCatalog.Get(WeaponId.Hammer).Tip);
 
-        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell");
-        var shellColliders = shell.Colliders;
-        Assert.Equal(2, shellColliders.Length);
-        var guardCollider = Assert.Single(shellColliders, c => c.Collision.Overlaps(Layers.GuardRole));
-        var bashCollider = Assert.Single(shellColliders, c => c.Collision.Overlaps(Layers.AttackRole));
+        var shield = GameResources.Shared.Get<CharacterPart>("shields/round-shield");
+        var shieldColliders = shield.Colliders;
+        Assert.Equal(2, shieldColliders.Length);
+        var guardCollider = Assert.Single(shieldColliders, c => c.Collision.Overlaps(Layers.GuardRole));
+        var bashCollider = Assert.Single(shieldColliders, c => c.Collision.Overlaps(Layers.AttackRole));
         Assert.IsType<ConvexPolygon2D>(guardCollider.Shape);
         Assert.Same(guardCollider.Shape, bashCollider.Shape);
 

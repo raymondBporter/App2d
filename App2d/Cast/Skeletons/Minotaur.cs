@@ -1,28 +1,30 @@
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
+using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
 namespace App2d.Cast.Skeletons;
 
 /// <summary>
-/// A person with the baby triceratops's green frilled head grafted onto <see cref="PersonSkeleton.Head"/>. Nothing is cut off
+/// A person with the bull's head grafted onto <see cref="PersonSkeleton.Head"/>. Nothing is cut off
 /// the person host, so every joint, limb and mount of <see cref="PersonSkeleton"/> keeps its numbering and plays standard
-/// person clips directly, while the dino head carries its authored <c>"horns"</c> attack and hurt colliders and tilts down
+/// person clips directly, while the bull head carries its authored <c>"horns"</c> attack and hurt colliders and tilts down
 /// during a horn charge.
 /// </summary>
-public static class DinoPerson
+public static class Minotaur
 {
-    public const float HeadScale = 0.95f;
+    public const float HeadScale = 0.72f;
     public const float RushStart = 0.5f;
     public const float BrakeStart = 1.15f;
 
-    // QuadrupedSkeleton.Baby places "head" at (0.679, -0.042) from "body"; offsetting the guest root by the opposite vector
-    // seats the dino head pivot directly on PersonSkeleton.Head.
+    // Cancel the guest's neck offset to pivot the horns at the person's head.
     public static SkeletonGraft2D Graft { get; } = new(
         PersonSkeleton.Skeleton,
         [],
-        QuadrupedSkeleton.Baby,
+        QuadrupedSkeleton.Bull,
         [
             QuadrupedSkeleton.BodyUp,
             QuadrupedSkeleton.Tail,
@@ -32,29 +34,32 @@ public static class DinoPerson
             QuadrupedSkeleton.NearFrontRoot,
         ],
         PersonSkeleton.Head,
-        new(new Vector2f(-0.679f, 0.042f) * HeadScale + new Vector2f(0.03f, -0.085f)),
+        new(new Vector2f(-.97f, .06f) * QuadrupedSkeleton.BullScale * HeadScale + new Vector2f(0.03f, -0.085f)),
         HeadScale,
         0.04f,
-        "dino-");
+        "bull-");
 
     public static Skeleton2D Skeleton => Graft.Skeleton;
-    public static JointId DinoHeadJoint => Graft.Guest[QuadrupedSkeleton.Head];
-    public static MountId DinoHeadMount => Graft.Guest[QuadrupedSkeleton.HeadToHeadUp];
+    public static JointId BullHeadJoint => Graft.Guest[QuadrupedSkeleton.Head];
+    public static MountId BullHeadMount => Graft.Guest[QuadrupedSkeleton.HeadToHeadUp];
 
     public static ImmutableArray<Attachment> Body { get; } =
     [
-        .. PersonBody.Build(skin: "#e9d3bd").Where(piece => piece.Name != "head"),
+        .. PersonBody.Build(skin: "#a4623d").Where(piece => piece.Name != "head"),
         .. Attachment.Renumbered(
-            [.. QuadrupedBodies.BabyTriceratops.Where(piece => piece.Mount == QuadrupedSkeleton.HeadToHeadUp)],
+            [.. QuadrupedBodies.Bull.Where(piece => piece.Mount == QuadrupedSkeleton.HeadToHeadUp)],
             Graft.Guest,
             HeadScale),
+        Attachment.Shape("nose-ring", BullHeadMount, Ellipse2D.Create(new(.078f, .089f), new(.435f, -.29f)),
+            Paints.Paint("#d39270", .032f, "#f8bd59"), -.25f)
+            .Transformed(Similarity2D.FromScale(QuadrupedSkeleton.BullScale * HeadScale)),
     ];
 
-    /// <summary>The person's upper body together with the grafted dino head, so a horn charge runs on the legs underneath.</summary>
+    /// <summary>The person's upper body together with the grafted bull head, so a horn charge runs on the legs underneath.</summary>
     public static SkeletonMask2D UpperBody { get; } = new(
-        [.. PersonSkeleton.UpperBody.Joints, DinoHeadJoint],
+        [.. PersonSkeleton.UpperBody.Joints, BullHeadJoint],
         PersonSkeleton.UpperBody.Limbs,
-        [.. PersonSkeleton.UpperBody.Mounts, DinoHeadMount]);
+        [.. PersonSkeleton.UpperBody.Mounts, BullHeadMount]);
 
     public static SkeletonClip2D HornCharge { get; } = CreateHornCharge();
 
@@ -62,7 +67,7 @@ public static class DinoPerson
     {
         var smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
         var smoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
-        return new("dino-person-horn-charge", 1.5f)
+        return new("minotaur-horn-charge", 1.5f)
         {
             Joints =
             [
@@ -75,7 +80,7 @@ public static class DinoPerson
                         new(0f, 0f), new(0.28f, 0.14f),
                         new(RushStart, -0.36f), new(BrakeStart, -0.36f),
                         new(1.5f, 0f))),
-                new(DinoHeadJoint,
+                new(BullHeadJoint,
                     Turn: new(smoothTurn,
                         new(0f, 0f), new(0.28f, -0.1f),
                         new(RushStart, -0.42f), new(BrakeStart, -0.42f),

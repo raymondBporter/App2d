@@ -8,7 +8,7 @@ using System.Collections.Immutable;
 namespace App2d.Cast.Skeletons;
 
 /// <summary>
-/// The pterosaur's two wings on the back of another skeleton. Nothing is cut off the host, so the graft keeps its numbering:
+/// The hawk's two wings on the back of another skeleton. Nothing is cut off the host, so the graft keeps its numbering:
 /// every joint, limb and mount of the host has the same number in <see cref="Skeleton"/>, and the host's clips, art, masks
 /// and colliders are used as they are. The wings add their own joints after the host's.
 /// </summary>
@@ -24,12 +24,12 @@ public sealed class Wings
 
     /// <param name="onto">The host joint that carries the wings.</param>
     /// <param name="at">Where the wings' root rests, in the axes of <paramref name="onto"/>.</param>
-    /// <param name="scale">The wings' size; 1 is the pterosaur's.</param>
+    /// <param name="scale">The wings' size; 1 is the hawk's.</param>
     public Wings(Skeleton2D host, JointId onto, Vector2f at, float scale, string near, string far, string markings)
     {
-        _graft = new(host, [], PterosaurSkeleton.Skeleton,
-            [PterosaurSkeleton.BodyUp, PterosaurSkeleton.Head, PterosaurSkeleton.NearLeg, PterosaurSkeleton.FarLeg], onto, new(at), scale, .2f, "wing-");
-        Art = [.. Attachment.Renumbered([.. PterosaurBody.Body.Where(piece => piece.Name is "far-wing" or "near-wing")], _graft.Guest, scale)
+        _graft = new(host, [], HawkSkeleton.Skeleton,
+            [HawkSkeleton.BodyUp, HawkSkeleton.Head, HawkSkeleton.NearLeg, HawkSkeleton.FarLeg], onto, new(at), scale, .2f, "wing-");
+        Art = [.. Attachment.Renumbered([.. HawkBody.Body.Where(piece => piece.Name is "far-wing" or "near-wing")], _graft.Guest, scale)
             .Select(piece => piece.MapStyle(
                 material => material with { Fill = piece.Name == "near-wing" ? near : far },
                 effect => effect is ClippedMarkingsEffect marks
@@ -44,7 +44,7 @@ public sealed class Wings
     public ImmutableArray<Attachment> Art { get; }
 
     /// <summary>
-    /// A looping clip of the host's with the wings beating through it. The beat is the pterosaur's hover, about once a second,
+    /// A looping clip of the host's with the wings beating through it. The beat is the hawk's hover, about once a second,
     /// stretched so that a whole number of beats fills the loop.
     /// </summary>
     public SkeletonClip2D Beating(SkeletonClip2D clip)

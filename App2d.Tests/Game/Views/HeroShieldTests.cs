@@ -20,6 +20,28 @@ namespace App2d.Tests.Game.Views;
 public sealed class HeroShieldTests
 {
     [Fact]
+    public void EitherEquippedShieldCanGuardAndSwitchingHandsRetiresThePreviousRim()
+    {
+        var map = TestLevels.Map();
+        map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(TestLevels.Body(), map, [new(1, ThingKind.PlayerSpawn, "Start", true, new(0, 28))]));
+        world.Arsenal.EquipWeapons(new(WeaponId.Buckler, WeaponId.TowerShield));
+        foreach (var left in new[] { false, true, false })
+        {
+            var command = new PlayerCommand { LeftWeaponHeld = left, RightWeaponHeld = !left };
+            for (var i = 0; i < 90; i++) world.Step(command);
+            var weapon = left ? WeaponId.Buckler : WeaponId.TowerShield;
+            Assert.Equal(weapon, world.Arsenal.GuardWeapon);
+            Assert.Same(WeaponCatalog.Rules(weapon).Shield!.Value.Shape, world.Arsenal.ActiveGuard!.Shape);
+            var pose = world.Arsenal.Director.GameplayPose;
+            var rest = left ? MathF.PI - pose.MountTilt(PersonSkeleton.RightGrip) : pose.MountTilt(PersonSkeleton.LeftGrip);
+            Assert.InRange(rest, .5f, 1.05f);
+            world.Step(default);
+            Assert.Null(world.Arsenal.ActiveGuard);
+        }
+    }
+
+    [Fact]
     public void SwordHitstopDelaysOnlyTheDrawnPoseWhileTheGuardUsesLiveAnimation()
     {
         using var world = new World(new(TestLevels.Body(), TestLevels.Map(), []));
@@ -40,7 +62,7 @@ public sealed class HeroShieldTests
         Assert.NotSame(director.Animator.Pose, view.Pose);
         Assert.True(view.Presentation.Frame.PropSeconds < director.Animator.Frame.PropSeconds);
         Assert.Equal(.09, director.Animator.Frame.PropSeconds, 5);
-        var guard = WeaponCatalog.Rules(WeaponId.ScavengedShell).Shield!.Value;
+        var guard = WeaponCatalog.Rules(WeaponId.RoundShield).Shield!.Value;
         var expected = CharacterCollider.OnMount(guard, PersonSkeleton.RightGrip).Place(director.Animator.Pose, director.Scale);
         Assert.Equal(expected, arsenal.ActiveGuard!.Pose);
         arsenal.UpdateAfterPhysics(Hitstop.Curve.Duration, 1);
@@ -63,7 +85,7 @@ public sealed class HeroShieldTests
             Facing = 1,
             IsGrounded = true,
             Weapons = WeaponLoadout.Starting,
-            Action = new(AttackKind.Melee, .15f, .38f, HeroCombat.ShieldBash, WeaponId.ScavengedShell)
+            Action = new(AttackKind.Melee, .15f, .38f, HeroCombat.ShieldBash, WeaponId.RoundShield)
         };
         director.Step(state, combat.Feet(state.Position), World.TickSeconds);
         Assert.Equal("angry", animator.Pose.AttachmentState(PersonFace.Slot));
@@ -111,12 +133,25 @@ public sealed class HeroShieldTests
         Assert.Equal(animator.Pose.MountFrame(PersonSkeleton.RightGrip), view.Pose!.MountFrame(PersonSkeleton.RightGrip));
     }
 
+    public static TheoryData<string, bool, int> ShieldPoses
+    {
+        get
+        {
+            var poses = new TheoryData<string, bool, int>();
+            foreach (var id in new[] { "buckler", "round-shield", "heater-shield", "tower-shield" })
+            {
+                poses.Add(id, true, 1);
+                poses.Add(id, true, -1);
+                poses.Add(id, false, 1);
+                poses.Add(id, false, -1);
+            }
+            return poses;
+        }
+    }
+
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(true, -1)]
-    [InlineData(false, 1)]
-    [InlineData(false, -1)]
-    public void RenderedShieldRimMatchesGuardAndBashAcrossHandActions(bool left, int facing)
+    [MemberData(nameof(ShieldPoses))]
+    public void RenderedShieldRimMatchesGuardAndBashAcrossHandActions(string id, bool left, int facing)
     {
         var traversal = Traversal.ForBody(new(26, 72));
         var map = TestLevels.Map();
@@ -127,12 +162,16 @@ public sealed class HeroShieldTests
         var visual = Assert.Single(scene.OfType<CharacterVisual2D>(), drawing => drawing.Swoosh is not null); // The other is a rider's far leg.
         var wardrobe = view.Wardrobe;
         TestArmor.EquipSet(wardrobe, "plate");
-        // Starting loadout is (Left: Sword, Right: ScavengedShell); swap when testing the shield in the left hand.
+        if (id != WeaponId.RoundShield.Id)
+        {
+            var cell = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), i => wardrobe.Inventory[i]?.Id == id);
+            Assert.True(wardrobe.Equipment.Equip(cell, EquipmentSlot.RightWeapon));
+        }
         if (left) Assert.True(wardrobe.Equipment.SwapEquipped(EquipmentSlot.LeftWeapon, EquipmentSlot.RightWeapon));
         world.Player.Face(facing);
         world.Arsenal.EquipWeapons(wardrobe.Equipment.Weapons);
 
-        var part = WeaponCatalog.Get(WeaponId.ScavengedShell).Part!;
+        var part = WeaponCatalog.Get(id).Part!;
         var colliders = part.Colliders;
         var guard = colliders.Single(c => c.Collision.Overlaps(Layers.GuardRole));
         var bash = colliders.Single(c => c.Collision.Overlaps(Layers.AttackRole));
@@ -154,9 +193,9 @@ public sealed class HeroShieldTests
         Assert.False(world.Player.CaptureState().IsGuarding);
         var restTilt = visual.Pose!.MountTilt(guardMount);
         Assert.InRange(left ? restTilt : MathF.PI - restTilt, 0.50f, 1.05f);
-        var dome = -visual.Pose.MountFrame(guardMount).ZAxis;
-        Assert.True(dome.X > 0);
-        Assert.True(left ? dome.Z < 0 : dome.Z > 0);
+        var face = -visual.Pose.MountFrame(guardMount).ZAxis;
+        Assert.True(face.X > 0);
+        Assert.True(left ? face.Z < 0 : face.Z > 0);
         if (!left)
         {
             var restPosed = visual.Pose.Posed;

@@ -57,7 +57,7 @@ public sealed class CharacterPlaybackTests
             IsGrounded = true,
             HitPoints = 5,
             MaximumHitPoints = 5,
-            Weapons = new(WeaponId.ScavengedShell, WeaponId.Sword),
+            Weapons = new(WeaponId.RoundShield, WeaponId.Sword),
             LinearVelocity = moving ? new(combat.WorldUnitsPerModelUnit * .5f, 0) : default
         };
         var role = moving ? CharacterAnimator.Walk : CharacterAnimator.Idle;

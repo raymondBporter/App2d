@@ -218,13 +218,13 @@ internal static class WeaponCatalog
         },
 
         // --- Shields (hold to guard + tap to bash) ---
-        new(WeaponId.ScavengedShell, "scavenged-shell", "Scavenged shell", WeaponRig.Shield, "shields/scavenged-shell")
+        .. MetalShields.All.Select(shield => new Entry(shield.Kind, shield.Kind.Id, shield.Name, WeaponRig.Shield, shield.PartKey)
         {
-            Colliders = WeaponGeometry.Shield,
+            Colliders = shield.Colliders,
             Shield = WeaponShieldSpec.Default,
             Melee = WeaponMelee.Bash(damage: 2, speed: 1f),
             Sounds = WeaponSounds.Shield,
-        },
+        }),
 
         // --- Drawn / Triggered Ranged (Bows & Crossbows) ---
         new(WeaponId.Bow, "bow", "Bow", WeaponRig.Bow)

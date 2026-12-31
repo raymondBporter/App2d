@@ -8,18 +8,18 @@ using System.Collections.Immutable;
 namespace App2d.Simulation.Player;
 
 /// <summary>
-/// What the player has shot or thrown that is still in flight. Each launch says what it is; a projectile's lengths are
+/// Weapon shots and spell projectiles, including spells cast by enemies. A projectile's lengths are
 /// <paramref name="scale"/> world units each. One that lands, or cannot leave because a wall is in the way, is reported with
 /// where and whether it was pointed.
 /// </summary>
-internal sealed class PlayerShots(CollisionSystem2D collision, EntityId2D owner, CollisionMask worldLayer, float scale, Action<Vector2f, bool, WeaponId, AttackLanding?> landed)
+internal sealed class PlayerShots(CollisionSystem2D collision, EntityId2D owner, CollisionMask worldLayer, float scale, Action<Vector2f, bool, WeaponId, AttackLanding?> landed, Faction faction)
 {
-    public PlayerShots(CollisionSystem2D collision, EntityId2D owner, CollisionMask worldLayer, float scale, Action<Vector2f, bool, AttackLanding?> landed)
-        : this(collision, owner, worldLayer, scale, (position, pointed, _, contact) => landed(position, pointed, contact))
+    public PlayerShots(CollisionSystem2D collision, EntityId2D owner, CollisionMask worldLayer, float scale, Action<Vector2f, bool, AttackLanding?> landed, Faction faction)
+        : this(collision, owner, worldLayer, scale, (position, pointed, _, contact) => landed(position, pointed, contact), faction)
     {
     }
 
-    private readonly Shots _shots = new(collision, owner, Faction.Player, static (shot, _) => new(shot.Velocity.X < 0 ? -450f : 450f, 140f),
+    private readonly Shots _shots = new(collision, owner, faction, static (shot, _) => new(shot.Velocity.X < 0 ? -450f : 450f, 140f),
         (shot, contact) => landed(shot.Position, shot.Pointed, shot.Weapon, contact));
     private readonly List<CollisionOverlap2D> _overlaps = [];
 

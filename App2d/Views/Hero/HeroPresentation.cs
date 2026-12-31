@@ -149,7 +149,7 @@ internal sealed class HeroPresentation(HeroDirector director)
         if (restart) _playback.Reset();
         var live = director.GameplayPose;
         _playback.Sample(Frame, dt, clock, live.Position, live.Transform.IsMirrored,
-            [director.Stance(Frame)], CharacterPlayback.BlendTime(Frame.PropClip));
+            [director.Stance(Frame), director.OtherShieldRest], CharacterPlayback.BlendTime(Frame.PropClip));
         _alternate = _playback.Pose;
     }
 

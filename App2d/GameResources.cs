@@ -1,7 +1,6 @@
 using App2d.Cast.Armor;
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
-using App2d.Cast.Stalker;
 using App2d.Core.Animation;
 using App2d.Core.Assets;
 using App2d.Core.Audio;
@@ -151,9 +150,11 @@ public sealed class GameResources : IDisposable
 
         // Built-in C# rigs reused across character archetypes.
         Register("person", static () => PersonSkeleton.Skeleton, nameof(PersonSkeleton));
-        Register("stalker", static () => StalkerSkeleton.Skeleton, nameof(StalkerSkeleton));
         Register("quadruped", static () => QuadrupedSkeleton.Skeleton, nameof(QuadrupedSkeleton));
-        Register("pterosaur", static () => PterosaurSkeleton.Skeleton, nameof(PterosaurSkeleton));
+        Register("bull", static () => QuadrupedSkeleton.Bull, nameof(QuadrupedSkeleton));
+        Register("bear", static () => QuadrupedSkeleton.Bear, nameof(QuadrupedSkeleton));
+        Register("wolf", static () => QuadrupedSkeleton.Wolf, nameof(QuadrupedSkeleton));
+        Register("hawk", static () => HawkSkeleton.Skeleton, nameof(HawkSkeleton));
         Register("centaur", static () => Centaur.Skeleton, nameof(Centaur));
 
         // Character materials, parts, clips, weapons, and cast.

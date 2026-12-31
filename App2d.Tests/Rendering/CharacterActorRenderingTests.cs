@@ -334,17 +334,17 @@ public sealed class CharacterActorRenderingTests
     }
 
     [Fact]
-    public void GraftedDinoCentaursAndDinoHeadChargersRenderInIdleAndCharge()
+    public void GraftedCentaursAndMinotaursRenderInIdleAndCharge()
     {
         var pixels = RenderLineup(
         [
-            Roster.DinoCentaurSword, Roster.DinoCentaurFalchion, Roster.DinoCentaurAxe,
-            Roster.DinoCentaurSpear, Roster.DinoCentaurJavelin, Roster.CentaurHammer, Roster.CentaurAxe,
-            Roster.DinoChargerSword, Roster.DinoChargerFalchion, Roster.DinoChargerHammer,
-            Roster.DinoChargerClub, Roster.DinoChargerAxe, Roster.DinoChargerSpear,
+            Roster.CentaurSword, Roster.CentaurFalchion, Roster.CentaurAxe,
+            Roster.CentaurSpear, Roster.CentaurJavelin, Roster.CentaurHammer,
+            Roster.MinotaurSword, Roster.MinotaurFalchion, Roster.MinotaurHammer,
+            Roster.MinotaurClub, Roster.MinotaurAxe, Roster.MinotaurSpear,
         ], "grafted-raiders.png");
-        // Check that dino-teal (#79bdb0 -> R~121, G~189, B~176) and plate-steel (#adb6c2 -> R~173, G~182, B~194) both painted.
-        Assert.Contains(pixels, p => p.G > 175 && p.B > 160 && p.R is > 105 and < 140);
+        // The horse coat and the raiders' plate both painted.
+        Assert.Contains(pixels, p => p.R == 182 && p.G == 127 && p.B == 97);
         Assert.Contains(pixels, p => p.R is > 165 and < 185 && p.G is > 175 and < 192 && p.B is > 185 and < 205);
     }
 

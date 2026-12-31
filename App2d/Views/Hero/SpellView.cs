@@ -1,14 +1,15 @@
 using App2d.Core;
 using App2d.Core.Audio;
 using App2d.Rendering;
+using App2d.Simulation.Enemies;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 using App2d.Views.Spells;
 
 namespace App2d.Views.Hero;
 
-/// <summary>Coordinates spell cues, visual timing and draw order for the current player.</summary>
-public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposable
+/// <summary>Coordinates spell cues, visual timing and draw order for all casters.</summary>
+public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds, Enemies? enemies = null) : IDisposable
 {
     private readonly SpellAudio _audio = new(sounds);
     private readonly CastView _cast = new();
@@ -44,9 +45,19 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds) : IDisposa
     public void Draw(Renderer2D renderer)
     {
         CastView.DrawCharge(renderer, _state, _clock);
+        if (enemies is not null)
+        {
+            foreach (var mage in enemies.Casters)
+            {
+                if (!mage.IsEnabled) continue;
+                var spells = mage.Spells;
+                if (spells.IsCasting) CastView.DrawCharge(renderer, spells, mage.CastingHand, mage.FacingLeft, _clock);
+                SpellProjectileView.DrawFlights(renderer, spells);
+            }
+        }
         _projectiles.Draw(renderer, _state.Spells);
         _impacts.Draw(renderer, _clock);
-        _projectiles.DrawMeteors(renderer, _state.Spells);
+        _projectiles.DrawMeteors(renderer);
         _cast.DrawHealing(renderer, _state.Spells, Center, _clock);
     }
 

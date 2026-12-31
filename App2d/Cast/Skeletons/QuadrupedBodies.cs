@@ -2,7 +2,6 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Cast.Skeletons.QuadrupedSkeleton;
 using static App2d.Core.Rendering.Paints;
@@ -10,31 +9,25 @@ using static App2d.Core.Rendering.Paints;
 namespace App2d.Cast.Skeletons;
 
 /// <summary>The drawn bodies of the four-legged animals, as attachments on the builds of <see cref="QuadrupedSkeleton"/>.</summary>
-public static class QuadrupedBodies
+public static partial class QuadrupedBodies
 {
-    private const string NearSide = "#79bdb0", FarSide = "#527f78", Claw = "#f6e4bb", Outline = "#242a29", Hair = "#3f2a26";
+    private const string NearSide = "#b67f61", FarSide = "#775348", Outline = "#2c2020", Hair = "#422a28";
+    private const string Chestnut = "#98502f", Umber = "#633727", Ivory = "#ffebc3";
 
-    /// <summary>The plain quadruped, on <see cref="Skeleton"/>.</summary>
-    public static ImmutableArray<Attachment> Quadruped { get; } =
-    [
-        .. Trunk(1f),
-        Attachment.Shape("head", HeadToHeadUp, Ellipse2D.Create(new(0.37f, 0.29f), new(0.13f, 0.02f)),
-            Paint("#79bdb0", 0.045f, "#242a29"), -0.24f, collision: Layers.HurtRole),
-        Attachment.Shape("eye", HeadToHeadUp, Ellipse2D.Create(new(0.045f, 0.06f), new(0.34f, 0.01f)), Paint("#242a29"), -0.31f),
-        Attachment.Shape("brow", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.25f, 0.155f), new(0.41f, 0.1028f), new(0.386f, 0.065f), new(0.25f, 0.119f)]), Paint("#242a29"), -0.31f),
-        Attachment.Shape("mouth", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.235f, -0.194f), new(0.327f, -0.13f), new(0.465f, -0.198f), new(0.4512f, -0.21f), new(0.327f, -0.162f), new(0.2534f, -0.21f)]), Paint("#242a29"), -0.31f),
-    ];
-
-    /// <summary>
-    /// The horse, on <see cref="Skeleton"/>: the quadruped's trunk with hooves and a hanging tail, a neck that rises from the
-    /// chest and a long head that points down and forward. It is painted in the quadruped's colours, so a coat is put on it
-    /// the same way; the mane, tail and hooves keep their own dark colour.
-    /// </summary>
     public static ImmutableArray<Attachment> Horse { get; } =
     [
-        .. Trunk(1f, horse: true),
+        .. Legs(NearSide, FarSide, LegStyle.Hoof),
+        Attachment.Shape("tail", TailToTailUp, SimplePolygon2D.Create([
+            new(.1f, .2f), new(-.14f, .24f), new(-.34f, .04f), new(-.42f, -.4f), new(-.34f, -.86f),
+            new(-.2f, -.6f), new(-.16f, -.3f), new(-.02f, -.04f)]), Paint(Hair, .04f, Outline), .02f),
+        Attachment.Shape("body", BodyArt, Ellipse2D.Create(new(.96f, .41f), new(-.05f, .04f)),
+            Paint(NearSide, .04f, Outline), collision: Layers.HurtRole),
+        Attachment.Shape("flank", BodyArt, Ellipse2D.Create(new(.32f, .32f), new(-.63f, .02f)),
+            Paint(NearSide), -.13f),
+        Attachment.Shape("shine", BodyArt, Ellipse2D.Create(new(.18f, .045f), new(-.58f, .28f)),
+            Paint("#d49d76"), -.14f),
+        Attachment.Shape("shoulder", BodyArt, Ellipse2D.Create(new(.22f, .245f), new(.41f, -.05f)),
+            Paint(NearSide), -.13f),
         Attachment.Shape("neck", HeadToHeadUp, SimplePolygon2D.Create([
             new(-0.5f, 0.22f), new(-0.3f, -0.3f), new(0.1f, -0.12f), new(0.44f, 0.5f), new(0.14f, 0.8f)]),
             Paint(NearSide, 0.045f, Outline), 0.01f), // Just behind the body, which hides where the neck joins it.
@@ -59,102 +52,131 @@ public static class QuadrupedBodies
             new(0.6f, 0.26f), new(0.74f, 0.2f), new(0.745f, 0.215f), new(0.61f, 0.28f)]), Paint(Outline), -0.31f),
     ];
 
-    /// <summary>The baby triceratops, on <see cref="Baby"/>: the quadruped's trunk at seven tenths, with its own frilled and horned head.</summary>
-    public static ImmutableArray<Attachment> BabyTriceratops { get; } =
+    public static ImmutableArray<Attachment> Bull { get; } = Scaled(BullScale,
     [
-        .. Trunk(0.7f),
+        .. Legs(Chestnut, Umber, LegStyle.Hoof),
+        Attachment.Shape("tail", TailToTailUp, SimplePolygon2D.Create([
+            new(.02f, .19f), new(-.23f, .13f), new(-.32f, -.05f), new(-.31f, -.48f), new(-.26f, -.5f),
+            new(-.23f, -.09f), new(-.14f, .02f), new(.04f, .07f)]), Paint(Umber, .03f, Outline), .02f),
+        Attachment.Shape("tassel", TailToTailUp, SimplePolygon2D.Create([
+            new(-.28f, -.36f), new(-.4f, -.53f), new(-.42f, -.73f), new(-.26f, -.65f), new(-.21f, -.52f)]),
+            Paint(Hair, .03f, Outline), .01f),
+        Attachment.Shape("body", BodyArt, Ellipse2D.Create(new(1f, .48f), new(-.04f, .05f)),
+            Paint(Chestnut, .04f, Outline), collision: Layers.HurtRole),
+        Attachment.Shape("shoulder", BodyArt, Ellipse2D.Create(new(.48f, .56f), new(.46f, .11f)),
+            Paint(Umber, .04f, Outline), -.14f, collision: Layers.HurtRole),
+        Attachment.Shape("brisket", BodyArt, SimplePolygon2D.Create([
+            new(.38f, .58f), new(.62f, .6f), new(.94f, .39f), new(1.02f, -.26f), new(.82f, -.53f),
+            new(.73f, -.4f), new(.64f, -.49f), new(.53f, -.26f)]), Paint(Umber), -.15f),
+        .. BullHead(),
+    ]);
+
+    private static Attachment[] BullHead() =>
+    [
+        Attachment.Shape("far-horn", HeadToHeadUp, SimplePolygon2D.Create([
+            new(.12f, .14f), new(.43f, .24f), new(.6f, .44f), new(.58f, .54f), new(.49f, .43f), new(.15f, .33f)]),
+            Paint(Ivory, .032f, Outline), -.19f, collision: Layers.AttackRole, collisionGroup: "horns"),
         Attachment.Shape("head", HeadToHeadUp, SimplePolygon2D.Create([
-            new(-0.2555f, -0.0997f), new(-0.0858f, -0.2139f), new(0.2537f, -0.252f), new(0.4099f, -0.1187f), new(0.4235f, -0.0045f),
-            new(0.2537f, 0.105f), new(-0.0179f, 0.224f), new(-0.2419f, 0.1383f)]), Paint("#79bdb0", 0.045f, "#242a29"), -0.168f,
-            collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "horns"),
-        Attachment.Shape("frill", HeadToHeadUp, SimplePolygon2D.Create([
-            new(-0.3388f, -0.2187f), new(-0.1047f, -0.238f), new(0.1109f, 0.0228f), new(0.1355f, 0.3802f), new(0.0431f, 0.7087f),
-            new(-0.037f, 0.728f), new(-0.117f, 0.6314f), new(-0.2156f, 0.6604f), new(-0.2895f, 0.5445f), new(-0.3881f, 0.5348f),
-            new(-0.4189f, 0.3706f), new(-0.462f, 0.2643f), new(-0.4312f, 0.1001f), new(-0.4497f, -0.0255f)]), Paint("#91cebf", 0.045f, "#242a29"), -0.182f,
-            collision: Layers.HurtRole),
-        Attachment.Shape("far-brow-horn", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.0882f, 0.2282f), new(0.1837f, 0.2484f), new(0.2618f, 0.4298f)]), Paint("#f6e4bb", 0.045f, "#242a29"), -0.1785f,
-            collision: Layers.AttackRole, collisionGroup: "horns"),
-        Attachment.Shape("near-brow-horn", HeadToHeadUp, SimplePolygon2D.Create([
-            new(-0.0658f, 0.2842f), new(0.0088f, 0.2324f), new(0.1358f, 0.4396f), new(0.0592f, 0.4189f)]), Paint("#f6e4bb", 0.045f, "#242a29"), -0.203f,
-            collision: Layers.AttackRole, collisionGroup: "horns"),
-        Attachment.Shape("nose-horn", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.3164f, 0.0952f), new(0.3854f, 0.07f), new(0.4396f, 0.21f)]), Paint("#f6e4bb", 0.045f, "#242a29"), -0.203f,
-            collision: Layers.AttackRole, collisionGroup: "horns"),
-        Attachment.Shape("eye", HeadToHeadUp, Ellipse2D.Create(new(0.0378f, 0.0504f), new(0.238f, 0.007f)), Paint("#242a29"), -0.217f),
+            new(-.25f, .21f), new(-.21f, -.15f), new(.03f, -.34f), new(.4f, -.32f), new(.5f, -.12f),
+            new(.34f, .27f), new(.17f, .37f), new(-.09f, .36f)]),
+            Paint(Chestnut, .04f, Outline), -.21f, collision: Layers.HurtRole | Layers.AttackRole, collisionGroup: "horns"),
+        Attachment.Shape("ear", HeadToHeadUp, SimplePolygon2D.Create([
+            new(-.07f, .13f), new(-.36f, .18f), new(-.29f, .03f), new(-.1f, -.02f)]), Paint(Umber, .03f, Outline), -.22f),
+        Attachment.Shape("muzzle", HeadToHeadUp, Ellipse2D.Create(new(.24f, .155f), new(.34f, -.22f)),
+            Paint("#d39270", .032f, Outline), -.23f),
+        Attachment.Shape("nostril", HeadToHeadUp, Ellipse2D.Create(new(.045f, .033f), new(.38f, -.19f)), Paint(Outline), -.24f),
+        Attachment.Shape("eye", HeadToHeadUp, Ellipse2D.Create(new(.068f, .06f), new(.223f, .05f)), Paint(Ivory), -.25f),
+        Attachment.Shape("pupil", HeadToHeadUp, Ellipse2D.Create(new(.03f, .046f), new(.248f, .048f)), Paint(Outline), -.26f),
         Attachment.Shape("brow", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.175f, 0.1085f), new(0.287f, 0.072f), new(0.2702f, 0.0455f), new(0.175f, 0.0833f)]), Paint("#242a29"), -0.217f),
-        Attachment.Shape("mouth", HeadToHeadUp, SimplePolygon2D.Create([
-            new(0.1645f, -0.1358f), new(0.2289f, -0.091f), new(0.3255f, -0.1386f), new(0.3158f, -0.147f), new(0.2289f, -0.1134f),
-            new(0.1774f, -0.147f)]), Paint("#242a29"), -0.217f),
+            new(.08f, .19f), new(.32f, .09f), new(.31f, .04f), new(.11f, .1f)]), Paint(Outline), -.27f),
+        Attachment.Shape("near-horn", HeadToHeadUp, SimplePolygon2D.Create([
+            new(-.12f, .14f), new(.04f, .13f), new(.13f, .26f), new(.04f, .39f),
+            new(.015f, .55f), new(.07f, .69f), new(-.095f, .58f), new(-.19f, .38f)]),
+            Paint(Ivory, .035f, Outline), -.28f, collision: Layers.AttackRole, collisionGroup: "horns"),
     ];
 
-    /// <summary>The tail, four legs and marked body every quadruped shares, at a size. Edge widths stay as they are.</summary>
-    private static IEnumerable<Attachment> Trunk(float scale, bool horse = false)
-    {
-        var size = Similarity2D.FromScale(scale);
-        Shape2D Scaled(Shape2D shape) => scale == 1f ? shape : shape.Transform(size);
-        ImmutableArray<RenderEffect2D> bodyEffects =
-        [
-            new ClippedMarkingsEffect(
-            [
-                new("#397783", [new(-0.338f, 0.175f), new(-0.3612f, 0.2605f), new(-0.4244f, 0.3231f), new(-0.5108f, 0.346f), new(-0.5972f, 0.3231f), new(-0.6604f, 0.2605f), new(-0.6836f, 0.175f), new(-0.6604f, 0.0895f), new(-0.5972f, 0.0269f), new(-0.5108f, 0.004f), new(-0.4244f, 0.0269f), new(-0.3612f, 0.0895f)]),
-                new("#397783", [new(-0.002f, 0.067f), new(-0.0187f, 0.13f), new(-0.0644f, 0.1761f), new(-0.1268f, 0.193f), new(-0.1892f, 0.1761f), new(-0.2349f, 0.13f), new(-0.2516f, 0.067f), new(-0.2349f, 0.004f), new(-0.1892f, -0.0421f), new(-0.1268f, -0.059f), new(-0.0644f, -0.0421f), new(-0.0187f, 0.004f)])
-            ]).Transformed(size)
-        ];
+    public static ImmutableArray<Attachment> Bear { get; } = BearBody("#744832", "#472f29", "#95603d", "#d09868");
 
-        return
-        [
-            horse
-                ? Attachment.Shape("tail", TailToTailUp, Scaled(SimplePolygon2D.Create([
-                    new(0.1f, 0.2f), new(-0.14f, 0.24f), new(-0.34f, 0.04f), new(-0.42f, -0.4f), new(-0.34f, -0.86f), new(-0.2f, -0.6f),
-                    new(-0.16f, -0.3f), new(-0.02f, -0.04f)])),
-                    Paint(Hair, 0.045f, Outline), 0.02f * scale)
-                : Attachment.Shape("tail", TailToTailUp, Scaled(SimplePolygon2D.Create([
-                    new(0.075f, -0.1f), new(-0.52f, -0.0584f), new(-0.775f, 0.1964f), new(-0.452f, 0.0924f), new(0.075f, 0.264f)])),
-                    Paint("#79bdb0", 0.045f, "#242a29"), 0.02f * scale),
-            .. Leg("far-hind", FarHindRootToFarHindJoint, FarSide, 0.3012f, scale, Scaled, horse),
-            .. Leg("far-front", FarFrontRootToFarFrontJoint, FarSide, 0.2942f, scale, Scaled, horse),
-            .. Leg("near-hind", NearHindRootToNearHindJoint, NearSide, 0.3012f, scale, Scaled, horse),
-            .. Leg("near-front", NearFrontRootToNearFrontJoint, NearSide, 0.2942f, scale, Scaled, horse),
-            Attachment.Shape("body", BodyToBodyUp, Scaled(Ellipse2D.Create(new(0.96f, 0.45f), new(-0.05f, 0.04f))),
-                Paint("#79bdb0", 0.045f, "#242a29"), effects: bodyEffects, collision: Layers.HurtRole),
-        ];
-    }
+    /// <summary>A different coat keeps the same paw mounts, attack shapes and movement.</summary>
+    public static ImmutableArray<Attachment> BearBody(string fur, string shadow, string ruff, string muzzle) => Scaled(BearScale,
+    [
+        .. Legs(fur, shadow, LegStyle.HeavyPaw),
+        Attachment.Shape("tail", TailToTailUp, Ellipse2D.Create(new(.16f, .14f), new(-.2f, .07f)), Paint(shadow, .04f, Outline), .02f),
+        Attachment.Shape("body", BodyArt, Ellipse2D.Create(new(1.03f, .53f), new(-.075f, .01f)),
+            Paint(fur, .04f, Outline), collision: Layers.HurtRole),
+        Attachment.Shape("hump", BodyArt, Ellipse2D.Create(new(.55f, .58f), new(.36f, .16f)),
+            Paint(fur, .04f, Outline), .01f, collision: Layers.HurtRole),
+        Attachment.Shape("ruff", BodyArt, SimplePolygon2D.Create([
+            new(.13f, .47f), new(.23f, .63f), new(.52f, .67f), new(.87f, .36f), new(.99f, -.23f),
+            new(.83f, -.44f), new(.79f, -.34f), new(.61f, -.52f), new(.48f, -.24f), new(.44f, .15f)]),
+            Paint(ruff), -.14f),
+        Attachment.Shape("far-ear", HeadToHeadUp, Circle2D.Create(.136f, new(.17f, .365f)), Paint(shadow, .03f, Outline), -.19f),
+        Attachment.Shape("head", HeadToHeadUp, Ellipse2D.Create(new(.395f, .347f), new(.016f, .06f)),
+            Paint(fur, .04f, Outline), -.21f, collision: Layers.HurtRole),
+        Attachment.Shape("near-ear", HeadToHeadUp, Circle2D.Create(.15f, new(-.22f, .335f)), Paint(fur, .034f, Outline), -.22f),
+        Attachment.Shape("ear-inner", HeadToHeadUp, Circle2D.Create(.082f, new(-.21f, .335f)), Paint(shadow), -.23f),
+        Attachment.Shape("muzzle", HeadToHeadUp, Ellipse2D.Create(new(.25f, .16f), new(.33f, -.094f)),
+            Paint(muzzle, .028f, Outline), -.24f),
+        Attachment.Shape("nose", HeadToHeadUp, Ellipse2D.Create(new(.102f, .074f), new(.51f, -.025f)), Paint(Outline), -.25f),
+        Attachment.Shape("mouth", HeadToHeadUp, SimplePolygon2D.Create([
+            new(.26f, -.11f), new(.46f, -.155f), new(.51f, -.08f), new(.46f, -.12f)]), Paint(shadow), -.26f),
+        Attachment.Shape("eye", HeadToHeadUp, Circle2D.Create(.05f, new(.188f, .128f)), Paint(Outline), -.25f),
+        Attachment.Shape("glint", HeadToHeadUp, Circle2D.Create(.018f, new(.205f, .146f)), Paint(Ivory), -.26f),
+        Attachment.Shape("brow", HeadToHeadUp, SimplePolygon2D.Create([
+            new(.02f, .255f), new(.29f, .183f), new(.27f, .145f), new(.055f, .185f)]), Paint(shadow), -.27f),
+    ]);
 
-    private static Attachment[] Leg(string name, MountId upper, string color, float upperRadius, float scale, Func<Shape2D, Shape2D> scaled, bool hoof = false)
+    private static ImmutableArray<Attachment> Scaled(float scale, Attachment[] pieces) =>
+        [.. pieces.Select(piece => piece.Transformed(Similarity2D.FromScale(scale)))];
+
+    private enum LegStyle { Hoof, HeavyPaw, LightPaw }
+
+    private static Attachment[] Legs(string near, string far, LegStyle style) =>
+    [
+        .. Leg("far-hind", FarHindRootToFarHindJoint, far, style, front: false),
+        .. Leg("far-front", FarFrontRootToFarFrontJoint, far, style, front: true),
+        .. Leg("near-hind", NearHindRootToNearHindJoint, near, style, front: false),
+        // Keep the striking paw in front of the muzzle all the way through a swipe.
+        .. Leg("near-front", NearFrontRootToNearFrontJoint, near, style, front: true)
+            .Select(piece => style == LegStyle.HeavyPaw ? piece.WithLayerOffset(-.19f) : piece),
+    ];
+
+    private static IEnumerable<Attachment> Leg(string name, MountId upper, string color, LegStyle style, bool front)
     {
         var (lower, foot) = (upper + 1, upper + 2);
-        var claw = Paint(Claw, 0.012f, Outline);
-        var front = name.EndsWith("front", StringComparison.Ordinal);
-        if (hoof)
+        var coat = Paint(color, style == LegStyle.HeavyPaw ? .04f : .03f, Outline);
+        var width = style switch { LegStyle.Hoof => .087f, LegStyle.HeavyPaw => .158f, _ => front ? .089f : .123f };
+        yield return Attachment.Shape($"{name}-upper", upper, Ellipse2D.Create(new(width, .272f), new(0, .17f)),
+            coat, collision: Layers.HurtRole);
+
+        if (style == LegStyle.Hoof)
         {
-            return
-            [
-                Attachment.Shape($"{name}-upper", upper, scaled(Ellipse2D.Create(new(0.125f, upperRadius), new(0f, upperRadius - 0.095f))),
-                    Paint(color, 0.045f, Outline)),
-                Attachment.Shape($"{name}-lower", lower, scaled(Ellipse2D.Create(new(0.085f, 0.2681f), new(0f, 0.1931f))),
-                    Paint(color, 0.045f, Outline), -0.005f * scale),
-                Attachment.Shape($"{name}-hoof", foot, scaled(SimplePolygon2D.Create([
-                    new(-0.11f, -0.093f), new(0.15f, -0.093f), new(0.1f, 0.07f), new(-0.08f, 0.07f)])),
-                    Paint(Hair, 0.045f, Outline), -0.015f * scale),
-            ];
+            // Taper from the knee or hock into a dark fetlock.
+            var length = front ? .38f : .33f;
+            yield return Attachment.Shape($"{name}-lower", lower, SimplePolygon2D.Create([
+                new(-.068f, -.035f), new(.068f, -.035f), new(.047f, length), new(-.047f, length)]),
+                coat, -.005f, collision: Layers.HurtRole);
+            yield return Attachment.Shape($"{name}-hoof", foot, SimplePolygon2D.Create([
+                new(-.087f, -.093f), new(.13f, -.093f), new(.067f, .04f), new(-.063f, .052f)]),
+                Paint(Hair, .03f, Outline), -.015f, collision: front ? Layers.HurtRole | Layers.AttackRole : Layers.HurtRole,
+                collisionGroup: front ? "hooves" : null);
+            yield break;
         }
 
-        return
-        [
-            Attachment.Shape($"{name}-upper", upper, scaled(Ellipse2D.Create(new(0.125f, upperRadius), new(0f, upperRadius - 0.095f))),
-                Paint(color, 0.045f, Outline), collision: Layers.HurtRole),
-            Attachment.Shape($"{name}-lower", lower, scaled(Ellipse2D.Create(new(0.115f, 0.2681f), new(0f, 0.1931f))),
-                Paint(color, 0.045f, Outline), -0.005f * scale, collision: Layers.HurtRole),
-            Attachment.Shape($"{name}-paw", foot, scaled(SimplePolygon2D.Create([
-                new(-0.165f, -0.093f), new(0.1842f, -0.093f), new(0.195f, -0.0094f), new(0.1014f, 0.094f), new(-0.075f, 0.105f), new(-0.1542f, 0.0214f)])),
-                Paint(color, 0.045f, Outline), -0.015f * scale,
-                collision: front ? Layers.HurtRole | Layers.AttackRole : Layers.HurtRole,
-                collisionGroup: front ? "hooves" : null),
-            Attachment.Shape($"{name}-toe-0", foot, scaled(Ellipse2D.Create(new(0.0225f, 0.0325f), new(-0.08f, -0.055f))), claw, -0.025f * scale),
-            Attachment.Shape($"{name}-toe-1", foot, scaled(Ellipse2D.Create(new(0.0225f, 0.0325f), new(0.005f, -0.055f))), claw, -0.025f * scale),
-            Attachment.Shape($"{name}-toe-2", foot, scaled(Ellipse2D.Create(new(0.0225f, 0.0325f), new(0.09f, -0.055f))), claw, -0.025f * scale),
-        ];
+        var heavy = style == LegStyle.HeavyPaw;
+        yield return Attachment.Shape($"{name}-lower", lower, Ellipse2D.Create(new(heavy ? .136f : .067f, .27f), new(0, .19f)),
+            coat, -.005f, collision: Layers.HurtRole);
+        var striking = heavy && front;
+        var paw = heavy ? Ellipse2D.Create(new(.196f, .103f), new(.04f, .01f)) : Ellipse2D.Create(new(.136f, .093f), new(.04f, 0));
+        yield return Attachment.Shape($"{name}-paw", foot, paw,
+            coat, -.015f, collision: striking ? Layers.HurtRole | Layers.AttackRole : Layers.HurtRole,
+            collisionGroup: striking ? "claws" : null);
+        if (!heavy) yield break;
+        for (var i = 0; i < 3; i++)
+        {
+            var x = .055f + .066f * i;
+            yield return Attachment.Shape($"{name}-claw-{i}", foot, SimplePolygon2D.Create([
+                new(x, -.022f), new(x + .043f, -.016f), new(x + .064f, -.095f)]), Paint(Ivory, .01f, Outline), -.03f);
+        }
     }
 }

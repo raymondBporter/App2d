@@ -38,7 +38,10 @@ public readonly record struct WeaponId : IEquatable<WeaponId>
     public static readonly WeaponId Axe = new("axe");
     public static readonly WeaponId Hammer = new("hammer");
     public static readonly WeaponId WoodenClub = new("wooden-club");
-    public static readonly WeaponId ScavengedShell = new("scavenged-shell");
+    public static readonly WeaponId Buckler = new("buckler");
+    public static readonly WeaponId RoundShield = new("round-shield");
+    public static readonly WeaponId HeaterShield = new("heater-shield");
+    public static readonly WeaponId TowerShield = new("tower-shield");
     public static readonly WeaponId RockBag = new("rock-bag");
     public static readonly WeaponId ThrowingSpears = new("throwing-spears");
 
@@ -58,7 +61,7 @@ public enum WeaponHand { Left, Right }
 
 public readonly record struct WeaponLoadout(WeaponId Left, WeaponId Right)
 {
-    public static WeaponLoadout Starting => new(WeaponId.Sword, WeaponId.ScavengedShell);
+    public static WeaponLoadout Starting => new(WeaponId.Sword, WeaponId.RoundShield);
 
     public WeaponId this[WeaponHand hand] => hand switch
     {

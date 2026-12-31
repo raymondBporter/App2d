@@ -23,7 +23,7 @@ internal sealed record PersonBuild(float Legs = 1, float Torso = 1, float Arms =
     /// <summary>Half again as wide as anyone else.</summary>
     public static readonly PersonBuild Brute = new(.95f, 1.05f, 1.1f, 1.45f, .95f, "#ead6c1");
 
-    /// <summary>Whether the skeleton is the standard one, which wings and a dino head are grafted onto.</summary>
+    /// <summary>Whether the skeleton is the standard one, which wings and a bull head are grafted onto.</summary>
     public bool StandardProportions => Legs == 1 && Torso == 1 && Arms == 1 && Width == 1;
 
     public Skeleton2D Skeleton() => StandardProportions ? PersonSkeleton.Skeleton : PersonSkeleton.Build(Legs, Torso, Arms, Width);
@@ -81,8 +81,8 @@ internal sealed record Humanoid(string Key, string Name, string Weapon)
     public EnemyControl Control { get; init; } = new();
     /// <summary>How near its target must be before it attacks. The weapon's own reach when not given.</summary>
     public float? Range { get; init; }
-    /// <summary>A triceratops head in place of its own, which it lowers to charge from afar.</summary>
-    public bool DinoHead { get; init; }
+    /// <summary>A bull head in place of its own, which it lowers to charge from afar.</summary>
+    public bool BullHead { get; init; }
     public int Health { get; init; } = 3;
     public float KnockbackResistance { get; init; } = 1;
     public Color4b EditorColor { get; init; } = new(215, 163, 72);
@@ -91,22 +91,22 @@ internal sealed record Humanoid(string Key, string Name, string Weapon)
 public static partial class Roster
 {
     /// <summary>A graft keeps its host's numbering, so this carries the person's mounts onto anyone built on a person.</summary>
-    private static SkeletonMap2D PersonMounts => DinoPerson.Graft.Host;
+    private static SkeletonMap2D PersonMounts => Minotaur.Graft.Host;
 
     private static EnemyType CreateHumanoid(GameResources resources, Humanoid who)
     {
         var (build, look) = (who.Build, who.Look);
         var wings = who.Control.Flight is null ? null : Wings.OnPerson;
-        if (wings is not null && who.DinoHead) throw new InvalidDataException($"'{who.Key}' cannot have both wings and a dino head.");
-        if ((wings is not null || who.DinoHead) && !build.StandardProportions)
-            throw new InvalidDataException($"'{who.Key}' needs the standard proportions: wings and dino heads are grafted onto the standard skeleton.");
+        if (wings is not null && who.BullHead) throw new InvalidDataException($"'{who.Key}' cannot have both wings and a bull head.");
+        if ((wings is not null || who.BullHead) && !build.StandardProportions)
+            throw new InvalidDataException($"'{who.Key}' needs the standard proportions: wings and bull heads are grafted onto the standard skeleton.");
 
         // In the air the attack plays over the beating wings.
         var kit = Arm(resources.Get<WeaponDefinition>(who.Weapon), PersonMounts, 1f, static clip => clip, wings is null ? null : PersonSkeleton.UpperBody, centaurCharge: false, scrapeTime: 0f);
 
         var hasHelmet = false;
         var armor = look.ArmorSeed is { } seed
-            ? RandomUpperArmor(resources, seed, allowHelmet: !who.DinoHead, out hasHelmet)
+            ? RandomUpperArmor(resources, seed, allowHelmet: !who.BullHead, out hasHelmet)
             : [.. look.Armor.Select(piece => resources.Get<CharacterPart>(piece.Part).Bind(piece.Mount))];
 
         var worn = ImmutableArray.CreateBuilder<Worn>();
@@ -115,10 +115,10 @@ public static partial class Roster
             var part = look.Spotted ? PersonWardrobe.SpottedHide(shirt, build.Skin, build.Torso, build.Width) : PersonWardrobe.Shirt(shirt, build.Torso, build.Width);
             worn.Add(part.Wear(PersonSkeleton.BodyArt));
         }
-        if (!who.DinoHead && !hasHelmet) worn.Add(PersonFace.Wear(PersonSkeleton.HeadArt, build.Head, look.Face));
+        if (!who.BullHead && !hasHelmet) worn.Add(PersonFace.Wear(PersonSkeleton.HeadArt, build.Head, look.Face));
         worn.Add(kit.Held);
         if (look.Wrap is { } wrap) worn.Add(new("hide-wrap", PersonSkeleton.BodyArt, PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, wrap, wide: build.Width > 1.25f)));
-        if (look.Hair is { } hair && !who.DinoHead && look.ArmorSeed is null)
+        if (look.Hair is { } hair && !who.BullHead && look.ArmorSeed is null)
         {
             worn.Add(new("hair", PersonSkeleton.HeadArt, PersonHair.Wild(PersonSkeleton.HeadArt, hair.Color, hair.Large)));
             if (hair.Beard) worn.Add(new("beard", PersonSkeleton.HeadArt, PersonHair.Beard(PersonSkeleton.HeadArt, hair.Color, hair.Large)));
@@ -150,23 +150,23 @@ public static partial class Roster
         }
 
         var actions = kit.Actions;
-        if (who.DinoHead)
+        if (who.BullHead)
         {
             roles[CharacterAnimator.ChargeWindup] = HumanoidClips.FootScrape;
             roles[CharacterAnimator.ChargeRush] = HumanoidClips.Run;
             roles[CharacterAnimator.ChargeBrake] = HumanoidClips.ChargeBrake;
-            actions = actions.Add(new(CharacterAnimator.Charge, DinoPerson.HornCharge)
+            actions = actions.Add(new(CharacterAnimator.Charge, Minotaur.HornCharge)
             {
-                Mask = DinoPerson.UpperBody,
+                Mask = Minotaur.UpperBody,
                 BlendIn = .12f,
                 BlendOut = .24f,
-                UninterruptibleUntil = DinoPerson.BrakeStart,
-                Hits = [new("horns", DinoPerson.RushStart, DinoPerson.BrakeStart, "horns", new(4, "heavy"))],
+                UninterruptibleUntil = Minotaur.BrakeStart,
+                Hits = [new("horns", Minotaur.RushStart, Minotaur.BrakeStart, "horns", new(4, "heavy"))],
                 Cues =
                 [
                     new("scrape", HumanoidClips.FootScrape.Marker("scrape")!.Value, "charge-scrape"),
-                    new("rush", DinoPerson.RushStart, "charge-rush"),
-                    new("brake", DinoPerson.BrakeStart, "charge-stop"),
+                    new("rush", Minotaur.RushStart, "charge-rush"),
+                    new("brake", Minotaur.BrakeStart, "charge-stop"),
                 ],
             });
         }
@@ -174,8 +174,8 @@ public static partial class Roster
         var character = new Combatant
         {
             Name = who.Key,
-            Skeleton = who.DinoHead ? DinoPerson.Skeleton : wings?.Skeleton ?? build.Skeleton(),
-            Body = [.. wings?.Art ?? [], .. who.DinoHead ? DinoPerson.Body : build.Body(), .. armor, .. kit.Carrier],
+            Skeleton = who.BullHead ? Minotaur.Skeleton : wings?.Skeleton ?? build.Skeleton(),
+            Body = [.. wings?.Art ?? [], .. who.BullHead ? Minotaur.Body : build.Body(), .. armor, .. kit.Carrier],
             Worn = worn.ToImmutable(),
             Roles = roles,
             Actions = actions,

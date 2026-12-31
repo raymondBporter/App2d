@@ -260,7 +260,10 @@ public sealed class MeleeAttack2DTests
     [InlineData("axe", 3)]
     [InlineData("hammer", 5)]
     [InlineData("wooden-club", 3)]
-    [InlineData("scavenged-shell", 2, 26)] // The shield bashes with the rim at the hand.
+    [InlineData("buckler", 2, 26)]
+    [InlineData("round-shield", 2, 26)]
+    [InlineData("heater-shield", 2, 26)]
+    [InlineData("tower-shield", 2, 26)]
     public void EachMeleeWeaponDamagesAnEnemyOnce(string weaponKey, int damage, int targetX = 34)
     {
         WeaponId weapon = weaponKey;

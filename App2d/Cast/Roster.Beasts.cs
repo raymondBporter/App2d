@@ -1,62 +1,29 @@
+using App2d.Animation;
 using App2d.Cast.Clips;
 using App2d.Cast.Skeletons;
-using App2d.Cast.Stalker;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Shapes;
 
 namespace App2d.Cast;
 
-/// <summary>The enemies that are not people: a three-legged pest, a quadruped and a flier.</summary>
+/// <summary>The quadruped and flying beasts.</summary>
 public static partial class Roster
 {
-    private const string StalkerPestKey = "stalker-pest";
-    private const string BabyTriceratopsKey = "baby-triceratops";
-    private const string FlyingPterosaurKey = "pterosaur";
+    private const string BullKey = "bull";
+    private const string BearKey = "bear";
+    private const string WolfKey = "wolf";
+    private const string HawkKey = "hawk";
 
-    /// <summary>A three-legged pest that lunges with its stinger.</summary>
-    public static EnemyType StalkerPest => ResolveEnemy(StalkerPestKey);
+    /// <summary>A brown bull that lowers its head and charges.</summary>
+    public static EnemyType Bull => ResolveEnemy(BullKey);
 
-    private static EnemyType CreateStalkerPest()
+    private static EnemyType CreateBull()
     {
         var character = new Combatant
         {
-            Name = StalkerPestKey,
-            Skeleton = StalkerSkeleton.Skeleton,
-            Body = StalkerBody.Body,
-            Roles = new Dictionary<string, SkeletonClip2D>
-            {
-                ["idle"] = TripodClips.Idle,
-                ["walk"] = TripodClips.Walk,
-                ["hit"] = TripodClips.Hit,
-                ["death"] = TripodClips.Death,
-            },
-            Actions =
-            [
-                new("attack", TripodClips.Lunge)
-                {
-                    Hits = [Hit("sting", TripodClips.Lunge, "strike", "recover", "sting", new())],
-                    Cues = [Cue("bite", TripodClips.Lunge, "strike", "bite")]
-                },
-            ],
-            Movement = Rectangle2D.FromSize(1, 1.1f, new(0, .55f)),
-            Colliders =
-            [
-                CharacterCollider.OnMount("sting", Layers.AttackRole, Circle2D.Create(.16f), StalkerSkeleton.Stinger),
-            ],
-        };
-        return new("Stalker pest", character, new() { WalkSpeed = .6f, Range = 1.05f, Cooldown = 1.4f }) { Health = 2, EditorColor = new(142, 205, 92) };
-    }
-
-    /// <summary>A baby triceratops that lowers its head and charges.</summary>
-    public static EnemyType BabyTriceratops => ResolveEnemy(BabyTriceratopsKey);
-
-    private static EnemyType CreateBabyTriceratops()
-    {
-        var character = new Combatant
-        {
-            Name = BabyTriceratopsKey,
-            Skeleton = QuadrupedSkeleton.Baby,
-            Body = QuadrupedBodies.BabyTriceratops,
+            Name = BullKey,
+            Skeleton = QuadrupedSkeleton.Bull,
+            Body = QuadrupedBodies.Bull,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 ["idle"] = QuadrupedClips.Idle,
@@ -86,9 +53,9 @@ public static partial class Roster
                     ]
                 },
             ],
-            Movement = Rectangle2D.FromSize(1.6f, .95f, new(-.1f, .475f)),
+            Movement = Rectangle2D.FromSize(1.8f, 1.3f, new(-.1f, .65f)),
         };
-        return new("Baby triceratops", character, new()
+        return new("Bull", character, new()
         {
             WalkSpeed = 1.2f,
             Range = 4.5f,
@@ -102,20 +69,104 @@ public static partial class Roster
         {
             Health = 8,
             KnockbackResistance = 1.5f,
-            EditorColor = new(121, 189, 176)
+            EditorColor = new(172, 93, 52)
         };
     }
 
-    /// <summary>A pterosaur that hovers, then swoops.</summary>
-    public static EnemyType FlyingPterosaur => ResolveEnemy(FlyingPterosaurKey);
+    public static EnemyType Bear => ResolveEnemy(BearKey);
 
-    private static EnemyType CreateFlyingPterosaur()
+    private static EnemyType CreateBear()
+    {
+        var swipe = QuadrupedClips.Swipe;
+        var pounce = QuadrupedClips.Pounce;
+        var character = new Combatant
+        {
+            Name = BearKey,
+            Skeleton = QuadrupedSkeleton.Bear,
+            Body = QuadrupedBodies.Bear,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = QuadrupedClips.Idle,
+                [CharacterAnimator.Walk] = QuadrupedClips.Walk,
+                [CharacterAnimator.Hit] = QuadrupedClips.Hit,
+                [CharacterAnimator.Death] = QuadrupedClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, swipe)
+                {
+                    Hits = [Hit("swipe", swipe, "strike", "recover", "near-front-paw", new(3, "heavy"))],
+                    Cues = [Cue("swing", swipe, "strike", "swing")],
+                },
+                new(CharacterAnimator.Pounce, pounce)
+                {
+                    Hits = [Hit("pounce", pounce, "strike", "recover", "claws", new(4, "heavy"))],
+                    Cues = [Cue("takeoff", pounce, "takeoff"), Cue("land", pounce, "land", "land")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(2.05f, 1.5f, new(-.1f, .75f)),
+        };
+        return new("Bear", character, new()
+        {
+            WalkSpeed = 1.3f, Range = 1.45f, PounceRange = 4f, VerticalRange = 1.1f, Cooldown = .95f, RespectTerrain = true,
+        })
+        {
+            Health = 12, KnockbackResistance = 2f, EditorColor = new(125, 83, 59)
+        };
+    }
+
+    public static EnemyType Wolf => ResolveEnemy(WolfKey);
+
+    private static EnemyType CreateWolf()
+    {
+        var snap = WolfClips.Snap;
+        var leap = ScaleClip(WolfClips.LeapingBite, .75f);
+        var character = new Combatant
+        {
+            Name = WolfKey,
+            Skeleton = QuadrupedSkeleton.Wolf,
+            Body = QuadrupedBodies.Wolf,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = QuadrupedClips.Idle,
+                [CharacterAnimator.Walk] = QuadrupedClips.Run,
+                [CharacterAnimator.Hit] = QuadrupedClips.Hit,
+                [CharacterAnimator.Death] = QuadrupedClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, snap)
+                {
+                    Hits = [Hit("bite", snap, "strike", "recover", "bite", new(2, "hit"))],
+                    Cues = [Cue("snap", snap, "strike", "swing")],
+                },
+                new(CharacterAnimator.Pounce, leap)
+                {
+                    Hits = [Hit("bite", leap, "strike", "recover", "bite", new(2, "hit"))],
+                    Cues = [Cue("takeoff", leap, "takeoff"), Cue("land", leap, "land", "land")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(1.46f, 1f, new(-.1f, .5f)),
+        };
+        return new("Wolf", character, new()
+        {
+            WalkSpeed = 2.5f, Range = 1.35f, PounceRange = 4.6f, VerticalRange = 1.1f, Cooldown = .68f, RespectTerrain = true,
+        })
+        {
+            Health = 4, KnockbackResistance = .8f, EditorColor = new(123, 141, 161)
+        };
+    }
+
+    /// <summary>A hawk that hovers, then swoops.</summary>
+    public static EnemyType Hawk => ResolveEnemy(HawkKey);
+
+    private static EnemyType CreateHawk()
     {
         var character = new Combatant
         {
-            Name = FlyingPterosaurKey,
-            Skeleton = PterosaurSkeleton.Skeleton,
-            Body = PterosaurBody.Body,
+            Name = HawkKey,
+            Skeleton = HawkSkeleton.Skeleton,
+            Body = HawkBody.Body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 ["idle"] = FlyerClips.Hover,
@@ -138,17 +189,17 @@ public static partial class Roster
                     ],
                     Cues =
                     [
-                        Cue("screech", FlyerClips.Swoop, "screech", "pterosaur-screech"),
+                        Cue("screech", FlyerClips.Swoop, "screech", "hawk-screech"),
                         Cue("commit", FlyerClips.Swoop, "commit"),
-                        Cue("rush", FlyerClips.Swoop, "rush", "pterosaur-rush"),
-                        Cue("brake", FlyerClips.Swoop, "brake", "pterosaur-brake"),
+                        Cue("rush", FlyerClips.Swoop, "rush", "hawk-rush"),
+                        Cue("brake", FlyerClips.Swoop, "brake", "hawk-brake"),
                         Cue("low", FlyerClips.Swoop, "low"),
-                        Cue("reset", FlyerClips.Swoop, "reset", "pterosaur-reset")
+                        Cue("reset", FlyerClips.Swoop, "reset", "hawk-reset")
                     ]
                 },
             ],
             Movement = Rectangle2D.FromSize(.85f, .6f, new(0, .7f)),
         };
-        return new("Pterosaur", character, new() { Range = 3.2f, Cooldown = .8f, Flight = new() }) { Health = 4, KnockbackResistance = .8f, EditorColor = new(181, 110, 139) };
+        return new("Hawk", character, new() { Range = 3.2f, Cooldown = .8f, Flight = new() }) { Health = 4, KnockbackResistance = .8f, EditorColor = new(208, 148, 78) };
     }
 }

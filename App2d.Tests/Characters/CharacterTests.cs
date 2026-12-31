@@ -292,11 +292,11 @@ public sealed class CharacterTests
         var wardrobe = new Wardrobe(new(Roster.Hero));
         Assert.Equal(WeaponLoadout.Starting, wardrobe.Equipment.Weapons);
         Assert.True(wardrobe.Equipment.SwapEquipped(EquipmentSlot.LeftWeapon, EquipmentSlot.RightWeapon));
-        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Sword), wardrobe.Equipment.Weapons);
+        Assert.Equal(new(WeaponId.RoundShield, WeaponId.Sword), wardrobe.Equipment.Weapons);
         Assert.True(wardrobe.Equipment.Unequip(EquipmentSlot.RightWeapon));
         var spear = Assert.Single(Enumerable.Range(0, wardrobe.Inventory.Count), cell => wardrobe.Inventory[cell]?.Id == "spear");
         Assert.True(wardrobe.Equipment.Equip(spear));
-        Assert.Equal(new(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Equipment.Weapons);
+        Assert.Equal(new(WeaponId.RoundShield, WeaponId.Spear), wardrobe.Equipment.Weapons);
         Assert.False(wardrobe.Equipment.SwapEquipped(EquipmentSlot.RightWeapon, EquipmentSlot.Head));
         var carried = wardrobe.Inventory.Concat(Enum.GetValues<EquipmentSlot>().Select(wardrobe.Equipped)).OfType<WardrobeItem>();
         Assert.Equal(wardrobe.Items.OrderBy(i => i.Id), carried.OrderBy(i => i.Id));
@@ -646,7 +646,7 @@ public sealed class CharacterTests
         Attachment[] things =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount), PersonPlateArmor.Gauntlet(mount), PersonPlateArmor.Greave(mount), GameResources.Shared.Get<CharacterPart>("weapons/sword").Bind(mount),
-            WeaponParts.Bow(mount), GameResources.Shared.Get<CharacterPart>("props/sheath").Bind(mount), GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell").Bind(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
+            WeaponParts.Bow(mount), GameResources.Shared.Get<CharacterPart>("props/sheath").Bind(mount), GameResources.Shared.Get<CharacterPart>("shields/round-shield").Bind(mount), PersonHair.Beard(mount, PersonHair.Russet, large: true),
             PersonHair.Wild(mount, PersonHair.Brown), PersonWardrobe.HideWrap(mount, PersonWardrobe.HideOchre, wide: true),
         ];
         foreach (var piece in things)
@@ -895,9 +895,9 @@ public sealed class CharacterTests
             Assert.Equal(0, mesh.Max.Z);
         }
 
-        var shell = GameResources.Shared.Get<CharacterPart>("shields/scavenged-shell").Bind(PersonSkeleton.LeftGrip);
+        var shield = GameResources.Shared.Get<CharacterPart>("shields/round-shield").Bind(PersonSkeleton.LeftGrip);
         mesh.Clear();
-        shell.Paint(mesh, pose.Posed);
+        shield.Paint(mesh, pose.Posed);
         Assert.True(mesh.Min.Z < -0.2f);
         Assert.True(mesh.Max.Z > 0.03f);
     }
@@ -908,8 +908,8 @@ public sealed class CharacterTests
         var torso = PersonBody.Standard.Single(piece => piece.Name == "body");
         var torsoCollider = Assert.Single(torso.Colliders);
         var convexTorso = Assert.IsType<ConvexPolygon2D>(torsoCollider.Shape);
-        // Scaling onto a dino-centaur rider stays a single convex polygon rather than 34 triangles.
-        Assert.IsType<ConvexPolygon2D>(convexTorso.Transform(Similarity2D.FromScale(DinoCentaur.RiderScale)));
+        // Scaling onto a centaur rider stays a single convex polygon rather than 34 triangles.
+        Assert.IsType<ConvexPolygon2D>(convexTorso.Transform(Similarity2D.FromScale(Centaur.RiderScale)));
 
         var withCollinearMidpoint = SimplePolygon2D.Create([new(0, 0), new(2, 0), new(4, 0), new(4, 3), new(0, 3)]);
         var boxPoly = Assert.IsType<ConvexPolygon2D>(PartCollider.ToCollisionShape(withCollinearMidpoint));

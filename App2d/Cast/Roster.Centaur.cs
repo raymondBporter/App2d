@@ -6,7 +6,6 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Rendering;
 using App2d.Simulation.Player;
 using CentaurRig = App2d.Cast.Skeletons.Centaur;
 
@@ -51,7 +50,7 @@ public static partial class Roster
         {
             Name = winged ? WingedCentaurKey : archer ? CentaurArcherKey : CentaurKey,
             Skeleton = wings?.Skeleton ?? CentaurRig.Skeleton,
-            Body = [.. wings?.Art ?? [], .. CentaurRig.Body.Select(PaintCoat), .. riderGear],
+            Body = [.. wings?.Art ?? [], .. CentaurRig.Body, .. riderGear],
             Worn =
             [
                 PersonWardrobe.LinenShirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(CentaurRig.RiderScale)),
@@ -127,17 +126,6 @@ public static partial class Roster
         })
         { Health = archer ? 16 : 28, KnockbackResistance = 3.4f, EditorColor = new(130, 185, 165) };
     }
-
-    private static Attachment PaintCoat(Attachment piece) => piece.MapStyle(
-        material => material.Fill switch
-        {
-            "#79bdb0" => material with { Fill = "#b67f61" },
-            "#527f78" => material with { Fill = "#775348" },
-            _ => material
-        },
-        effect => effect is ClippedMarkingsEffect coat
-            ? coat with { Markings = [.. coat.Markings.Select(mark => mark.Fill == "#397783" ? mark with { Fill = "#7b5248" } : mark)] }
-            : effect);
 
     private static SkeletonClip2D AimThrust(SkeletonClip2D source, MountId mount, float timeScale) =>
         new(source.Name, source.Duration * timeScale)

@@ -20,7 +20,7 @@ internal sealed class HeldShield(WeaponId weapon, MountId grip, PartCollider gua
         ? new(0f, -1.16f, 0f)
         : new(0f, -1.22f, 0f);
 
-    // The dome points along local -Z. On the far arm turn it away from the viewer
+    // The shield face points along local -Z. On the far arm turn it away from the viewer
     // while preserving its forward component (sin(yaw)) and the upright rim.
     internal static Vector3f RestTurn(MountId grip) => grip == PersonSkeleton.LeftGrip
         ? new(0.20f, -0.58f, -0.16f)

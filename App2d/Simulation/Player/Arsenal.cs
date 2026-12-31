@@ -19,7 +19,6 @@ public sealed class Arsenal
     private readonly Health _health;
     private readonly SpellCaster _caster;
     private readonly SpellProjectiles _spellProjectiles;
-    private readonly TargetedSpells _targetedSpells;
     private readonly Vector2f _blastLaunchPoint;
     private readonly RigidBody2D _ownerBody;
     private readonly Faction _ownerFaction;
@@ -31,6 +30,7 @@ public sealed class Arsenal
     internal Func<Vector2f> SeatLift { get; set; } = () => default;
     private readonly CharacterColliders _hurtboxes;
     private HeldShield? Shield { get; set; }
+    private HeldShield? _leftShield, _rightShield;
     private Collider2D? _guard;
     private bool _shieldHeld;
     private readonly List<Collider2D> _hitboxes = [];
@@ -65,14 +65,13 @@ public sealed class Arsenal
             Publish, overlapsSpikes, hero, Throw, Director.PoseForHit);
         // Arrows, bolts, and thrown items fly together; each launch carries the weapon it came from.
         _shots = new(collision, ownerBody.EntityId, worldLayer, hero.WorldUnitsPerModelUnit,
-            (position, pointed, weapon, _) => Publish(new ShotLanded(position, pointed) { Weapon = weapon }));
+            (position, pointed, weapon, _) => Publish(new ShotLanded(position, pointed) { Weapon = weapon }), ownerFaction);
         _ranged = new(
             (weapon, projectile, from, facing) => _shots.Launch(projectile, ownerBody.Position, from, facing, weapon),
             rangedLaunchPoint,
             OwnerPosition,
             Publish);
         _spellProjectiles = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, hero, spells, Publish);
-        _targetedSpells = new(collision, ownerBody.EntityId, ownerFaction, worldLayer, spells, Publish);
         _blastLaunchPoint = hero.BlastLaunchPoint();
         _hurtboxes = new(hero.Character, collision, ownerBody.EntityId, hero.WorldUnitsPerModelUnit, side: ownerFaction, includedRoles: Layers.HurtRole);
         BindEquipment();
@@ -111,10 +110,7 @@ public sealed class Arsenal
         var origin = owner + SeatLift();
         var hand = origin + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y);
         var launch = new SpellLaunch(owner, origin, hand, facing);
-        if (spell.Delivery is SpellDelivery.RaycastSky or SpellDelivery.RaycastGround or SpellDelivery.RaycastStatus)
-            _targetedSpells.Resolve(spell.Delivery, launch, combat);
-        else
-            _spellProjectiles.Launch(spell, launch);
+        _spellProjectiles.Launch(spell, launch, combat);
     }
 
     public void EquipWeapons(WeaponLoadout weapons)
@@ -131,8 +127,6 @@ public sealed class Arsenal
         _shieldHeld = false;
         IsGuarding = false;
         Weapons = weapons;
-        if (_guard is not null) _collision.RemoveCollider(_guard);
-        _guard = ActiveGuard = null;
         BindEquipment();
         SyncPose(0, _ownerBody.IsMirrored ? -1f : 1f);
     }
@@ -215,6 +209,14 @@ public sealed class Arsenal
 
     public void SetShieldInput(PlayerCommand command, bool canGuard)
     {
+        if (_leftShield is not null && _rightShield is not null)
+        {
+            // A bash keeps its guard on the striking hand until recovery. Otherwise follow the held hand.
+            if (_melee.IsAttackActive)
+                SelectShield(_melee.CaptureActionState().Weapon == Weapons.Right ? _rightShield : _leftShield);
+            else if (command.LeftWeaponHeld != command.RightWeaponHeld)
+                SelectShield(command.LeftWeaponHeld ? _leftShield : _rightShield);
+        }
         if (Shield is not { } shield || !canGuard || IsCasting || IsDrawingBow || !_health.IsAlive)
         {
             _shieldHeld = false;
@@ -254,8 +256,21 @@ public sealed class Arsenal
 
     private void BindEquipment()
     {
-        Shield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip) ?? EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
-        Director.EquipmentStance = Shield is { } shield ? shield.Stance : null;
+        _leftShield = EquipShield(Weapons.Left, PersonSkeleton.LeftGrip);
+        _rightShield = EquipShield(Weapons.Right, PersonSkeleton.RightGrip);
+        SelectShield(_leftShield ?? _rightShield);
+    }
+
+    private void SelectShield(HeldShield? shield)
+    {
+        if (ReferenceEquals(Shield, shield)) return;
+        if (_guard is not null) _collision.RemoveCollider(_guard);
+        _guard = ActiveGuard = null;
+        Shield = shield;
+        Director.EquipmentStance = shield is not null ? shield.Stance : null;
+        Director.OtherShieldRest = _leftShield is not null && _rightShield is not null
+            ? HeldShield.RestOverlay(shield == _leftShield ? PersonSkeleton.RightGrip : PersonSkeleton.LeftGrip)
+            : null;
     }
 
     private HeldShield? EquipShield(WeaponId weapon, MountId grip) =>

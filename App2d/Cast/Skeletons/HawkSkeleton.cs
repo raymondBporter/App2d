@@ -2,8 +2,8 @@ using App2d.Core.Kinematics;
 
 namespace App2d.Cast.Skeletons;
 
-/// <summary>A flying pterosaur seen from the side, facing +X. Every joint is keyed; nothing is placed by IK.</summary>
-public static class PterosaurSkeleton
+/// <summary>A flying hawk seen from the side, facing +X. Every joint is keyed; nothing is placed by IK.</summary>
+public static class HawkSkeleton
 {
     public const JointId
         Body = (JointId)0, BodyUp = (JointId)1, Head = (JointId)2, HeadUp = (JointId)3, Jaw = (JointId)4, JawUp = (JointId)5, NearShoulder = (JointId)6, NearBend = (JointId)7, NearTip = (JointId)8, NearLeg = (JointId)9, NearFoot = (JointId)10,
@@ -15,7 +15,7 @@ public static class PterosaurSkeleton
         FarTipUpright = (MountId)7, FarBendUpright = (MountId)8, NearShoulderUpright = (MountId)9, NearShoulderToNearBend = (MountId)10, NearBendToNearTip = (MountId)11, NearTipToNearBend = (MountId)12,
         NearTipUpright = (MountId)13, NearBendUpright = (MountId)14, HeadToHeadUp = (MountId)15, JawToJawUp = (MountId)16;
 
-    /// <summary>The pterosaur at rest, wings spread.</summary>
+    /// <summary>The hawk at rest, wings spread.</summary>
     public static Skeleton2D Skeleton { get; } = new(
         new("body", Skeleton2D.NoParent, new(new(0f, 0.7f))),
         new("body-up", Body, new(new(0f, 0.5f))),

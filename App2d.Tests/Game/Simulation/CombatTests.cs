@@ -136,12 +136,12 @@ public sealed class CombatTests
     }
 
     [Fact]
-    public void ShieldDefenderOpensItsGuardAndDamagesTheHeroWithTheShellBash()
+    public void ShieldDefenderOpensItsGuardAndDamagesTheHeroWithTheShieldBash()
     {
         using var world = Duel(Roster.ShieldDefender, new(0, 28));
         var defender = Assert.Single(world.Level.Enemies.All);
-        var bash = defender.Colliders.Find("shell-bash", Layers.AttackRole)!;
-        var rim = defender.Colliders.Find("scavenged-shell/rim", Layers.GuardRole)!;
+        var bash = defender.Colliders.Find("round-shield/bash", Layers.AttackRole)!;
+        var rim = defender.Colliders.Find("round-shield/rim", Layers.GuardRole)!;
         Assert.True(defender.Colliders.HasGuard);
 
         var startingHealth = world.Player.Health.Current;
@@ -160,7 +160,7 @@ public sealed class CombatTests
     public void TheHeroEquippedWithAShieldBlocksEnemyBlowsFromTheFrontInARealLevel()
     {
         using var world = Duel(Roster.ClubCaveman, new(-20, 28));
-        world.Arsenal.EquipWeapons(new(WeaponId.ScavengedShell, WeaponId.Sword));
+        world.Arsenal.EquipWeapons(new(WeaponId.RoundShield, WeaponId.Sword));
         // At rest (no button held), the shield hangs at the hero's side with no active guard.
         Assert.Null(world.Arsenal.ActiveGuard);
 
@@ -480,10 +480,10 @@ public sealed class CombatTests
     [Fact]
     public void CombinedHurtAndAttackBitsOnOneVisualPieceRegisterBothSensorsAndRespectTeamLanes()
     {
-        using var world = Duel(Roster.BabyTriceratops, new(0, 28));
-        var dino = Assert.Single(world.Level.Enemies.All);
-        var hurtHead = dino.Colliders.Find("head", Layers.HurtRole);
-        var attackHead = dino.Colliders.Find("head", Layers.AttackRole);
+        using var world = Duel(Roster.Bull, new(0, 28));
+        var bull = Assert.Single(world.Level.Enemies.All);
+        var hurtHead = bull.Colliders.Find("head", Layers.HurtRole);
+        var attackHead = bull.Colliders.Find("head", Layers.AttackRole);
         Assert.NotNull(hurtHead);
         Assert.NotNull(attackHead);
         Assert.Same(hurtHead.Definition.Shape, attackHead.Definition.Shape);

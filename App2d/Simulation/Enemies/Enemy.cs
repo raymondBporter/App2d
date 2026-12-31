@@ -1,4 +1,5 @@
 using App2d.Animation;
+using App2d.Cast.Skeletons;
 using App2d.Core;
 using App2d.Core.Collision;
 using App2d.Core.Collision.Queries;
@@ -11,6 +12,8 @@ using App2d.Core.Physics;
 using App2d.Core.Physics.Queries;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
+using App2d.Simulation.Player;
+using App2d.Simulation.Spells;
 
 namespace App2d.Simulation.Enemies;
 
@@ -26,7 +29,7 @@ public sealed class Enemy : ICombatant
 {
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private readonly CharacterAnimator _animator;
-    private readonly List<EnemyCue> _events = [];
+    private readonly List<WorldEvent> _events = [];
     private readonly List<CharacterEvent> _scratch = [];
     private readonly Shots _shots;
     private readonly List<CollisionOverlap2D> _overlaps = [];
@@ -59,9 +62,28 @@ public sealed class Enemy : ICombatant
     /// <summary>The movement shape's local bounds: feet at the origin, +X toward facing, authored units.</summary>
     private readonly Rect2f _movement;
 
-    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, CollisionMask worldLayer)
+    private static readonly SpellDefinition[] OffensiveSpells =
+        [.. SpellCatalog.All.Where(spell => !spell.IsSelfCast && spell.Delivery != SpellDelivery.None)];
+    private readonly Random? _spellRandom;
+    private readonly SpellTuning? _tuning;
+    private SpellDefinition? _casting;
+    private bool _release;
+    internal SpellProjectiles? Magic { get; }
+    internal Vector2f CastingHand => Pose.Place(Pose.MountPoint(PersonSkeleton.RightGrip, default)) * Scale;
+    internal bool FacingLeft => _facing < 0;
+    internal SpellState Spells => Magic?.Capture(SpellState.Empty with
+    {
+        ActiveSpell = _casting?.Id ?? SpellId.None,
+        IsCasting = _casting is not null,
+        CastProgress = _casting is not null && _animator.Action is { } action ? (float)ActionSeconds / action.Clip.Duration : 0,
+    }) ?? SpellState.Empty;
+
+    public Enemy(EntityId2D id, EnemyType type, PhysicsWorld2D physics, Vector2f position, CollisionMask worldLayer,
+        int? seed = null, HeroCombat? hero = null, SpellTuning? spells = null)
     {
         Id = id;
+        var placement = seed ?? id.Value.GetHashCode();
+        type = type.Loadout?.Invoke(placement) ?? type;
         Type = type;
         _animator = new(type.Character);
         _canStandOn = CanStandOn;
@@ -71,6 +93,13 @@ public sealed class Enemy : ICombatant
         _collision = physics.CollisionSystem;
         _physics = physics;
         _worldLayer = worldLayer;
+        if (type.CastsSpells)
+        {
+            _spellRandom = new(placement);
+            _tuning = spells ?? new();
+            hero ??= new(Roster.Hero, ShapeBounds2D.Calculate(Roster.Hero.Movement).Size * Scale);
+            Magic = new(_collision, id, Faction, worldLayer, hero, _tuning, _events.Add);
+        }
         _flight = type.Control.Flight is { } flight ? new(flight) : null;
         _movement = ShapeBounds2D.Calculate(type.Character.Movement);
         Body = physics.AddBody(AxisAlignedRectangle2D.FromSize(_movement.Size * Scale), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
@@ -115,7 +144,7 @@ public sealed class Enemy : ICombatant
     public string ActionName => _animator.Action?.Name ?? _animator.Role;
     /// <summary>How far through <see cref="ActionName"/> it is.</summary>
     public double ActionSeconds => _animator.Action is null ? _animator.RoleTime : _animator.ActionTime;
-    public bool IsAttacking => _animator.Action?.Name == CharacterAnimator.Attack || IsChargeAction;
+    public bool IsAttacking => _animator.Action?.Name is CharacterAnimator.Attack or CharacterAnimator.Pounce || IsChargeAction;
     /// <summary>What it has shot or thrown that is still in flight. They keep flying after it falls.</summary>
     public IReadOnlyList<Shot> Shots => _shots.Flying;
     /// <summary>The feet origin in world pixels; the animator works in model units from here.</summary>
@@ -131,6 +160,7 @@ public sealed class Enemy : ICombatant
         {
             Body.LinearVelocity = Vector2f.Zero;
             _shots.Clear();
+            ResetSpells();
         }
         else
         {
@@ -142,6 +172,11 @@ public sealed class Enemy : ICombatant
     {
         if (Character.Action(name) is not { } action) return false;
         if (!_resolved.TryGetValue(name, out var resolved)) _resolved[name] = resolved = Character.Resolve(action);
+        if (_spellRandom is not null && name == CharacterAnimator.Attack)
+        {
+            _casting = OffensiveSpells[_spellRandom.Next(OffensiveSpells.Length)];
+            resolved = resolved with { Timing = new(action, action.Clip.Duration / _casting.Stats(_tuning!).CastSeconds) };
+        }
         _animator.Start(resolved);
         // A combo runs on without the wait until its last action.
         var chains = action.Next is not null && _comboStep + 1 < Type.Control.Combo;
@@ -217,6 +252,13 @@ public sealed class Enemy : ICombatant
         if (_animator.Action is not null)
         {
             var at = (float)_animator.ActionTime;
+            if (_animator.Action.Name == CharacterAnimator.Pounce)
+            {
+                // The takeoff cue supplies a single impulse. Let gravity and walls determine the flight.
+                if (at < _animator.Action.RequireCue("takeoff").Seconds || at >= _animator.Action.RequireCue("land").Seconds)
+                    Body.LinearVelocity = new(0, Body.LinearVelocity.Y);
+                return;
+            }
             var usesChargeMotion = config.ChargeSpeed > 0 && (config.ChargeRange <= 0 || IsChargeAction);
             var speed = usesChargeMotion && at >= ChargeStart && !_chargeBlocked
                 ? config.ChargeSpeed * Realf.Clamp01(1 - (at - ChargeEnd) / config.BrakeSeconds) : 0;
@@ -256,6 +298,8 @@ public sealed class Enemy : ICombatant
         var inHeight = MathF.Abs(delta.Y) < config.VerticalRange * Scale;
         var inRange = horizontalDistance <= config.Range * Scale && inHeight;
         var canCharge = !inRange && _cooldown <= 0 && config.ChargeRange > 0 && horizontalDistance <= config.ChargeRange * Scale && inHeight;
+        var canPounce = !inRange && _cooldown <= 0 && config.PounceRange > 0 && horizontalDistance <= config.PounceRange * Scale &&
+            inHeight && CanPounce(delta);
         if (config.RespectTerrain && inRange && AttackPathBlocked(targetPosition))
         {
             inRange = false;
@@ -263,8 +307,8 @@ public sealed class Enemy : ICombatant
 
         // The target got away before the next swing: the combo is over.
         if (!inRange && _cooldown <= 0) EndCombo();
-        if (_cooldown <= 0 && (inRange || (canCharge && ChargeLaneClear(dt, delta))) &&
-            TryStartAction(inRange ? _nextAction ?? CharacterAnimator.Attack : CharacterAnimator.Charge))
+        if (_cooldown <= 0 && (inRange || canPounce || (canCharge && ChargeLaneClear(dt, delta))) &&
+            TryStartAction(inRange ? _nextAction ?? CharacterAnimator.Attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge))
         {
             _attackTarget = targetPosition;
             _retreatUsed = false;
@@ -290,6 +334,30 @@ public sealed class Enemy : ICombatant
 
     private bool ChargeLaneClear(float dt, Vector2f toTarget) => CanAdvance(dt, _facing) &&
         !_physics.Raycast(Ray2D.Create(Body.Position, toTarget), toTarget.Length(), out _, _worldLayer, includeSensors: false);
+
+    // Stop short by the reach of the extended forepaws.
+    private float PounceDistance(float deltaX) => MathF.Max(0, deltaX * _facing - .85f * Scale);
+
+    private bool CanPounce(Vector2f delta)
+    {
+        if (MathF.Abs(Body.LinearVelocity.Y) > 1 || AttackPathBlocked(Body.Position + delta)) return false;
+        var landing = Body.Position.X + _facing * PounceDistance(delta.X);
+        var halfWidth = _movement.Width * Scale / 2 - 2;
+        if (!Supported(Body.Position.X) || !Supported(landing - halfWidth) || !Supported(landing + halfWidth)) return false;
+
+        // In a low tunnel, walk into swipe range instead of leaping into the ceiling.
+        var flight = FlightSeconds(Character.Action(CharacterAnimator.Pounce)!);
+        var rise = -_physics.Gravity.Y * flight * flight / 8;
+        var bounds = Body.WorldBounds;
+        var clearance = Rect2f.Create(new(MathF.Min(landing, Body.Position.X) - halfWidth, bounds.Min.Y + 1),
+            new(MathF.Max(landing, Body.Position.X) + halfWidth, bounds.Max.Y + rise));
+        return _collision.QueryBoxPenetrations(clearance, _queryColliders, _worldLayer, includeSensors: false) == 0;
+
+        bool Supported(float x) => _collision.Overlap(GroundProbe, Similarity2D.FromTranslation(new(x, Body.WorldBounds.Min.Y - 3)),
+            _overlaps, _worldLayer, includeSensors: false) > 0;
+    }
+
+    private static float FlightSeconds(CharacterAction leap) => leap.RequireCue("land").Seconds - leap.RequireCue("takeoff").Seconds;
 
     private float RecoveryAltitude(Vector2f target)
     {
@@ -339,6 +407,12 @@ public sealed class Enemy : ICombatant
         Evaluate(_dt, false);
         foreach (var e in _scratch)
         {
+            if (IsAlive && e.IsCue && e.Name == "takeoff" && _animator.Action is { Name: CharacterAnimator.Pounce } leap)
+            {
+                var flight = FlightSeconds(leap);
+                var distance = PounceDistance(_attackTarget.X - Body.Position.X);
+                Body.LinearVelocity = new(_facing * distance / flight, -.5f * _physics.Gravity.Y * flight);
+            }
             if (e.Sound is { } sound && !(IsChargeAction && _chargeBlocked && e.Name == "brake"))
             {
                 _events.Add(new EnemyCue(Id, Root, sound));
@@ -352,6 +426,7 @@ public sealed class Enemy : ICombatant
         }
         if (_animator.ActionComplete)
         {
+            _release = _casting is not null;
             _animator.EndAction();
         }
     }
@@ -441,7 +516,24 @@ public sealed class Enemy : ICombatant
         if (_enabled)
         {
             _shots.Advance(_dt);
+            Magic?.Advance(_dt);
         }
+    }
+
+    // Like the player's cast, even the last frame can be interrupted by damage.
+    internal void ResolveCast(Combat.Combat combat)
+    {
+        if (!_release || _casting is not { } spell) return;
+        _release = false;
+        _casting = null;
+        Magic!.Launch(spell, new(Position, Position, CastingHand, _facing), combat);
+    }
+
+    internal void ResetSpells()
+    {
+        _casting = null;
+        _release = false;
+        Magic?.Reset();
     }
 
     /// <summary>Its guard faces a blow from the side it is turned to.</summary>
@@ -463,6 +555,8 @@ public sealed class Enemy : ICombatant
         }
 
         _reaction.Wince(Type.HurtSeconds);
+        _casting = null;
+        _release = false;
         if (IsAlive && !_chargeBlocked && _animator.Action is { } action && _animator.ActionTime < action.UninterruptibleUntil)
         {
             return true;
@@ -492,12 +586,7 @@ public sealed class Enemy : ICombatant
     /// <summary>Moves what happened this tick onto the end of <paramref name="events"/>.</summary>
     public void DrainEvents(List<WorldEvent> events)
     {
-        // One by one: a list of cues is not a collection of world events to AddRange, which would then enumerate it and allocate.
-        for (var i = 0; i < _events.Count; i++)
-        {
-            events.Add(_events[i]);
-        }
-
+        events.AddRange(_events);
         _events.Clear();
     }
 }

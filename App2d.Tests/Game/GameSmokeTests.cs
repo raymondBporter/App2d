@@ -482,7 +482,7 @@ public sealed class GameSmokeTests : IDisposable
         SetPad(drag);
         Pad(GamepadButton2D.DPadRight, drag);
         SetPad();
-        Assert.Equal(new WeaponLoadout(WeaponId.ScavengedShell, WeaponId.Spear), wardrobe.Equipment.Weapons);
+        Assert.Equal(new WeaponLoadout(WeaponId.RoundShield, WeaponId.Spear), wardrobe.Equipment.Weapons);
         SetPad(drag);
         Pad(GamepadButton2D.DPadLeft, drag);
         SetPad();

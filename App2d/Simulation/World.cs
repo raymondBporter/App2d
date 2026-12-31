@@ -83,9 +83,9 @@ public sealed class World : IDisposable
         Player = new(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new(collision, combatants);
-        Level.SpawnEnemies(Combat);
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
         var hero = new HeroCombat(Roster.Hero, traversal.PlayerColliderSize);
+        Level.SpawnEnemies(Combat, hero, setup.Spells);
         Arsenal = new Arsenal(Player.Body, collision, Layers.World, Faction.Player,
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping) + SeatLift(hero), Player.Health, setup.Spells,
             Player.CapturePoseState, traversal.HardLandingSpeed);
@@ -203,6 +203,8 @@ public sealed class World : IDisposable
             else
             {
                 Arsenal.ResolveCast(Player.Facing, Combat);
+                foreach (var mage in Level.Enemies.Casters)
+                    mage.ResolveCast(Combat);
                 UpdateProgress();
             }
         }
@@ -290,8 +292,12 @@ public sealed class World : IDisposable
         Level.Enemies.AdvanceShots();
         // Settle fuses and status timers before new projectile contacts so fresh applications get their full interval.
         Arsenal.ResolveStickyBlasts(Combat, TickSeconds);
+        foreach (var mage in Level.Enemies.Casters)
+            mage.Magic!.ResolveStickyBlasts(Combat, TickSeconds);
         Combat.Statuses.Update(TickSeconds, Combat, _events);
         Arsenal.ResolveMeteors(Combat, TickSeconds);
+        foreach (var mage in Level.Enemies.Casters)
+            mage.Magic!.ResolveMeteors(Combat, TickSeconds);
         Combat.Resolve();
         Player.BounceFromDownAttack();
         if (!Player.DownAttackBouncedThisFrame && Level.TryGetSpikeSource(Player.Body.WorldBounds, out var sourceX))
@@ -321,6 +327,8 @@ public sealed class World : IDisposable
         RestartSeconds = 0f;
         Dismount(hop: false);
         Combat.Statuses.ClearFor(Player.Id);
+        foreach (var mage in Level.Enemies.Casters)
+            mage.ResetSpells();
         Player.Reset(Respawn.Position, Respawn.HitPoints);
         Arsenal.SyncPose(0, Player.Facing);
         Level.UpdateStreaming(Respawn.Position);

@@ -21,7 +21,7 @@ public static partial class Roster
     private static readonly (string Weapon, string Title)[] RabbleWeapons =
     [
         ("sword", "swordsman"), ("falchion", "reaver"), ("spear", "pikeman"), ("short-spear", "lancer"), ("axe", "axeman"),
-        ("hammer", "mauler"), ("wooden-club", "bruiser"), ("scavenged-shell", "shieldbearer"), ("bow", "archer"),
+        ("hammer", "mauler"), ("wooden-club", "bruiser"), ("round-shield", "shieldbearer"), ("bow", "archer"),
         ("rock-bag", "rock thrower"), ("throwing-spears", "javelineer"),
     ];
 

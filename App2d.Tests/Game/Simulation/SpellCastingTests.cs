@@ -594,7 +594,7 @@ public sealed class SpellCastingTests
         List<LevelThing> things =
         [
             new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
-            new(2, ThingKind.Enemy, "Flyer", true, new(200, 28 + offsetY)) { Enemy = Roster.FlyingPterosaur }
+            new(2, ThingKind.Enemy, "Flyer", true, new(200, 28 + offsetY)) { Enemy = Roster.Hawk }
         ];
         using var world = new World(new(TestLevels.Body(), map, things)
         {
@@ -717,7 +717,7 @@ public sealed class SpellCastingTests
         List<LevelThing> things =
         [
             new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
-            new(2, ThingKind.Enemy, "Pest", true, new(200, 36)) { Enemy = Roster.StalkerPest }
+            new(2, ThingKind.Enemy, "Target", true, new(200, 36)) { Enemy = Roster.SpearGuard with { Health = 2 } }
         ];
         using var world = new World(new(TestLevels.Body(), map, things)
         {
@@ -745,7 +745,7 @@ public sealed class SpellCastingTests
         var status = Assert.IsType<PoisonStatusEffect>(Assert.Single(world.Combat.Statuses.Active));
         Assert.Equal(8, status.RemainingTicks);
 
-        // Advance until StalkerPest (2 HP) dies from poison ticks.
+        // Advance until the target dies from poison ticks.
         var expired = 0;
         for (var i = 0; i < 60; i++)
         {
@@ -768,9 +768,9 @@ public sealed class SpellCastingTests
         List<LevelThing> things =
         [
             new(1, ThingKind.PlayerSpawn, "Caster", true, new(0, 28)),
-            new(2, ThingKind.Enemy, "Near", true, new(side * 260, 36)) { Enemy = Roster.StalkerPest },
-            new(3, ThingKind.Enemy, "Center", true, new(side * 340, 36)) { Enemy = Roster.StalkerPest },
-            new(4, ThingKind.Enemy, "Far", true, new(side * 420, 36)) { Enemy = Roster.StalkerPest },
+            new(2, ThingKind.Enemy, "Near", true, new(side * 260, 36)) { Enemy = Roster.SpearGuard },
+            new(3, ThingKind.Enemy, "Center", true, new(side * 340, 36)) { Enemy = Roster.SpearGuard },
+            new(4, ThingKind.Enemy, "Far", true, new(side * 420, 36)) { Enemy = Roster.SpearGuard },
         ];
         using var world = new World(new(TestLevels.Body(), map, things)
         {

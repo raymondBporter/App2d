@@ -19,20 +19,18 @@ namespace App2d.Cast;
 /// </summary>
 public static partial class Roster
 {
-    private const string DinoCentaurSwordKey = "dino-centaur-sword";
-    private const string DinoCentaurFalchionKey = "dino-centaur-falchion";
-    private const string DinoCentaurAxeKey = "dino-centaur-axe";
-    private const string DinoCentaurSpearKey = "dino-centaur-spear";
-    private const string DinoCentaurJavelinKey = "dino-centaur-javelin";
+    private const string CentaurSwordKey = "centaur-sword";
+    private const string CentaurFalchionKey = "centaur-falchion";
+    private const string CentaurSpearKey = "centaur-spear";
+    private const string CentaurJavelinKey = "centaur-javelin";
 
     private const string CentaurHammerKey = "centaur-hammer";
     private const string CentaurAxeKey = "centaur-axe";
 
-    public static EnemyType DinoCentaurSword => ResolveEnemy(DinoCentaurSwordKey);
-    public static EnemyType DinoCentaurFalchion => ResolveEnemy(DinoCentaurFalchionKey);
-    public static EnemyType DinoCentaurAxe => ResolveEnemy(DinoCentaurAxeKey);
-    public static EnemyType DinoCentaurSpear => ResolveEnemy(DinoCentaurSpearKey);
-    public static EnemyType DinoCentaurJavelin => ResolveEnemy(DinoCentaurJavelinKey);
+    public static EnemyType CentaurSword => ResolveEnemy(CentaurSwordKey);
+    public static EnemyType CentaurFalchion => ResolveEnemy(CentaurFalchionKey);
+    public static EnemyType CentaurSpear => ResolveEnemy(CentaurSpearKey);
+    public static EnemyType CentaurJavelin => ResolveEnemy(CentaurJavelinKey);
 
     public static EnemyType CentaurHammer => ResolveEnemy(CentaurHammerKey);
     public static EnemyType CentaurAxe => ResolveEnemy(CentaurAxeKey);
@@ -43,7 +41,7 @@ public static partial class Roster
     /// <summary>
     /// Builds a deterministic random upper-body armor loadout on <see cref="PersonSkeleton"/> mounts: always a cuirass on the
     /// torso, plus at least two random arm, shoulder, glove, gorget, or helmet pieces. Leg mounts are untouched so centaurs
-    /// work, and <paramref name="allowHelmet"/> keeps helmets off dino-headed fighters.
+    /// work, and <paramref name="allowHelmet"/> keeps helmets off bull-headed fighters.
     /// </summary>
     private static ImmutableArray<Attachment> RandomUpperArmor(GameResources resources, int seed, bool allowHelmet, out bool hasHelmet)
     {
@@ -98,63 +96,47 @@ public static partial class Roster
         return pieces.ToImmutable();
     }
 
-    private static EnemyType CreateArmoredCentaur(GameResources resources, string key, string displayName, WeaponId weapon, bool dinoBody, int armorSeed)
+    private static EnemyType CreateArmoredCentaur(GameResources resources, string key, string displayName, WeaponId weapon, int armorSeed)
     {
-        var graft = dinoBody ? DinoCentaur.Graft : CentaurRig.Graft;
-        var riderScale = dinoBody ? DinoCentaur.RiderScale : CentaurRig.RiderScale;
-        var riderMask = dinoBody ? DinoCentaur.Rider : CentaurRig.Rider;
+        var graft = CentaurRig.Graft;
+        const float riderScale = CentaurRig.RiderScale;
         var item = resources.Get<WeaponDefinition>(weapon.Id);
         var armor = Attachment.Renumbered(RandomUpperArmor(resources, armorSeed, allowHelmet: true, out var hasHelmet), graft.Guest, riderScale);
 
-        SkeletonClip2D RiderClip(SkeletonClip2D personClip) =>
-            dinoBody ? DinoCentaur.Person(personClip) : CentaurRig.Person(personClip);
-
         var (wornWeapon, carrierPieces, actions, meleeRange, combo, isRanged) =
-            Arm(item, graft.Guest, riderScale, RiderClip, riderMask, centaurCharge: true,
-                scrapeTime: (dinoBody ? DinoCentaur.Dino(QuadrupedClips.Scrape) : CentaurRig.Horse(QuadrupedClips.Scrape)).Marker("scrape")!.Value);
+            Arm(item, graft.Guest, riderScale, CentaurRig.Person, CentaurRig.Rider, centaurCharge: true,
+                scrapeTime: QuadrupedClips.Scrape.Marker("scrape")!.Value);
 
         var worn = ImmutableArray.CreateBuilder<Worn>();
         if (!hasHelmet)
             worn.Add(PersonFace.Wear(graft.Guest[PersonSkeleton.HeadArt], riderScale, "angry"));
-        var shirt = dinoBody ? PersonWardrobe.DarkShirt : PersonWardrobe.LinenShirt;
-        worn.Add(shirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(riderScale)));
+        worn.Add(PersonWardrobe.DarkShirt.Wear(graft.Guest[PersonSkeleton.BodyArt], localTransform: Similarity2D.FromScale(riderScale)));
         worn.Add(wornWeapon);
 
-        var baseBody = dinoBody ? DinoCentaur.Body : [.. CentaurRig.Body.Select(PaintCoat)];
         var character = new Combatant
         {
             Name = key,
-            Skeleton = dinoBody ? DinoCentaur.Skeleton : CentaurRig.Skeleton,
-            Body = [.. baseBody, .. armor, .. carrierPieces],
+            Skeleton = CentaurRig.Skeleton,
+            Body = [.. CentaurRig.Body, .. armor, .. carrierPieces],
             Worn = worn.ToImmutable(),
             Roles = new Dictionary<string, SkeletonClip2D>
             {
-                [CharacterAnimator.Idle] = dinoBody ? DinoCentaur.Idle : CentaurRig.Idle,
-                [CharacterAnimator.Walk] = dinoBody
-                    ? DinoCentaur.Dino(QuadrupedClips.Walk)
-                    : CentaurRig.Horse(QuadrupedClips.Walk),
-                [CharacterAnimator.ChargeWindup] = dinoBody
-                    ? DinoCentaur.Dino(QuadrupedClips.Scrape)
-                    : CentaurRig.Horse(QuadrupedClips.Scrape),
-                [CharacterAnimator.ChargeRush] = dinoBody
-                    ? DinoCentaur.Dino(QuadrupedClips.Rush)
-                    : CentaurRig.Horse(QuadrupedClips.Rush),
-                [CharacterAnimator.ChargeBrake] = dinoBody
-                    ? DinoCentaur.Dino(QuadrupedClips.Brake)
-                    : CentaurRig.Horse(QuadrupedClips.Brake),
-                [CharacterAnimator.Hit] = dinoBody ? DinoCentaur.Hit : CentaurRig.Hit,
-                [CharacterAnimator.Death] = dinoBody ? DinoCentaur.Death : CentaurRig.Death,
+                [CharacterAnimator.Idle] = CentaurRig.Idle,
+                [CharacterAnimator.Walk] = CentaurRig.Horse(QuadrupedClips.Walk),
+                [CharacterAnimator.ChargeWindup] = CentaurRig.Horse(QuadrupedClips.Scrape),
+                [CharacterAnimator.ChargeRush] = CentaurRig.Horse(QuadrupedClips.Rush),
+                [CharacterAnimator.ChargeBrake] = CentaurRig.Horse(QuadrupedClips.Brake),
+                [CharacterAnimator.Hit] = CentaurRig.Hit,
+                [CharacterAnimator.Death] = CentaurRig.Death,
             },
             Actions = actions,
-            Movement = dinoBody
-                ? Rectangle2D.FromSize(1.16f, 1.75f, new(-.14f, .875f))
-                : Rectangle2D.FromSize(1.65f, 2.35f, new(-.22f, 1.175f)),
+            Movement = Rectangle2D.FromSize(1.65f, 2.35f, new(-.22f, 1.175f)),
         };
 
         var control = isRanged
             ? new EnemyControl
             {
-                WalkSpeed = dinoBody ? 1.65f : 1.4f,
+                WalkSpeed = 1.4f,
                 Range = 6.2f,
                 VerticalRange = 2.6f,
                 RetreatRange = 2f,
@@ -163,15 +145,15 @@ public static partial class Roster
             }
             : new EnemyControl
             {
-                WalkSpeed = dinoBody ? 2.1f : 2.3f,
+                WalkSpeed = 2.3f,
                 Range = meleeRange,
-                VerticalRange = dinoBody ? 1.5f : 1.9f,
+                VerticalRange = 1.9f,
                 Combo = combo,
                 RetreatRange = .85f,
                 RetreatSeconds = .3f,
                 RetreatPause = .14f,
-                ChargeRange = dinoBody ? 5.4f : 6.2f,
-                ChargeSpeed = dinoBody ? 6.6f : 7.6f,
+                ChargeRange = 6.2f,
+                ChargeSpeed = 7.6f,
                 ChargeStartSeconds = RushStart,
                 ChargeEndSeconds = BrakeStart,
                 BrakeSeconds = .32f,
@@ -181,9 +163,9 @@ public static partial class Roster
 
         return new(displayName, character, control)
         {
-            Health = dinoBody ? (isRanged ? 12 : 18) : 26,
-            KnockbackResistance = dinoBody ? 2.4f : 3.4f,
-            EditorColor = dinoBody ? new(108, 196, 158) : new(156, 172, 188),
+            Health = isRanged ? 16 : 26,
+            KnockbackResistance = 3.4f,
+            EditorColor = new(156, 172, 188),
         };
     }
 
@@ -363,7 +345,8 @@ public static partial class Roster
                             Cues = [Cue("guard-open", bash, "pullback", "shield-pullback"), Cue("bash", bash, "strike", "shield-bash")],
                         },
                     ];
-                    return new(worn, carriers.ToImmutable(), bashActions, 1.1f, 1, false)
+                    // A small buckler needs a closer approach for its rim to connect.
+                    return new(worn, carriers.ToImmutable(), bashActions, kind == WeaponId.Buckler ? .72f : .85f, 1, false)
                     {
                         Idle = mapClip(HumanoidClips.GuardIdle),
                         Walk = mapClip(HumanoidClips.GuardWalk),

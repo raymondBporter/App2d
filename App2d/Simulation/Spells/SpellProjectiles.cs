@@ -8,13 +8,14 @@ namespace App2d.Simulation.Spells;
 /// <summary>Owner is the body position. Origin includes the saddle lift. Hand is the release point.</summary>
 internal readonly record struct SpellLaunch(Vector2f Owner, Vector2f Origin, Vector2f Hand, float Facing);
 
-/// <summary>Owns spell shots across casts and equipment changes. Fuses and meteor impacts have separate combat phases.</summary>
+/// <summary>Delivers offensive spells for either faction. Fuses and meteor impacts have separate combat phases.</summary>
 internal sealed class SpellProjectiles
 {
     private sealed record Flight(Projectile Projectile, PlayerShots Shots, Func<Vector2f, WeaponEvent> Fired);
 
     private readonly Dictionary<SpellId, Flight> _flights = [];
     private readonly StickyBlasts _explodes;
+    private readonly TargetedSpells _targeted;
     private readonly MeteorSwarm _meteors;
     private readonly Action<WeaponEvent> _publish;
 
@@ -22,6 +23,7 @@ internal sealed class SpellProjectiles
         HeroCombat hero, SpellTuning tuning, Action<WeaponEvent> publish)
     {
         _publish = publish;
+        _targeted = new(collision, owner, faction, worldLayer, tuning, publish);
         var blast = hero.BlastProjectile;
         Register(SpellId.EnergyBolt, blast,
             static point => new EnergyBoltFired(point), static point => new EnergyBoltImpact(point));
@@ -33,15 +35,18 @@ internal sealed class SpellProjectiles
         void Register(SpellId id, Projectile projectile, Func<Vector2f, WeaponEvent> fired, Func<Vector2f, WeaponEvent> impact)
         {
             var shots = new PlayerShots(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit,
-                (point, _, _) => publish(impact(point)));
+                (point, _, _) => publish(impact(point)), faction);
             _flights.Add(id, new(projectile with { Strike = new(tuning.DamageOf(id)) }, shots, fired));
         }
     }
 
-    public void Launch(SpellDefinition spell, SpellLaunch launch)
+    public void Launch(SpellDefinition spell, SpellLaunch launch, Combat.Combat? combat = null)
     {
         switch (spell.Delivery)
         {
+            case SpellDelivery.RaycastSky or SpellDelivery.RaycastGround or SpellDelivery.RaycastStatus:
+                _targeted.Resolve(spell.Delivery, launch, combat);
+                break;
             case SpellDelivery.Projectile:
                 var flight = _flights[spell.Id];
                 _publish(flight.Fired(launch.Hand));

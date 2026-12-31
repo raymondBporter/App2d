@@ -51,62 +51,6 @@ public static class WeaponParts
     private static readonly SimplePolygon2D RockThrowerStrap = SimplePolygon2D.Create([
         new(-0.42f, 0.18f), new(0.13f, 0.71f), new(0.17f, 0.67f), new(-0.37f, 0.13f)]);
 
-    private static readonly Vector2f[] ScavengedShellOutline =
-    [
-        new(-0.10f, -0.62f), new(0.19f, -0.58f), new(0.37f, -0.35f), new(0.41f, -0.04f), new(0.33f, 0.33f),
-        new(0.15f, 0.58f), new(-0.10f, 0.62f), new(-0.33f, 0.40f), new(-0.39f, 0.07f), new(-0.33f, -0.35f),
-    ];
-    private static readonly IndexedMesh3D ScavengedShellBackSolid = MeshGenerators3D.Extrude(
-        [.. ScavengedShellOutline.Select(p => new Vector3f(p.X * 0.80f, p.Y * 0.80f, 0.041f))], 0.020f);
-    private static readonly IndexedMesh3D ScavengedShellRimSolid = MeshGenerators3D.Extrude(
-        [.. ScavengedShellOutline.Select(p => new Vector3f(p.X, p.Y, -0.012f))], 0.084f);
-    private static readonly IndexedMesh3D ScavengedShellDomeSolid = BuildScavengedShellDome();
-    private static readonly IndexedMesh3D ScavengedShellLowerScuteSolid = ExtrudeTiltedScute(
-        [new(-0.08f, -0.45f), new(0.09f, -0.44f), new(0.16f, -0.30f), new(0.08f, -0.18f), new(-0.07f, -0.18f), new(-0.14f, -0.31f)],
-        z0: -0.195f, slopeX: -0.04f, slopeY: -0.22f, thickness: 0.056f);
-    private static readonly IndexedMesh3D ScavengedShellMidScuteSolid = ExtrudeTiltedScute(
-        [new(-0.08f, -0.13f), new(0.10f, -0.13f), new(0.18f, 0.01f), new(0.10f, 0.14f), new(-0.08f, 0.14f), new(-0.15f, 0.01f)],
-        z0: -0.194f, slopeX: -0.04f, slopeY: 0f, thickness: 0.060f);
-    private static readonly IndexedMesh3D ScavengedShellUpperScuteSolid = ExtrudeTiltedScute(
-        [new(-0.07f, 0.18f), new(0.08f, 0.18f), new(0.16f, 0.31f), new(0.09f, 0.45f), new(-0.08f, 0.45f), new(-0.14f, 0.31f)],
-        z0: -0.195f, slopeX: -0.04f, slopeY: 0.22f, thickness: 0.056f);
-
-    private static IndexedMesh3D ExtrudeTiltedScute(ReadOnlySpan<Vector2f> xy, float z0, float slopeX, float slopeY, float thickness)
-    {
-        var ring = new Vector3f[xy.Length];
-        for (var i = 0; i < xy.Length; i++)
-        {
-            ring[i] = new(xy[i].X, xy[i].Y, z0 + slopeX * xy[i].X + slopeY * xy[i].Y);
-        }
-        return MeshGenerators3D.Extrude(ring, thickness);
-    }
-
-    private static IndexedMesh3D BuildScavengedShellDome()
-    {
-        var n = ScavengedShellOutline.Length;
-        var vertices = new Vector3f[n * 2 + 1];
-        for (var i = 0; i < n; i++)
-        {
-            var p = ScavengedShellOutline[i];
-            vertices[i] = new(p.X * 0.86f, p.Y * 0.86f, -0.055f);
-            vertices[n + i] = new(p.X * 0.54f + 0.015f, p.Y * 0.54f, -0.152f);
-        }
-        var apex = n * 2;
-        vertices[apex] = new(0.02f, 0.01f, -0.205f);
-
-        var indices = new List<int>((n * 3 + (n - 2)) * 3);
-        for (var i = 0; i < n; i++)
-        {
-            var j = (i + 1) % n;
-            indices.AddRange([j, i, n + j, i, n + i, n + j, n + j, n + i, apex]);
-        }
-        for (var i = 1; i < n - 1; i++)
-        {
-            indices.AddRange([0, i, i + 1]);
-        }
-        return IndexedMesh3D.Create(vertices, indices);
-    }
-
     private static readonly SimplePolygon2D SheathShape1 = SimplePolygon2D.Create([
         new(0.075f, -0.095f), new(0.9f, -0.095f), new(1.07f, 0.03f), new(0.97f, 0.095f), new(0.075f, 0.095f)]);
     private static readonly SimplePolygon2D SheathShape2 = SimplePolygon2D.Create([
@@ -192,9 +136,6 @@ public static class WeaponParts
         [
             ("props/hide-pouch", static () => Paint("#987347", 0.025f, "#30373a")),
             ("props/teal-strap", static () => Paint("#538e89", 0.025f, "#30373a")),
-            ("shields/shell-rim", static () => Paint("#4b6653", 0.03f, "#303b32")),
-            ("shields/shell-dome", static () => Paint("#91a276", 0.03f, "#303b32")),
-            ("shields/shell-scute", static () => Paint("#738e65", 0.03f, "#303b32")),
             ("props/quiver-leather", static () => Paint("#7b5537", 0.02f, "#30373a")),
             ("props/quiver-rim", static () => Paint("#c5a26b", 0.02f, "#30373a")),
             ("props/arrow-shaft", static () => Paint("#dbc69d", 0.012f, stroke: 0.022f)),
@@ -279,19 +220,7 @@ public static class WeaponParts
             return new CharacterPart("props/spear-quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
-        resources.Register("shields/scavenged-shell", () =>
-        {
-            return new CharacterPart("shields/scavenged-shell", RenderGraphic.Group(
-                RenderGraphic.Solid(ScavengedShellBackSolid, Mat("gear/boot-sole"), -0.06f, name: "scavenged-shell/back"),
-                RenderGraphic.Solid(ScavengedShellRimSolid, Mat("shields/shell-rim"), -0.06f, name: "scavenged-shell/rim"),
-                RenderGraphic.Solid(ScavengedShellDomeSolid, Mat("shields/shell-dome"), -0.06f, name: "scavenged-shell/dome"),
-                RenderGraphic.Solid(ScavengedShellLowerScuteSolid, Mat("shields/shell-scute"), -0.06f, name: "scavenged-shell/lower-scute"),
-                RenderGraphic.Solid(ScavengedShellMidScuteSolid, Mat("shields/shell-scute"), -0.06f, name: "scavenged-shell/mid-scute"),
-                RenderGraphic.Solid(ScavengedShellUpperScuteSolid, Mat("shields/shell-scute"), -0.06f, name: "scavenged-shell/upper-scute")))
-            {
-                Colliders = WeaponGeometry.Shield
-            };
-        }, source);
+        MetalShields.Register(resources);
 
         resources.Register("props/sheath", () => new CharacterPart("props/sheath", RenderGraphic.Group(
             RenderGraphic.Extrude(SheathShape1, Mat("props/sheath-body"), 0.064f, name: "sheath/mesh-1"),

@@ -76,7 +76,7 @@ public static partial class Roster
                 },
                 new(HeroCombat.ShieldBash, HumanoidClips.ShieldBash)
                 {
-                    Hits = [Hit("shield", HumanoidClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponRules>("scavenged-shell").Damage))],
+                    Hits = [Hit("shield", HumanoidClips.ShieldBash, "strike", "recover", "weapon", new(resources.Get<WeaponRules>(WeaponLoadout.Starting.Right.Id).Damage))],
                     Cues = [Cue("bash", HumanoidClips.ShieldBash, "strike", "shield-bash")]
                 },
                 new(HeroCombat.LeftPunch, HumanoidClips.LeftPunch) { Hits = [Hit("fist", HumanoidClips.LeftPunch, "strike", "recover", "left-hand", new(1))] },

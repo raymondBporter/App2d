@@ -35,8 +35,13 @@ internal sealed class CastView
         var progress = state.Spells.CastProgress;
         if (progress <= 0) return;
         var center = state.Pose.TransformPoint(new(7 + 9 * progress, 8));
-        var mirror = state.Facing < 0;
-        switch (state.Spells.ActiveSpell)
+        DrawCharge(renderer, state.Spells, center, state.Facing < 0, clock);
+    }
+
+    public static void DrawCharge(Renderer2D renderer, SpellState spells, Vector2f center, bool mirror, float clock)
+    {
+        var progress = spells.CastProgress;
+        switch (spells.ActiveSpell)
         {
             case SpellId.EnergyBolt: EnergyBoltArt.DrawCast(renderer, center, progress, mirror); break;
             case SpellId.Fireball: FireballArt.DrawCast(renderer, center, progress); break;

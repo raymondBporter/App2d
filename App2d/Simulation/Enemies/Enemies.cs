@@ -1,5 +1,6 @@
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using System.Runtime.InteropServices;
 
 namespace App2d.Simulation.Enemies;
 
@@ -7,8 +8,10 @@ namespace App2d.Simulation.Enemies;
 public sealed class Enemies
 {
     private readonly List<Enemy> _all = [];
+    private readonly List<Enemy> _casters = [];
     private readonly List<TileChunk2D> _homes = [];
 
+    internal ReadOnlySpan<Enemy> Casters => CollectionsMarshal.AsSpan(_casters);
     public IReadOnlyList<Enemy> All => _all;
     public int Count => _all.Count;
 
@@ -18,6 +21,7 @@ public sealed class Enemies
         Ensure.ThrowIf(_all.Any(other => other.Id == enemy.Id), "The enemy is already registered.");
         enemy.SetSimulationEnabled(false);
         _all.Add(enemy);
+        if (enemy.Magic is not null) _casters.Add(enemy);
         _homes.Add(homeChunk);
     }
 

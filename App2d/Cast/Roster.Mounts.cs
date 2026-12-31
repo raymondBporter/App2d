@@ -30,7 +30,7 @@ public static partial class Roster
         {
             Name = HorseKey,
             Skeleton = QuadrupedSkeleton.Skeleton,
-            Body = [.. QuadrupedBodies.Horse.Select(PaintCoat)],
+            Body = QuadrupedBodies.Horse,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,

@@ -1,6 +1,6 @@
 using App2d.Core.Animation;
 using System.Collections.Immutable;
-using static App2d.Cast.Skeletons.PterosaurSkeleton;
+using static App2d.Cast.Skeletons.HawkSkeleton;
 
 namespace App2d.Cast.Clips;
 

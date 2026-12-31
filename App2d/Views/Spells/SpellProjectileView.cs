@@ -34,35 +34,40 @@ internal sealed class SpellProjectileView
 
     public void Draw(Renderer2D renderer, SpellState spells)
     {
-        foreach (var bolt in spells.EnergyBolts.AsSpan())
-            EnergyBoltArt.DrawFlight(renderer, bolt.Position, bolt.Velocity);
+        DrawFlights(renderer, spells);
         for (var i = 0; i < _bolts.Count; i++)
         {
             var (point, fade) = _bolts[i];
             EnergyBoltArt.DrawImpact(renderer, point, fade);
         }
-        foreach (var fireball in spells.Fireballs.AsSpan())
-            FireballArt.DrawFlight(renderer, fireball.Position, fireball.Velocity);
         for (var i = 0; i < _fireballs.Count; i++)
         {
             var (point, fade) = _fireballs[i];
             FireballArt.DrawImpact(renderer, point, fade);
         }
+    }
+
+    public static void DrawFlights(Renderer2D renderer, SpellState spells)
+    {
+        foreach (var bolt in spells.EnergyBolts.AsSpan())
+            EnergyBoltArt.DrawFlight(renderer, bolt.Position, bolt.Velocity);
+        foreach (var fireball in spells.Fireballs.AsSpan())
+            FireballArt.DrawFlight(renderer, fireball.Position, fireball.Velocity);
+        foreach (var meteor in spells.Meteors.AsSpan())
+            MeteorArt.DrawFlight(renderer, meteor.Position, meteor.Velocity);
         foreach (var shot in spells.ExplodeShots.AsSpan())
             ExplodeArt.DrawFlight(renderer, shot.Position, shot.Velocity);
         foreach (var charge in spells.ExplodeCharges.AsSpan())
             ExplodeArt.DrawCharge(renderer, charge.Position, charge.FuseProgress);
     }
 
-    public void DrawMeteors(Renderer2D renderer, SpellState spells)
+    public void DrawMeteors(Renderer2D renderer)
     {
         for (var i = 0; i < _rifts.Count; i++)
         {
             var (point, fade) = _rifts[i];
             MeteorArt.DrawRift(renderer, point, fade);
         }
-        foreach (var meteor in spells.Meteors.AsSpan())
-            MeteorArt.DrawFlight(renderer, meteor.Position, meteor.Velocity);
         for (var i = 0; i < _meteors.Count; i++)
         {
             var (point, fade) = _meteors[i];

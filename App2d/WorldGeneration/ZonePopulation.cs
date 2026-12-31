@@ -64,10 +64,12 @@ internal static class ZonePopulation
     {
         var random = WorldSeeds.Stream(plan.EnemySeed, "enemies");
         var allowed = plan.Index < 2 ? Difficulty.Easy : plan.Index < 6 ? Difficulty.Medium : Difficulty.Hard;
-        string[] pool = [.. Recipes.Require(plan.Recipe).Enemies.Where(choice => choice.Difficulty <= allowed).Select(choice => choice.Enemy)];
+        var choices = Recipes.Require(plan.Recipe).Enemies.Where(choice => choice.Difficulty <= allowed);
+        string[] pool = [.. choices.Where(choice => !choice.Graveyard).Select(choice => choice.Enemy)];
+        string[] graveyard = [.. choices.Where(choice => choice.Graveyard).Select(choice => choice.Enemy)];
         random.Shuffle(pool);
-        var kinds = pool.Take(random.Next(4, 7)).Select(key => (Key: key, Type: ThingTypes.Require(key).Enemy!)).ToArray();
-        var used = new int[kinds.Length];
+        random.Shuffle(graveyard);
+        var variety = random.Next(4, 7);
 
         // The first steps in the world have no enemies, and groups on both sides of a gate are as far apart as any others.
         var (first, end) = (plan.Left + (plan.Index == 0 ? ZoneLayout.GentleStart : GroupsApart / 2), plan.Left + plan.Width - (GroupsApart / 2));
@@ -89,6 +91,33 @@ internal static class ZonePopulation
         var enemies = ImmutableArray.CreateBuilder<GeneratedThing>();
         var anchors = floors.ToArray();
         random.Shuffle(anchors);
+        // Reserve one small encounter on a level stretch before filling the rest of the zone.
+        // Use the same budget and clearances as other groups, including on an enemy-only reroll.
+        if (graveyard.Length > 0 && left >= LargestGroup)
+        {
+            var size = ShapeBounds2D.Calculate(ThingTypes.Require(graveyard[0]).Enemy!.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
+            var spots = new List<Vector2f>(LargestGroup);
+            foreach (var anchor in anchors.OrderBy(floor => Math.Abs(floor.Y - WorldPlan.GroundBase)))
+            {
+                if (anchor.X + (LargestGroup - 1) * GroupSpacing >= end) continue;
+                spots.Clear();
+                for (var i = 0; i < LargestGroup; i++)
+                {
+                    var floor = anchor + new Vector2i(i * GroupSpacing, 0);
+                    if (TryStand(check, reach, floor, size, 0) is not { } point || !Clear(point, size, spots)) break;
+                    spots.Add(point);
+                }
+                if (spots.Count != LargestGroup) continue;
+                for (var i = 0; i < spots.Count; i++)
+                    enemies.Add(new(graveyard[i % graveyard.Length], spots[i]));
+                taken.AddRange(spots);
+                left -= spots.Count;
+                break;
+            }
+        }
+        var reserved = enemies.Select(enemy => enemy.TypeKey).Distinct().Count();
+        var kinds = pool.Take(Math.Max(3, variety - reserved)).Select(key => (Key: key, Type: ThingTypes.Require(key).Enemy!)).ToArray();
+        var used = new int[kinds.Length];
         var groups = new List<List<Vector2f>>();
         foreach (var anchor in anchors)
         {
@@ -119,6 +148,12 @@ internal static class ZonePopulation
 
         return enemies.ToImmutable();
 
+        bool Clear(Vector2f position, Vector2f size, List<Vector2f> group) =>
+            position.X - (size.X / 2f) >= first * WorldPlan.TileSize &&
+            position.X + (size.X / 2f) <= end * WorldPlan.TileSize &&
+            savePoints.All(save => (position - save).Length() >= SaveClearance * WorldPlan.TileSize) &&
+            taken.TrueForAll(other => (position - other).Length() >= (group.Contains(other) ? GroupSpacing : GroupsApart) * WorldPlan.TileSize);
+
         // The kind that the zone has fewest of goes first, so every kind gets its turn and a large one takes the room it finds.
         bool TryAdd(Vector2i floor, List<Vector2f> group)
         {
@@ -132,10 +167,7 @@ internal static class ZonePopulation
                 var type = kinds[kind].Type;
                 var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
                 if (TryStand(check, reach, floor, size, type.Control.Flight is null ? 0 : HoverRows) is { } position &&
-                    position.X - (size.X / 2f) >= first * WorldPlan.TileSize &&
-                    position.X + (size.X / 2f) <= end * WorldPlan.TileSize &&
-                    savePoints.All(save => (position - save).Length() >= SaveClearance * WorldPlan.TileSize) &&
-                    taken.TrueForAll(other => (position - other).Length() >= (group.Contains(other) ? GroupSpacing : GroupsApart) * WorldPlan.TileSize))
+                    Clear(position, size, group))
                 {
                     enemies.Add(new(kinds[kind].Key, position));
                     taken.Add(position);

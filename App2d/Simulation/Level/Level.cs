@@ -154,7 +154,7 @@ public sealed partial class Level : IDisposable
     }
 
     /// <summary>Places the level's enemies. Called once, after the player exists, so the player's body comes first in the physics world.</summary>
-    public void SpawnEnemies(Combat.Combat combat)
+    public void SpawnEnemies(Combat.Combat combat, HeroCombat hero, SpellTuning spells)
     {
         Ensure.ThrowIf(_combatants is not null, "The level's enemies have already been placed.");
         _combatants = combat.Combatants;
@@ -165,7 +165,7 @@ public sealed partial class Level : IDisposable
                 continue;
             }
 
-            var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World);
+            var enemy = new Enemy(_ids.Allocate(), type, _physics, thing.Position, Layers.World, thing.ThingId.GetHashCode(), hero, spells);
             combat.Combatants.Register(enemy);
             Enemies.Register(enemy, TileMap.WorldToChunk(enemy.Position));
         }

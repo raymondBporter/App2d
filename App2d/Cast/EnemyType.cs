@@ -25,6 +25,8 @@ public sealed record EnemyControl
     public float ChargeSpeed { get; init; }
     /// <summary>Starts a separate charge action outside melee range and within this distance. Zero uses the attack's own motion.</summary>
     public float ChargeRange { get; init; }
+    /// <summary>Beyond melee range, leap at a fixed target point within this distance.</summary>
+    public float PounceRange { get; init; }
     public float ChargeStartSeconds { get; init; }
     public float ChargeEndSeconds { get; init; }
     public float BrakeSeconds { get; init; } = .3f;
@@ -39,6 +41,9 @@ public sealed record EnemyType(string Name, Combatant Character, EnemyControl Co
 {
     /// <summary>What a level calls this enemy.</summary>
     public string Key => Character.Name;
+    /// <summary>Optional equipment variation, seeded by the placement so a reload keeps the same gear.</summary>
+    internal Func<int, EnemyType>? Loadout { get; init; }
+    internal bool CastsSpells { get; init; }
     /// <summary>The colour of its marker in the level editor.</summary>
     public Color4b EditorColor { get; init; } = new(215, 163, 72);
     public int Health { get; init; } = 3;

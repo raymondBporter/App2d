@@ -9,7 +9,7 @@ internal enum Difficulty { Easy, Medium, Hard }
 internal readonly record struct PlaceChoice(string Place, int Weight);
 
 /// <summary>An enemy of the <see cref="Roster"/>, by its key.</summary>
-internal readonly record struct EnemyChoice(string Enemy, Difficulty Difficulty);
+internal readonly record struct EnemyChoice(string Enemy, Difficulty Difficulty, bool Graveyard = false);
 
 /// <summary>The tilesets of a zone's floors, walls and back walls, as indices into <see cref="Recipes.Tilesets"/>.</summary>
 internal readonly record struct ZoneTiles(byte Ground, byte Wall, byte Back);
@@ -44,9 +44,9 @@ internal static class Recipes
                 new("giant-tree", 7), new("mountain", 1), new("castle-tower", 1),
             ],
             [
-                Easy("stalker-pest"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"),
-                Medium("baby-triceratops"), Medium("shield-defender"), Medium("pterosaur"),
-                Hard("maul-brute"), Hard("dino-charger-club"),
+                Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"),
+                Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
+                Hard("maul-brute"), Hard("minotaur-club"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],
             null, TilesFor(Prehistoric, Medieval, Wasteland), 0.9f,
@@ -56,9 +56,9 @@ internal static class Recipes
                 new("mountain", 7), new("castle-tower", 1), new("giant-tree", 1),
             ],
             [
-                Easy("stalker-pest"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"),
-                Medium("pterosaur"), Medium("winged-thrower"), Medium("dino-charger-spear"),
-                Hard("maul-brute"), Hard("winged-centaur"), Hard("dino-centaur-spear"),
+                Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"),
+                Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
+                Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],
             Medieval, TilesFor(Medieval), 0.3f,
@@ -68,9 +68,13 @@ internal static class Recipes
                 new("castle-tower", 7), new("giant-tree", 1), new("mountain", 1),
             ],
             [
-                Easy("spear-guard"), Easy("cinder-gunner"), Easy("rock-thrower"), Easy("stalker-pest"),
-                Medium("swordsman"), Medium("shield-defender"), Medium("centaur-archer"),
+                Easy("spear-guard"), Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"),
+                Medium("bull"), Medium("swordsman"), Medium("shield-defender"), Medium("centaur-archer"),
                 Hard("centaur"), Hard("winged-centaur"), Hard("centaur-axe"),
+                new("skeleton", Difficulty.Easy, Graveyard: true),
+                new("skeleton-knight", Difficulty.Medium, Graveyard: true),
+                new("skeleton-archer", Difficulty.Medium, Graveyard: true),
+                new("skeleton-mage", Difficulty.Hard, Graveyard: true),
             ]),
         new("ruined-city", ["Rustfall", "The Sunken Quarter", "Ashmarket", "Glasswaste", "Ironside", "The Last Exchange"],
             Wasteland, TilesFor(Wasteland), 0.6f,
@@ -80,9 +84,9 @@ internal static class Recipes
                 new("ruined-building", 7), new("castle-tower", 1), new("mountain", 1),
             ],
             [
-                Easy("stalker-pest"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
-                Medium("winged-thrower"), Medium("dino-charger-sword"), Medium("dino-charger-axe"), Medium("dino-centaur-javelin"),
-                Hard("dino-centaur-sword"), Hard("dino-centaur-falchion"), Hard("dino-centaur-axe"), Hard("centaur-hammer"),
+                Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
+                Medium("winged-thrower"), Medium("minotaur-sword"), Medium("minotaur-axe"), Medium("centaur-javelin"),
+                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"),
             ]),
     ];
 

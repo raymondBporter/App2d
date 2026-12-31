@@ -28,7 +28,7 @@ public static class Centaur
     /// <summary>The quadruped's body, then the person's from the waist up.</summary>
     public static ImmutableArray<Attachment> Body { get; } =
     [
-        .. Attachment.Renumbered(QuadrupedBodies.Quadruped, Graft.Host),
+        .. Attachment.Renumbered(QuadrupedBodies.Horse, Graft.Host),
         .. Attachment.Renumbered(PersonBody.Standard, Graft.Guest, RiderScale),
     ];
 

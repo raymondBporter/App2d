@@ -28,7 +28,7 @@ internal sealed class StickyBlasts
         _publish = publish;
         _detonation = new(owner, faction) { Damage = tuning.DamageOf(SpellId.Explode) };
         _detonation.Knockback = target => Attack.Away(target, _detonation.From.X, 230f, 230f);
-        Shots = new(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact));
+        Shots = new(collision, owner, worldLayer, hero.WorldUnitsPerModelUnit, (position, _, contact) => Land(position, contact), faction);
     }
 
     public PlayerShots Shots { get; }

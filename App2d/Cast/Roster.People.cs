@@ -18,12 +18,12 @@ public static partial class Roster
     private const string SwordsmanKey = "swordsman";
     private const string WingedThrowerKey = "winged-thrower";
 
-    private const string DinoChargerSwordKey = "dino-charger-sword";
-    private const string DinoChargerFalchionKey = "dino-charger-falchion";
-    private const string DinoChargerHammerKey = "dino-charger-hammer";
-    private const string DinoChargerClubKey = "dino-charger-club";
-    private const string DinoChargerAxeKey = "dino-charger-axe";
-    private const string DinoChargerSpearKey = "dino-charger-spear";
+    private const string MinotaurSwordKey = "minotaur-sword";
+    private const string MinotaurFalchionKey = "minotaur-falchion";
+    private const string MinotaurHammerKey = "minotaur-hammer";
+    private const string MinotaurClubKey = "minotaur-club";
+    private const string MinotaurAxeKey = "minotaur-axe";
+    private const string MinotaurSpearKey = "minotaur-spear";
 
     /// <summary>A caveman in a spotted hide of this colour, with brown hair and a beard.</summary>
     private static PersonLook CavemanLook(string hide) => new()
@@ -101,10 +101,10 @@ public static partial class Roster
         EditorColor = new(83, 142, 137),
     };
 
-    /// <summary>A caveman behind a shell shield, who opens his guard only to bash with it.</summary>
+    /// <summary>A caveman behind a round shield, who opens his guard only to bash with it.</summary>
     public static EnemyType ShieldDefender => ResolveEnemy(ShieldDefenderKey);
 
-    private static Humanoid ShieldDefenderRecipe() => new(ShieldDefenderKey, "Shell-shield defender", "scavenged-shell")
+    private static Humanoid ShieldDefenderRecipe() => new(ShieldDefenderKey, "Round shield defender", "round-shield")
     {
         Build = PersonBuild.Caveman,
         Look = CavemanLook(PersonWardrobe.HideOchre),
@@ -147,17 +147,17 @@ public static partial class Roster
         EditorColor = new(214, 205, 180),
     };
 
-    public static EnemyType DinoChargerSword => ResolveEnemy(DinoChargerSwordKey);
-    public static EnemyType DinoChargerFalchion => ResolveEnemy(DinoChargerFalchionKey);
-    public static EnemyType DinoChargerHammer => ResolveEnemy(DinoChargerHammerKey);
-    public static EnemyType DinoChargerClub => ResolveEnemy(DinoChargerClubKey);
-    public static EnemyType DinoChargerAxe => ResolveEnemy(DinoChargerAxeKey);
-    public static EnemyType DinoChargerSpear => ResolveEnemy(DinoChargerSpearKey);
+    public static EnemyType MinotaurSword => ResolveEnemy(MinotaurSwordKey);
+    public static EnemyType MinotaurFalchion => ResolveEnemy(MinotaurFalchionKey);
+    public static EnemyType MinotaurHammer => ResolveEnemy(MinotaurHammerKey);
+    public static EnemyType MinotaurClub => ResolveEnemy(MinotaurClubKey);
+    public static EnemyType MinotaurAxe => ResolveEnemy(MinotaurAxeKey);
+    public static EnemyType MinotaurSpear => ResolveEnemy(MinotaurSpearKey);
 
-    /// <summary>A soldier in scattered plate with a triceratops head, who lowers its horns to charge from afar and fights with its weapon up close.</summary>
-    private static Humanoid DinoCharger(string key, string name, WeaponId weapon, int armorSeed) => new(key, name, weapon.Id)
+    /// <summary>A soldier in scattered plate with a bull head, who lowers its horns to charge from afar and fights with its weapon up close.</summary>
+    private static Humanoid MinotaurRecipe(string key, string name, WeaponId weapon, int armorSeed) => new(key, name, weapon.Id)
     {
-        DinoHead = true,
+        BullHead = true,
         Look = new() { Shirt = "#3f4756", ArmorSeed = armorSeed },
         Control = new()
         {
@@ -165,8 +165,8 @@ public static partial class Roster
             VerticalRange = 1.15f,
             ChargeRange = 5.4f,
             ChargeSpeed = 6.5f,
-            ChargeStartSeconds = DinoPerson.RushStart,
-            ChargeEndSeconds = DinoPerson.BrakeStart,
+            ChargeStartSeconds = Minotaur.RushStart,
+            ChargeEndSeconds = Minotaur.BrakeStart,
             BrakeSeconds = .3f,
             Cooldown = .85f,
             RespectTerrain = true,

@@ -79,6 +79,20 @@ public sealed class ZonePopulationTests(GeneratedZones zones) : IClassFixture<Ge
     public void EnemiesStandAloneOrInGroupsOfUpToThree() => Assert.All(zones.Whole, WorldRules.AssertGroups);
 
     [Fact]
+    public void OldKingdomHasOneGroupOfSkeletonsTogether() => Assert.All(zones.All, zone =>
+    {
+        var undead = ThingsOf(zone).Where(thing => thing.TypeKey.StartsWith("skeleton", StringComparison.Ordinal)).ToArray();
+        if (zone.Plan.Recipe != "old-kingdom")
+        {
+            Assert.Empty(undead);
+            return;
+        }
+        Assert.Equal(3, undead.Length);
+        Assert.Single(undead.Select(enemy => enemy.Position.Y).Distinct());
+        Assert.Equal(12 * Tile, undead.Max(enemy => enemy.Position.X) - undead.Min(enemy => enemy.Position.X));
+    });
+
+    [Fact]
     public void AZoneHasFourToSixKindsOfTheRightDifficulty() => Assert.All(zones.All, zone =>
     {
         var kinds = ThingsOf(zone).Where(IsEnemy).Select(enemy => enemy.TypeKey).Distinct().ToArray();

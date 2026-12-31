@@ -29,15 +29,15 @@ public sealed class EnemiesView(Scene2D scene, ISoundEffectSink2D<SoundEffect> s
         "rock-throw" => SoundEffect.SwordSwing,
         "arrow-impact" => SoundEffect.ArrowImpact,
         "rock-impact" => SoundEffect.HammerImpact,
-        "charge-scrape" or "charge-stop" => SoundEffect.PlayerLandHard,
+        "charge-scrape" or "charge-stop" or "land" => SoundEffect.PlayerLandHard,
         "charge-rush" => SoundEffect.HammerWindup,
-        "pterosaur-screech" => SoundEffect.HammerWindup,
-        "pterosaur-rush" or "pterosaur-reset" => SoundEffect.SwordSwing,
-        "pterosaur-brake" or "flight-stop" => SoundEffect.PlayerLandHard,
+        "hawk-screech" => SoundEffect.HammerWindup,
+        "hawk-rush" or "hawk-reset" => SoundEffect.SwordSwing,
+        "hawk-brake" or "flight-stop" => SoundEffect.PlayerLandHard,
         "shield-block" => SoundEffect.HammerImpact,
         "shield-pullback" => SoundEffect.HammerWindup,
         "shield-bash" => SoundEffect.ShieldSwing,
-        "hit" or "bite" => SoundEffect.SwordHit,
+        "hit" => SoundEffect.SwordHit,
         _ => SoundEffect.SwordSwing
     }, cue.Position);
 

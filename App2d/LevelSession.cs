@@ -77,7 +77,7 @@ internal sealed class LevelSession : IDisposable
         _weapons = new(_worldSounds);
         _weapons.ApplyState(World.Arsenal.CaptureWeaponState(), []);
         _shots = new(scene);
-        _spells = new(_worldSounds);
+        _spells = new(_worldSounds, World.Level.Enemies);
         _spells.Apply(_player, []);
         _statusEffects = new(_activeStatuses);
         scene.Add(_spellPass = new(_spells.Draw), DrawLayers.Spells);

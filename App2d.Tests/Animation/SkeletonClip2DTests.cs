@@ -282,11 +282,11 @@ public sealed class SkeletonClip2DTests
     }
 
     [Fact]
-    public void QuadrupedBabyScalesMovesLimbTargetsContactsAndTravelByPointSeven()
+    public void BullScalesMovesLimbTargetsContactsAndTravel()
     {
-        const float scale = 0.7f;
+        const float scale = QuadrupedSkeleton.BullScale;
         var adult = QuadrupedSkeleton.Skeleton;
-        var baby = QuadrupedSkeleton.Baby;
+        var bull = QuadrupedSkeleton.Bull;
 
         foreach (var (clip, times) in new[]
         {
@@ -295,30 +295,30 @@ public sealed class SkeletonClip2DTests
         })
         {
             var adultLocal = new RigidTransform2D[adult.Count];
-            var babyLocal = new RigidTransform2D[baby.Count];
+            var bullLocal = new RigidTransform2D[bull.Count];
             var adultLimbs = new LimbSample2D[adult.Limbs.Length];
-            var babyLimbs = new LimbSample2D[baby.Limbs.Length];
+            var bullLimbs = new LimbSample2D[bull.Limbs.Length];
 
             foreach (var time in times)
             {
                 clip.Sample(adult, time, adultLocal, adultLimbs);
-                clip.Sample(baby, time, babyLocal, babyLimbs);
+                clip.Sample(bull, time, bullLocal, bullLimbs);
 
-                AssertClose(clip.TravelAt(adult, time) * scale, clip.TravelAt(baby, time));
+                AssertClose(clip.TravelAt(adult, time) * scale, clip.TravelAt(bull, time));
                 for (var i = 0; i < adult.Count; i++)
                 {
                     var adultMove = adultLocal[i].Translation - adult.Joints[i].Rest.Translation;
-                    var babyMove = babyLocal[i].Translation - baby.Joints[i].Rest.Translation;
-                    AssertClose(adultMove * scale, babyMove);
-                    Assert.Equal(adultLocal[i].Rotation - adult.Joints[i].Rest.Rotation, babyLocal[i].Rotation - baby.Joints[i].Rest.Rotation, 5);
+                    var bullMove = bullLocal[i].Translation - bull.Joints[i].Rest.Translation;
+                    AssertClose(adultMove * scale, bullMove);
+                    Assert.Equal(adultLocal[i].Rotation - adult.Joints[i].Rest.Rotation, bullLocal[i].Rotation - bull.Joints[i].Rest.Rotation, 5);
                 }
                 for (var i = 0; i < adult.Limbs.Length; i++)
                 {
-                    AssertClose(adultLimbs[i].Move * scale, babyLimbs[i].Move);
-                    Assert.Equal(adultLimbs[i].Planted.HasValue, babyLimbs[i].Planted.HasValue);
+                    AssertClose(adultLimbs[i].Move * scale, bullLimbs[i].Move);
+                    Assert.Equal(adultLimbs[i].Planted.HasValue, bullLimbs[i].Planted.HasValue);
                     if (adultLimbs[i].Planted is { } planted)
                     {
-                        AssertClose(planted * scale, babyLimbs[i].Planted!.Value);
+                        AssertClose(planted * scale, bullLimbs[i].Planted!.Value);
                     }
                 }
             }

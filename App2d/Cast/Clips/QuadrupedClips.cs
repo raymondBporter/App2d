@@ -4,7 +4,7 @@ using static App2d.Cast.Skeletons.QuadrupedSkeleton;
 
 namespace App2d.Cast.Clips;
 
-/// <summary>Shared four-legged animations, for <see cref="Skeleton"/> and its scaled builds (such as <see cref="Baby"/>). Values are changes from rest, in the standard skeleton's units.</summary>
+/// <summary>Shared four-legged animations. Moves and limb targets are offsets from each animal's rest pose.</summary>
 public static class QuadrupedClips
 {
     private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
@@ -278,6 +278,53 @@ public static class QuadrupedClips
         Travel = Track.Of<Vector2f>(new(0f, new(0f, 0f)), new(1.2f, new(0.5f, 0f))),
     };
 
+    /// <summary>Weight over the hind feet, then a high forepaw sweeping down across the target.</summary>
+    public static SkeletonClip2D Swipe { get; } = new("quadruped-swipe", .96f)
+    {
+        Joints =
+        [
+            new(Body, Move: new(Smooth, new(0, default), new(.3f, new(-.08f, .035f)),
+                new(.51f, new(.23f, -.055f)), new(.69f, new(.15f, -.12f)), new(.96f, default)),
+                Turn: new(SmoothTurn, new(0, 0), new(.3f, .28f), new(.6f, -.12f), new(.96f, 0))),
+            new(Head, Turn: new(SmoothTurn, new(0, 0), new(.3f, -.23f), new(.59f, .1f), new(.96f, 0))),
+        ],
+        Limbs =
+        [
+            new(NearFront, Target: new(Smooth, new(0, default), new(.25f, new(.08f, 1.13f)),
+                new(.4f, new(.58f, 1.52f)), new(.5f, new(.91f, 1.05f)),
+                new(.62f, new(.74f, .36f)), new(.76f, new(.31f, .04f)), new(.96f, default))),
+        ],
+        Contacts = [new(FarHind, 0, .96f, default), new(NearHind, 0, .96f, default), new(FarFront, 0, .96f, default)],
+        Markers = [new("strike", .4f), new("recover", .66f)],
+    };
+
+    /// <summary>The legs gather, reach forward in flight and compress on landing. Physics supplies the arc.</summary>
+    public static SkeletonClip2D Pounce { get; } = new("quadruped-pounce", 1.18f)
+    {
+        Joints =
+        [
+            new(Body, Move: new(Smooth, new(0, default), new(.28f, new(-.13f, -.2f)), new(.4f, default),
+                new(.76f, default), new(.85f, new(.1f, -.19f)), new(1.18f, default)),
+                Turn: new(SmoothTurn, new(0, 0), new(.3f, -.12f), new(.45f, .19f), new(.74f, -.16f), new(1.18f, 0))),
+            new(Head, Turn: new(SmoothTurn, new(0, 0), new(.3f, .15f), new(.47f, -.18f), new(.77f, .1f), new(1.18f, 0))),
+        ],
+        Limbs =
+        [
+            new(FarFront, Target: Reach()), new(NearFront, Target: Reach()),
+            new(FarHind, Target: Tuck()), new(NearHind, Target: Tuck()),
+        ],
+        Contacts = [new(FarHind, 0, .4f, default), new(NearHind, 0, .4f, default),
+            new(FarFront, 0, .3f, default), new(NearFront, 0, .3f, default)],
+        Markers = [new("takeoff", .4f), new("strike", .56f), new("land", .76f), new("recover", .85f)],
+    };
+
+    private static Track<Vector2f> Reach() => new(Smooth, new(0, default), new(.3f, default),
+        new(.46f, new(.43f, .63f)), new(.6f, new(.76f, .64f)), new(.74f, new(.55f, .23f)),
+        new(.85f, new(.28f, 0)), new(1.18f, default));
+
+    private static Track<Vector2f> Tuck() => new(Smooth, new(0, default), new(.4f, default),
+        new(.48f, new(-.35f, .06f)), new(.65f, new(.17f, .32f)), new(.81f, default));
+
     public static ImmutableArray<SkeletonClip2D> All { get; } = [
-        Brake, Charge, Death, HeadDown, Hit, Idle, Recover, Run, Rush, Scrape, Walk];
+        Brake, Charge, Death, HeadDown, Hit, Idle, Pounce, Recover, Run, Rush, Scrape, Swipe, Walk];
 }
