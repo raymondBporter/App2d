@@ -93,8 +93,14 @@ public sealed class Arsenal
     private bool RangedBusy => _ranged.IsCharging || _ranged.CaptureActionState().IsActive;
     internal bool IsCasting => _caster.IsCasting;
     public SpellLoadout Spells => _caster.Spells;
+    internal void AttachTelekinesis(Level.Level level, Player player) =>
+        _caster.Rocks = new(level, player, _collision);
     public void EquipSpells(SpellLoadout spells) => _caster.Equip(spells);
-    public SpellState CaptureSpellState() => _spellProjectiles.Capture(_caster.Capture());
+    public SpellState CaptureSpellState()
+    {
+        var state = _spellProjectiles.Capture(_caster.Capture());
+        return _caster.Rocks?.Capture(state) ?? state;
+    }
     internal SpellState CaptureCastState() => _caster.Capture();
 
     internal void SetSpellInput(PlayerCommand command, PlayerCommand previous, bool canStartCast) =>
@@ -106,6 +112,11 @@ public sealed class Arsenal
     internal void ResolveCast(float facing, Combat.Combat? combat = null)
     {
         if (_caster.Resolve() is not { } spell) return;
+        if (spell.Delivery == SpellDelivery.ThrowRock)
+        {
+            _spellProjectiles.ThrowRock(_caster.Rocks!.Release());
+            return;
+        }
         var owner = _ownerBody.Position;
         var origin = owner + SeatLift();
         var hand = origin + new Vector2f(facing * _blastLaunchPoint.X, _blastLaunchPoint.Y);

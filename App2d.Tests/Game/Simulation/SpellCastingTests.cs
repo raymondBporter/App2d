@@ -10,8 +10,115 @@ public sealed class SpellCastingTests
     private static readonly PlayerCommand Spell1 = new() { Spell1Held = true }; // EnergyBolt by default
     private static readonly PlayerCommand Spell2 = new() { Spell2Held = true }; // Explode by default
     private static readonly PlayerCommand Spell3 = new() { Spell3Held = true }; // GreaterHeal by default
-    private static readonly PlayerCommand Spell4 = new() { Spell4Held = true }; // Lightning by default
+    private static readonly PlayerCommand Spell4 = new() { Spell4Held = true }; // Lightning in the shared arena
     private const int CastTicks = 8;
+    private static readonly SpellLoadout WithRocks = SpellLoadout.Starting.With(3, SpellId.Telekinesis);
+
+    [Fact]
+    public void TelekinesisGuideAndFlightStopAtTheSameWall()
+    {
+        using var world = Arena(enemySide: 1, wall: true);
+        world.Arsenal.EquipSpells(WithRocks);
+        for (var i = 0; i < 18; i++) world.Step(Spell4);
+        var held = Assert.IsType<HeldRockState>(world.Player.CaptureState().Spells.HeldRock);
+        Assert.True(held.Position.X + 11 < 64);
+        Assert.Equal(0, held.ClearTicks);
+        world.Step(default);
+        world.Step(default);
+        Assert.Single(world.Events.OfType<RockShattered>());
+        Assert.Empty(world.Player.CaptureState().Spells.ThrownRocks);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+    }
+
+    [Fact]
+    public void TelekinesisSteersBehindThePlayerAndHitsOnceOnRelease()
+    {
+        using var world = Arena(enemySide: -1);
+        world.Arsenal.EquipSpells(WithRocks);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        world.Player.Face(1);
+        for (var i = 0; i < 18; i++) world.Step(Spell4 with { Aim = Vector2f.UnitY });
+        var held = world.Player.CaptureState().Spells;
+        Assert.True(held.HeldRock?.Position.Y > world.Player.Position.Y + 60);
+        Assert.Equal(90, held.Energy);
+        for (var i = 0; i < 15; i++) world.Step(Spell4 with { Aim = -Vector2f.UnitX });
+        Assert.True(world.Player.CaptureState().Spells.HeldRock?.Position.X < -60);
+        Assert.Equal(1f, world.Player.Facing);
+        Assert.Equal(enemy.Health.Maximum, enemy.Health.Current);
+
+        world.Step(default);
+        Assert.Single(world.Events.OfType<RockThrown>());
+        var released = world.Player.CaptureState().Spells;
+        Assert.Null(released.HeldRock);
+        Assert.Equal(90 - world.Setup.Spells.TelekinesisCost, released.Energy);
+        Assert.True(Assert.Single(released.ThrownRocks).Velocity.X < 0);
+        var impacts = 0;
+        for (var i = 0; i < 30; i++)
+        {
+            world.Step(default);
+            impacts += world.Events.OfType<RockShattered>().Count();
+        }
+        Assert.Equal(1, impacts);
+        Assert.Equal(enemy.Health.Maximum - world.Setup.Spells.TelekinesisDamage, enemy.Health.Current);
+        Assert.Empty(world.Player.CaptureState().Spells.ThrownRocks);
+    }
+
+    [Fact]
+    public void TelekinesisTapThrowsForwardAndRocksReturnAfterTravelAndCooldown()
+    {
+        using var world = Arena();
+        world.Arsenal.EquipSpells(WithRocks);
+        world.Step(default);
+        var initial = world.Player.CaptureState().Spells.LooseRocks;
+        Assert.True(initial.Length >= 6);
+        world.Step(Spell4);
+        for (var i = 0; i < 12; i++) world.Step(default);
+        var state = world.Player.CaptureState().Spells;
+        Assert.True(Assert.Single(state.ThrownRocks).Velocity.X > 0);
+        Assert.Equal(initial.Length - 1, state.LooseRocks.Length);
+        for (var i = 0; i < 310; i++) world.Step(default);
+        Assert.Equal(initial.ToArray(), world.Player.CaptureState().Spells.LooseRocks.ToArray());
+        world.Travel(new(7600, 28));
+        world.Step(default);
+        Assert.Contains(world.Player.CaptureState().Spells.LooseRocks, p => MathF.Abs(p.X - 7600) < 250);
+        Assert.DoesNotContain(world.Player.CaptureState().Spells.LooseRocks, p => initial.Contains(p));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void TelekinesisPauseRestoresTheStoneWithoutFiring(int ticks)
+    {
+        using var world = Arena();
+        world.Arsenal.EquipSpells(WithRocks);
+        for (var i = 0; i < ticks; i++) world.Step(Spell4);
+        var before = world.Player.CaptureState().Spells;
+        Assert.NotNull(before.HeldRock);
+        world.InterruptPlayer();
+        for (var i = 0; i < 20; i++) world.Step(default);
+        var after = world.Player.CaptureState().Spells;
+        Assert.Null(after.HeldRock);
+        Assert.Equal(before.LooseRocks.Length + 1, after.LooseRocks.Length);
+        Assert.Equal(before.Energy, after.Energy);
+        Assert.Empty(after.ThrownRocks);
+    }
+
+    [Fact]
+    public void TelekinesisCannotPullThroughWallsOrSpendEnergyOnAMiss()
+    {
+        var map = TestLevels.Map();
+        map.Fill((x, y) => y == 19 || (x is 15 or 17 && y is >= 20 and < 26) ? TileKind2D.Solid : TileKind2D.Empty);
+        using var world = new World(new(TestLevels.Body(), map, [new(1, ThingKind.PlayerSpawn, "Caster", true, new(16, 28))]));
+        world.Arsenal.EquipSpells(WithRocks);
+        for (var i = 0; i < 8; i++) world.Step(default);
+        Assert.True(world.Player.IsGrounded);
+        Assert.Contains(world.Player.CaptureState().Spells.LooseRocks, p => MathF.Abs(p.X) < 300);
+        world.Step(Spell4);
+        Assert.Equal(SpellId.None, world.Player.CaptureState().Spells.ActiveSpell);
+        for (var i = 0; i < 20; i++) world.Step(default);
+        Assert.Equal(90, world.Player.CaptureState().Spells.Energy);
+    }
 
     private static World Arena(int energy = 90, int enemySide = 0, bool wall = false, bool horse = false, SpellTuning? tuning = null)
     {

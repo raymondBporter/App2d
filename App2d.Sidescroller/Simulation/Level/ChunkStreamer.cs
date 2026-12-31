@@ -34,6 +34,7 @@ internal sealed class ChunkStreamer(PhysicsWorld2D physics, IChunkedTileMap2D ti
     }
 
     public int ActiveChunkCount => _loadedChunks.Count;
+    internal IEnumerable<TileChunk2D> ActiveChunks => _loadedChunks.Keys;
     public int LoadedColliderCount => _loadedColliderCount;
     public static int MaximumActiveChunkCount => (HorizontalChunkRadius * 2 + 1) * (VerticalChunkRadius * 2 + 1);
 

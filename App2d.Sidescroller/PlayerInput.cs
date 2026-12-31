@@ -35,6 +35,8 @@ public sealed class PlayerInput
             _held[index] = held;
         }
         var stick = input.Gamepad.LeftStick;
+        // Crossing also uses the right stick for its wheel. Only send aim with a spell.
+        var casting = active[(int)Spell1] || active[(int)Spell2] || active[(int)Spell3] || active[(int)Spell4];
         return new PlayerCommand(
             Axis(Left, Right, stick.X),
             Axis(Down, Up, stick.Y),
@@ -47,7 +49,15 @@ public sealed class PlayerInput
             Spell2Held: active[(int)Spell2],
             Spell3Held: active[(int)Spell3],
             Spell4Held: active[(int)Spell4],
-            MountHeld: active[(int)Mount]);
+            MountHeld: active[(int)Mount],
+            Aim: casting ? ReadAim(input) : default);
+    }
+
+    private static Vector2f ReadAim(InputState input)
+    {
+        if (input.Gamepad.RightStick != default) return input.Gamepad.RightStick;
+        int Key(Keys key) => input.Keyboard.IsDown(key) ? 1 : 0;
+        return new(Key(Keys.L) - Key(Keys.J), Key(Keys.I) - Key(Keys.K));
     }
 
     public void Reset() => Array.Clear(_held);

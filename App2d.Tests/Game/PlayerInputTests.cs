@@ -4,6 +4,30 @@ namespace App2d.Tests.Game;
 
 public sealed class PlayerInputTests
 {
+    [Fact]
+    public void AimDoesNotSteerMovementAndKeyboardCanAimWithoutAPad()
+    {
+        var input = new InputState();
+        var mapper = new PlayerInput();
+        input.SetGamepad(new(new(-.75f, 0), GamepadButton2D.RightShoulder, default, default)
+            { IsConnected = true, RightStick = new(.8f, .6f) });
+        var command = mapper.Capture(input);
+        Assert.True(command.Spell4Held);
+        Assert.Equal(-.75f, command.MoveX);
+        Assert.Equal(0, command.ClimbY);
+        Assert.Equal(new Vector2f(.8f, .6f), command.Aim);
+
+        input.SetGamepad(default);
+        input.SetKey(Keys.G, true);
+        input.SetKey(Keys.I, true);
+        input.SetKey(Keys.J, true);
+        command = mapper.Capture(input);
+        Assert.True(command.Spell4Held);
+        Assert.Equal(new Vector2f(-1, 1), command.Aim);
+        Assert.Equal(0, command.MoveX);
+        Assert.Equal(0, command.ClimbY);
+    }
+
     [Theory]
     [InlineData(GamepadButton2D.LeftTrigger)]
     [InlineData(GamepadButton2D.RightTrigger)]

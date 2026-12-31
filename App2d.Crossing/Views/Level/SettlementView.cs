@@ -17,24 +17,21 @@ public static class SettlementView
 
     private readonly struct Brush(Renderer2D r, float x, float seconds)
     {
-        private Vector2f P(float a, float b) => new(x + a, b);
+        private readonly CanvasBrush2D _brush = CanvasBrush2D.At(r, new(x, 0), Ink);
+        private Vector2f P(float a, float b) => _brush.Point(a, b);
         public bool Visible => x >= r.View.VisibleWorldBounds.Min.X - 202 && x <= r.View.VisibleWorldBounds.Max.X + 202;
 
         public void Box(float a, float b, float w, float h, Color4b c, float outline = 1.6f) =>
-            r.DrawWorldConvexPolygon([P(a, b), P(a + w, b), P(a + w, b + h), P(a, b + h)], c, outline > 0 ? Ink : null, outline);
+            _brush.Box(a, b, w, h, c, outline);
         public void Tri(float a, float b, float d, float e, float f, float g, Color4b c, float outline = 1.5f) =>
-            r.DrawWorldConvexPolygon([P(a, b), P(d, e), P(f, g)], c, outline > 0 ? Ink : null, outline);
+            _brush.Tri(a, b, d, e, f, g, c, outline);
         public void Line(float a, float b, float d, float e, Color4b c, float width) =>
-            r.DrawWorldSegment(P(a, b), P(d, e), c, width, units: StrokeUnits2D.World);
-        public void Disc(float a, float b, float size, Color4b c, float border = 1.3f)
-        {
-            if (border > 0) r.DrawWorldDisk(P(a, b), size + border, Ink);
-            r.DrawWorldDisk(P(a, b), size, c);
-        }
+            _brush.Line(a, b, d, e, c, width);
+        public void Disc(float a, float b, float size, Color4b c, float border = 1.3f) =>
+            _brush.Dot(a, b, size, c, border);
         public void Beam(float a, float b, float d, float e, float width = 6)
         {
-            Line(a, b, d, e, Ink, width + 3);
-            Line(a, b, d, e, Oak, width);
+            _brush.InkedLine(a, b, d, e, Oak, width, 3);
             Line(a, b + width * .25f, d, e + width * .25f, Pine, width * .35f);
         }
         public void Mark(float y, Color4b fill)
@@ -274,7 +271,7 @@ public static class SettlementView
                     if (trapping)
                     {
                         Line(6, 48, 6, 30, Pine, 2);
-                        r.DrawWorldCircle(P(6, 19), 11, Pine, 2, StrokeUnits2D.World);
+                        _brush.Ring(6, 19, 11, Pine, 2);
                         if (caught) Item(5, 6, 19);
                     }
                     break;
@@ -314,7 +311,7 @@ public static class SettlementView
                     Tri(a - 7, b + 7, a - 11, b + 11, a + 4, b + 8, Pine, 1);
                     Line(a - 5, b + 3, a + 5, b - 2, Pine, 2);
                     break;
-                case 6: r.DrawWorldCircle(P(a, b), 8, Brass, 3, StrokeUnits2D.World); break;
+                case 6: _brush.Ring(a, b, 8, Brass, 3); break;
             }
         }
     }

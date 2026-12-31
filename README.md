@@ -112,7 +112,9 @@ Progress stays in `save.json`. A save of another world is not used, and stays th
 The hero starts with a sword and round shield. With a bow equipped, hold its button through the draw to fire one arrow, then release to ready the next. Each shot costs 30 energy. An empty hand punches.
 The sword and falchion share a three-cut combo, the spear and short spear share a thrust, and the bearded axe and war hammer share an overhead swing. The weapon catalog sets each item's art, reach, damage and swing speed.
 Stand still to start a spell. Once casting, you stay in place and can't turn, jump, dash, use weapons, or mount until the cast finishes. Taking damage interrupts the cast without spending energy. You can only cast or hold one spell at a time.
-The starting spells are Energy Bolt, Explode, Greater Heal and Lightning. Change the spells in **Equipment → Spells**. Each binding stays with its slot when you change equipment.
+The Sidescroller starts with Energy Bolt, Explode, Greater Heal and Telekinesis. Lightning remains in **Equipment → Spells**. Each binding stays with its slot when you change equipment.
+
+Hold **RB** to lift the nearest reachable stone with a turquoise mark. Aim with the **right stick** and release **RB** to throw. Tap **RB** for a quick forward throw. On keyboard, hold **G** and aim with **I/J/K/L**. Rocks shatter on impact and return after five seconds.
 Tap to fire when the cast finishes, or keep holding to save the blast. Once the bar fills, you can move, attack, or take a hit without losing it. Release to fire in the direction you face.
 Keep holding a healing spell to repeat it.
 Open or close equipment with `View` or `F7`. Drag a weapon to either slot, drag between slots to swap them, or right-click to unequip.

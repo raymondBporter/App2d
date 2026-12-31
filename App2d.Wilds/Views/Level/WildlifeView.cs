@@ -67,9 +67,9 @@ public static class WildlifeView
         }
     }
 
-    public static void DrawCalf(Renderer2D renderer, Vector2f feet, float seconds)
+    public static void DrawCalf(ICanvas2D canvas, Vector2f feet, float seconds)
     {
-        var pen = new Pen(renderer, feet, .54f, -1, 1);
+        var pen = new Pen(canvas, feet, .54f, -1, 1);
         Ceratops(pen, true, seconds, 0, Sin(seconds * 4) * 1.8f, 0, 0, seconds % 3 < .1f, .19f + .14f * Sin(seconds * 3), false, 0);
     }
 
@@ -199,20 +199,17 @@ public static class WildlifeView
         if (angry) p.Line(x - 6, y + 6, x + 6, y + 2, Ink, 2.5f);
     }
 
-    private readonly struct Pen(Renderer2D renderer, Vector2f feet, float scale, int facing, float vertical)
+    private readonly struct Pen(ICanvas2D canvas, Vector2f feet, float scale, int facing, float vertical)
     {
-        private Vector2f Point(float x, float y) => feet + new Vector2f(x * scale * facing, y * scale * vertical);
-        public void Dot(float x, float y, float radius, Color4b fill) => renderer.DrawWorldDisk(Point(x, y), radius * scale, fill);
+        private readonly CanvasBrush2D _brush = CanvasBrush2D.Scaled(canvas, feet, scale * facing, scale * vertical, scale, Ink);
+        public void Dot(float x, float y, float radius, Color4b fill) => _brush.Dot(x, y, radius, fill);
         public void Line(float x, float y, float xx, float yy, Color4b fill, float width) =>
-            renderer.DrawWorldSegment(Point(x, y), Point(xx, yy), fill, scale * width, LineCap2D.Round, StrokeUnits2D.World);
-        public void Limb(float x, float y, float xx, float yy, float width, Color4b fill)
-        {
-            Line(x, y, xx, yy, Ink, width + 3.1f);
-            Line(x, y, xx, yy, fill, width);
-        }
+            _brush.Line(x, y, xx, yy, fill, width, LineCap2D.Round);
+        public void Limb(float x, float y, float xx, float yy, float width, Color4b fill) =>
+            _brush.InkedLine(x, y, xx, yy, fill, width, 3.1f, LineCap2D.Round);
         public void Tri(float x, float y, float xx, float yy, float tx, float ty, Color4b fill, bool edge = true) =>
-            renderer.DrawWorldConvexPolygon([Point(x, y), Point(xx, yy), Point(tx, ty)], fill, edge ? Ink : null, 1.5f * scale);
+            _brush.Tri(x, y, xx, yy, tx, ty, fill, edge ? 1.5f : 0f);
         public void Oval(float x, float y, float rx, float ry, Color4b fill, bool edge = true) =>
-            renderer.DrawWorldEllipse(Point(x, y), new(rx * scale, ry * scale * vertical), fill, edge ? Ink : null, 1.75f * scale);
+            _brush.Oval(x, y, rx, ry, fill, edge ? 1.75f : 0f);
     }
 }

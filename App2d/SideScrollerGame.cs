@@ -2,6 +2,7 @@ using App2d.Core;
 using App2d.Core.Input;
 using App2d.Core.Validation;
 using App2d.Rendering;
+using App2d.Simulation.Player;
 using App2d.Views.Hud;
 using App2d.WorldGeneration;
 
@@ -116,6 +117,7 @@ public sealed class SideScrollerGame : SideScrollerHost
 
     protected override void OnSessionCreated(LevelSession session, LevelData level, bool isOpenedWorld)
     {
+        session.Equipment.EquipSpell(SpellId.Telekinesis, 3);
         // Only editor mode opens a writable database handle.
         _editor = new(level.Maps[0].TileMap, () => LevelDatabase.Open(level.Maps[0].DatabasePath), Camera);
         _editor.ConfigureMaps(level.Maps, level.Root);

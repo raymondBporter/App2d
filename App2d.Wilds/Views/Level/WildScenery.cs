@@ -16,7 +16,8 @@ internal sealed class WildScenery
     private enum Age { Ferns, Keeps, Dust }
     private static readonly Rectangle2D Paper = Rectangle2D.Create(new(0, 0), new(1, 1));
     private Renderer2D _r = null!;
-    private float _unit, _worldUnit, _w, _cameraX, _rise, _wind, _storm, _t, _travel, _lastTime;
+    private CanvasBrush2D _brush;
+    private float _unit, _w, _cameraX, _rise, _wind, _storm, _t, _travel, _lastTime;
     private Age _age;
 
     private static float Sin(float a) => MathF.Sin(a);
@@ -34,22 +35,22 @@ internal sealed class WildScenery
     private Color4b Palette(Color4b fern, Color4b keep, Color4b dust, Color4b rain) =>
         Color4b.Lerp(_age == Age.Dust ? dust : _age == Age.Keeps ? keep : fern, rain, _storm);
 
-    private Vector2f P(float x, float y) => _r.View.DeviceToWorld(new(x * _unit, y * _unit));
+    private Vector2f P(float x, float y) => _brush.Point(x, y);
 
     private void Tri(float a, float b, float c, float d, float e, float f, Color4b color) =>
-        _r.DrawWorldConvexPolygon([P(a, b), P(c, d), P(e, f)], color);
+        _brush.Tri(a, b, c, d, e, f, color);
 
     private void Quad(float a, float b, float c, float d, float e, float f, float g, float h, Color4b color) =>
-        _r.DrawWorldConvexPolygon([P(a, b), P(c, d), P(e, f), P(g, h)], color);
+        _brush.Quad(a, b, c, d, e, f, g, h, color);
 
     private void Box(float x, float y, float width, float height, Color4b color) =>
-        Quad(x, y, x + width, y, x + width, y + height, x, y + height, color);
+        _brush.Box(x, y, width, height, color);
 
     private void Line(float x, float y, float x2, float y2, float width, Color4b color) =>
-        _r.DrawWorldSegment(P(x, y), P(x2, y2), color, MathF.Max(.7f, width * _unit));
+        _brush.Line(x, y, x2, y2, color, MathF.Max(.7f, width * _unit), units: StrokeUnits2D.Pixels);
 
     private void Oval(float x, float y, float rx, float ry, Color4b color) =>
-        _r.DrawWorldEllipse(P(x, y), new(rx * _worldUnit, ry * _worldUnit), color);
+        _brush.Oval(x, y, rx, ry, color);
 
     private void Wash(float y1, float y2, Color4b top, Color4b bottom)
     {
@@ -62,7 +63,8 @@ internal sealed class WildScenery
     {
         _r = renderer;
         _unit = renderer.View.TargetBounds.Height / 1000f;
-        _worldUnit = _unit / renderer.View.PixelsPerWorldUnit;
+        _brush = new(renderer, Matrix3x2.CreateScale(_unit) * renderer.View.DeviceToWorldMatrix, default,
+            _unit / renderer.View.PixelsPerWorldUnit);
         _w = renderer.View.TargetBounds.Width / _unit;
         var centre = renderer.View.DeviceToWorld(renderer.View.TargetBounds.Center);
         _cameraX = centre.X;

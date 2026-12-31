@@ -36,6 +36,32 @@ public sealed class GameSmokeTests : IDisposable
     public GameSmokeTests() => _store = new(Path.Combine(_saves, "save.json"));
 
     [Fact]
+    public void TelekinesisUsesBumperAndRightStickInPlay()
+    {
+        using var run = new SmokeRun(new GameOptions { Level = SmokeLevel.Write(Path.Combine(_saves, "level")), SaveStore = _store }, _output);
+        run.Step(4);
+        run.Tap(Keys.Enter);
+        run.Step(20);
+        var session = run.Game.Session;
+        Assert.Equal(SpellId.Telekinesis, session.Equipment.Spells[3]);
+        Assert.NotEmpty(session.PlayerState.Spells.LooseRocks);
+        run.Input.SetGamepad(new(default, Pad.RightShoulder, Pad.RightShoulder, default)
+            { IsConnected = true, RightStick = new(.8f, .6f) });
+        run.Step(18);
+        Assert.Equal(LevelScreen.Playing, run.Game.Screen);
+        var held = session.PlayerState.Spells.HeldRock;
+        Assert.True(held.HasValue);
+        Assert.True(held.Value.Position.Y > session.PlayerState.Position.Y + 30);
+        run.Capture("telekinesis-aim");
+
+        run.Input.SetGamepad(new(default, default, default, Pad.RightShoulder) { IsConnected = true });
+        run.Step(4);
+        var shot = Assert.Single(session.PlayerState.Spells.ThrownRocks);
+        Assert.True(shot.Velocity.X > 0 && shot.Velocity.Y > 0);
+        run.Capture("telekinesis-throw");
+    }
+
+    [Fact]
     public void CrossingBuysTwoHerbsAndBrewsTonicWithTheXboxWheel()
     {
         using var road = new RiverRoad();

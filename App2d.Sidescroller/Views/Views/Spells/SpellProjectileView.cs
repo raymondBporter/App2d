@@ -12,6 +12,7 @@ internal sealed class SpellProjectileView
     private readonly TimedEffects<Vector2f> _fireballs = new();
     private readonly TimedEffects<Vector2f> _rifts = new();
     private readonly TimedEffects<Vector2f> _meteors = new();
+    private readonly TimedEffects<Vector2f> _shatters = new();
 
     public void Apply(WorldEvent cue)
     {
@@ -21,6 +22,7 @@ internal sealed class SpellProjectileView
             case FireballImpact fireball: _fireballs.Add(fireball.Position, FireballArt.ImpactSeconds); break;
             case MeteorSwarmCast swarm: _rifts.Add(swarm.SkyOrigin, MeteorArt.RiftSeconds); break;
             case MeteorImpact meteor: _meteors.Add(meteor.Position, MeteorArt.ImpactSeconds); break;
+            case RockShattered rock: _shatters.Add(rock.Position, .23f); break;
         }
     }
 
@@ -30,11 +32,17 @@ internal sealed class SpellProjectileView
         _fireballs.Advance(dt);
         _rifts.Advance(dt);
         _meteors.Advance(dt);
+        _shatters.Advance(dt);
     }
 
     public void Draw(ICanvas2D canvas, SpellState spells)
     {
         DrawFlights(canvas, spells);
+        for (var i = 0; i < _shatters.Count; i++)
+        {
+            var (point, fade) = _shatters[i];
+            TelekinesisView.DrawShards(canvas, point, fade);
+        }
         for (var i = 0; i < _bolts.Count; i++)
         {
             var (point, fade) = _bolts[i];
@@ -53,6 +61,8 @@ internal sealed class SpellProjectileView
             EnergyBoltArt.DrawFlight(canvas, bolt.Position, bolt.Velocity);
         foreach (var fireball in spells.Fireballs.AsSpan())
             FireballArt.DrawFlight(canvas, fireball.Position, fireball.Velocity);
+        foreach (var rock in spells.ThrownRocks.AsSpan())
+            TelekinesisView.DrawFlight(canvas, rock);
         foreach (var meteor in spells.Meteors.AsSpan())
             MeteorArt.DrawFlight(canvas, meteor.Position, meteor.Velocity);
         foreach (var shot in spells.ExplodeShots.AsSpan())
@@ -81,5 +91,6 @@ internal sealed class SpellProjectileView
         _fireballs.Clear();
         _rifts.Clear();
         _meteors.Clear();
+        _shatters.Clear();
     }
 }

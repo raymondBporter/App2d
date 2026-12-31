@@ -38,9 +38,11 @@ public static class LevelHud
     }
 
     /// <summary>The name of the zone the player is in, its tip where it has one, and the keys for equipment and pause.</summary>
-    public static void DrawZonePanel(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls)
+    public static void DrawZonePanel(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls, bool holdingRock = false)
     {
-        var hint = controls.FormatHint(zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint, gamepad);
+        var hint = holdingRock
+            ? gamepad ? "Right stick to aim  /  Release to throw" : "I J K L to aim  /  Release to throw"
+            : controls.FormatHint(zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint, gamepad);
         var size = renderer.View.TargetBounds.Size;
         var width = MathF.Min(306f, size.X - 24f);
         var height = hint.Length > 0 ? 82f : 59f;

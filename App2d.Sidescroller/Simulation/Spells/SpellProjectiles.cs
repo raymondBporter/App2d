@@ -29,6 +29,12 @@ internal sealed class SpellProjectiles
             static point => new EnergyBoltFired(point), static point => new EnergyBoltImpact(point));
         Register(SpellId.Fireball, blast with { Size = new(.36f, .36f), Speed = 23f, Lifetime = 1f },
             static point => new FireballFired(point), static point => new FireballImpact(point));
+        var scale = hero.WorldUnitsPerModelUnit;
+        Register(SpellId.Telekinesis, blast with
+        {
+            Size = new(Telekinesis.Radius * 2 / scale), Speed = Telekinesis.Speed / scale,
+            Gravity = HeldRockState.Gravity / scale, Lifetime = 2
+        }, static point => new RockThrown(point), static point => new RockShattered(point));
         _explodes = new(collision, owner, faction, worldLayer, hero, tuning, publish);
         _meteors = new(collision, owner, faction, worldLayer, tuning, publish);
 
@@ -40,6 +46,13 @@ internal sealed class SpellProjectiles
         }
     }
 
+    public void ThrowRock(HeldRockState rock)
+    {
+        var flight = _flights[SpellId.Telekinesis];
+        _publish(flight.Fired(rock.Position));
+        flight.Shots.Launch(flight.Projectile, rock.Position, rock.Velocity);
+    }
+
     public void Launch(SpellDefinition spell, SpellLaunch launch, Combat.Combat? combat = null)
     {
         switch (spell.Delivery)
@@ -47,7 +60,8 @@ internal sealed class SpellProjectiles
             case SpellDelivery.RaycastSky or SpellDelivery.RaycastGround or SpellDelivery.RaycastStatus:
                 _targeted.Resolve(spell.Delivery, launch, combat);
                 break;
-            case SpellDelivery.Projectile:
+            // Mages throw straight from their casting hand. The player releases a guided stone via ThrowRock.
+            case SpellDelivery.Projectile or SpellDelivery.ThrowRock:
                 var flight = _flights[spell.Id];
                 _publish(flight.Fired(launch.Hand));
                 flight.Shots.Launch(flight.Projectile, launch.Owner, launch.Hand, launch.Facing);
@@ -82,6 +96,7 @@ internal sealed class SpellProjectiles
     {
         EnergyBolts = _flights[SpellId.EnergyBolt].Shots.Capture(),
         Fireballs = _flights[SpellId.Fireball].Shots.Capture(),
+        ThrownRocks = _flights[SpellId.Telekinesis].Shots.Capture(),
         ExplodeShots = _explodes.Shots.Capture(),
         ExplodeCharges = _explodes.Capture(),
         Meteors = _meteors.Capture()

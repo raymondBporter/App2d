@@ -118,6 +118,8 @@ public sealed partial class Level : IDisposable
     /// <summary>Goes up whenever what is placed in the level changes: its terrain, objects or trees.</summary>
     public long Revision => _revision;
     public int ActiveChunkCount => _streamer.ActiveChunkCount;
+    internal long StreamingVersion => _streamer.Version;
+    internal IEnumerable<TileChunk2D> ActiveChunks => _streamer.ActiveChunks;
     public int LoadedColliderCount => _streamer.LoadedColliderCount;
     public static int MaximumActiveChunkCount => ChunkStreamer.MaximumActiveChunkCount;
 

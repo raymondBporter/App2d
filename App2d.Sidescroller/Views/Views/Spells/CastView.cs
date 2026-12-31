@@ -45,6 +45,7 @@ internal sealed class CastView
         {
             case SpellId.EnergyBolt: EnergyBoltArt.DrawCast(canvas, center, progress, mirror); break;
             case SpellId.Fireball: FireballArt.DrawCast(canvas, center, progress); break;
+            case SpellId.Telekinesis when spells.HeldRock is null: TelekinesisView.Stone(canvas, center); break;
             case SpellId.Explode: ExplodeArt.DrawCast(canvas, center, progress); break;
             case SpellId.Lightning: LightningArt.DrawCast(canvas, center, progress, mirror, clock); break;
             case SpellId.Flamestrike: FlamestrikeArt.DrawCast(canvas, center, progress, clock); break;

@@ -94,7 +94,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
         for (var i = 0; i < SpellLoadout.SlotCount; i++)
             yield return new(46, 152 + i * 112, SpellSlot: i);
         for (var i = 0; i < SpellCatalog.All.Length; i++)
-            yield return new(574, 148 + i * 51, BookSpell: SpellCatalog.All[i].Id);
+            yield return new(574, 148 + i * 47, BookSpell: SpellCatalog.All[i].Id);
     }
 
     private Cell[] ActiveCells => _tab == Tab.Gear ? Cells : SpellCells;
@@ -326,6 +326,7 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
             SpellId.Fireball or SpellId.EnergyBolt => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} projectile",
             SpellId.Explode => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} delayed blast",
             SpellId.Lightning => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} sky ray",
+            SpellId.Telekinesis => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} rock throw",
             SpellId.Flamestrike => $"Energy {cost}  /  {secs:0.00}s  /  Dmg {damage} ground ray",
             SpellId.Poison => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.PoisonTickDamage}x{tuning.PoisonTickCount} poison / {tuning.PoisonTickIntervalSeconds:0.0}s",
             SpellId.MeteorSwarm => $"Energy {cost}  /  {secs:0.00}s  /  {tuning.MeteorSwarmCount}x{damage} meteors",
@@ -377,6 +378,11 @@ internal sealed partial class EquipmentScreen(Wardrobe wardrobe, GameControls co
                 draw.AddLine(P(0.24f, -0.55f), P(-0.22f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
                 draw.AddLine(P(-0.22f, 0.02f), P(0.18f, 0.02f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
                 draw.AddLine(P(0.18f, 0.02f), P(-0.24f, 0.55f), white.PackedValue, MathF.Max(1.5f, radius * 0.12f));
+                break;
+            case SpellId.Telekinesis:
+                draw.AddCircle(c, radius * .7f, accent.PackedValue, 0, MathF.Max(1.5f, radius * .1f));
+                draw.AddTriangleFilled(P(-.43f, .22f), P(.05f, -.46f), P(.43f, .22f), white.PackedValue);
+                draw.AddLine(P(-.27f, .4f), P(.27f, .4f), accent.PackedValue, 1.5f);
                 break;
             case SpellId.Lightning:
                 draw.AddLine(P(0.15f, -0.74f), P(-0.28f, -0.04f), accent.PackedValue, MathF.Max(2f, radius * 0.18f));

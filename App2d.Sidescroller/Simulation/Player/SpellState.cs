@@ -36,6 +36,19 @@ public readonly record struct SpellState(int Energy, int MaximumEnergy)
     public ImmutableArray<ShotState> ExplodeShots { get; init; } = [];
     public ImmutableArray<StickyChargeState> ExplodeCharges { get; init; } = [];
     public ImmutableArray<ShotState> Meteors { get; init; } = [];
+    public ImmutableArray<Vector2f> LooseRocks { get; init; } = [];
+    public HeldRockState? HeldRock { get; init; }
+    public ImmutableArray<ShotState> ThrownRocks { get; init; } = [];
+}
+
+public readonly record struct HeldRockState(Vector2f Position, Vector2f Velocity, int ClearTicks)
+{
+    internal const float Gravity = 660f;
+    public Vector2f AtTick(int tick)
+    {
+        var t = tick * World.TickSeconds;
+        return Position + Velocity * t - Vector2f.UnitY * (.5f * Gravity * t * t);
+    }
 }
 
 public readonly record struct StickyChargeState(EntityId2D TargetId, Vector2f Position, float FuseProgress);

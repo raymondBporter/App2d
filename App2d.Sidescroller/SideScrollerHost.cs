@@ -326,7 +326,8 @@ public abstract class SideScrollerHost : Game2D
         {
             if (_screen == LevelScreen.Playing)
             {
-                if (ShowZonePanel) LevelHud.DrawZonePanel(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected, _settings.Controls);
+                if (ShowZonePanel) LevelHud.DrawZonePanel(renderer, Info, _musicDirector.CurrentZone, _isControllerConnected,
+                    _settings.Controls, _session.PlayerState.Spells.HeldRock.HasValue);
                 OnDrawUiOverPlaying(renderer);
             }
             else

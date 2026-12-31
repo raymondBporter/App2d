@@ -29,6 +29,7 @@ internal static class SpellPresentation
         new(SpellId.Flamestrike, "Flamestrike", "FLAME", "Erupts ground flames along your sightline for heavy damage.", new(255, 86, 38)),
         new(SpellId.Poison, "Poison", "POISON", "Fast venom strike that poisons the target over time.", new(92, 226, 104)),
         new(SpellId.MeteorSwarm, "Meteor Swarm", "METEOR", "Calls a spread of flaming meteors down onto the area ahead.", new(255, 114, 46)),
+        new(SpellId.Telekinesis, "Telekinesis", "TELEKINESIS", "Hold to lift. Aim with right stick. Release to throw.", new(89, 242, 217)),
     ];
 
     public static SpellInfo Get(SpellId id)

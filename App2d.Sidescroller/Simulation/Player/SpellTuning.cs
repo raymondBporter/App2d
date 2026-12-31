@@ -56,6 +56,10 @@ public sealed record SpellTuning : IValidatable
     public float MeteorSwarmSpread { get; init; } = 150f;
     public float MeteorSwarmRadius { get; init; } = 68f;
 
+    public int TelekinesisCost { get; init; } = 15;
+    public float TelekinesisSeconds { get; init; } = .18f;
+    public int TelekinesisDamage { get; init; } = 4;
+
     public SpellStats For(SpellId spell) => SpellCatalog.Get(spell).Stats(this);
     public int CostOf(SpellId spell) => For(spell).Cost;
     public float CastSecondsOf(SpellId spell) => For(spell).CastSeconds;
@@ -112,6 +116,10 @@ public sealed record SpellTuning : IValidatable
         Ensure.Positive(MeteorSwarmRange);
         Ensure.NonNegative(MeteorSwarmSpread);
         Ensure.Positive(MeteorSwarmRadius);
+
+        Ensure.InRange(TelekinesisCost, 1, MaximumEnergy);
+        Ensure.Positive(TelekinesisSeconds);
+        Ensure.Positive(TelekinesisDamage);
 
         return this;
     }

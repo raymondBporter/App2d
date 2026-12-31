@@ -45,6 +45,7 @@ public sealed class SpellView(ISoundEffectSink2D<SoundEffect> sounds, Enemies? e
     public void Draw(ICanvas2D canvas)
     {
         CastView.DrawCharge(canvas, _state, _clock);
+        TelekinesisView.Draw(canvas, _state.Spells, Center, _clock);
         if (enemies is not null)
         {
             foreach (var mage in enemies.Casters)

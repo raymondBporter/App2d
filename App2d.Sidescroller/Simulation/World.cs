@@ -90,6 +90,7 @@ public sealed class World : IDisposable
             bounds => Level.TryGetSpikeSource(bounds, out _), hero, (weapon, facing) => hero.RangedLaunchPoint(weapon, facing, Player.IsWallGripping) + SeatLift(hero), Player.Health, setup.Spells,
             Player.CapturePoseState, traversal.HardLandingSpeed);
         Player.AttachActions(Arsenal);
+        Arsenal.AttachTelekinesis(Level, Player);
         Arsenal.SeatLift = () => SeatLift(hero);
 
         Player.Health.Reset(Respawn.HitPoints);
@@ -143,10 +144,10 @@ public sealed class World : IDisposable
         _pendingTravel = destination;
     }
 
-    /// <summary>Pausing drops weapons in use and ready blasts. A cast in progress resumes with the world.</summary>
+    /// <summary>Pausing drops weapons, held rocks and ready blasts. Other casts in progress resume with the world.</summary>
     public void InterruptPlayer()
     {
-        if (!Arsenal.IsCasting) Arsenal.InterruptActions();
+        if (!Arsenal.IsCasting || Arsenal.CaptureCastState().ActiveSpell == SpellId.Telekinesis) Arsenal.InterruptActions();
     }
 
     /// <summary>Advances one tick. The command is what the player holds this tick; presses and releases are worked out from the tick before.</summary>
@@ -154,6 +155,7 @@ public sealed class World : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Ensure.ThrowIf(!(MathF.Abs(command.MoveX) <= 1f) || !(MathF.Abs(command.ClimbY) <= 1f), "Movement axes must be within -1 and 1.", nameof(command));
+        Ensure.ThrowIf(!(MathF.Abs(command.Aim.X) <= 1f) || !(MathF.Abs(command.Aim.Y) <= 1f), "Aim axes must be within -1 and 1.", nameof(command));
         const float dt = TickSeconds;
         Tick++;
         _events.Clear();

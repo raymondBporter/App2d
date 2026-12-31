@@ -13,23 +13,17 @@ public static class MatterView
         Bright = new(222, 249, 245), Cyan = new(66, 225, 243), Red = new(197, 58, 39), Deep = new(107, 41, 43),
         Leaf = new(77, 144, 65), Olive = new(155, 189, 67), Jungle = new(26, 95, 73);
 
-    private readonly struct Pen(Renderer2D r, Vector2f origin, float angle = 0)
+    private readonly struct Pen(ICanvas2D canvas, Vector2f origin, float angle = 0)
     {
-        private readonly float _c = Cos(angle), _s = Sin(angle);
-        public Vector2f P(float x, float y) => origin + new Vector2f(_c * x + _s * y, _c * y - _s * x);
-        public void Line(float x, float y, float u, float v, float w, Color4b c) =>
-            r.DrawWorldSegment(P(x, y), P(u, v), c, w, units: StrokeUnits2D.World);
-        public void Dot(float x, float y, float radius, Color4b c) => r.DrawWorldDisk(P(x, y), radius, c);
-        public void Ring(float x, float y, float radius, float width, Color4b c) =>
-            r.DrawWorldCircle(P(x, y), radius, c, width, StrokeUnits2D.World);
-        public void Tri(float a, float b, float c, float d, float e, float f, Color4b color) =>
-            r.DrawWorldConvexPolygon([P(a, b), P(c, d), P(e, f)], color);
-        public void Box(float x, float y, float w, float h, Color4b color) =>
-            r.DrawWorldConvexPolygon([P(x, y), P(x + w, y), P(x + w, y + h), P(x, y + h)], color);
+        private readonly CanvasBrush2D _brush = CanvasBrush2D.At(canvas, origin, Ink, -angle);
+        public void Line(float x, float y, float u, float v, float w, Color4b c) => _brush.Line(x, y, u, v, c, w);
+        public void Dot(float x, float y, float radius, Color4b c) => _brush.Dot(x, y, radius, c);
+        public void Ring(float x, float y, float radius, float width, Color4b c) => _brush.Ring(x, y, radius, c, width);
+        public void Tri(float a, float b, float c, float d, float e, float f, Color4b color) => _brush.Tri(a, b, c, d, e, f, color);
+        public void Box(float x, float y, float w, float h, Color4b color) => _brush.Box(x, y, w, h, color);
         public void Timber(float x, float y, float u, float v, float width)
         {
-            Line(x, y, u, v, width + 3, Ink);
-            Line(x, y, u, v, width, Brown);
+            _brush.InkedLine(x, y, u, v, Brown, width, 3);
             Line(x, y + 1, u, v + 1, width * .67f, Pine);
             Line(x, y + width * .31f, u, v + width * .31f, 1.3f, Sun);
         }

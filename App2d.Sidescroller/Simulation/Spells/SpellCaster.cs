@@ -18,6 +18,7 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
     private int _healNeedsReleaseMask;
 
     public SpellLoadout Spells { get; private set; } = SpellLoadout.Starting;
+    internal Telekinesis? Rocks { get; set; }
     public bool IsCasting => _active is not null && !_ready;
 
     public void Equip(SpellLoadout spells)
@@ -48,6 +49,7 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
 
         if (_active is not null)
         {
+            if (_active.Delivery == SpellDelivery.ThrowRock && !_released) Rocks!.Aim(command.Aim);
             // Only the original press can hold an offensive spell. A tap commits to firing at completion.
             if (!_active.IsSelfCast) _released |= !command.IsSpellHeld(_slot);
             return;
@@ -70,6 +72,7 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
                 continue;
             }
 
+            if (spell.Delivery == SpellDelivery.ThrowRock && Rocks?.TryGrab(command.Aim) != true) continue;
             _active = spell;
             _stats = stats;
             _slot = slot;
@@ -86,9 +89,14 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
         _energy += restored;
         _recharge -= restored;
         if (IsCasting) _elapsed += dt;
+        if (Rocks is { } rocks)
+        {
+            rocks.Advance(dt, Spells.Contains(SpellId.Telekinesis));
+            if (_active?.Delivery == SpellDelivery.ThrowRock && !rocks.IsHolding) Cancel();
+        }
     }
 
-    /// <summary>Called after damage for the tick. Only a released offensive spell needs delivery by the caller.</summary>
+    /// <summary>Called after damage for the tick. Returns spells that still need a launch point from the caller.</summary>
     public SpellDefinition? Resolve()
     {
         if (_active is not { } spell || (_ready && !_released) || _elapsed + .000001f < _stats.CastSeconds)
@@ -116,19 +124,21 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
 
     public void Interrupt(bool includeReady)
     {
-        if (IsCasting || includeReady) Cancel();
+        if (IsCasting || includeReady || _active?.Delivery == SpellDelivery.ThrowRock) Cancel();
         _healNeedsReleaseMask = AllSlots;
     }
 
     public void Reset()
     {
         Interrupt(includeReady: true);
+        Rocks?.Reset();
         _energy = tuning.StartingEnergy;
         _recharge = 0;
     }
 
     private void Cancel()
     {
+        if (_active?.Delivery == SpellDelivery.ThrowRock) Rocks!.Cancel();
         if (_active is { IsSelfCast: true } spell) publish(new HealCancelled(position()) { Spell = spell.Id });
         Clear();
     }

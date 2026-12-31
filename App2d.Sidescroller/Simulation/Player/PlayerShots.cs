@@ -54,6 +54,10 @@ internal sealed class PlayerShots(CollisionSystem2D collision, EntityId2D owner,
 
     public void Update(float deltaSeconds) => _shots.Advance(deltaSeconds);
 
+    /// <summary>Launch from a position already checked for clearance, with a velocity in world units.</summary>
+    public void Launch(Projectile projectile, Vector2f position, Vector2f velocity) =>
+        _shots.Launch(projectile, scale, position, velocity);
+
     /// <summary>Launches a projectile from <paramref name="origin"/> the way the player faces, at its speed and rising by its loft.</summary>
     public void Launch(Projectile projectile, Vector2f owner, Vector2f origin, float direction, WeaponId weapon = default)
     {

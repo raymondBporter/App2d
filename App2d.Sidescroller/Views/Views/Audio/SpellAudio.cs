@@ -23,6 +23,8 @@ internal sealed class SpellAudio(ISoundEffectSink2D<SoundEffect> sounds)
 
             SoundEffect? effect = cue switch
             {
+                RockThrown => SoundEffect.SwordSwing,
+                RockShattered => SoundEffect.HammerImpact,
                 EnergyBoltFired or FireballFired or ExplodeFired or MeteorSwarmCast => SoundEffect.FireballLaunch,
                 EnergyBoltImpact or FireballImpact or ExplodeDetonated or FlamestrikeHit or MeteorImpact => SoundEffect.FireballImpact,
                 LightningStruck strike => strike.TargetId.IsValid ? SoundEffect.HammerImpact : SoundEffect.FireballImpact,
