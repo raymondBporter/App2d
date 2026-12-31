@@ -13,7 +13,6 @@ namespace App2d.Core.Library.Actors.Elementals;
 
 public static class ElementalBodies
 {
-    private const string Foam = "#e0ffff", Spray = "#66efff", Surf = "#18baf2", Sea = "#1260c2", Deep = "#102c74";
     private const string Coal = "#751534", Red = "#ef3222", Orange = "#ff8516", Gold = "#ffdb35", Hot = "#fffac4";
 
     private static RenderGraphic Eyes(string shadow, string light) => RenderGraphic.Group(
@@ -73,26 +72,22 @@ public static class ElementalBodies
         }
     }
 
-    private static readonly WaveEffect2D Ripple = new(new(.034f, 0), new(1, 8), -5);
     private static readonly WaveEffect2D Flicker = new(new(.055f, .024f), new(2, 11), -13);
 
     private static RenderGraphic Flow(string fill, float layer, WaveEffect2D wave, params Vector2f[] points) =>
         RenderGraphic.Shape(SimplePolygon2D.Create(points), Paint(fill), layer, effects: [wave]);
 
-    public static RenderGraphic WaterShot() => RenderGraphic.Group(
-        Polygon(Deep, 0, new(-.38f, .1f), new(.02f, .184f), new(.15f, .147f), new(.213f, .03f), new(.18f, -.119f), new(.038f, -.178f), new(-.34f, -.09f), new(-.165f, -.015f)),
-        Oval(Surf, -.01f, .018f, .008f, .17f, .15f), Oval(Spray, -.02f, .05f, .04f, .124f, .1f),
-        Oval(Foam, -.03f, .086f, .08f, .058f, .037f), Oval(Spray, 0, -.37f, -.04f, .044f, .027f));
+    public static RenderGraphic WaterShot() => WaterElementalArt.WaterShot();
 
-    public static ImmutableArray<Attachment> Water(PersonContacts contacts = default) => Fluid(false, contacts);
-    public static ImmutableArray<Attachment> Fire(PersonContacts contacts = default) => Fluid(true, contacts);
+    public static ImmutableArray<Attachment> Water(PersonContacts contacts = default) => WaterElementalArt.Build(contacts);
+    public static ImmutableArray<Attachment> Fire(PersonContacts contacts = default) => BuildFire(contacts);
 
-    private static ImmutableArray<Attachment> Fluid(bool fire, PersonContacts contacts)
+    private static ImmutableArray<Attachment> BuildFire(PersonContacts contacts)
     {
         var parts = ImmutableArray.CreateBuilder<Attachment>();
-        parts.Add(Attachment.Graphic("current", HipsArt, fire ? Pyre() : Wave(),
+        parts.Add(Attachment.Graphic("current", HipsArt, Pyre(),
             colliders: PartCollider.Optional("body", contacts.Torso, Capsule2.Create(new(0, -.56f), new(0, .54f), .25f))));
-        parts.Add(Attachment.Graphic("crest", HeadArt, fire ? FlameHead() : WaveHead(), -.115f,
+        parts.Add(Attachment.Graphic("crest", HeadArt, FlameHead(), -.115f,
             colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(.29f, .31f)))));
         Side("left", LeftUpperArmArt, LeftForearmArt, LeftHandArt);
         Side("right", RightUpperArmArt, RightForearmArt, RightHandArt);
@@ -100,48 +95,19 @@ public static class ElementalBodies
 
         void Side(string side, MountId arm, MountId forearm, MountId hand)
         {
-            var dark = fire ? Coal : Deep;
-            var mid = fire ? Orange : Surf;
-            var light = fire ? Gold : Spray;
-            var wave = fire ? Flicker : Ripple;
             parts.Add(Attachment.Graphic($"{side}-arm", arm, RenderGraphic.Group(
-                Oval(dark, 0, 0, .21f, .148f, .265f), Oval(mid, -.01f, 0, .23f, .12f, .224f))));
+                Oval(Coal, 0, 0, .21f, .148f, .265f), Oval(Orange, -.01f, 0, .23f, .12f, .224f))));
             parts.Add(Attachment.Graphic($"{side}-forearm", forearm, RenderGraphic.Group(
-                Flow(dark, 0, wave, new(-.14f, -.04f), new(-.128f, .235f), new(.01f, .44f), new(.124f, .25f), new(.15f, 0)),
-                Flow(mid, -.01f, wave, new(-.115f, 0), new(-.094f, .24f), new(.006f, .43f), new(.104f, .21f), new(.124f, 0)),
-                Oval(light, -.02f, -.045f, .13f, .04f, .115f))));
+                Flow(Coal, 0, Flicker, new(-.14f, -.04f), new(-.128f, .235f), new(.01f, .44f), new(.124f, .25f), new(.15f, 0)),
+                Flow(Orange, -.01f, Flicker, new(-.115f, 0), new(-.094f, .24f), new(.006f, .43f), new(.104f, .21f), new(.124f, 0)),
+                Oval(Gold, -.02f, -.045f, .13f, .04f, .115f))));
             parts.Add(Attachment.Graphic($"{side}-hand", hand, RenderGraphic.Group(
-                Oval(dark, 0, 0, 0, .168f, .176f), Oval(mid, -.01f, 0, .01f, .142f, .14f), Oval(light, -.02f, .036f, -.014f, .1f, .088f),
-                Oval(fire ? Hot : Foam, -.03f, -.043f, .073f, .042f, .024f)), -.04f,
+                Oval(Coal, 0, 0, 0, .168f, .176f), Oval(Orange, -.01f, 0, .01f, .142f, .14f), Oval(Gold, -.02f, .036f, -.014f, .1f, .088f),
+                Oval(Hot, -.03f, -.043f, .073f, .042f, .024f)), -.04f,
                 colliders: PartCollider.Optional($"{side}-hand", hand == LeftHandArt ? contacts.LeftHand : contacts.RightHand,
                     Ellipse2D.Create(new(.17f, .18f)))));
         }
     }
-
-    private static RenderGraphic Wave() => RenderGraphic.Group(
-        Flow(Deep, 0, Ripple, new(-.63f, -.81f), new(-.49f, -.68f), new(-.25f, -.59f), new(-.1f, -.39f), new(-.17f, -.13f),
-            new(-.37f, .28f), new(-.35f, .58f), new(-.18f, .81f), new(.16f, .83f), new(.38f, .55f), new(.33f, .26f),
-            new(.13f, -.13f), new(.17f, -.4f), new(.42f, -.63f), new(.64f, -.71f), new(.57f, -.81f)),
-        Flow(Sea, -.01f, Ripple, new(-.54f, -.76f), new(-.16f, -.57f), new(-.04f, -.34f), new(-.32f, .32f), new(-.22f, .68f),
-            new(.03f, .76f), new(.31f, .5f), new(.19f, .08f), new(.07f, -.25f), new(.18f, -.56f), new(.54f, -.75f)),
-        Flow(Surf, -.02f, Ripple, new(-.47f, -.72f), new(-.08f, -.48f), new(.026f, -.24f), new(-.08f, .04f), new(-.26f, .48f),
-            new(-.1f, .73f), new(.22f, .7f), new(.31f, .46f), new(.1f, .08f), new(.06f, -.27f), new(.15f, -.56f), new(.36f, -.7f)),
-        Flow(Spray, -.03f, Ripple, new(-.26f, -.67f), new(.06f, -.41f), new(.074f, -.09f), new(.02f, .18f), new(.22f, .58f),
-            new(.21f, .33f), new(.1f, .09f), new(.115f, -.4f), new(.03f, -.57f)),
-        Oval(Surf, -.04f, -.35f, -.68f, .22f, .092f), Oval(Spray, -.05f, -.42f, -.64f, .134f, .06f),
-        Oval(Foam, -.06f, -.48f, -.62f, .062f, .036f), Oval(Spray, -.05f, .28f, -.676f, .177f, .045f),
-        Oval(Spray, 0, -.49f, -.44f, .037f, .058f), Oval(Foam, 0, .405f, -.5f, .037f, .04f));
-
-    private static RenderGraphic WaveHead() => RenderGraphic.Group(
-        Flow(Deep, 0, Ripple, new(-.19f, -.39f), new(-.29f, -.08f), new(-.25f, .17f), new(-.39f, .24f), new(-.54f, .12f),
-            new(-.47f, .36f), new(-.27f, .49f), new(.01f, .45f), new(.26f, .26f), new(.32f, -.01f), new(.22f, -.27f), new(.06f, -.38f)),
-        Flow(Surf, -.01f, Ripple, new(-.16f, -.39f), new(-.23f, .015f), new(-.16f, .23f), new(-.36f, .32f), new(-.46f, .25f),
-            new(-.27f, .45f), new(.01f, .39f), new(.22f, .21f), new(.273f, -.02f), new(.18f, -.22f), new(.04f, -.32f)),
-        Flow(Spray, -.02f, Ripple, new(-.46f, .245f), new(-.32f, .456f), new(-.04f, .428f), new(.21f, .234f), new(.25f, .11f),
-            new(.073f, .252f), new(-.18f, .315f), new(-.29f, .41f)),
-        Oval(Foam, -.03f, -.245f, .418f, .113f, .069f), Oval(Foam, -.03f, -.37f, .376f, .08f, .065f),
-        Oval(Foam, -.03f, -.067f, .402f, .086f, .04f), Oval(Spray, 0, -.56f, .39f, .047f, .051f),
-        Eyes(Deep, Foam));
 
     private static RenderGraphic Pyre() => RenderGraphic.Group(
         Flow(Coal, 0, Flicker, new(-.47f, -.77f), new(-.59f, -.39f), new(-.47f, -.49f), new(-.51f, -.15f), new(-.25f, .1f),

@@ -1,5 +1,6 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Library.Actors;
+using App2d.Core.Library.Actors.Dragons;
 using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
@@ -64,4 +65,14 @@ internal static class CreatureBodies
     public static ImmutableArray<Attachment> Zombie { get; } = ZombieBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> CentaurBody { get; } = Centaur.BuildBody(Hoofed, PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> MinotaurBody { get; } = Minotaur.BuildBody(PersonBuild.CombatContacts, Horned.Head, Horned.Horns);
+
+    private static readonly DragonContacts DragonContacts = new(
+        Body: Layers.HurtRole,
+        Head: Layers.HurtRole,
+        Bite: new(Layers.HurtRole | Layers.AttackRole, "bite"),
+        Claws: new(Layers.AttackRole, "claws"));
+
+    public static ImmutableArray<Attachment> FireDragon { get; } = DragonBody.Fire(DragonContacts);
+    public static ImmutableArray<Attachment> IceDragon { get; } = DragonBody.Ice(DragonContacts);
+    public static ImmutableArray<Attachment> BoneDragon { get; } = DragonBody.Bone(DragonContacts);
 }

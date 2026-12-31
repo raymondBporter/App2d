@@ -7,7 +7,8 @@ namespace App2d.Cast;
 
 /// <summary>How a flying enemy flies: the height it hovers above its target, and its speeds when cruising, diving and skimming low.</summary>
 /// <param name="ReadyDistance">How near its hovering place it must be before it attacks.</param>
-public sealed record EnemyFlight(float HoverHeight = 3.2f, float Speed = 3, float DiveSpeed = 10, float LowSpeed = .8f, float ReadyDistance = .5f);
+/// <param name="SwoopChance">How often a flying attacker with a <c>close-attack</c> swoop dives instead of using its primary attack.</param>
+public sealed record EnemyFlight(float HoverHeight = 3.2f, float Speed = 3, float DiveSpeed = 10, float LowSpeed = .8f, float ReadyDistance = .5f, float SwoopChance = 0);
 
 /// <summary>How an enemy moves and picks its fights. Lengths are in its character's units and speeds in those units per second.</summary>
 public sealed record EnemyControl

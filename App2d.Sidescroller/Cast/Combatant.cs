@@ -163,6 +163,9 @@ public readonly record struct ProjectileId(string Name)
     public static readonly ProjectileId Rock = new("rock");
     public static readonly ProjectileId Water = new("water-shot");
     public static readonly ProjectileId Javelin = new("javelin");
+    public static readonly ProjectileId DragonFire = new("dragon-fire");
+    public static readonly ProjectileId DragonIce = new("dragon-ice");
+    public static readonly ProjectileId DragonBone = new("dragon-bone");
 }
 
 /// <summary>

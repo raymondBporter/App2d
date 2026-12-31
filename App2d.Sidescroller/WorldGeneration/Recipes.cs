@@ -58,7 +58,7 @@ internal static class Recipes
             [
                 Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
                 Easy("giant-rat"), Medium("giant-snake"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
-                Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"),
+                Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"), Hard("fire-dragon"), Hard("ice-dragon"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],
             Medieval, TilesFor(Medieval), 0.3f,
@@ -88,7 +88,7 @@ internal static class Recipes
             [
                 Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
                 Medium("winged-thrower"), Medium("minotaur-sword"), Medium("minotaur-axe"), Medium("centaur-javelin"),
-                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"),
+                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"), Hard("fire-dragon"), Hard("bone-dragon"),
             ]),
     ];
 

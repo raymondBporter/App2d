@@ -59,6 +59,7 @@ public sealed class Enemy : ICombatant
     private float ChargeStart => _animator.Action?.Cue("rush")?.Seconds ?? Type.Control.ChargeStartSeconds;
     private float ChargeEnd => _animator.Action?.Cue("brake")?.Seconds ?? Type.Control.ChargeEndSeconds;
     private readonly FlightController? _flight;
+    private readonly Random? _flightRandom;
     /// <summary>The movement shape's local bounds: feet at the origin, +X toward facing, authored units.</summary>
     private readonly Rect2f _movement;
 
@@ -99,6 +100,10 @@ public sealed class Enemy : ICombatant
             Magic = new(_collision, id, Faction, worldLayer, hero, _tuning, _events.Add);
         }
         _flight = type.Control.Flight is { } flight ? new(flight) : null;
+        if (type.Control.Flight is { SwoopChance: > 0 })
+        {
+            _flightRandom = new(placement ^ 0x51a7);
+        }
         _movement = ShapeBounds2D.Calculate(type.Character.Movement);
         Body = physics.AddBody(AxisAlignedRectangle2D.FromSize(_movement.Size * Scale), Similarity2D.FromTranslation(position), BodyMotionType2D.Dynamic);
         Body.EntityId = id;
@@ -235,12 +240,23 @@ public sealed class Enemy : ICombatant
         {
             var velocity = _flight.Update(dt, Body.Position, targetPosition,
                 _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
-            if (_animator.Action is null && _flight.Ready && _cooldown <= 0 && CanFly(targetPosition - Body.Position) &&
-                TryStartAction(CharacterAnimator.Attack, targetCursed))
+            if (_animator.Action is null && _flight.Ready && _cooldown <= 0)
             {
-                _attackTarget = targetPosition;
-                _flight.Begin(Body.Position);
-                velocity = Vector2f.Zero;
+                var swoopGoal = new Vector2f(targetPosition.X, MathF.Max(targetPosition.Y, _recoveryAltitude(targetPosition)));
+                var hasSwoop = Character.Action(CharacterAnimator.CloseAttack) is not null;
+                var primaryIsSwoop = Character.Action(CharacterAnimator.Attack)?.Cue("commit") is not null;
+                var wantsSwoop = hasSwoop && _flightRandom is not null && _flightRandom.NextSingle() < Type.Control.Flight!.SwoopChance;
+                var chosen = wantsSwoop && CanFly(swoopGoal - Body.Position)
+                    ? CharacterAnimator.CloseAttack
+                    : (!primaryIsSwoop ? HasClearShot(targetPosition) : CanFly(swoopGoal - Body.Position))
+                        ? CharacterAnimator.Attack
+                        : null;
+                if (chosen is not null && TryStartAction(chosen, targetCursed))
+                {
+                    _attackTarget = targetPosition;
+                    _flight.Begin(Body.Position);
+                    velocity = Vector2f.Zero;
+                }
             }
             if (!CanFly(velocity * dt))
             {
@@ -408,7 +424,14 @@ public sealed class Enemy : ICombatant
 
         var top = float.NegativeInfinity;
         foreach (var collider in _queryColliders) top = MathF.Max(top, collider.WorldBounds.Max.Y);
-        return top + 26f;
+        return top + MathF.Max(26f, _movement.Height * Scale * 0.5f + 4f);
+    }
+
+    private bool HasClearShot(Vector2f target)
+    {
+        var aim = target - Body.Position;
+        return aim.LengthSquared() <= 1e-4f ||
+            !_physics.Raycast(Ray2D.Create(Body.Position, aim), aim.Length(), out _, _worldLayer, includeSensors: false);
     }
 
     private bool CanFly(Vector2f displacement)

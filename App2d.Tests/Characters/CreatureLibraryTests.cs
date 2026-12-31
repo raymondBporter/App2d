@@ -4,6 +4,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Collision;
 using App2d.Core.Kinematics;
 using App2d.Core.Library.Actors;
+using App2d.Core.Library.Actors.Dragons;
 using App2d.Core.Library.Actors.Elementals;
 using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
@@ -28,6 +29,9 @@ public sealed class CreatureLibraryTests
         CheckArt(QuadrupedSkeleton.Bear, QuadrupedBodies.Bear(), QuadrupedClips.All);
         CheckArt(QuadrupedSkeleton.Wolf, QuadrupedBodies.Wolf(), [.. QuadrupedClips.All, QuadrupedClips.Snap, QuadrupedClips.LeapingBite]);
         CheckArt(HawkSkeleton.Skeleton, HawkBody.Build(), FlyerClips.All);
+        CheckArt(DragonSkeleton.Skeleton, DragonBody.Fire(), DragonClips.All);
+        CheckArt(DragonSkeleton.Skeleton, DragonBody.Ice(), DragonClips.All);
+        CheckArt(DragonSkeleton.Skeleton, DragonBody.Bone(), DragonClips.All);
         CheckArt(ToadSkeleton.Skeleton, ToadBody.Build(), [ToadClips.Idle, ToadClips.Hop, ToadClips.Hit, ToadClips.Death]);
     }
 
@@ -71,6 +75,9 @@ public sealed class CreatureLibraryTests
         CheckSensors(QuadrupedBodies.Wolf(new() { Jaw = Sensor }), "jaw");
         CheckSensors(QuadrupedBodies.Bear(new() { FrontFeet = Sensor }), "far-front-paw", "near-front-paw");
         CheckSensors(HawkBody.Build(new() { Beak = Sensor }), "beak", "lower-beak");
+        CheckSensors(DragonBody.Fire(new() { Bite = Sensor }), "jaw");
+        CheckSensors(DragonBody.Ice(new() { Claws = Sensor }), "far-front-claws", "near-front-claws");
+        CheckSensors(DragonBody.Bone(new() { Bite = Sensor }), "jaw");
         CheckSensors(ToadBody.Build(new() { Throat = Sensor }), "throat");
         CheckSensors(QuadrupedBodies.Bull(new() { Horns = Sensor }), "far-horn", "near-horn");
         var minotaur = Minotaur.BuildBody(horns: Sensor);

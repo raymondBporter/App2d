@@ -6,6 +6,7 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
 using App2d.Core.Library.Equipment;
+using App2d.Core.Library.Actors.Dragons;
 using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
@@ -164,6 +165,7 @@ public sealed class GameResources : IDisposable
         Register("wolf", static () => QuadrupedSkeleton.Wolf, nameof(QuadrupedSkeleton));
         Register("snake", static () => SnakeSkeleton.Skeleton, nameof(SnakeSkeleton));
         Register("hawk", static () => HawkSkeleton.Skeleton, nameof(HawkSkeleton));
+        Register("dragon", static () => DragonSkeleton.Skeleton, nameof(DragonSkeleton));
         Register("centaur", static () => Centaur.Skeleton, nameof(Centaur));
 
         // Clips, weapons, and cast.
