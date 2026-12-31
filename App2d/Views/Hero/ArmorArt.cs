@@ -1,5 +1,5 @@
-using App2d.Cast.Armor;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Library.Armor;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Simulation.Equipment;
@@ -13,7 +13,7 @@ internal static class ArmorArt
 {
     public static WardrobeItem HeadItem(Headgear head)
     {
-        var worn = head.Wear();
+        var worn = head.Wear(GameResources.Shared.Equipment);
         return new(head.Id, head.Name, worn.Pieces, worn.Pieces[0].Visual)
         {
             Headgear = head,
@@ -26,14 +26,15 @@ internal static class ArmorArt
         WardrobeItem Item(EquipmentSlot slot, string label, ImmutableArray<Attachment> pieces, RenderGraphic? icon = null) =>
             new($"{set.Id}-{slot.ToString().ToLowerInvariant()}", $"{set.Name} {label}", pieces, icon ?? pieces[0].Visual);
 
-        var shoulder = set.Bind("pauldron", LeftShoulderArt);
-        var upper = set.Bind("rerebrace", LeftUpperArmArt);
-        var lower = set.Bind("vambrace", LeftForearmArt);
-        var glove = set.Bind("gauntlet", LeftHandArt);
-        var hip = set.Bind("fauld", HipsArt);
-        var thigh = set.Bind("cuisse", LeftThighArt);
-        var shin = set.Bind("greave", LeftShinArt);
-        var boot = set.CoversFeet ? set.Bind("boot", LeftFootArt) : null;
+        var art = GameResources.Shared.Equipment;
+        var shoulder = set.Bind("pauldron", LeftShoulderArt, art);
+        var upper = set.Bind("rerebrace", LeftUpperArmArt, art);
+        var lower = set.Bind("vambrace", LeftForearmArt, art);
+        var glove = set.Bind("gauntlet", LeftHandArt, art);
+        var hip = set.Bind("fauld", HipsArt, art);
+        var thigh = set.Bind("cuisse", LeftThighArt, art);
+        var shin = set.Bind("greave", LeftShinArt, art);
+        var boot = set.CoversFeet ? set.Bind("boot", LeftFootArt, art) : null;
 
         // Pose a bent sleeve and a pair of pants for the small inventory icons.
         var sleeve = RenderGraphic.Group(shoulder.Visual,
@@ -48,8 +49,8 @@ internal static class ArmorArt
         return
         [
             set.Head is { } head ? HeadItem(head) : null,
-            Item(EquipmentSlot.Neck, "neck guard", [set.Bind("gorget", NeckArt)]),
-            Item(EquipmentSlot.Body, "body armor", [set.Bind("cuirass", BodyArt)]),
+            Item(EquipmentSlot.Neck, "neck guard", [set.Bind("gorget", NeckArt, art)]),
+            Item(EquipmentSlot.Body, "body armor", [set.Bind("cuirass", BodyArt, art)]),
             Item(EquipmentSlot.Arms, "arms", [
                 shoulder, shoulder with { Mount = RightShoulderArt },
                 upper, upper with { Mount = RightUpperArmArt },

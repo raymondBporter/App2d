@@ -222,9 +222,27 @@ The game assigns its own layers and groups in [CreatureBodies](App2d/Cast/Creatu
 
 ### Dressing a character
 
-Add the face, hair and default outfit to `Worn` in the
-roster. A `CharacterPart` holds reusable art. Binding it to a mount makes an `Attachment`. For a yellow shirt
-with orange spots, give the shirt its color and use an effect for the pattern.
+[EquipmentArt.Standard](App2d.Core/Library/EquipmentArt.cs) supplies clothing, armor, weapons and props
+with built-in materials and empty collider lists. A demo can use it with just a reference to Core.
+Binding a shared `CharacterPart` to a mount makes an `Attachment`.
+
+```csharp
+using App2d.Core.Library;
+using App2d.Core.Library.Armor;
+using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Weapons;
+
+var cuirass = ArmorSet.Leather.Bind("cuirass", PersonSkeleton.BodyArt);
+var sword = EquipmentArt.Standard.Part("weapons/sword").Bind(PersonSkeleton.RightGrip);
+var shield = EquipmentArt.Standard.Part(ShieldArt.Round.PartKey).Bind(PersonSkeleton.LeftGrip);
+```
+
+For a separate catalog, define `CharacterPart` and `RenderMaterial2D` on a `ResourceCatalog2D`, then
+create one `EquipmentArt` for it. Supply a function from part key to colliders to make selected pieces
+interactive. [GameResources](App2d/GameResources.cs) uses the weapon catalog for those assignments.
+
+Add the face, hair and default outfit to `Worn` in the roster. For a yellow shirt with orange spots,
+give the shirt its color and use an effect for the pattern.
 
 ```csharp
 var shirt = PersonWardrobe.Shirt("#ffdc38", effects: [
@@ -238,20 +256,23 @@ mount. Smaller values sit closer to the camera. This lets a shirt sit under a cu
 Use `Worn.Behind` when the back view needs different art.
 
 The player's [wardrobe](App2d/Views/Hero/Wardrobe.cs) decides what can be equipped together. Each set has its
-own file in [Cast/Armor](App2d/Cast/Armor) for colors, markings, headgear and foot coverage. Most use the outlines in
-[ArmorParts](App2d/Cast/Armor/ArmorParts.cs). [Bone](App2d/Cast/Armor/Bone.cs) supplies its own skeleton artwork.
-[ExtraHelmets](App2d/Cast/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
+own file in [Library/Armor](App2d.Core/Library/Armor) for colors, markings, headgear and foot coverage. Most use the outlines in
+[ArmorParts](App2d.Core/Library/Armor/ArmorParts.cs). [Bone](App2d.Core/Library/Armor/Bone.cs) supplies its own skeleton artwork.
+[ExtraHelmets](App2d.Core/Library/Armor/ExtraHelmets.cs) defines the standalone helmets. Open headgear hides the hair and keeps
 the animated face visible. [ArmorArt](App2d/Views/Hero/ArmorArt.cs) groups the shoulder and arm
 mounts into Arms and the hip and leg mounts into Legs. Platemail legs also cover the feet. Each mount still animates
 independently.
 
 ### Changing weapons and projectiles
 
-Edit [WeaponParts](App2d/Cast/WeaponParts.cs) for held artwork. Define attacks, timing and ammunition in
+Edit [WeaponParts](App2d.Core/Library/Weapons/WeaponParts.cs) for held artwork and
+[ShieldArt](App2d.Core/Library/Weapons/ShieldArt.cs) for shield designs. Define attacks, timing and ammunition in
 [WeaponCatalog](App2d/Cast/WeaponCatalog.cs). Each entry registers [WeaponRules](App2d/Cast/WeaponRules.cs)
 for gameplay and a separate `WeaponDefinition` for presentation. Use `WeaponCatalog.Rules(id)` in simulation.
 
-[WeaponGeometry](App2d/Cast/WeaponGeometry.cs) defines grip-local colliders and release points. Assign a
+[WeaponShapes](App2d.Core/Library/Weapons/WeaponShapes.cs) supplies outlines and release points.
+[WeaponGeometry](App2d/Cast/WeaponGeometry.cs) assigns combat layers and
+[MetalShields](App2d/Cast/MetalShields.cs) sets guard widths and bash offsets. Assign a
 `LaunchPoint` to each ranged entry and give its ammunition a `ProjectileId`. To swap an arrow or thrown
 weapon in flight, change the part binding in [ProjectileArt](App2d/Cast/ProjectileArt.cs).
 [ShotViews](App2d/Views/Combat/ShotViews.cs) centers that artwork on the moving collider. Changing the
@@ -305,8 +326,9 @@ When adding a file to a folder shared by several kinds, such as `gameplay`, decl
 in the catalog setup. A successful load is cached for the life of the catalog.
 
 For example, the falchion is registered as a mount-independent `CharacterPart` (`weapons/falchion`) in
-[FalchionAssets.cs](App2d/Cast/FalchionAssets.cs) using 2D shapes with extrusion `Thickness`, and pulls its blade
-`RenderMaterial2D` from [blade.json](Assets/Static/materials/render/falchion/blade.json). Each hand or inventory icon
+[FalchionAssets.cs](App2d.Core/Library/Weapons/FalchionAssets.cs) using 2D shapes with extrusion `Thickness`.
+The game requires its blade material from [blade.json](Assets/Static/materials/render/falchion/blade.json).
+Standalone catalogs get a built-in blade material unless they register their own first. Each hand or inventory icon
 binds that shared part to its own mount.
 
 Level objects save a named material as `materialKey`. Loading resolves the key to a shared definition in the catalog.

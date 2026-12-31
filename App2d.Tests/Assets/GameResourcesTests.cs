@@ -8,7 +8,9 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Armor;
 using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -143,8 +145,8 @@ public sealed class GameResourcesTests : IDisposable
     public void TwoFalchionMountsShareCharacterPartExtrudedShapesAndRenderMaterials()
     {
         var part = GameResources.Shared.Get<CharacterPart>(FalchionAssets.Key);
-        var right = FalchionAssets.Bind(PersonSkeleton.RightGrip);
-        var left = FalchionAssets.Bind(PersonSkeleton.LeftGrip);
+        var right = FalchionAssets.Bind(PersonSkeleton.RightGrip, GameResources.Shared.Equipment);
+        var left = FalchionAssets.Bind(PersonSkeleton.LeftGrip, GameResources.Shared.Equipment);
         Assert.Equal(new Vector2f(.85f, .09f), part.Tip);
         Assert.Equal(PersonSkeleton.RightGrip, right.Mount);
         Assert.Equal(PersonSkeleton.LeftGrip, left.Mount);

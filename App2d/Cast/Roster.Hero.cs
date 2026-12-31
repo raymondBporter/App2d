@@ -33,7 +33,7 @@ public static partial class Roster
                 PersonFace.Wear(PersonSkeleton.HeadArt, 1),
                 resources.Get<WeaponDefinition>("sword").InHand(PersonSkeleton.SwordHand, slot: "weapon"),
                 resources.Get<WeaponDefinition>("bow").InHand(PersonSkeleton.BowHand),
-                PersonHair.Short(resources, PersonSkeleton.HeadArt),
+                PersonHair.Short(PersonSkeleton.HeadArt, resources.Equipment),
             ],
             Roles = new Dictionary<string, SkeletonClip2D>
             {

@@ -1,4 +1,3 @@
-using App2d.Cast.Armor;
 using App2d.Core.Animation;
 using App2d.Core.Assets;
 using App2d.Core.Audio;
@@ -6,6 +5,7 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.IO;
 using App2d.Core.Kinematics;
+using App2d.Core.Library;
 using App2d.Core.Library.Flyers;
 using App2d.Core.Library.Humanoid;
 using App2d.Core.Library.Hybrids;
@@ -69,10 +69,13 @@ public sealed class GameResources : IDisposable
 
         _catalog.RequireFile<SpellTuning>("player-spells");
         _catalog.RequireFile<RenderMaterial2D>("falchion/blade");
+        Equipment = new(_catalog, WeaponCatalog.PartContacts);
         RegisterBuiltIns();
     }
 
     public string Root => _catalog.Root;
+
+    internal EquipmentArt Equipment { get; }
 
     internal void Register<T>(string name, Func<T> create, string source) where T : class =>
         _catalog.Register(name, create, source);
@@ -159,13 +162,7 @@ public sealed class GameResources : IDisposable
         Register("hawk", static () => HawkSkeleton.Skeleton, nameof(HawkSkeleton));
         Register("centaur", static () => Centaur.Skeleton, nameof(Centaur));
 
-        // Character materials, parts, clips, weapons, and cast.
-        PersonHair.Register(this);
-        ArmorParts.Register(this);
-        PersonWardrobe.Register(this);
-        PersonWizardClothing.Register(this);
-        WeaponParts.Register(this);
-        FalchionAssets.Register(this);
+        // Clips, weapons, and cast.
         Register("humanoid/ready-idle", static () => HumanoidClips.ReadyIdle, nameof(HumanoidClips));
         ProjectileArt.Register(this);
         WeaponCatalog.Register(this);

@@ -1,10 +1,11 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Hair and beards mount with the face and can be covered by headgear.</summary>
 public static class PersonHair
@@ -62,23 +63,26 @@ public static class PersonHair
         new(-0.15f, 0.35f), new(-0.15f, 0.26f), new(-0.29f, 0.28f), new(-0.23f, 0.2f), new(-0.3f, 0.21f),
         new(-0.27f, 0.1f)]);
 
-    internal static void Register(GameResources resources)
+    internal static void Register(EquipmentArt resources)
     {
         const string source = nameof(PersonHair);
-        resources.Register("hair/chestnut", static () => Paint("#654334", 0.045f), source);
-        RenderMaterial2D Chestnut() => resources.Get<RenderMaterial2D>("hair/chestnut");
+        resources.RegisterMaterial("hair/chestnut", static () => Paint("#654334", 0.045f), source);
+        RenderMaterial2D Chestnut() => resources.Material("hair/chestnut");
 
-        resources.Register("gear/hair-short", () => new CharacterPart("gear/hair-short", RenderGraphic.Group(
+        resources.RegisterPart("gear/hair-short", () => new CharacterPart("gear/hair-short", RenderGraphic.Group(
             RenderGraphic.Shape(HairShortBackLock, Chestnut(), -0.095f, name: "hair-short/back"),
             RenderGraphic.Shape(HairShortTop, Chestnut(), -0.15f, name: "hair-short/top"))), source);
 
-        resources.Register("gear/hair-short-back", () => CharacterPart.FromShape(
+        resources.RegisterPart("gear/hair-short-back", () => CharacterPart.FromShape(
             "gear/hair-short-back", HairShortBackShape, Chestnut(), -0.15f), source);
     }
 
-    public static Worn Short(GameResources resources, MountId mount) => new("hair-short", mount,
-        resources.Get<CharacterPart>("gear/hair-short").Bind(mount),
-        Behind: [resources.Get<CharacterPart>("gear/hair-short-back").Bind(mount)]);
+    public static Worn Short(MountId mount, EquipmentArt? art = null)
+    {
+        art ??= EquipmentArt.Standard;
+        return new("hair-short", mount, art.Part("gear/hair-short").Bind(mount),
+            Behind: [art.Part("gear/hair-short-back").Bind(mount)]);
+    }
 
     public static Attachment Beard(MountId mount, string color, bool large = false, float layer = 0) =>
         Attachment.Shape("caveman-beard", mount, large ? CavemanBeardLarge : CavemanBeardSmall, Paint(color, 0.045f), layer - 0.16f);

@@ -2,11 +2,11 @@ using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
-using static App2d.Cast.Armor.ArmorParts;
+using static App2d.Core.Library.Armor.ArmorParts;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Armor;
 
-internal sealed partial record ArmorSet
+public sealed partial record ArmorSet
 {
     public static ArmorSet Platemail { get; } = new("plate", "Platemail",
         Fill: "#adb6c2", Shadow: "#566171", Ink: "#343c46")
@@ -39,7 +39,7 @@ public static class PersonPlateArmor
 {
     public const string SteelMaterialKey = "armor/steel";
 
-    public static CharacterPart Part(string key) => GameResources.Shared.Get<CharacterPart>(key);
+    public static CharacterPart Part(string key) => EquipmentArt.Standard.Part(key);
 
     public static Attachment Boot(MountId mount) => ArmorSet.Platemail.Bind("boot", mount);
     public static Attachment Greave(MountId mount) => ArmorSet.Platemail.Bind("greave", mount);

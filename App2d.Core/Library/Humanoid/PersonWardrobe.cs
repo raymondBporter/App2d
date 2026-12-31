@@ -1,12 +1,11 @@
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
-using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Clothes and accessories for <see cref="PersonSkeleton"/>. Each piece sits relative to its own mount.</summary>
 public static class PersonWardrobe
@@ -60,7 +59,7 @@ public static class PersonWardrobe
             new(0.0786f, -0.0095f), new(0.0786f, -0.0285f), new(0.0906f, -0.0404f), new(0.1055f, -0.0362f)]),
     ];
 
-    internal static void Register(GameResources resources)
+    internal static void Register(EquipmentArt resources)
     {
         const string source = nameof(PersonWardrobe);
         (string Key, Func<RenderMaterial2D> Create)[] materials =
@@ -71,22 +70,22 @@ public static class PersonWardrobe
             ("gear/sandal-sole", static () => Paint("#68432e", 0.008f)),
             ("gear/sandal-strap", static () => Paint("#bc8853", 0.008f)),
         ];
-        foreach (var (key, create) in materials) resources.Register(key, create, source);
-        RenderMaterial2D Mat(string key) => resources.Get<RenderMaterial2D>(key);
+        foreach (var (key, create) in materials) resources.RegisterMaterial(key, create, source);
+        RenderMaterial2D Mat(string key) => resources.Material(key);
 
-        resources.Register("gear/boot", () => new CharacterPart("gear/boot", RenderGraphic.Group(
+        resources.RegisterPart("gear/boot", () => new CharacterPart("gear/boot", RenderGraphic.Group(
             RenderGraphic.Shape(BootBody, Mat("gear/boot-leather"), -0.036f, name: "boot/body"),
             RenderGraphic.Shape(BootSole, Mat("gear/boot-sole"), -0.04f, name: "boot/sole"),
             RenderGraphic.Shape(BootCuff, Mat("gear/boot-cuff"), -0.04f, name: "boot/cuff"))), source);
 
-        resources.Register("gear/sandal", () => new CharacterPart("gear/sandal", RenderGraphic.Group(
+        resources.RegisterPart("gear/sandal", () => new CharacterPart("gear/sandal", RenderGraphic.Group(
             RenderGraphic.Shape(SandalSole, Mat("gear/sandal-sole"), -0.03f, name: "sandal/sole"),
             RenderGraphic.Shape(SandalBackStrap, Mat("gear/sandal-strap"), -0.034f, name: "sandal/back-strap"),
             RenderGraphic.Shape(SandalFrontStrap, Mat("gear/sandal-strap"), -0.034f, name: "sandal/front-strap"))), source);
     }
 
-    public static Attachment Boot(MountId mount, float layer = 0) => GameResources.Shared.Get<CharacterPart>("gear/boot").Bind(mount, layer);
-    public static Attachment Sandal(MountId mount, float layer = 0) => GameResources.Shared.Get<CharacterPart>("gear/sandal").Bind(mount, layer);
+    public static Attachment Boot(MountId mount, float layer = 0) => EquipmentArt.Standard.Part("gear/boot").Bind(mount, layer);
+    public static Attachment Sandal(MountId mount, float layer = 0) => EquipmentArt.Standard.Part("gear/sandal").Bind(mount, layer);
 
     /// <summary>A fitted shirt sits just above the skin, under the cuirass. Patterns belong to its surface.</summary>
     public static CharacterPart Shirt(string color, float torso = 1, float width = 1, ImmutableArray<RenderEffect2D> effects = default) =>

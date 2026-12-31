@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
-namespace App2d.Cast.Armor;
+namespace App2d.Core.Library.Armor;
 
 /// <summary>Plate silhouettes shared by the armor sets. All corners are in the piece's mount space.</summary>
 internal static class ArmorParts
@@ -55,12 +55,12 @@ internal static class ArmorParts
             [Shade(new(-.119f, .036f), new(.116f, .036f), new(.133f, -.013f), new(-.134f, -.014f))]),
     ];
 
-    internal static void Register(GameResources resources)
+    internal static void Register(EquipmentArt resources)
     {
         const string source = nameof(ArmorParts);
         foreach (var set in ArmorSet.All)
         {
-            resources.Register(set.MaterialKey, () => set.Material, source);
+            resources.RegisterMaterial(set.MaterialKey, () => set.Material, source);
             set.Head?.Register(resources);
         }
         foreach (var helmet in ExtraHelmets.All) helmet.Register(resources);
@@ -72,7 +72,7 @@ internal static class ArmorParts
             {
                 if (part == "boot" && !set.CoversFeet) continue;
                 var key = set.PartKey(part);
-                resources.Register(key, () => new CharacterPart(key, set.CustomPart?.Invoke(part, layer) ??
+                resources.RegisterPart(key, () => new CharacterPart(key, set.CustomPart?.Invoke(part, layer) ??
                     set.Panel(shape, layer, shadows, $"{set.Id}-{part}")), source);
             }
         }

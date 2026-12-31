@@ -1,6 +1,6 @@
-namespace App2d.Cast;
+namespace App2d.Core.Library.Armor;
 
-internal sealed partial record ArmorSet
+public sealed partial record ArmorSet
 {
     public static ArmorSet Ringmail { get; } = new("ringmail", "Ringmail",
         Fill: "#917155", Shadow: "#594233", Ink: "#392e26")

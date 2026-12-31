@@ -1,3 +1,4 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
@@ -8,22 +9,22 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using static App2d.Core.Rendering.Paints;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Weapons;
 
-/// <summary>Art, colliders and grip-local points for weapons, shields and their carriers. <see cref="WeaponCatalog"/> defines how they are used.</summary>
+/// <summary>Art and grip-local points for weapons, ammunition and their carriers.</summary>
 public static class WeaponParts
 {
     public static readonly Vector2f HammerTip = new(0.8f, 0f);
-    public static readonly Vector2f ArrowRest = WeaponGeometry.ArrowRest;
+    public static readonly Vector2f ArrowRest = WeaponShapes.ArrowRest;
     public static readonly Vector2f CrossbowTip = new(0.8f, 0.085f);
-    public static readonly Vector2f CrossbowLaunch = WeaponGeometry.CrossbowLaunch;
+    public static readonly Vector2f CrossbowLaunch = WeaponShapes.CrossbowLaunch;
     public static readonly Vector2f HeavyCrossbowTip = new(1.1165f, 0.1131f);
-    public static readonly Vector2f HeavyCrossbowLaunch = WeaponGeometry.HeavyCrossbowLaunch;
+    public static readonly Vector2f HeavyCrossbowLaunch = WeaponShapes.HeavyCrossbowLaunch;
     public static readonly Vector2f SheathTip = new(1.07f, 0.03f);
-    public static readonly Vector2f SpearTip = WeaponGeometry.SpearTip;
+    public static readonly Vector2f SpearTip = WeaponShapes.SpearTip;
     public static readonly Vector2f SwordTip = new(1.02f, 0.03f);
     public static readonly Vector2f SwordGuard = new(0.07f, 0f);
-    public static readonly Vector2f ThrowingRockTip = WeaponGeometry.RockLaunch;
+    public static readonly Vector2f ThrowingRockTip = WeaponShapes.RockLaunch;
     public static readonly Vector2f WoodenClubTip = new(0.98f, 0f);
 
     private static readonly SimplePolygon2D HammerShape1 = SimplePolygon2D.Create([
@@ -129,7 +130,7 @@ public static class WeaponParts
     private static readonly SimplePolygon2D HeavyCrossbowBoltFletchLower = SimplePolygon2D.Create([
         new(-0.527f, -0.0899f), new(-0.341f, -0.0899f), new(-0.279f, -0.02325f), new(-0.465f, -0.02325f)]);
 
-    internal static void Register(GameResources resources)
+    internal static void Register(EquipmentArt resources)
     {
         const string source = nameof(WeaponParts);
         (string Key, Func<RenderMaterial2D> Create)[] materials =
@@ -177,14 +178,14 @@ public static class WeaponParts
             ("weapons/crossbow-stirrup", static () => Paint("#465963", 0.010f, stroke: 0.030f)),
             ("weapons/heavy-crossbow-stirrup", static () => Paint("#3a4a53", 0.010f, stroke: 0.052f)),
         ];
-        foreach (var (key, create) in materials) resources.Register(key, create, source);
-        RenderMaterial2D Mat(string key) => resources.Get<RenderMaterial2D>(key);
+        foreach (var (key, create) in materials) resources.RegisterMaterial(key, create, source);
+        RenderMaterial2D Mat(string key) => resources.Material(key);
 
-        resources.Register("props/rock-thrower-bag", () => new CharacterPart("props/rock-thrower-bag", RenderGraphic.Group(
+        resources.RegisterPart("props/rock-thrower-bag", () => new CharacterPart("props/rock-thrower-bag", RenderGraphic.Group(
             RenderGraphic.Shape(RockThrowerPouch, Mat("props/hide-pouch"), 0.12f, name: "rock-thrower-bag/pouch"),
             RenderGraphic.Shape(RockThrowerStrap, Mat("props/teal-strap"), 0.116f, name: "rock-thrower-bag/strap"))), source);
 
-        resources.Register("props/quiver", () =>
+        resources.RegisterPart("props/quiver", () =>
         {
             Vector2f At(float x, float y = 0) => Slung(QuiverFoot, QuiverAlong, x, y);
             var graphics = new List<RenderGraphic>
@@ -202,7 +203,7 @@ public static class WeaponParts
             return new CharacterPart("props/quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
-        resources.Register("props/spear-quiver", () =>
+        resources.RegisterPart("props/spear-quiver", () =>
         {
             Vector2f At(float x, float y = 0) => Slung(SpearQuiverFoot, SpearQuiverAlong, x, y);
             var graphics = new List<RenderGraphic>
@@ -220,79 +221,71 @@ public static class WeaponParts
             return new CharacterPart("props/spear-quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
-        MetalShields.Register(resources);
-
-        resources.Register("props/sheath", () => new CharacterPart("props/sheath", RenderGraphic.Group(
+        resources.RegisterPart("props/sheath", () => new CharacterPart("props/sheath", RenderGraphic.Group(
             RenderGraphic.Extrude(SheathShape1, Mat("props/sheath-body"), 0.064f, name: "sheath/mesh-1"),
             RenderGraphic.Extrude(SheathShape2, Mat("props/sheath-brass"), 0.078f, name: "sheath/mesh-2"),
             RenderGraphic.Extrude(SheathShape3, Mat("props/sheath-brass"), 0.067f, name: "sheath/mesh-3")))
         { Tip = SheathTip }, source);
 
-        resources.Register("weapons/sword", () => new CharacterPart("weapons/sword", RenderGraphic.Group(
+        resources.RegisterPart("weapons/sword", () => new CharacterPart("weapons/sword", RenderGraphic.Group(
             RenderGraphic.Extrude(SwordGuardShape, Mat("weapons/sword-guard"), 0.06f, name: "sword/mesh-1"),
-            RenderGraphic.Extrude(WeaponGeometry.SwordBlade, Mat("weapons/sword-blade"), 0.03f, name: "sword/mesh-2"),
+            RenderGraphic.Extrude(WeaponShapes.SwordBlade, Mat("weapons/sword-blade"), 0.03f, name: "sword/mesh-2"),
             RenderGraphic.Path([new(-0.055f, 0f), new(0.025f, 0f)], Mat("weapons/sword-grip"), name: "sword/shape-1")))
         {
-            Colliders = WeaponGeometry.Sword,
             Guard = SwordGuard,
             Tip = SwordTip
         }, source);
 
-        resources.Register("weapons/hammer", () => new CharacterPart("weapons/hammer", RenderGraphic.Group(
+        resources.RegisterPart("weapons/hammer", () => new CharacterPart("weapons/hammer", RenderGraphic.Group(
             RenderGraphic.Extrude(HammerShape1, Mat("weapons/hammer-haft"), 0.049f, name: "hammer/mesh-1"),
             RenderGraphic.Extrude(HammerShape2, Mat("weapons/hammer-grip"), 0.066f, name: "hammer/mesh-2"),
             RenderGraphic.Extrude(HammerShape3, Mat("weapons/hammer-collar"), 0.075f, name: "hammer/mesh-3"),
-            RenderGraphic.Extrude(WeaponGeometry.HammerHead, Mat("weapons/hammer-block"), 0.235f, name: "hammer/mesh-4"),
+            RenderGraphic.Extrude(WeaponShapes.HammerHead, Mat("weapons/hammer-block"), 0.235f, name: "hammer/mesh-4"),
             RenderGraphic.Extrude(HammerShape5, Mat("weapons/hammer-face"), 0.25f, name: "hammer/mesh-5"),
             RenderGraphic.Extrude(HammerShape6, Mat("weapons/hammer-face"), 0.25f, name: "hammer/mesh-6"),
             RenderGraphic.Extrude(HammerShape7, Mat("weapons/hammer-band"), 0.247f, name: "hammer/mesh-7")))
         {
-            Colliders = WeaponGeometry.Hammer,
             Tip = HammerTip
         }, source);
 
-        resources.Register("weapons/short-spear", () => new CharacterPart("weapons/short-spear", RenderGraphic.Group(
+        resources.RegisterPart("weapons/short-spear", () => new CharacterPart("weapons/short-spear", RenderGraphic.Group(
             RenderGraphic.Path([new(-.43f, 0), new(.65f, 0)], Mat("weapons/short-spear-shaft"), name: "short-spear/shaft"),
-            RenderGraphic.Extrude(WeaponGeometry.ShortSpearHead, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
+            RenderGraphic.Extrude(WeaponShapes.ShortSpearHead, Mat("weapons/short-spear-head"), .035f, name: "short-spear/head")))
         {
-            Colliders = WeaponGeometry.ShortSpear,
             Tip = new(.85f, 0),
-            LaunchPoint = WeaponGeometry.JavelinLaunch
+            LaunchPoint = WeaponShapes.JavelinLaunch
         }, source);
 
-        resources.Register("weapons/axe", () => new CharacterPart("weapons/axe", RenderGraphic.Group(
+        resources.RegisterPart("weapons/axe", () => new CharacterPart("weapons/axe", RenderGraphic.Group(
             RenderGraphic.Path([new(-.22f, -.02f), new(.88f, 0)], Mat("weapons/axe-haft"), name: "axe/haft"),
-            RenderGraphic.Extrude(WeaponGeometry.AxeHead, Mat("weapons/axe-head"), .05f, name: "axe/head")))
+            RenderGraphic.Extrude(WeaponShapes.AxeHead, Mat("weapons/axe-head"), .05f, name: "axe/head")))
         {
-            Colliders = WeaponGeometry.Axe,
             Tip = new(.96f, 0)
         }, source);
 
-        resources.Register("weapons/spear", () => new CharacterPart("weapons/spear", RenderGraphic.Group(
+        resources.RegisterPart("weapons/spear", () => new CharacterPart("weapons/spear", RenderGraphic.Group(
             RenderGraphic.Solid(SpearMesh1, Mat("weapons/spear-shaft"), name: "spear/mesh-1"),
             RenderGraphic.Solid(SpearMesh2, Mat("weapons/spear-butt"), name: "spear/mesh-2"),
             RenderGraphic.Solid(SpearMesh3, Mat("weapons/spear-collar"), name: "spear/mesh-3"),
             RenderGraphic.Solid(SpearMesh4, Mat("weapons/spear-point"), name: "spear/mesh-4")))
         {
-            Tip = SpearTip,
-            Colliders = WeaponGeometry.Spear
+            Tip = SpearTip
         }, source);
 
-        resources.Register("weapons/throwing-rock", () => CharacterPart.FromShape(
+        resources.RegisterPart("weapons/throwing-rock", () => CharacterPart.FromShape(
             "throwing-rock", ThrowingRockShape, Mat("weapons/flint-rock"), -0.31f) with
         {
             Tip = ThrowingRockTip,
             LaunchPoint = ThrowingRockTip
         }, source);
 
-        resources.Register("weapons/wooden-club", () => CharacterPart.FromShape(
-            "weapons/wooden-club", WeaponGeometry.WoodenClubOutline, Mat("weapons/oak-club"), thickness: 0.09f) with
+        resources.RegisterPart("weapons/wooden-club", () => CharacterPart.FromShape(
+            "weapons/wooden-club", WeaponShapes.WoodenClubOutline, Mat("weapons/oak-club"), thickness: 0.09f) with
         {
-            Colliders = WeaponGeometry.WoodenClub,
             Tip = WoodenClubTip
         }, source);
 
-        resources.Register("props/bolt-quiver", () =>
+        resources.RegisterPart("props/bolt-quiver", () =>
         {
             Vector2f At(float x, float y = 0) => Slung(BoltQuiverFoot, BoltQuiverAlong, x, y);
             var graphics = new List<RenderGraphic>
@@ -310,9 +303,9 @@ public static class WeaponParts
             return new CharacterPart("props/bolt-quiver", RenderGraphic.Group([.. graphics]));
         }, source);
 
-        resources.Register("props/arrow", Arrow, source);
+        resources.RegisterPart("props/arrow", Arrow, source);
 
-        resources.Register("props/crossbow-bolt", () => new CharacterPart("props/crossbow-bolt", RenderGraphic.Group(
+        resources.RegisterPart("props/crossbow-bolt", () => new CharacterPart("props/crossbow-bolt", RenderGraphic.Group(
             RenderGraphic.Path([new(-0.3625f, 0f), new(0.225f, 0f)], Mat("weapons/bolt-shaft"), name: "crossbow-bolt/shaft"),
             RenderGraphic.Shape(CrossbowBoltFletchUpper, Mat("weapons/bolt-fletch"), -0.005f, name: "crossbow-bolt/fletch-upper"),
             RenderGraphic.Shape(CrossbowBoltFletchLower, Mat("weapons/bolt-fletch"), -0.005f, name: "crossbow-bolt/fletch-lower"),
@@ -322,7 +315,7 @@ public static class WeaponParts
             LaunchPoint = new(0.3625f, 0f)
         }, source);
 
-        resources.Register("props/heavy-crossbow-bolt", () => new CharacterPart("props/heavy-crossbow-bolt", RenderGraphic.Group(
+        resources.RegisterPart("props/heavy-crossbow-bolt", () => new CharacterPart("props/heavy-crossbow-bolt", RenderGraphic.Group(
             RenderGraphic.Path([new(-0.527f, 0f), new(0.31f, 0f)], Mat("weapons/heavy-bolt-shaft"), name: "heavy-crossbow-bolt/shaft"),
             RenderGraphic.Shape(HeavyCrossbowBoltFletchUpper, Mat("weapons/heavy-bolt-fletch"), -0.005f, name: "heavy-crossbow-bolt/fletch-upper"),
             RenderGraphic.Shape(HeavyCrossbowBoltFletchLower, Mat("weapons/heavy-bolt-fletch"), -0.005f, name: "heavy-crossbow-bolt/fletch-lower"),
@@ -333,7 +326,7 @@ public static class WeaponParts
             LaunchPoint = new(0.527f, 0f)
         }, source);
 
-        resources.Register("weapons/crossbow", () => new CharacterPart("weapons/crossbow", RenderGraphic.Group(
+        resources.RegisterPart("weapons/crossbow", () => new CharacterPart("weapons/crossbow", RenderGraphic.Group(
             RenderGraphic.Extrude(CrossbowStockShape, Mat("weapons/crossbow-stock"), 0.085f, name: "crossbow/stock"),
             RenderGraphic.Extrude(CrossbowGripShape, Mat("weapons/crossbow-grip"), 0.0925f, name: "crossbow/grip"),
             RenderGraphic.Extrude(CrossbowRailShape, Mat("weapons/crossbow-rail"), 0.07f, name: "crossbow/rail"),
@@ -347,7 +340,7 @@ public static class WeaponParts
             LaunchPoint = CrossbowLaunch
         }, source);
 
-        resources.Register("weapons/heavy-crossbow", () => new CharacterPart("weapons/heavy-crossbow", RenderGraphic.Group(
+        resources.RegisterPart("weapons/heavy-crossbow", () => new CharacterPart("weapons/heavy-crossbow", RenderGraphic.Group(
             RenderGraphic.Extrude(HeavyCrossbowStockShape, Mat("weapons/crossbow-heavy-stock"), 0.1276f, name: "heavy-crossbow/stock"),
             RenderGraphic.Extrude(HeavyCrossbowGripShape, Mat("weapons/crossbow-grip"), 0.1363f, name: "heavy-crossbow/grip"),
             RenderGraphic.Extrude(HeavyCrossbowRailShape, Mat("weapons/crossbow-rail"), 0.1044f, name: "heavy-crossbow/rail"),

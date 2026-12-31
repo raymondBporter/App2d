@@ -1,4 +1,3 @@
-using App2d.Cast.Armor;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
@@ -6,15 +5,15 @@ using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Armor;
 
 /// <summary>One finish for the shared armor shapes. The same parts supply the icons and the worn outfit.</summary>
-internal sealed partial record ArmorSet(string Id, string Name, string Fill, string Shadow, string Ink)
+public sealed partial record ArmorSet(string Id, string Name, string Fill, string Shadow, string Ink)
 {
     private sealed record Pattern(string Color, float Pitch, float Radius, float Hole = 0);
     private Pattern? Mark { get; init; }
     public Headgear? Head { get; private init; }
-    public Func<string, float, RenderGraphic>? CustomPart { get; private init; }
+    internal Func<string, float, RenderGraphic>? CustomPart { get; private init; }
     public bool CoversFeet { get; private init; }
     public string MaterialKey { get; private init; } = $"armor/{Id}";
     public RenderMaterial2D Material { get; } = new() { Fill = Fill, Outline = new(Ink, .012f) };
@@ -24,10 +23,10 @@ internal sealed partial record ArmorSet(string Id, string Name, string Fill, str
     static ArmorSet() => All = [Leather, StuddedLeather, Ringmail, Chainmail, Platemail, Bone];
 
     public string PartKey(string part) => $"armor/{Id}-{part}";
-    public Attachment Bind(string part, MountId mount) =>
-        GameResources.Shared.Get<CharacterPart>(PartKey(part)).Bind(mount, name: $"{Id}-{part}");
+    public Attachment Bind(string part, MountId mount, EquipmentArt? art = null) =>
+        (art ?? EquipmentArt.Standard).Part(PartKey(part)).Bind(mount, name: $"{Id}-{part}");
 
-    public RenderGraphic Panel(SimplePolygon2D shape, float layer, ConvexPolygon2D[] shadows, string? name = null)
+    internal RenderGraphic Panel(SimplePolygon2D shape, float layer, ConvexPolygon2D[] shadows, string? name = null)
     {
         var patches = new List<PaintPatch>();
         if (Mark is { } mark)

@@ -1,10 +1,10 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
-using static App2d.Cast.Armor.ArmorParts;
+using static App2d.Core.Library.Armor.ArmorParts;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Armor;
 
-internal sealed partial record ArmorSet
+public sealed partial record ArmorSet
 {
     public static ArmorSet Bone { get; } = new("bone", "Bone",
         Fill: "#f4e5bf", Shadow: "#b4a17e", Ink: "#302b35")

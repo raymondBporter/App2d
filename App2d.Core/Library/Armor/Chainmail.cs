@@ -1,10 +1,10 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
-using static App2d.Cast.Armor.ArmorParts;
+using static App2d.Core.Library.Armor.ArmorParts;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Armor;
 
-internal sealed partial record ArmorSet
+public sealed partial record ArmorSet
 {
     public static ArmorSet Chainmail { get; } = new("chainmail", "Chainmail",
         Fill: "#647487", Shadow: "#3b4859", Ink: "#263141")

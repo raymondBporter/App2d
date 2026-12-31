@@ -5,9 +5,11 @@ using App2d.Core.Collision;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Armor;
 using App2d.Core.Library.Humanoid;
 using App2d.Core.Library.Hybrids;
 using App2d.Core.Library.Quadrupeds;
+using App2d.Core.Library.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Physics;
@@ -893,7 +895,7 @@ public sealed class CharacterTests
     {
         var pose = CharacterPose.Rest(PersonSkeleton.Skeleton);
         const MountId mount = PersonSkeleton.BodyArt;
-        var shortHair = PersonHair.Short(GameResources.Shared, mount);
+        var shortHair = PersonHair.Short(mount);
         Attachment[] flatItems =
         [
             PersonWardrobe.Boot(mount), PersonWardrobe.Sandal(mount),

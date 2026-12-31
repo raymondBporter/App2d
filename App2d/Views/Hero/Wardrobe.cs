@@ -1,7 +1,7 @@
 using App2d.Animation;
-using App2d.Cast.Armor;
 using App2d.Core.Animation;
 using App2d.Core.Characters.Attachments;
+using App2d.Core.Library.Armor;
 using App2d.Core.Library.Humanoid;
 using App2d.Core.Rendering;
 using App2d.Simulation.Equipment;
@@ -34,14 +34,15 @@ internal sealed class Wardrobe
         Moves = moves;
         Equipment = equipment ?? EquipmentCatalog.CreateStarting();
         var cape = new PersonWizardClothing.CapeRig();
-        var hat = PersonWizardClothing.Hat(HeadArt);
+        var art = GameResources.Shared.Equipment;
+        var hat = PersonWizardClothing.Hat(HeadArt, art);
         Items =
         [
             .. ArmorSet.All.SelectMany(ArmorArt.Row).OfType<WardrobeItem>(),
             .. WeaponCatalog.All.Where(item => !item.Kind.IsNone).Select(WeaponArt.Item),
             new("wizard-hat", "Wizard hat", [hat], hat.Visual),
-            new("wizard-robe", "Wizard robe", PersonWizardClothing.Robe, PersonWizardClothing.RobeIcon()),
-            new("cape", "Crimson cape", cape.CapeArt.Pieces, PersonWizardClothing.CapeIcon()) { Dress = cape.Dress },
+            new("wizard-robe", "Wizard robe", PersonWizardClothing.Robe, PersonWizardClothing.RobeIcon(art)),
+            new("cape", "Crimson cape", cape.CapeArt.Pieces, PersonWizardClothing.CapeIcon(art)) { Dress = cape.Dress },
             .. ExtraHelmets.All.Select(ArmorArt.HeadItem),
         ];
         _art = Items.ToDictionary(item => item.Id);

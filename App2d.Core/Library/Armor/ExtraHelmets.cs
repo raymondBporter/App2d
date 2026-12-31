@@ -1,14 +1,13 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Cast.Armor.ArmorParts;
+using static App2d.Core.Library.Armor.ArmorParts;
 
-namespace App2d.Cast.Armor;
+namespace App2d.Core.Library.Armor;
 
-/// <summary>Standalone choices for the Head slot, independent of the armor sets.</summary>
-internal static class ExtraHelmets
+/// <summary>Helmets that can be worn independently of the armor sets.</summary>
+public static class ExtraHelmets
 {
-    
     public static ImmutableArray<Headgear> All { get; } =
     [
         new("bascinet", "Bascinet", true, Bascinet),

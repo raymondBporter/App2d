@@ -1,3 +1,4 @@
+using App2d.Core.Characters;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Shapes;
@@ -7,10 +8,10 @@ using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Library.Humanoid.PersonSkeleton;
 
-namespace App2d.Cast;
+namespace App2d.Core.Library.Humanoid;
 
 /// <summary>Wizard clothes for the standard person rig, in character units.</summary>
-internal static class PersonWizardClothing
+public static class PersonWizardClothing
 {
     private const string HatKey = "clothing/wizard-hat", RobeKey = "clothing/wizard-robe", CapeKey = "clothing/cape";
     // The near boot is at -.1039 (leg) - .036 (plate). Keep the skirt in front of it and behind the near sleeve.
@@ -57,19 +58,17 @@ internal static class PersonWizardClothing
     private static readonly RenderGraphic Fastener =
         RenderGraphic.Solid(Diamond(0, 0, -.177f, .048f, .048f), Gold, -.07f, name: "cape-fastener");
 
-    internal static void Register(GameResources resources)
+    internal static void Register(EquipmentArt resources)
     {
         const string source = nameof(PersonWizardClothing);
-        resources.Register(HatKey, BuildHat, source);
-        resources.Register(RobeKey, BuildRobe, source);
-        resources.Register(CapeKey, BuildCape, source);
+        resources.RegisterPart(HatKey, BuildHat, source);
+        resources.RegisterPart(RobeKey, BuildRobe, source);
+        resources.RegisterPart(CapeKey, BuildCape, source);
     }
 
-    private static CharacterPart Part(string key) => GameResources.Shared.Get<CharacterPart>(key);
+    public static Attachment Hat(MountId mount, EquipmentArt? art = null) => (art ?? EquipmentArt.Standard).Part(HatKey).Bind(mount, name: "hat-brim");
 
-    public static Attachment Hat(MountId mount) => Part(HatKey).Bind(mount, name: "hat-brim");
-
-    public static RenderGraphic RobeIcon() => Part(RobeKey).Visual;
+    public static RenderGraphic RobeIcon(EquipmentArt? art = null) => (art ?? EquipmentArt.Standard).Part(RobeKey).Visual;
 
     public static ImmutableArray<Attachment> Robe { get; } =
     [
@@ -85,10 +84,10 @@ internal static class PersonWizardClothing
         Attachment.Graphic("robe-lower-sleeve-right", RightForearmArt, LowerSleeve),
     ];
 
-    public static RenderGraphic CapeIcon() => Part(CapeKey).Visual;
+    public static RenderGraphic CapeIcon(EquipmentArt? art = null) => (art ?? EquipmentArt.Standard).Part(CapeKey).Visual;
 
     /// <summary>The mesh is shared. The wind and the two views belong to one wearer.</summary>
-    internal sealed class CapeRig
+    public sealed class CapeRig
     {
         private Vector2f _airflow;
         public Worn CapeArt { get; }

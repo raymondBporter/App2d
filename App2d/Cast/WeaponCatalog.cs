@@ -2,6 +2,7 @@ using App2d.Animation;
 using App2d.Core.Characters.Attachments;
 using App2d.Core.Kinematics;
 using App2d.Core.Library.Humanoid;
+using App2d.Core.Library.Weapons;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Validation;
@@ -229,7 +230,7 @@ internal static class WeaponCatalog
         new(WeaponId.Bow, "bow", "Bow", WeaponRig.Bow)
         {
             With = new("props/quiver", PersonSkeleton.BodyArt),
-            LaunchPoint = WeaponGeometry.ArrowRest,
+            LaunchPoint = WeaponShapes.ArrowRest,
             Ranged = WeaponRanged.Draw(
                 ammunition: ProjectileId.Arrow,
                 damage: 2,
@@ -243,7 +244,7 @@ internal static class WeaponCatalog
         new(WeaponId.Crossbow, "crossbow", "Crossbow", WeaponRig.Crossbow, "weapons/crossbow")
         {
             With = new("props/bolt-quiver", PersonSkeleton.BodyArt),
-            LaunchPoint = WeaponGeometry.CrossbowLaunch,
+            LaunchPoint = WeaponShapes.CrossbowLaunch,
             Ranged = WeaponRanged.Draw(
                 ammunition: ProjectileId.Bolt,
                 damage: 3,
@@ -262,7 +263,7 @@ internal static class WeaponCatalog
         new(WeaponId.HeavyCrossbow, "heavy-crossbow", "Heavy crossbow", WeaponRig.Crossbow, "weapons/heavy-crossbow")
         {
             With = new("props/bolt-quiver", PersonSkeleton.BodyArt),
-            LaunchPoint = WeaponGeometry.HeavyCrossbowLaunch,
+            LaunchPoint = WeaponShapes.HeavyCrossbowLaunch,
             Ranged = WeaponRanged.Draw(
                 ammunition: ProjectileId.HeavyBolt,
                 damage: 5,
@@ -283,7 +284,7 @@ internal static class WeaponCatalog
         new(WeaponId.RockBag, "rock-bag", "Rock bag", WeaponRig.Thrown, "weapons/throwing-rock")
         {
             With = new("props/rock-thrower-bag", PersonSkeleton.BodyArt, HidesWeapon: true),
-            LaunchPoint = WeaponGeometry.RockLaunch,
+            LaunchPoint = WeaponShapes.RockLaunch,
             Ranged = WeaponRanged.Thrown(
                 ammunition: ProjectileId.Rock,
                 damage: 2,
@@ -297,7 +298,7 @@ internal static class WeaponCatalog
         new(WeaponId.ThrowingSpears, "throwing-spears", "Throwing spears", WeaponRig.Thrown, "weapons/short-spear")
         {
             With = new("props/spear-quiver", PersonSkeleton.BodyArt, HidesWeapon: true),
-            LaunchPoint = WeaponGeometry.JavelinLaunch,
+            LaunchPoint = WeaponShapes.JavelinLaunch,
             Ranged = WeaponRanged.Thrown(
                 ammunition: ProjectileId.Javelin,
                 damage: 3,
@@ -313,6 +314,10 @@ internal static class WeaponCatalog
 
     private static readonly Lazy<ImmutableArray<WeaponDefinition>> AllCached =
         new(() => [.. Entries.Select(item => GameResources.Shared.Get<WeaponDefinition>(item.Id))]);
+
+    // A short spear and a throwing spear share art. The held part uses the melee contacts.
+    internal static ImmutableArray<PartCollider> PartContacts(string key) =>
+        Entries.FirstOrDefault(entry => entry.PartKey == key && !entry.Colliders.IsEmpty)?.Colliders ?? [];
 
     internal static void Register(GameResources resources)
     {
