@@ -1,16 +1,20 @@
 using App2d;
 using App2d.Core.Hosting;
 
-// App2d                 plays the opened world from the saved game.
-// App2d --level <name>  plays one level on its own: a folder under Assets/Static/levels, or the path of a world.json.
-var level = args is ["--level", var name] ? name : null;
-if (args.Length > 0 && level is null)
+if (args is not ([] or ["--wild"] or ["--wild", _] or ["--level", _]))
 {
-    Console.Error.WriteLine("Usage: App2d [--level <name or path to world.json>]");
+    Console.Error.WriteLine("Usage: App2d [--level <name or path to world.json> | --wild [level]]");
     Environment.ExitCode = 2;
     return;
 }
 
 ApplicationConfiguration.Initialize();
-using var host = new GameHost(new SideScrollerGame(new GameOptions { Level = level }));
+using var trail = args is ["--wild"] ? new RescueTrail() : null;
+var options = new GameOptions
+{
+    Level = trail?.Manifest ?? (args.Length == 2 ? args[1] : null),
+    Wilds = args is ["--wild", ..],
+    Rescue = trail is not null
+};
+using var host = new GameHost(new SideScrollerGame(options));
 host.Run();

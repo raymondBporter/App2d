@@ -17,6 +17,7 @@ namespace App2d.Views.Level;
 public sealed class LevelView : IDisposable
 {
     private readonly Scene2D _scene;
+    private readonly bool _rescue;
     private readonly TextureCache2D _textures;
     private readonly TerrainSource _terrain;
     private readonly SimulationLevel _level;
@@ -27,9 +28,10 @@ public sealed class LevelView : IDisposable
     private readonly List<RenderPass2D> _passes = [];
     private long _revision = -1;
 
-    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level)
+    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level, bool rescue = false)
     {
         _scene = scene;
+        _rescue = rescue;
         _textures = textures;
         _terrain = terrain;
         _level = level;
@@ -80,6 +82,11 @@ public sealed class LevelView : IDisposable
 
     private void DrawTerrain(Renderer2D renderer)
     {
+        if (_rescue)
+        {
+            FrontierView.DrawTrail(renderer);
+            return;
+        }
         foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
         {
             foreach (var visual in GetTerrainVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))

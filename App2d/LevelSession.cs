@@ -5,6 +5,7 @@ using App2d.Core.Rendering.Textures;
 using App2d.Rendering;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Equipment;
+using App2d.Simulation.Wilds;
 using App2d.Simulation.Player;
 using App2d.Views.Audio;
 using App2d.Views.Combat;
@@ -32,6 +33,7 @@ internal sealed class LevelSession : IDisposable
     private readonly SpatialSoundEffectSink2D<SoundEffect> _worldSounds;
     private readonly FollowCamera _camera;
     private readonly LevelView _level;
+    private readonly FrontierView? _frontier;
     private readonly HeroView _hero;
     private readonly BowView _weapons;
     private readonly ShotViews _shots;
@@ -52,22 +54,24 @@ internal sealed class LevelSession : IDisposable
     private bool _lastSaveSucceeded;
     private bool _paused;
 
-    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, GameControls controls)
+    public LevelSession(LevelData asset, SavedProgress? progress, Scene2D scene, Camera2D camera, TextureCache2D textures, SoundEffectBank2D<SoundEffect> sounds, GameControls controls, bool wilds = false, bool rescue = false)
     {
         Asset = asset;
         _controls = controls;
-        _input = new(controls);
+        _input = new(controls, wilds);
         _sounds = sounds;
         _scene = scene;
         _terrain = new(asset.TileMap);
-        World = new(LevelFiles.CreateSetup(asset, progress));
+        World = new(LevelFiles.CreateSetup(asset, progress) with { Wilds = wilds, Rescue = rescue });
         var traversal = World.Setup.Traversal;
         _camera = new(camera, asset.TileMap.WorldBounds, World.Player.Position);
         camera.Zoom = asset.Info.Zoom;
         _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
-        _level = new(scene, textures, _terrain, World.Level);
+        _level = new(scene, textures, _terrain, World.Level, rescue);
+        if (World.Wilds is { } frontier)
+            _frontier = new(scene, frontier, asset, controls);
         _hero = new(scene, World.Arsenal.Director, Equipment);
         World.Arsenal.EquipWeapons(Equipment.Weapons);
         World.Arsenal.EquipSpells(Equipment.Spells);
@@ -180,6 +184,21 @@ internal sealed class LevelSession : IDisposable
         var traversal = World.Setup.Traversal;
         switch (occurrence)
         {
+            case WildImpact impact:
+                _worldSounds.PlayAt(impact.Kind switch
+                {
+                    WildCue.Call => SoundEffect.HealCharge,
+                    WildCue.Free => SoundEffect.HealComplete,
+                    WildCue.Break => SoundEffect.HammerImpact,
+                    WildCue.Throw => SoundEffect.SwordSwing,
+                    WildCue.Lift => SoundEffect.BowDraw,
+                    WildCue.Hit => SoundEffect.SwordHit,
+                    WildCue.Thunder => SoundEffect.FireballImpact,
+                    _ => SoundEffect.PlayerLandHard
+                }, impact.Position);
+                if ((impact.Position - _player.Position).LengthSquared() < 470f * 470f && impact.Strength > 0)
+                    _camera.Shake(impact.Strength);
+                break;
             case DamageDealt { Damage: var damage }:
                 _contacts.Present(damage);
                 _enemies.PresentContact(damage);
@@ -348,6 +367,7 @@ internal sealed class LevelSession : IDisposable
     public void DrawHud(Renderer2D renderer)
     {
         PlayerHud.Draw(renderer, _player, _controls);
+        _frontier?.DrawHud(renderer);
         if (ShowsSaveResult)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));
@@ -385,6 +405,7 @@ internal sealed class LevelSession : IDisposable
     {
         Equipment.LoadoutChanged -= ApplyEquipment;
         EndJumpSound();
+        _frontier?.Dispose();
         _level.Dispose();
         _enemies.Dispose();
         _mounts.Dispose();

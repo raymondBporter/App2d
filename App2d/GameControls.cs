@@ -19,7 +19,10 @@ internal enum GameAction
     Left,
     Right,
     Up,
-    Down
+    Down,
+    Gravity,
+    Rally,
+    Rockfall
 }
 
 internal readonly record struct ActionDefinition(GameAction Action, string Name, ButtonBinding Default, MouseButtons Mouse = MouseButtons.None);
@@ -40,7 +43,10 @@ internal sealed class GameControls
         new(Left, "Move left", new(GamepadButton2D.DPadLeft, Keys.A, Keys.Left)),
         new(Right, "Move right", new(GamepadButton2D.DPadRight, Keys.D, Keys.Right)),
         new(Up, "Climb up", new(GamepadButton2D.None, Keys.W, Keys.Up)),
-        new(Down, "Climb down / drop", new(GamepadButton2D.DPadDown, Keys.S, Keys.Down))
+        new(Down, "Climb down / drop", new(GamepadButton2D.DPadDown, Keys.S, Keys.Down)),
+        new(Gravity, "Lift rock (wilds)", new(GamepadButton2D.RightThumb, Keys.B)),
+        new(Rally, "Call herd (wilds)", new(GamepadButton2D.LeftThumb, Keys.H)),
+        new(Rockfall, "Rockfall (wilds)", new(GamepadButton2D.None, Keys.T))
     ];
 
     private readonly ButtonBinding[] _bindings = new ButtonBinding[Actions.Length];

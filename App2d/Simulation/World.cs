@@ -7,6 +7,7 @@ using App2d.Core.Validation;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
+using App2d.Simulation.Wilds;
 using System.Collections.Immutable;
 
 namespace App2d.Simulation;
@@ -22,6 +23,8 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
 {
     public IReadOnlyList<ObjectPlacement2D> Objects { get; init; } = [];
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
+    public bool Wilds { get; init; }
+    public bool Rescue { get; init; }
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
@@ -117,8 +120,10 @@ public sealed class World : IDisposable
         };
         Player.Blocked += position => _events.Add(new PlayerBlocked(position) { Weapon = Arsenal.GuardWeapon });
         Arsenal.WeaponOccurred += _events.Add;
+        if (setup.Wilds) Wilds = new(this, setup.Rescue, _events);
     }
 
+    public Frontier? Wilds { get; }
     public WorldSetup Setup { get; }
     public PhysicsWorld2D Physics { get; }
     public Level.Level Level { get; }
@@ -196,6 +201,7 @@ public sealed class World : IDisposable
         else
         {
             ResolveDamage();
+            Wilds?.Step(command);
             if (!Player.IsAlive)
             {
                 RestartSeconds = DeathRestartSeconds;
