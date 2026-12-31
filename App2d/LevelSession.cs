@@ -65,15 +65,30 @@ internal sealed class LevelSession : IDisposable
         _sounds = sounds;
         _scene = scene;
         _terrain = new(asset.TileMap);
-        World = new(LevelFiles.CreateSetup(asset, progress) with { Wilds = wilds, Rescue = rescue, Crossing = options?.Crossing == true });
+        FrontierLayout? layout = null;
+        Action<Renderer2D>? drawTerrain = null;
+        if (options?.Crossing == true)
+        {
+            layout = RiverRoad.Layout;
+            drawTerrain = CrossingView.DrawTerrain;
+        }
+        else if (rescue)
+        {
+            layout = RescueTrail.Layout;
+            drawTerrain = RescueTrailView.DrawTerrain;
+        }
+        else if (wilds)
+        {
+            layout = FrontierLayout.Roaming;
+        }
+
+        World = new(LevelFiles.CreateSetup(asset, progress) with { Wilds = layout });
         var traversal = World.Setup.Traversal;
         _camera = new(camera, asset.TileMap.WorldBounds, World.Player.Position);
         camera.Zoom = asset.Info.Zoom;
         _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
-        Action<Renderer2D>? drawTerrain = World.Setup.Crossing ? CrossingView.DrawTerrain
-            : rescue ? FrontierView.DrawTrail : null;
         _level = new(scene, textures, _terrain, World.Level, drawTerrain);
         if (World.Wilds is { } frontier)
             _frontier = new(scene, frontier, asset, controls);

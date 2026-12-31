@@ -56,10 +56,15 @@ stops at the last release, so you can keep experimenting afterward.
 
 The trail, sky, weather, animals, stones, effects and pens use geometry drawn in code.
 The original renderer, cast, equipment and assets are shared with the base game.
-The optional simulation lives in `App2d/Simulation/Wilds`. To run its regression tests on Windows,
+The optional simulation lives in `App2d/Simulation/Wilds`. Set `WorldSetup.Wilds` to
+`FrontierLayout.Roaming` to populate the area around the player, or leave it null to disable wildlife.
+For fixed layouts, edit the animals and stones in [RiverRoad](App2d/Levels/RiverRoad.cs) or
+[RescueTrail](App2d/Levels/RescueTrail.cs). Crossing saves and network updates match animals by spawn order.
+
+Run the wildlife and layout tests on Windows with
 
 ```powershell
-dotnet test App2d.Tests --filter "FullyQualifiedName~WildlifeTests|FullyQualifiedName~StoneFieldTests|FullyQualifiedName~FrontierTests"
+dotnet test App2d.Tests --filter "FullyQualifiedName~WildlifeTests|FullyQualifiedName~StoneFieldTests|FullyQualifiedName~FrontierTests|FullyQualifiedName~CrossingSessionTests|FullyQualifiedName~RiverJourneyTests"
 ```
 
 ## Running

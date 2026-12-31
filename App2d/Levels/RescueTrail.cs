@@ -1,6 +1,7 @@
 using App2d.WorldGeneration;
 using App2d.Core.Json;
 using App2d.Core.Tiles;
+using App2d.Simulation.Wilds;
 using System.Text.Json;
 
 namespace App2d.Levels;
@@ -10,6 +11,34 @@ internal sealed class RescueTrail : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "app2d-rescue-" + Guid.NewGuid().ToString("N"));
     public string Manifest => Path.Combine(_root, WorldFolder.ManifestFile);
+
+    internal static FrontierLayout Layout { get; } = new()
+    {
+        Populate = PopulateWilds,
+        CreateGates = static () =>
+        [
+            new(620, boards: 1, releaseDirection: 1),
+            new(1910, boards: 2, releaseDirection: 1),
+            new(3320, boards: 3, releaseDirection: -1)
+        ]
+    };
+
+    private static WildlifePack PopulateWilds(StoneField stones)
+    {
+        var herd = new WildlifePack(74, 3760, 0);
+        herd.AddFamily(1050, 1);
+        herd.AddRaptor(1480, -1);
+        herd.AddFamily(2730, -1);
+        herd.AddRaptor(2130, 1);
+        herd.AddRaptor(3630, -1);
+        int[] positions = [126, 450, 875, 1140, 1400, 1600, 1765, 2100, 2350, 2540, 2860, 3090, 3420, 3630];
+        for (var i = 0; i < positions.Length; ++i)
+        {
+            var radius = 17 + i * 7 % 11;
+            stones.Add(new(positions[i], radius + 1), radius);
+        }
+        return herd;
+    }
 
     public RescueTrail()
     {

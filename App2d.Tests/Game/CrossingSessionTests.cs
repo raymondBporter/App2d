@@ -1,6 +1,7 @@
 using App2d.Simulation.Crossing;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
+using App2d.Simulation.Wilds;
 
 namespace App2d.Tests.Game;
 
@@ -11,11 +12,37 @@ public sealed class CrossingSessionTests
 
     private static World NewWorld() => new(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
         [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
-    { Wilds = true, Crossing = true, PlayerMaximumHealth = 30 });
+    { Wilds = RiverRoad.Layout, PlayerMaximumHealth = 30 });
 
     private static void Idle(CrossingSession session, int count = 15)
     {
         for (var i = 0; i < count; ++i) session.Step(default);
+    }
+
+    [Fact]
+    public void RiverRoadPreservesSpawnOrderForSavesAndReplicas()
+    {
+        using var world = NewWorld();
+        var wilds = Assert.IsType<Frontier>(world.Wilds);
+        var herd = wilds.Herd;
+        var field = wilds.Field;
+        Assert.Empty(wilds.Gates);
+        Assert.Equal([1130f, 1002, 912, 2310, 2438, 2528, 4880, 4752, 4662, 5960, 6088, 6178, 3890, 6540],
+            herd.Animals.Select(a => a.Position.X));
+        Assert.Equal([(3890f, 1), (6540f, -1)],
+            herd.Animals.Where(a => a.IsPredator).Select(a => (a.Position.X, a.Facing)));
+        Assert.Equal([684f, 1360, 1710, 2180, 2590, 3440, 3930, 4530, 5040, 6190, 6570],
+            field.Stones.Select(s => s.Center.X));
+        Assert.All(field.Stones, (s, i) =>
+        {
+            Assert.Equal(27f, s.Center.Y);
+            Assert.Equal(17f + i % 3 * 4, s.Radius);
+        });
+
+        world.Travel(new(4700, 34));
+        world.Step(default);
+        Assert.Same(herd, wilds.Herd);
+        Assert.Same(field, wilds.Field);
     }
 
     [Fact]

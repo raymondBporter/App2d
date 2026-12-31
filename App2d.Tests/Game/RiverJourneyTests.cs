@@ -8,7 +8,7 @@ public sealed class RiverJourneyTests
 {
     private static World Map() => new(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
         [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
-    { Crossing = true, Wilds = true, PlayerMaximumHealth = 30 });
+    { Wilds = RiverRoad.Layout, PlayerMaximumHealth = 30 });
 
     private static void Walk(CrossingSession s, float target)
     {

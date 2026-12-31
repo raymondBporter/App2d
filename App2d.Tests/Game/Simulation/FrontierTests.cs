@@ -9,13 +9,18 @@ namespace App2d.Tests.Game.Simulation;
 /// <summary>World-level checks on the flat rescue trail, with no camera, save file or rendering.</summary>
 public sealed class FrontierTests
 {
-    private static World Trail(bool enabled = true, bool rescue = true)
+    private static World Trail() => Trail(RescueTrail.Layout);
+
+    private static World Trail(FrontierLayout? layout)
     {
         var map = new EditableTileMap2D(120, 64, 32, 32, new(0, -512));
         map.Fill((x, y) => y < 16 || x is 0 or 119 ? TileKind2D.Solid : TileKind2D.Empty);
         return new World(new(LevelFiles.HeroTraversal(), map,
             [new(1, ThingKind.PlayerSpawn, "Start", true, new(320, 34))])
-        { Wilds = enabled, Rescue = rescue, PlayerMaximumHealth = Roster.HeroHealth });
+        {
+            Wilds = layout,
+            PlayerMaximumHealth = Roster.HeroHealth
+        });
     }
 
     [Theory]
@@ -161,8 +166,8 @@ public sealed class FrontierTests
     [Fact]
     public void OrdinaryLevelsStayUnchangedAndWildCampaignHasNoRescueObjectives()
     {
-        using var ordinary = Trail(false, false);
-        using var campaign = Trail(true, false);
+        using var ordinary = Trail(null);
+        using var campaign = Trail(FrontierLayout.Roaming);
         ordinary.Step(default);
         campaign.Step(default);
         Assert.Null(ordinary.Wilds);
@@ -170,6 +175,43 @@ public sealed class FrontierTests
         Assert.Empty(wild.Gates);
         Assert.NotEmpty(wild.Herd.Animals);
         Assert.NotEmpty(wild.Field.Stones);
+    }
+
+    [Fact]
+    public void OnlyRoamingWildlifeRepopulatesAfterLongDistanceTravel()
+    {
+        using var campaign = Trail(FrontierLayout.Roaming);
+        using var rescue = Trail();
+        var wild = Assert.IsType<Frontier>(campaign.Wilds);
+        var trail = Assert.IsType<Frontier>(rescue.Wilds);
+        var roamingHerd = wild.Herd;
+        var roamingField = wild.Field;
+        var fixedHerd = trail.Herd;
+        var fixedField = trail.Field;
+
+        campaign.Travel(new(2400, 34));
+        rescue.Travel(new(2400, 34));
+        campaign.Step(default);
+        rescue.Step(default);
+
+        Assert.NotSame(roamingHerd, wild.Herd);
+        Assert.NotSame(roamingField, wild.Field);
+        Assert.Same(fixedHerd, trail.Herd);
+        Assert.Same(fixedField, trail.Field);
+    }
+
+    [Fact]
+    public void RescueTrailCreatesIndependentPensAndHerdsForEachWorld()
+    {
+        using var first = Trail();
+        using var second = Trail();
+        var a = Assert.IsType<Frontier>(first.Wilds);
+        var b = Assert.IsType<Frontier>(second.Wilds);
+        Assert.NotSame(a.Herd.Animals[0], b.Herd.Animals[0]);
+        Assert.NotSame(a.Field.Stones[0], b.Field.Stones[0]);
+        Assert.NotSame(a.Gates[0], b.Gates[0]);
+        Assert.Equal([(620f, 1, 1), (1910f, 2, 1), (3320f, 3, -1)],
+            a.Gates.Select(g => (g.Center.X, g.Boards, g.ReleaseDirection)));
     }
 
     [Fact]

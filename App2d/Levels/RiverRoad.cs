@@ -1,5 +1,6 @@
 using App2d.Core.Json;
 using App2d.Core.Tiles;
+using App2d.Simulation.Wilds;
 using App2d.WorldGeneration;
 using System.Text.Json;
 
@@ -10,6 +11,26 @@ internal sealed class RiverRoad : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"app2d-crossing-{Guid.NewGuid():N}");
     public string Manifest => Path.Combine(_root, WorldFolder.ManifestFile);
+
+    internal static FrontierLayout Layout { get; } = new()
+    {
+        Populate = PopulateWilds,
+        Theme = "medieval"
+    };
+
+    private static WildlifePack PopulateWilds(StoneField stones)
+    {
+        var herd = new WildlifePack(100, 7560, 0, x => x > 2816 && x < 3328 ? -14 : 0);
+        herd.AddFamily(1130, 1);
+        herd.AddFamily(2310, -1);
+        herd.AddFamily(4880, 1);
+        herd.AddFamily(5960, -1);
+        herd.AddRaptor(3890, 1);
+        herd.AddRaptor(6540, -1);
+        int[] drops = [684, 1360, 1710, 2180, 2590, 3440, 3930, 4530, 5040, 6190, 6570];
+        for (var i = 0; i < drops.Length; ++i) stones.Add(new(drops[i], 27), 17 + i % 3 * 4);
+        return herd;
+    }
 
     internal static EditableTileMap2D Terrain()
     {

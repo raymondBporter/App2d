@@ -23,9 +23,8 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
 {
     public IReadOnlyList<ObjectPlacement2D> Objects { get; init; } = [];
     public ImmutableArray<GiantTree> GiantTrees { get; init; } = [];
-    public bool Wilds { get; init; }
-    public bool Rescue { get; init; }
-    public bool Crossing { get; init; }
+    /// <summary>Leave null for an ordinary level, or choose roaming wildlife or a fixed layout.</summary>
+    public FrontierLayout? Wilds { get; init; }
     public int PlayerMaximumHealth { get; init; } = 5;
     public SpellTuning Spells { get; init; } = new();
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
@@ -121,7 +120,7 @@ public sealed class World : IDisposable
         };
         Player.Blocked += position => _events.Add(new PlayerBlocked(position) { Weapon = Arsenal.GuardWeapon });
         Arsenal.WeaponOccurred += _events.Add;
-        if (setup.Wilds) Wilds = new(this, setup.Rescue, _events);
+        if (setup.Wilds is { } layout) Wilds = new(this, layout, _events);
     }
 
     public Frontier? Wilds { get; }

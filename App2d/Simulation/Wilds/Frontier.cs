@@ -1,4 +1,3 @@
-using App2d.Core.Library.Materials;
 using App2d.Core.Tiles;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
@@ -8,16 +7,6 @@ namespace App2d.Simulation.Wilds;
 
 public enum WildCue { Bounce, Hit, Lift, Throw, Break, Free, Thunder, Call }
 public sealed record WildImpact(Vector2f Position, WildCue Kind, float Strength) : WorldEvent;
-
-public sealed class PenGate(float x, int boards)
-{
-    public static MaterialProfile Profile => MaterialProfiles.Get(Material.Wood);
-    public Vector2f Center { get; } = new(x, 46);
-    public int Boards { get; internal set; } = boards;
-    public int Initial { get; } = boards;
-    public float HitAt { get; internal set; } = -10;
-    public bool Open => Boards == 0;
-}
 
 /// <summary>Couples the herd, the stones and the game's normal combat clock. No camera or device state.</summary>
 public sealed class Frontier
@@ -36,19 +25,18 @@ public sealed class Frontier
     private readonly Attack _collision;
     private Vector2f _impulse;
 
-    internal Frontier(World world, bool rescue, List<WorldEvent> events)
+    internal Frontier(World world, FrontierLayout layout, List<WorldEvent> events)
     {
         _world = world;
         _events = events;
         _collision = new(world.Player.Id, Faction.Player) { Knockback = _ => _impulse };
-        Rescue = rescue;
-        Gates = rescue ? [new(620, 1), new(1910, 2), new(3320, 3)] : [];
+        Layout = layout;
+        Gates = layout.CreateGates();
         Populate();
     }
 
-    public bool Rescue { get; }
+    public FrontierLayout Layout { get; }
     internal bool Replica { get; set; }
-    public bool Crossing => _world.Setup.Crossing;
     public WildlifePack Herd { get; private set; } = null!;
     public StoneField Field { get; private set; } = null!;
     public IReadOnlyList<PenGate> Gates { get; }
@@ -67,48 +55,24 @@ public sealed class Frontier
         _ground = _world.Player.Feet.Y;
         Field = new(_world);
         Field.Impact += OnImpact;
-        if (Crossing)
-        {
-            Herd = new(100, 7560, 0, x => x > 2816 && x < 3328 ? -14 : 0);
-            Herd.AddFamily(1130, 1);
-            Herd.AddFamily(2310, -1);
-            Herd.AddFamily(4880, 1);
-            Herd.AddFamily(5960, -1);
-            Herd.AddRaptor(3890, 1);
-            Herd.AddRaptor(6540, -1);
-            int[] drops = [684, 1360, 1710, 2180, 2590, 3440, 3930, 4530, 5040, 6190, 6570];
-            for (var i = 0; i < drops.Length; ++i) Field.Add(new(drops[i], 27), 17 + i % 3 * 4);
-        }
-        else if (Rescue)
-        {
-            Herd = new(74, 3760, 0);
-            Herd.AddFamily(1050, 1);
-            Herd.AddRaptor(1480, -1);
-            Herd.AddFamily(2730, -1);
-            Herd.AddRaptor(2130, 1);
-            Herd.AddRaptor(3630, -1);
-            int[] positions = [126, 450, 875, 1140, 1400, 1600, 1765, 2100, 2350, 2540, 2860, 3090, 3420, 3630];
-            for (var i = 0; i < positions.Length; ++i)
-            {
-                var radius = 17 + i * 7 % 11;
-                Field.Add(new(positions[i], radius + 1), radius);
-            }
-        }
-        else
-        {
-            var bounds = _world.Setup.TileMap.WorldBounds;
-            var lo = Math.Max(bounds.Min.X, _home - 1536);
-            var hi = Math.Min(bounds.Max.X, _home + 1536);
-            Herd = new(lo, hi, _ground, Floor);
-            var sign = hi - _home > _home - lo ? 1 : -1;
-            if (hi - lo > 760)
-            {
-                Herd.AddFamily(_home + sign * 520, sign);
-                Herd.AddRaptor(_home + sign * 980, -sign);
-            }
-            for (var x = lo + 100; x < hi - 40; x += 275) Field.Add(new(x, Floor(x) + 25), 20);
-        }
+        Herd = Layout.Populate is { } populate ? populate(Field) : PopulateNearPlayer(Field);
         Herd.Strike += OnStrike;
+    }
+
+    private WildlifePack PopulateNearPlayer(StoneField stones)
+    {
+        var bounds = _world.Setup.TileMap.WorldBounds;
+        var lo = Math.Max(bounds.Min.X, _home - 1536);
+        var hi = Math.Min(bounds.Max.X, _home + 1536);
+        var herd = new WildlifePack(lo, hi, _ground, Floor);
+        var sign = hi - _home > _home - lo ? 1 : -1;
+        if (hi - lo > 760)
+        {
+            herd.AddFamily(_home + sign * 520, sign);
+            herd.AddRaptor(_home + sign * 980, -sign);
+        }
+        for (var x = lo + 100; x < hi - 40; x += 275) stones.Add(new(x, Floor(x) + 25), 20);
+        return herd;
     }
 
     // Prefer a walkable shelf near the current travel height rather than the roof of a cave.
@@ -135,7 +99,7 @@ public sealed class Frontier
         Wind = .16f * MathF.Sin(Time * .92f) + Storm * (.65f + .21f * MathF.Sin(Time * 2.5f));
         if (Replica) return;
         var hero = _world.Player;
-        if (!Rescue && !Crossing && (MathF.Abs(_home - hero.Position.X) > 1120 || MathF.Abs(_ground - hero.Feet.Y) > 530))
+        if (Layout.Populate is null && (MathF.Abs(_home - hero.Position.X) > 1120 || MathF.Abs(_ground - hero.Feet.Y) > 530))
             Populate();
         var thunder = (int)((Time + 3.45f) / 4.7f);
         if (thunder != _alarm && Storm > .5f)
@@ -176,7 +140,7 @@ public sealed class Frontier
             if (stone.CanHit) ResolveStone(stone);
         while (_opening.TryDequeue(out var gate))
         {
-            Herd.AddCalf(gate.Center.X, gate.Center.X > 2500 ? -1 : 1);
+            Herd.AddCalf(gate.Center.X, gate.ReleaseDirection);
             Cue(gate.Center, WildCue.Free, 0);
             if (++Rescued == Gates.Count) FinishTime = Time;
         }

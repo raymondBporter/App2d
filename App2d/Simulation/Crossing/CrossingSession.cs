@@ -49,7 +49,7 @@ internal sealed partial class CrossingSession : IDisposable
         _world = world;
         _link = link;
         _path = Authority ? path : null;
-        if (world.Wilds == null || !world.Setup.Crossing) throw new ArgumentException("Crossing world required.", nameof(world));
+        if (world.Wilds?.Layout != RiverRoad.Layout) throw new ArgumentException("Crossing world required.", nameof(world));
         Wilds.Replica = !Authority;
         Village.Surface = Matter.Surface;
         Matter.Drop += Village.SpawnDrop;
@@ -139,7 +139,7 @@ internal sealed partial class CrossingSession : IDisposable
             {
                 if (!_guests.TryGetValue(id, out var guest))
                 {
-                    _guests[id] = guest = new World(_world.Setup with { Crossing = false, Wilds = false, SavedProgress = null });
+                    _guests[id] = guest = new World(_world.Setup with { Wilds = null, SavedProgress = null });
                     var gear = EquipmentCatalog.CreateStarting();
                     guest.Arsenal.EquipWeapons(gear.Weapons);
                     guest.Arsenal.EquipSpells(gear.Spells);
