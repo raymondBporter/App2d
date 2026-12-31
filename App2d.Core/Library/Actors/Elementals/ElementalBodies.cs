@@ -13,8 +13,6 @@ namespace App2d.Core.Library.Actors.Elementals;
 
 public static class ElementalBodies
 {
-    private const string Coal = "#751534", Red = "#ef3222", Orange = "#ff8516", Gold = "#ffdb35", Hot = "#fffac4";
-
     private static RenderGraphic Eyes(string shadow, string light) => RenderGraphic.Group(
         Polygon(shadow, -.04f, new(-.125f, .09f), new(.13f, .01f), new(.256f, .085f), new(.218f, -.065f), new(.04f, -.096f), new(-.067f, -.05f)),
         Polygon(light, -.05f, new(-.065f, .035f), new(.108f, -.012f), new(.032f, -.059f), new(-.03f, -.035f)),
@@ -72,64 +70,8 @@ public static class ElementalBodies
         }
     }
 
-    private static readonly WaveEffect2D Flicker = new(new(.055f, .024f), new(2, 11), -13);
-
-    private static RenderGraphic Flow(string fill, float layer, WaveEffect2D wave, params Vector2f[] points) =>
-        RenderGraphic.Shape(SimplePolygon2D.Create(points), Paint(fill), layer, effects: [wave]);
-
     public static RenderGraphic WaterShot() => WaterElementalArt.WaterShot();
 
     public static ImmutableArray<Attachment> Water(PersonContacts contacts = default) => WaterElementalArt.Build(contacts);
-    public static ImmutableArray<Attachment> Fire(PersonContacts contacts = default) => BuildFire(contacts);
-
-    private static ImmutableArray<Attachment> BuildFire(PersonContacts contacts)
-    {
-        var parts = ImmutableArray.CreateBuilder<Attachment>();
-        parts.Add(Attachment.Graphic("current", HipsArt, Pyre(),
-            colliders: PartCollider.Optional("body", contacts.Torso, Capsule2.Create(new(0, -.56f), new(0, .54f), .25f))));
-        parts.Add(Attachment.Graphic("crest", HeadArt, FlameHead(), -.115f,
-            colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(.29f, .31f)))));
-        Side("left", LeftUpperArmArt, LeftForearmArt, LeftHandArt);
-        Side("right", RightUpperArmArt, RightForearmArt, RightHandArt);
-        return parts.ToImmutable();
-
-        void Side(string side, MountId arm, MountId forearm, MountId hand)
-        {
-            parts.Add(Attachment.Graphic($"{side}-arm", arm, RenderGraphic.Group(
-                Oval(Coal, 0, 0, .21f, .148f, .265f), Oval(Orange, -.01f, 0, .23f, .12f, .224f))));
-            parts.Add(Attachment.Graphic($"{side}-forearm", forearm, RenderGraphic.Group(
-                Flow(Coal, 0, Flicker, new(-.14f, -.04f), new(-.128f, .235f), new(.01f, .44f), new(.124f, .25f), new(.15f, 0)),
-                Flow(Orange, -.01f, Flicker, new(-.115f, 0), new(-.094f, .24f), new(.006f, .43f), new(.104f, .21f), new(.124f, 0)),
-                Oval(Gold, -.02f, -.045f, .13f, .04f, .115f))));
-            parts.Add(Attachment.Graphic($"{side}-hand", hand, RenderGraphic.Group(
-                Oval(Coal, 0, 0, 0, .168f, .176f), Oval(Orange, -.01f, 0, .01f, .142f, .14f), Oval(Gold, -.02f, .036f, -.014f, .1f, .088f),
-                Oval(Hot, -.03f, -.043f, .073f, .042f, .024f)), -.04f,
-                colliders: PartCollider.Optional($"{side}-hand", hand == LeftHandArt ? contacts.LeftHand : contacts.RightHand,
-                    Ellipse2D.Create(new(.17f, .18f)))));
-        }
-    }
-
-    private static RenderGraphic Pyre() => RenderGraphic.Group(
-        Flow(Coal, 0, Flicker, new(-.47f, -.77f), new(-.59f, -.39f), new(-.47f, -.49f), new(-.51f, -.15f), new(-.25f, .1f),
-            new(-.43f, .54f), new(-.44f, .92f), new(-.25f, .74f), new(-.12f, 1.01f), new(.19f, .91f), new(.36f, .55f),
-            new(.27f, -.12f), new(.48f, .11f), new(.38f, -.46f), new(.52f, -.33f), new(.43f, -.75f), new(.05f, -.83f)),
-        Flow(Red, -.01f, Flicker, new(-.4f, -.74f), new(-.48f, -.32f), new(-.29f, -.42f), new(-.35f, -.13f), new(-.14f, .13f),
-            new(-.37f, .81f), new(-.13f, .52f), new(-.05f, .86f), new(.16f, .86f), new(.29f, .49f), new(.2f, -.29f),
-            new(.39f, -.09f), new(.29f, -.59f), new(.43f, -.5f), new(.36f, -.75f)),
-        Flow(Orange, -.02f, Flicker, new(-.32f, -.77f), new(-.34f, -.57f), new(-.2f, -.64f), new(-.27f, -.26f), new(-.02f, .22f),
-            new(-.18f, .48f), new(.09f, .76f), new(.18f, .22f), new(.12f, -.41f), new(.29f, -.27f), new(.21f, -.73f)),
-        Flow(Gold, -.03f, Flicker, new(-.18f, -.74f), new(-.16f, -.43f), new(.046f, .13f), new(.03f, -.31f), new(.17f, -.59f), new(.09f, -.79f)),
-        Flow(Hot, -.04f, Flicker, new(-.082f, -.74f), new(.001f, -.42f), new(.064f, -.74f)));
-
-    private static RenderGraphic FlameHead() => RenderGraphic.Group(
-        Flow(Coal, 0, Flicker, new(-.15f, -.37f), new(-.39f, -.08f), new(-.51f, .41f), new(-.31f, .22f), new(-.24f, .46f),
-            new(-.32f, .72f), new(-.045f, .54f), new(.09f, .27f), new(.18f, .55f), new(.33f, .18f), new(.29f, -.13f), new(.12f, -.33f)),
-        Flow(Red, -.01f, Flicker, new(-.12f, -.34f), new(-.36f, -.024f), new(-.42f, .27f), new(-.23f, .11f),
-            new(-.18f, .38f), new(-.26f, .62f), new(-.073f, .46f), new(.096f, .18f), new(.188f, .44f), new(.3f, .05f), new(.16f, -.28f)),
-        Flow(Orange, -.02f, Flicker, new(-.1f, -.34f), new(-.28f, .064f), new(-.16f, .01f), new(-.14f, .42f), new(.05f, .18f), new(.18f, .27f),
-            new(.26f, -.014f), new(.12f, -.28f)),
-        Flow(Gold, -.03f, Flicker, new(.002f, -.34f), new(-.11f, -.014f), new(-.08f, .22f), new(.035f, .11f), new(.15f, .165f),
-            new(.22f, -.08f), new(.11f, -.23f)), Eyes("#611633", Hot),
-        Flow(Orange, 0, Flicker, new(-.5f, .55f), new(-.56f, .73f), new(-.45f, .63f)),
-        Flow(Gold, 0, Flicker, new(.31f, .43f), new(.35f, .58f), new(.38f, .49f)));
+    public static ImmutableArray<Attachment> Fire(PersonContacts contacts = default) => FireElementalArt.Build(contacts);
 }

@@ -49,6 +49,32 @@ public sealed class RatAndSnakeTests
         Assert.True(kits.Count > 1);
     }
 
+    [Fact]
+    public void LizardmanRollsRingmailScrapArmorAndWeaponsAndHitsThePlayer()
+    {
+        var weapons = new HashSet<string>();
+        var kits = new HashSet<string>();
+        for (var seed = 1; seed <= 30; seed++)
+        {
+            var actor = Roster.Lizardman.Loadout!(seed).Character;
+            var armor = actor.Body.Where(p => p.Name.StartsWith("armor/", StringComparison.Ordinal)).ToArray();
+            Assert.InRange(armor.Length, 1, 3);
+            Assert.All(armor, p => Assert.StartsWith("armor/ringmail-", p.Name, StringComparison.Ordinal));
+            Assert.Single(actor.Body, p => p.Name == "head");
+            Assert.Single(actor.Body, p => p.Name == "tail");
+            var held = Assert.Single(actor.Worn, w => w.Name == "weapon");
+            var weapon = WeaponCatalog.All.Single(item => item.Rules.Colliders == held.Pieces.Single().Colliders).Id;
+            weapons.Add(weapon);
+            kits.Add(string.Join(",", armor.Select(p => p.Name)));
+        }
+        Assert.True(weapons.Count >= 3);
+        Assert.True(kits.Count > 1);
+
+        using var world = Arena(Roster.Lizardman, 180, seed: 3);
+        for (var tick = 0; tick < 240 && world.Player.Health.Current == Roster.HeroHealth; tick++) world.Step(default);
+        Assert.True(world.Player.Health.Current < Roster.HeroHealth);
+    }
+
     [Theory]
     [InlineData(1, 180)]
     [InlineData(2, -180)]

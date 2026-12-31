@@ -68,6 +68,20 @@ public static class DragonBody
         Mouth: "#4b6c8c",
         Ink: "#24354a");
 
+    private static readonly Palette DrakePalette = new(
+        Scale: "#8c5c38",
+        Shadow: "#523523",
+        Highlight: "#b8824e",
+        Belly: "#d9be82",
+        WingNear: "#704a30",
+        WingFar: "#442c1e",
+        WingArmNear: "#7c5032",
+        WingArmFar: "#4d3221",
+        Horn: "#d8c79e",
+        Eye: "#c8e03c",
+        Mouth: "#722b30",
+        Ink: "#241b17");
+
     private const string BoneIvory = "#fff1cc";
     private const string BoneShade = "#c9b896";
     private const string BoneSocket = "#20202c";
@@ -82,6 +96,8 @@ public static class DragonBody
     public static ImmutableArray<Attachment> Fire(DragonContacts contacts = default) => BuildScaled(FirePalette, contacts);
 
     public static ImmutableArray<Attachment> Ice(DragonContacts contacts = default) => BuildScaled(IcePalette, contacts);
+
+    public static ImmutableArray<Attachment> Drake(DragonContacts contacts = default) => BuildScaled(DrakePalette, contacts, lizard: true);
 
     public static ImmutableArray<Attachment> Bone(DragonContacts contacts = default)
     {
@@ -122,7 +138,7 @@ public static class DragonBody
         return parts.ToImmutable();
     }
 
-    private static ImmutableArray<Attachment> BuildScaled(Palette p, DragonContacts contacts)
+    private static ImmutableArray<Attachment> BuildScaled(Palette p, DragonContacts contacts, bool lizard = false)
     {
         var parts = ImmutableArray.CreateBuilder<Attachment>();
 
@@ -134,11 +150,11 @@ public static class DragonBody
         AddScaledLeg(parts, p, "far-hind", FarHindThigh, FarHindShin, FarHindFootArt, 0.31f, 0.31f, p.Shadow, 0.20f, default);
         AddScaledLeg(parts, p, "far-front", FarFrontUpper, FarFrontLower, FarFrontClawArt, 0.27f, 0.30f, p.Shadow, 0.20f, contacts.Claws);
 
-        // 4-segment articulated tail with dorsal spines & spade tip
-        AddScaledTail(parts, p);
+        // 4-segment articulated tail (whip-like lizard tail for drake, barbed spade tip for dragons)
+        AddScaledTail(parts, p, lizard);
 
         // Muscular torso + segmented belly plates + dorsal back spines
-        parts.Add(Attachment.Graphic("body", BodyArt, ScaledTorso(p), 0f,
+        parts.Add(Attachment.Graphic("body", BodyArt, ScaledTorso(p, lizard), 0f,
             colliders: PartCollider.Optional("body", contacts.Body, Ellipse2D.Create(new(0.66f, 0.36f), new(0f, 0.02f)))));
 
         // Near legs
@@ -146,16 +162,16 @@ public static class DragonBody
         AddScaledLeg(parts, p, "near-front", NearFrontUpper, NearFrontLower, NearFrontClawArt, 0.27f, 0.30f, p.Scale, -0.06f, contacts.Claws);
 
         // 2-segment neck with belly plates and dorsal spines
-        parts.Add(Attachment.Graphic("neck-lower", NeckLowerArt, ScaledNeckSegment(p, 0.416f, 0.165f, 0.14f), 0f,
+        parts.Add(Attachment.Graphic("neck-lower", NeckLowerArt, ScaledNeckSegment(p, 0.416f, 0.165f, 0.14f, lizard), 0f,
             colliders: PartCollider.Optional("neck-lower", contacts.Body, Capsule2.Create(default, new(0f, 0.416f), 0.15f))));
-        parts.Add(Attachment.Graphic("neck-upper", NeckUpperArt, ScaledNeckSegment(p, 0.368f, 0.14f, 0.12f), 0f));
+        parts.Add(Attachment.Graphic("neck-upper", NeckUpperArt, ScaledNeckSegment(p, 0.368f, 0.14f, 0.12f, lizard), 0f));
 
-        // Hinged lower jaw + fierce horned dragon head
-        parts.Add(Attachment.Graphic("jaw", JawArt, ScaledJaw(p), -0.02f,
+        // Hinged lower jaw + head (broader, hornless/low-ridged lizard snout for drake)
+        parts.Add(Attachment.Graphic("jaw", JawArt, lizard ? LizardJaw(p) : ScaledJaw(p), -0.02f,
             colliders: PartCollider.Optional("jaw", contacts.Bite.Mask,
                 SimplePolygon2D.Create([new(-0.08f, 0.03f), new(0.60f, 0.01f), new(0.50f, -0.16f), new(-0.08f, -0.14f)]),
                 contacts.Bite.Group)));
-        parts.Add(Attachment.Graphic("head", HeadArt, ScaledHead(p), -0.06f,
+        parts.Add(Attachment.Graphic("head", HeadArt, lizard ? LizardHead(p) : ScaledHead(p), -0.06f,
             colliders: PartCollider.Optional("head", contacts.Head, Ellipse2D.Create(new(0.42f, 0.27f), new(0.20f, 0.05f)))));
 
         return parts.ToImmutable();
@@ -163,12 +179,17 @@ public static class DragonBody
 
     // --- Scaled Dragon Parts ---
 
-    private static RenderGraphic ScaledTorso(Palette p) => RenderGraphic.Group(
-        // Dorsal spines along back
-        Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
-            new(-0.46f, 0.24f), new(-0.52f, 0.42f), new(-0.34f, 0.30f),
-            new(-0.22f, 0.47f), new(-0.08f, 0.34f), new(0.08f, 0.49f),
-            new(0.20f, 0.34f), new(0.38f, 0.45f), new(0.44f, 0.26f)),
+    private static RenderGraphic ScaledTorso(Palette p, bool lizard) => RenderGraphic.Group(
+        // Dorsal spines along back (lower serrated iguana ridge for drake)
+        lizard
+            ? Polygon(Paint(p.Shadow, Thin, p.Ink), 0.01f,
+                new(-0.46f, 0.24f), new(-0.44f, 0.34f), new(-0.34f, 0.29f),
+                new(-0.24f, 0.38f), new(-0.12f, 0.32f), new(0.02f, 0.40f),
+                new(0.14f, 0.33f), new(0.28f, 0.38f), new(0.42f, 0.26f))
+            : Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
+                new(-0.46f, 0.24f), new(-0.52f, 0.42f), new(-0.34f, 0.30f),
+                new(-0.22f, 0.47f), new(-0.08f, 0.34f), new(0.08f, 0.49f),
+                new(0.20f, 0.34f), new(0.38f, 0.45f), new(0.44f, 0.26f)),
         // Main muscular chest & torso silhouette
         Polygon(Paint(p.Scale, Line, p.Ink), 0f,
             new(-0.62f, 0.08f), new(-0.46f, 0.28f), new(-0.12f, 0.36f), new(0.32f, 0.34f),
@@ -182,6 +203,13 @@ public static class DragonBody
         Polygon(p.Shadow, -0.005f,
             new(-0.54f, -0.06f), new(-0.20f, -0.02f), new(0.24f, -0.06f), new(0.56f, -0.16f),
             new(0.46f, -0.28f), new(0.08f, -0.31f), new(-0.34f, -0.24f)),
+        // Reptilian flank mottling for drake
+        lizard
+            ? RenderGraphic.Group(
+                Oval(p.Shadow, -0.007f, -0.26f, 0.08f, 0.11f, 0.055f),
+                Oval(p.Shadow, -0.007f, 0.04f, 0.10f, 0.12f, 0.055f),
+                Oval(p.Shadow, -0.007f, 0.34f, 0.06f, 0.10f, 0.05f))
+            : RenderGraphic.Empty,
         // Armored belly plates
         Polygon(Paint(p.Belly, Thin, p.Ink), -0.01f,
             new(-0.44f, -0.22f), new(-0.10f, -0.20f), new(0.32f, -0.18f), new(0.62f, -0.08f),
@@ -191,11 +219,11 @@ public static class DragonBody
         Line(p.Ink, -0.015f, 0.018f, [new(0.30f, -0.18f), new(0.24f, -0.34f)]),
         Line(p.Ink, -0.015f, 0.018f, [new(0.49f, -0.13f), new(0.43f, -0.30f)]));
 
-    private static RenderGraphic ScaledNeckSegment(Palette p, float len, float r0, float r1) => RenderGraphic.Group(
-        // Dorsal crest spines on -X side (closed cleanly inside neck)
-        Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
-            new(-r0 * 0.45f, len * 0.08f), new(-r0 * 1.55f, len * 0.34f), new(-r1 * 0.85f, len * 0.50f),
-            new(-r1 * 1.55f, len * 0.78f), new(-r1 * 0.45f, len * 0.94f)),
+    private static RenderGraphic ScaledNeckSegment(Palette p, float len, float r0, float r1, bool lizard) => RenderGraphic.Group(
+        // Dorsal crest spines on -X side (lower reptilian ridges for drake)
+        Polygon(Paint(lizard ? p.Shadow : p.Horn, Thin, p.Ink), 0.01f,
+            new(-r0 * 0.45f, len * 0.08f), new(-r0 * (lizard ? 1.25f : 1.55f), len * 0.34f), new(-r1 * 0.85f, len * 0.50f),
+            new(-r1 * (lizard ? 1.25f : 1.55f), len * 0.78f), new(-r1 * 0.45f, len * 0.94f)),
         // Neck body
         Polygon(Paint(p.Scale, Line, p.Ink), 0f,
             new(-r0, -0.04f), new(-r1, len + 0.04f), new(r1, len + 0.04f), new(r0, -0.04f)),
@@ -256,9 +284,52 @@ public static class DragonBody
         Polygon(Paint(p.Horn, Thin, p.Ink), -0.005f,
             new(0.20f, -0.15f), new(0.09f, -0.24f), new(0.07f, -0.12f)));
 
-    private static void AddScaledTail(ImmutableArray<Attachment>.Builder parts, Palette p)
+    // Flatter, broader monitor-lizard / komodo-like head with low bumpy brow ridges & stubby horn nubs
+    private static RenderGraphic LizardHead(Palette p) => RenderGraphic.Group(
+        // Row of jagged reptile teeth along the upper jaw
+        Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
+            new(0.56f, -0.04f), new(0.64f, -0.04f), new(0.60f, -0.15f)),
+        Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
+            new(0.41f, -0.05f), new(0.49f, -0.05f), new(0.45f, -0.14f)),
+        Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
+            new(0.26f, -0.05f), new(0.34f, -0.05f), new(0.30f, -0.12f)),
+        // Low, elongated reptilian skull & rounded snout (no tall sweeping dragon antlers)
+        Polygon(Paint(p.Scale, Line, p.Ink), 0f,
+            new(-0.24f, -0.04f), new(-0.20f, 0.14f), new(-0.02f, 0.21f), new(0.26f, 0.19f),
+            new(0.62f, 0.14f), new(0.76f, 0.06f), new(0.74f, -0.05f), new(0.28f, -0.07f),
+            new(-0.09f, -0.10f)),
+        // Warm tan lizard snout ridge & dark mottled cheek
+        Polygon(p.Highlight, -0.005f,
+            new(-0.10f, 0.12f), new(0.14f, 0.17f), new(0.62f, 0.11f), new(0.22f, 0.09f)),
+        Polygon(p.Shadow, -0.005f,
+            new(-0.21f, -0.02f), new(0.18f, -0.01f), new(0.14f, -0.07f), new(-0.09f, -0.09f)),
+        // Low scaly temporal ridge & stubby lizard ear-nubs instead of huge dragon horns
+        Polygon(Paint(p.Shadow, Thin, p.Ink), -0.014f,
+            new(-0.14f, 0.14f), new(-0.34f, 0.22f), new(-0.24f, 0.09f), new(-0.36f, 0.06f), new(-0.18f, -0.02f)),
+        Oval(p.Shadow, -0.012f, -0.04f, 0.02f, 0.055f, 0.042f),
+        // Prominent lizard nostril near tip of snout
+        Oval(p.Ink, -0.02f, 0.65f, 0.072f, 0.036f, 0.022f),
+        // Bright yellow-green reptilian eye + dark slit pupil + heavy scaly brow
+        Oval(Paint(p.Eye, Thin, p.Ink), -0.02f, 0.23f, 0.085f, 0.092f, 0.066f),
+        Oval(p.Ink, -0.025f, 0.24f, 0.085f, 0.020f, 0.052f),
+        Polygon(p.Ink, -0.028f,
+            new(0.11f, 0.13f), new(0.35f, 0.11f), new(0.33f, 0.15f), new(0.13f, 0.17f)));
+
+    private static RenderGraphic LizardJaw(Palette p) => RenderGraphic.Group(
+        Polygon(p.Mouth, 0.01f,
+            new(-0.04f, 0.02f), new(0.56f, 0.01f), new(0.45f, -0.08f), new(-0.04f, -0.06f)),
+        Polygon(Paint(p.Horn, Thin, p.Ink), 0.005f,
+            new(0.44f, -0.01f), new(0.51f, -0.01f), new(0.48f, 0.08f)),
+        Polygon(Paint(p.Horn, Thin, p.Ink), 0.005f,
+            new(0.28f, -0.02f), new(0.34f, -0.02f), new(0.31f, 0.06f)),
+        // Sleek tapered lizard lower jaw (no spiky dragon chin beard)
+        Polygon(Paint(p.Belly, Line, p.Ink), 0f,
+            new(-0.11f, 0.02f), new(0.02f, -0.02f), new(0.60f, -0.02f), new(0.52f, -0.11f),
+            new(0.18f, -0.14f), new(-0.11f, -0.10f)));
+
+    private static void AddScaledTail(ImmutableArray<Attachment>.Builder parts, Palette p, bool lizard)
     {
-        (MountId Mount, float Len, float R0, float R1, bool Spade)[] segs =
+        (MountId Mount, float Len, float R0, float R1, bool Tip)[] segs =
         [
             (Tail0Art, 0.467f, 0.21f, 0.16f, false),
             (Tail1Art, 0.442f, 0.16f, 0.115f, false),
@@ -267,25 +338,34 @@ public static class DragonBody
         ];
         for (var i = 0; i < segs.Length; i++)
         {
-            var (mount, len, r0, r1, spade) = segs[i];
+            var (mount, len, r0, r1, tip) = segs[i];
             var g = ImmutableArray.CreateBuilder<RenderGraphic>();
             // Dorsal spine on +X side (remember for tail aiming -X, local +X is UP!)
-            g.Add(Polygon(Paint(p.Horn, Thin, p.Ink), 0.01f,
-                new(r0 * 0.7f, len * 0.15f), new(r0 * 1.5f, len * 0.42f), new(r1 * 0.85f, len * 0.65f)));
+            g.Add(Polygon(Paint(lizard ? p.Shadow : p.Horn, Thin, p.Ink), 0.01f,
+                new(r0 * 0.7f, len * 0.15f), new(r0 * (lizard ? 1.25f : 1.5f), len * 0.42f), new(r1 * 0.85f, len * 0.65f)));
             // Main tail segment
             g.Add(Polygon(Paint(p.Scale, Line, p.Ink), 0f,
                 new(-r0, -0.03f), new(-r1, len + 0.03f), new(r1, len + 0.03f), new(r0, -0.03f)));
             // Belly stripe on -X (underside)
             g.Add(Polygon(p.Belly, -0.005f,
                 new(-r0 * 0.92f, 0f), new(-r1 * 0.92f, len), new(-r1 * 0.35f, len), new(-r0 * 0.35f, 0f)));
-            if (spade)
+            if (tip)
             {
-                // Barbed dragon tail spade
-                g.Add(Polygon(Paint(p.Shadow, Thin, p.Ink), -0.01f,
-                    new(0f, len - 0.04f), new(0.14f, len + 0.06f), new(0.02f, len + 0.28f),
-                    new(-0.14f, len + 0.06f)));
-                g.Add(Polygon(p.Highlight, -0.015f,
-                    new(0f, len + 0.02f), new(0.08f, len + 0.08f), new(0.01f, len + 0.22f)));
+                if (lizard)
+                {
+                    // Sleek tapering lizard whip-tail tip
+                    g.Add(Polygon(Paint(p.Scale, Thin, p.Ink), -0.008f,
+                        new(-r1, len - 0.02f), new(0f, len + 0.34f), new(r1, len - 0.02f)));
+                }
+                else
+                {
+                    // Barbed dragon tail spade
+                    g.Add(Polygon(Paint(p.Shadow, Thin, p.Ink), -0.01f,
+                        new(0f, len - 0.04f), new(0.14f, len + 0.06f), new(0.02f, len + 0.28f),
+                        new(-0.14f, len + 0.06f)));
+                    g.Add(Polygon(p.Highlight, -0.015f,
+                        new(0f, len + 0.02f), new(0.08f, len + 0.08f), new(0.01f, len + 0.22f)));
+                }
             }
             parts.Add(Attachment.Graphic($"tail-{i}", mount, RenderGraphic.Group(g.ToImmutable()), 0.01f * i));
         }

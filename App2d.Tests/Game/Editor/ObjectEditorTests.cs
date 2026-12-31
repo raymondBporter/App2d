@@ -38,6 +38,8 @@ public sealed class ObjectEditorTests : IDisposable
     [InlineData("fire-dragon")]
     [InlineData("ice-dragon")]
     [InlineData("bone-dragon")]
+    [InlineData("drake")]
+    [InlineData("lizardman")]
     public void BestiaryPlacesAnEnemyOnABlankMapAndReusesItsDefinition(string key)
     {
         using var editor = CreateEditor(out var map, out var input, out _);

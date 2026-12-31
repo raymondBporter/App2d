@@ -117,16 +117,42 @@ public sealed class DragonTests
     }
 
     [Fact]
+    public void DrakeHasNoBreathWeaponAndSwoopsToStrike()
+    {
+        var drakeType = Roster.Drake;
+        Assert.True(drakeType.Health < Roster.FireDragon.Health);
+        Assert.Null(drakeType.Character.Action(CharacterAnimator.Attack)!.Projectile);
+        Assert.Null(drakeType.Character.Action(CharacterAnimator.CloseAttack));
+
+        using var world = Arena(drakeType, distance: 200, height: 145, seed: 5);
+        var drake = Assert.Single(world.Level.Enemies.All);
+
+        var lowestY = drake.Position.Y;
+        var climbedBack = false;
+        for (var tick = 0; tick < 420; tick++)
+        {
+            world.Step(default);
+            Assert.Empty(drake.Shots);
+            lowestY = MathF.Min(lowestY, drake.Position.Y);
+            if (lowestY < 90 && drake.Position.Y > 120) climbedBack = true;
+        }
+
+        Assert.True(lowestY < 90, $"Expected drake to swoop low, lowest Y was {lowestY}.");
+        Assert.True(world.Player.Health.Current < Roster.HeroHealth, "Expected drake swoop to hit the player.");
+        Assert.True(climbedBack, "Expected drake to climb back up after swooping.");
+    }
+
+    [Fact]
     public void WorldOnePlacesFireIceAndBoneDragonsNearTheStart()
     {
         var path = Path.Combine(LevelFiles.Root, "world-1", "level.db");
         using var db = LevelDatabase.OpenRead(path);
         var placed = db.LoadPositionThings();
-        foreach (var key in new[] { "fire-dragon", "ice-dragon", "bone-dragon" })
+        foreach (var key in new[] { "fire-dragon", "ice-dragon", "bone-dragon", "drake" })
         {
             var dragon = Assert.Single(placed, thing => thing.TypeKey == key && !thing.Generated);
             Assert.True(dragon.Enabled);
-            Assert.InRange(dragon.X, 1000f, 3000f);
+            Assert.InRange(dragon.X, 800f, 3000f);
         }
     }
 }

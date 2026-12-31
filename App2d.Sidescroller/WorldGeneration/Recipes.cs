@@ -45,8 +45,8 @@ internal static class Recipes
             ],
             [
                 Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"), Easy("giant-toad"),
-                Easy("giant-rat"), Medium("giant-snake"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
-                Hard("maul-brute"), Hard("minotaur-club"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
+                Hard("maul-brute"), Hard("minotaur-club"), Hard("jotun"), Hard("troll"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],
             null, TilesFor(Prehistoric, Medieval, Wasteland), 0.9f,
@@ -57,8 +57,9 @@ internal static class Recipes
             ],
             [
                 Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
-                Easy("giant-rat"), Medium("giant-snake"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
-                Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"), Hard("fire-dragon"), Hard("ice-dragon"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("lizardman"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
+                Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"), Hard("drake"), Hard("fire-dragon"), Hard("ice-dragon"),
+                Hard("jotun"), Hard("troll"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],
             Medieval, TilesFor(Medieval), 0.3f,
@@ -88,7 +89,7 @@ internal static class Recipes
             [
                 Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
                 Medium("winged-thrower"), Medium("minotaur-sword"), Medium("minotaur-axe"), Medium("centaur-javelin"),
-                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"), Hard("fire-dragon"), Hard("bone-dragon"),
+                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"), Hard("drake"), Hard("fire-dragon"), Hard("bone-dragon"),
             ]),
     ];
 

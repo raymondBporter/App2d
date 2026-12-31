@@ -15,7 +15,7 @@ public sealed class DragonRenderingTests
     public void FireIceAndBoneDragonsRenderDistinctlyAcrossFlightBreathAndSwoop()
     {
         const int cell = 420, row = 340, scale = 82;
-        EnemyType[] cast = [Roster.FireDragon, Roster.IceDragon, Roster.BoneDragon];
+        EnemyType[] cast = [Roster.FireDragon, Roster.IceDragon, Roster.BoneDragon, Roster.Drake];
         (string Label, App2d.Core.Animation.SkeletonClip2D Clip, float Time)[] poses =
         [
             ("upstroke", DragonClips.Hover, 0.30f),
@@ -54,8 +54,8 @@ public sealed class DragonRenderingTests
             target.SavePng(Path.Combine(directory, "dragons.png"));
         }
 
-        string[] expectedHex = ["#c8362a", "#eef6fd", "#fff1cc"];
-        string[] eyeHex = ["#ffd23c", "#2be0ff", "#ff893e"];
+        string[] expectedHex = ["#c8362a", "#eef6fd", "#fff1cc", "#8c5c38"];
+        string[] eyeHex = ["#ffd23c", "#2be0ff", "#ff893e", "#c8e03c"];
         var pixels = new Color4b[cell * row];
         for (var r = 0; r < cast.Length; r++)
         {

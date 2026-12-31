@@ -20,6 +20,7 @@ public static partial class Roster
     private const string GiantToadKey = "giant-toad";
     private const string GiantRatKey = "giant-rat";
     private const string RatmanKey = "ratman";
+    private const string LizardmanKey = "lizardman";
     private const string GiantSnakeKey = "giant-snake";
     private const string HawkKey = "hawk";
 
@@ -237,6 +238,31 @@ public static partial class Roster
         };
         var type = CreateHumanoid(resources, ratman, [.. CreatureBodies.Ratman, .. armor]);
         return seed is null ? type with { Loadout = value => CreateRatman(resources, value) } : type;
+    }
+
+    public static EnemyType Lizardman => ResolveEnemy(LizardmanKey);
+
+    private static EnemyType CreateLizardman(GameResources resources, int? seed = null)
+    {
+        var random = new Random(seed ?? 0);
+        var weapon = random.Next(4) switch
+        {
+            0 => "spear",
+            1 => "sword",
+            2 => "axe",
+            _ => "short-spear",
+        };
+        var armor = ScrapArmor(resources, random, ArmorSet.Ringmail);
+        var lizardman = new Humanoid(LizardmanKey, "Lizardman", weapon)
+        {
+            Look = new() { Wrap = "#5a4630" },
+            Control = new() { WalkSpeed = 1.95f, Cooldown = .85f, RespectTerrain = true },
+            Health = 7,
+            KnockbackResistance = 1.2f,
+            EditorColor = new(78, 152, 86),
+        };
+        var type = CreateHumanoid(resources, lizardman, [.. CreatureBodies.Lizardman, .. armor]);
+        return seed is null ? type with { Loadout = value => CreateLizardman(resources, value) } : type;
     }
 
     public static EnemyType GiantSnake => ResolveEnemy(GiantSnakeKey);

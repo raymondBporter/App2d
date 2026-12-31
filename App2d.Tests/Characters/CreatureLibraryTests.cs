@@ -32,6 +32,7 @@ public sealed class CreatureLibraryTests
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Fire(), DragonClips.All);
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Ice(), DragonClips.All);
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Bone(), DragonClips.All);
+        CheckArt(DragonSkeleton.Skeleton, DragonBody.Drake(), DragonClips.All);
         CheckArt(ToadSkeleton.Skeleton, ToadBody.Build(), [ToadClips.Idle, ToadClips.Hop, ToadClips.Hit, ToadClips.Death]);
     }
 
@@ -78,6 +79,7 @@ public sealed class CreatureLibraryTests
         CheckSensors(DragonBody.Fire(new() { Bite = Sensor }), "jaw");
         CheckSensors(DragonBody.Ice(new() { Claws = Sensor }), "far-front-claws", "near-front-claws");
         CheckSensors(DragonBody.Bone(new() { Bite = Sensor }), "jaw");
+        CheckSensors(DragonBody.Drake(new() { Bite = Sensor }), "jaw");
         CheckSensors(ToadBody.Build(new() { Throat = Sensor }), "throat");
         CheckSensors(QuadrupedBodies.Bull(new() { Horns = Sensor }), "far-horn", "near-horn");
         var minotaur = Minotaur.BuildBody(horns: Sensor);

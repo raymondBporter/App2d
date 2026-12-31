@@ -103,7 +103,7 @@ public sealed class CombatTests
         }
     }
 
-    private static World Duel(EnemyType enemy, Vector2f playerSpawn)
+    private static World Duel(EnemyType enemy, Vector2f playerSpawn, int health = 5)
     {
         var map = TestLevels.Map();
         map.Fill((_, y) => y == 19 ? TileKind2D.Solid : TileKind2D.Empty);
@@ -111,7 +111,26 @@ public sealed class CombatTests
         [
             new(1, ThingKind.PlayerSpawn, "Start", true, playerSpawn),
             new(2, ThingKind.Enemy, "Target", true, new(34, 36)) { Enemy = enemy }
-        ]));
+        ]) { PlayerMaximumHealth = health });
+    }
+
+    [Theory]
+    [InlineData("jotun", "weapons/wooden-club", 2)]
+    [InlineData("troll", "hammer/mesh-4", 1)]
+    public void GiantDuelReachesAGroundedHeroWithTheEquippedWeapon(string key, string weapon, int heads)
+    {
+        var type = ThingTypes.Require(key).Enemy!;
+        var actor = type.Character;
+        Assert.InRange(actor.Height / Roster.Hero.Height, 1.4f, 1.6f);
+        Assert.Equal(heads, actor.AllColliders.Count(c => c.Name.EndsWith("-head", StringComparison.Ordinal) && c.Collision.Overlaps(Layers.HurtRole)));
+        Assert.Contains(actor.Worn, item => item.Name == "hide-wrap");
+        using var world = Duel(type, new(-100, 34), Roster.HeroHealth);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var start = world.Player.Health.Current;
+        for (var tick = 0; tick < 240 && world.Player.Health.Current == start; tick++)
+            world.Step(default);
+        Assert.Equal(start - 6, world.Player.Health.Current);
+        Assert.True(enemy.Colliders.Find(weapon, Layers.AttackRole)!.Collider.IsEnabled);
     }
 
     [Fact]
