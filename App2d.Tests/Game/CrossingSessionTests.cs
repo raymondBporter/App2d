@@ -10,9 +10,13 @@ public sealed class CrossingSessionTests
 {
     private const int Use = 11, Craft = 12, Buy = 13;
 
-    private static World NewWorld() => new(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
-        [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
-    { Wilds = RiverRoad.Layout, PlayerMaximumHealth = 30 });
+    private static (World World, Frontier Wilds) NewWorld()
+    {
+        var world = new World(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
+            [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
+        { PlayerMaximumHealth = 30 });
+        return (world, new Frontier(world, RiverRoad.Layout));
+    }
 
     private static void Idle(CrossingSession session, int count = 15)
     {
@@ -22,8 +26,9 @@ public sealed class CrossingSessionTests
     [Fact]
     public void RiverRoadPreservesSpawnOrderForSavesAndReplicas()
     {
-        using var world = NewWorld();
-        var wilds = Assert.IsType<Frontier>(world.Wilds);
+        var (world, wilds) = NewWorld();
+        using var _w = world;
+        using var _f = wilds;
         var herd = wilds.Herd;
         var field = wilds.Field;
         Assert.Empty(wilds.Gates);
@@ -53,8 +58,10 @@ public sealed class CrossingSessionTests
         {
             var path = Path.Combine(folder.FullName, "save.json");
             int gold, stock;
-            using (var world = NewWorld())
-            using (var session = new CrossingSession(world, null, path))
+            var (world, wilds) = NewWorld();
+            using (world)
+            using (wilds)
+            using (var session = new CrossingSession(world, wilds, null, path))
             {
                 Idle(session);
                 var before = session.Village.Pack(0).Gold;
@@ -76,8 +83,10 @@ public sealed class CrossingSessionTests
                 Assert.True(session.Matter.Freeze > 0);
             }
             Assert.True(File.Exists(path));
-            using var reopened = NewWorld();
-            using var restored = new CrossingSession(reopened, null, path);
+            var (reopened, reopenedWilds) = NewWorld();
+            using var _rw = reopened;
+            using var _rf = reopenedWilds;
+            using var restored = new CrossingSession(reopened, reopenedWilds, null, path);
             var pack = restored.Village.Pack(0);
             Assert.Equal(gold, pack.Gold);
             Assert.Equal(1, pack.Count("tonic"));
@@ -96,8 +105,10 @@ public sealed class CrossingSessionTests
     [Fact]
     public void WalkToDroppedItemsAndPickThemUpOnce()
     {
-        using var world = NewWorld();
-        using var session = new CrossingSession(world);
+        var (world, wilds) = NewWorld();
+        using var _w = world;
+        using var _f = wilds;
+        using var session = new CrossingSession(world, wilds);
         Idle(session);
         var x = world.Player.Position.X;
         for (int i = 0; i < 26; ++i) session.Step(new PlayerCommand { MoveX = 1 });
@@ -124,10 +135,14 @@ public sealed class CrossingSessionTests
             await Task.Delay(5);
         }
         int id = guest.LocalId;
-        using var hostWorld = NewWorld();
-        using var guestWorld = NewWorld();
-        using var authority = new CrossingSession(hostWorld, host);
-        using var replica = new CrossingSession(guestWorld, guest);
+        var (hostWorld, hostWilds) = NewWorld();
+        var (guestWorld, guestWilds) = NewWorld();
+        using var _hw = hostWorld;
+        using var _hf = hostWilds;
+        using var _gw = guestWorld;
+        using var _gf = guestWilds;
+        using var authority = new CrossingSession(hostWorld, hostWilds, host);
+        using var replica = new CrossingSession(guestWorld, guestWilds, guest);
 
         async Task PumpUntil(Func<bool> ready, string phase, PlayerCommand intent = default)
         {

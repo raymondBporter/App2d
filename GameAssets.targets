@@ -1,0 +1,23 @@
+<Project>
+  <!-- Game assets live under Assets/Static. Debug reads them through Assets/Runtime, kept current on build. -->
+  <ItemGroup>
+    <StaticAsset Include="$(MSBuildThisFileDirectory)Assets\Static\**\*"
+                 Exclude="$(MSBuildThisFileDirectory)Assets\Static\**\*.db-wal;$(MSBuildThisFileDirectory)Assets\Static\**\*.db-shm;$(MSBuildThisFileDirectory)Assets\Static\**\*.before-reroll.db" />
+    <None Include="@(StaticAsset)" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest">
+      <CopyToOutputDirectory Condition="'$(Configuration)' == 'Debug'">Never</CopyToOutputDirectory>
+      <CopyToOutputDirectory Condition="'$(Configuration)' != 'Debug'">PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <Target Name="SyncStaticAssets" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="@(StaticAsset)" DestinationFiles="@(StaticAsset->'$(MSBuildThisFileDirectory)Assets\Runtime\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="ResetReleaseAssetsOutput" AfterTargets="GetCopyToOutputDirectoryItems" Condition="'$(DesignTimeBuild)' != 'true' and '$(Configuration)' != 'Debug'">
+    <RemoveDir Directories="$(OutDir)Assets" />
+  </Target>
+
+  <Target Name="ResetPublishedAssetsOutput" BeforeTargets="PrepareForPublish" Condition="'$(DesignTimeBuild)' != 'true' and '$(PublishDir)' != ''">
+    <RemoveDir Directories="$(PublishDir)Assets" />
+  </Target>
+</Project>

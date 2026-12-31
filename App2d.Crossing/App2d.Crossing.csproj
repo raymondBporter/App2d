@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>App2d</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="App2d" />
+    <Using Include="App2d.Simulation" />
+    <Using Include="App2d.Cast" />
+    <Using Include="App2d.Views" />
+    <Using Include="App2d.Levels" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
+    <ProjectReference Include="..\App2d.Sidescroller\App2d.Sidescroller.csproj" />
+    <ProjectReference Include="..\App2d.Wilds\App2d.Wilds.csproj" />
+  </ItemGroup>
+
+  <Import Project="..\GameAssets.targets" />
+
+</Project>

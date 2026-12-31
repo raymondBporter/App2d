@@ -49,10 +49,10 @@ public sealed class SettingsTests : IDisposable
     public void CrossingHasItsOwnSavedKeysAndDPadEvenWhenCampaignSettingsChange()
     {
         var store = new SettingsStore(_user.Settings);
-        var crossing = store.Load(crossing: true);
-        crossing.Controls.Bind(GameAction.Use, Pad.A);
-        crossing.Controls.Bind(GameAction.Buy, Keys.F);
-        crossing.Controls.Bind(GameAction.ListGoods, Keys.None);
+        var crossing = store.Load(CrossingControls.Profile);
+        crossing.Controls.Bind(CrossingControls.Use, Pad.A);
+        crossing.Controls.Bind(CrossingControls.Buy, Keys.F);
+        crossing.Controls.Bind(CrossingControls.ListGoods, Keys.None);
         Assert.True(store.TrySave(crossing));
 
         var campaign = store.Load();
@@ -62,14 +62,14 @@ public sealed class SettingsTests : IDisposable
         campaign.Controls.Bind(GameAction.Jump, Keys.K);
         Assert.True(store.TrySave(campaign));
 
-        var reloaded = store.Load(crossing: true).Controls;
-        Assert.Equal(Pad.A, reloaded[GameAction.Use].Xbox);
+        var reloaded = store.Load(CrossingControls.Profile).Controls;
+        Assert.Equal(Pad.A, reloaded[CrossingControls.Use].Xbox);
         Assert.Equal(Pad.DPadUp, reloaded[GameAction.Jump].Xbox);
-        Assert.Equal(Keys.F, reloaded[GameAction.Buy].Key);
-        Assert.Equal(Keys.K, reloaded[GameAction.Craft].Key);
-        Assert.Equal(Keys.None, reloaded[GameAction.ListGoods].Key);
-        Assert.Equal(Keys.F8, reloaded[GameAction.Save].Key);
-        Assert.Equal(Keys.F9, reloaded[GameAction.Inspect].Key);
+        Assert.Equal(Keys.F, reloaded[CrossingControls.Buy].Key);
+        Assert.Equal(Keys.K, reloaded[CrossingControls.Craft].Key);
+        Assert.Equal(Keys.None, reloaded[CrossingControls.ListGoods].Key);
+        Assert.Equal(Keys.F8, reloaded[CrossingControls.Save].Key);
+        Assert.Equal(Keys.F9, reloaded[CrossingControls.Inspect].Key);
     }
 
     [Fact]

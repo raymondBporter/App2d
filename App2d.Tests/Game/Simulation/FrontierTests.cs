@@ -9,18 +9,21 @@ namespace App2d.Tests.Game.Simulation;
 /// <summary>World-level checks on the flat rescue trail, with no camera, save file or rendering.</summary>
 public sealed class FrontierTests
 {
-    private static World Trail() => Trail(RescueTrail.Layout);
-
-    private static World Trail(FrontierLayout? layout)
+    private static World FlatWorld()
     {
         var map = new EditableTileMap2D(120, 64, 32, 32, new(0, -512));
         map.Fill((x, y) => y < 16 || x is 0 or 119 ? TileKind2D.Solid : TileKind2D.Empty);
         return new World(new(LevelFiles.HeroTraversal(), map,
             [new(1, ThingKind.PlayerSpawn, "Start", true, new(320, 34))])
         {
-            Wilds = layout,
             PlayerMaximumHealth = Roster.HeroHealth
         });
+    }
+
+    private static (World World, Frontier Trail) Trail(FrontierLayout? layout = null)
+    {
+        var world = FlatWorld();
+        return (world, new Frontier(world, layout ?? RescueTrail.Layout));
     }
 
     [Theory]
@@ -30,10 +33,10 @@ public sealed class FrontierTests
     public void WildsKeysOnlyTriggerTheirOwnActionInWildsMode(Keys key)
     {
         var input = new InputState();
-        var wilds = new PlayerInput(new GameControls(), wilds: true);
+        var wilds = new WildsInput(new GameControls(profile: WildsControls.Profile));
         input.SetKey(key, true);
         Assert.Equal(default(PlayerCommand), new PlayerInput().Capture(input));
-        Assert.Equal(new PlayerCommand
+        Assert.Equal(new WildsCommand
         {
             GravityHeld = key == Keys.B,
             RallyHeld = key == Keys.H,
@@ -41,22 +44,28 @@ public sealed class FrontierTests
         }, wilds.Capture(input));
         input.EndFrame();
         input.SetKey(key, false);
-        Assert.Equal(default(PlayerCommand), wilds.Capture(input));
+        Assert.Equal(default(WildsCommand), wilds.Capture(input));
     }
 
     [Fact]
     public void HoldingThenReleasingLiftsAStoneAndFreesOneCalf()
     {
-        using var world = Trail();
-        using var idle = Trail();
-        var trail = Assert.IsType<Frontier>(world.Wilds);
+        var (world, trail) = Trail();
+        var (idle, idleTrail) = Trail();
+        using var _w = world;
+        using var _t = trail;
+        using var _iw = idle;
+        using var _it = idleTrail;
         var count = trail.Herd.Animals.Count;
-        var controls = new PlayerInput(new GameControls(), wilds: true);
+        var controls = new GameControls(profile: WildsControls.Profile);
+        var playerInput = new PlayerInput(controls);
+        var wildsInput = new WildsInput(controls);
         var input = new InputState();
         input.SetKey(Keys.B, true);
         for (int i = 0; i < 55; i++)
         {
-            world.Step(controls.Capture(input));
+            trail.Input = wildsInput.Capture(input);
+            world.Step(playerInput.Capture(input));
             input.EndFrame();
         }
         input.SetKey(Keys.B, false);
@@ -66,7 +75,8 @@ public sealed class FrontierTests
         int throws = 0, freed = 0;
         for (int i = 0; i < 30; i++)
         {
-            world.Step(controls.Capture(input));
+            trail.Input = wildsInput.Capture(input);
+            world.Step(playerInput.Capture(input));
             input.EndFrame();
             foreach (var e in world.Events)
             {
@@ -75,8 +85,8 @@ public sealed class FrontierTests
             }
         }
         for (int i = 0; i < 85; i++) idle.Step(default);
-        Assert.Equal(0, idle.Wilds!.Rescued);
-        Assert.False(idle.Wilds.Gates[0].Open);
+        Assert.Equal(0, idleTrail.Rescued);
+        Assert.False(idleTrail.Gates[0].Open);
         Assert.Null(trail.Field.Carrying);
         Assert.Equal(1, throws);
         Assert.Equal(1, freed);
@@ -111,11 +121,12 @@ public sealed class FrontierTests
     [Fact]
     public void CallingTheHerdSendsOneChargeThroughTheFirstGate()
     {
-        using var world = Trail();
-        var trail = Assert.IsType<Frontier>(world.Wilds);
+        var (world, trail) = Trail();
+        using var _w = world;
+        using var _t = trail;
         var adult = trail.Herd.Animals[0];
-        var call = new PlayerCommand { RallyHeld = true };
-        world.Step(call);
+        trail.Input = new(RallyHeld: true);
+        world.Step(default);
         Assert.Contains(world.Events, e => e is WildImpact { Kind: WildCue.Call });
         Assert.Equal(world.Player.Position.X, trail.CallOrigin.X);
         Assert.True(trail.CallDelay > 0);
@@ -123,7 +134,7 @@ public sealed class FrontierTests
         bool charged = false;
         for (int i = 0; i < 260; i++)
         {
-            world.Step(call);
+            world.Step(default);
             Assert.DoesNotContain(world.Events, e => e is WildImpact { Kind: WildCue.Call });
             charged |= adult.Attacking && adult.Velocity.X < 0;
         }
@@ -135,12 +146,13 @@ public sealed class FrontierTests
     [Fact]
     public void RockfallRequiresAFreshPressAfterCooldownAndKeepsOnlyTwoWaves()
     {
-        using var world = Trail();
-        var trail = Assert.IsType<Frontier>(world.Wilds);
+        var (world, trail) = Trail();
+        using var _w = world;
+        using var _t = trail;
         var rocks = trail.Field.Stones;
         int initial = rocks.Count;
-        var cast = new PlayerCommand { RockfallHeld = true };
-        world.Step(cast);
+        trail.Input = new(RockfallHeld: true);
+        world.Step(default);
         Assert.Contains(world.Events, e => e is WildImpact { Kind: WildCue.Thunder });
         Assert.True(trail.RainDelay > 0);
         Assert.Equal(initial + 5, rocks.Count);
@@ -150,15 +162,21 @@ public sealed class FrontierTests
             Assert.True(rock.Center.X > world.Player.Position.X);
             Assert.True(rock.Center.Y > world.Player.Position.Y && rock.Velocity.Y < 0);
         });
+        trail.Input = default;
         world.Step(default);
-        for (int i = 0; i < 190; i++) world.Step(cast);
+        trail.Input = new(RockfallHeld: true);
+        for (int i = 0; i < 190; i++) world.Step(default);
         Assert.Equal(0f, trail.RainDelay);
         Assert.Equal(initial + 5, rocks.Count);
+        trail.Input = default;
         world.Step(default);
-        world.Step(cast);
+        trail.Input = new(RockfallHeld: true);
+        world.Step(default);
         Assert.Equal(initial + 10, rocks.Count);
+        trail.Input = default;
         for (int i = 0; i < 190; i++) world.Step(default);
-        world.Step(cast);
+        trail.Input = new(RockfallHeld: true);
+        world.Step(default);
         Assert.Equal(initial + 10, rocks.Count);
         Assert.All(firstWave, rock => Assert.DoesNotContain(rock, rocks));
     }
@@ -166,12 +184,12 @@ public sealed class FrontierTests
     [Fact]
     public void OrdinaryLevelsStayUnchangedAndWildCampaignHasNoRescueObjectives()
     {
-        using var ordinary = Trail(null);
-        using var campaign = Trail(FrontierLayout.Roaming);
+        using var ordinary = FlatWorld();
+        var (campaign, wild) = Trail(FrontierLayout.Roaming);
+        using var _cw = campaign;
+        using var _cf = wild;
         ordinary.Step(default);
         campaign.Step(default);
-        Assert.Null(ordinary.Wilds);
-        var wild = Assert.IsType<Frontier>(campaign.Wilds);
         Assert.Empty(wild.Gates);
         Assert.NotEmpty(wild.Herd.Animals);
         Assert.NotEmpty(wild.Field.Stones);
@@ -180,10 +198,12 @@ public sealed class FrontierTests
     [Fact]
     public void OnlyRoamingWildlifeRepopulatesAfterLongDistanceTravel()
     {
-        using var campaign = Trail(FrontierLayout.Roaming);
-        using var rescue = Trail();
-        var wild = Assert.IsType<Frontier>(campaign.Wilds);
-        var trail = Assert.IsType<Frontier>(rescue.Wilds);
+        var (campaign, wild) = Trail(FrontierLayout.Roaming);
+        var (rescue, trail) = Trail();
+        using var _cw = campaign;
+        using var _cf = wild;
+        using var _rw = rescue;
+        using var _rf = trail;
         var roamingHerd = wild.Herd;
         var roamingField = wild.Field;
         var fixedHerd = trail.Herd;
@@ -203,10 +223,12 @@ public sealed class FrontierTests
     [Fact]
     public void RescueTrailCreatesIndependentPensAndHerdsForEachWorld()
     {
-        using var first = Trail();
-        using var second = Trail();
-        var a = Assert.IsType<Frontier>(first.Wilds);
-        var b = Assert.IsType<Frontier>(second.Wilds);
+        var (first, a) = Trail();
+        var (second, b) = Trail();
+        using var _w1 = first;
+        using var _f1 = a;
+        using var _w2 = second;
+        using var _f2 = b;
         Assert.NotSame(a.Herd.Animals[0], b.Herd.Animals[0]);
         Assert.NotSame(a.Field.Stones[0], b.Field.Stones[0]);
         Assert.NotSame(a.Gates[0], b.Gates[0]);
@@ -217,8 +239,9 @@ public sealed class FrontierTests
     [Fact]
     public void WeatherBuildsAndClearsWhileAnimalsActWithoutPlayerInput()
     {
-        using var world = Trail();
-        var trail = Assert.IsType<Frontier>(world.Wilds);
+        var (world, trail) = Trail();
+        using var _w = world;
+        using var _t = trail;
         var adult = trail.Herd.Animals[0];
         float start = adult.Position.X;
         bool thunder = false, moved = false;
@@ -241,8 +264,9 @@ public sealed class FrontierTests
     [Fact]
     public void RescuingEveryCalfLocksTheFinishTimeOnlyOnce()
     {
-        using var world = Trail();
-        var trail = Assert.IsType<Frontier>(world.Wilds);
+        var (world, trail) = Trail();
+        using var _w = world;
+        using var _t = trail;
         // Run up to each gate and attack. Herd or flying stone assists count, exactly as in play.
         foreach (var gate in trail.Gates)
         {

@@ -1,49 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<PropertyGroup>
-		<OutputType>WinExe</OutputType>
-		<TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
-		<UseWindowsForms>true</UseWindowsForms>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-	</PropertyGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
 
-	<!-- Share the top-level game namespaces. Files import subfolder namespaces as needed. -->
-	<ItemGroup>
-		<Using Include="App2d.Core.Characters" />
-		<Using Include="App2d.Simulation" />
-		<Using Include="App2d.Cast" />
-		<Using Include="App2d.Views" />
-		<Using Include="App2d.Levels" />
-		<Using Include="App2d.Editor" />
-	</ItemGroup>
+  <ItemGroup>
+    <Using Include="App2d.Core.Characters" />
+    <Using Include="App2d.Simulation" />
+    <Using Include="App2d.Cast" />
+    <Using Include="App2d.Views" />
+    <Using Include="App2d.Levels" />
+    <Using Include="App2d.Editor" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
-		<ProjectReference Include="..\App2d.EditorUi\App2d.EditorUi.csproj" />
-		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
-	</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
+    <ProjectReference Include="..\App2d.EditorUi\App2d.EditorUi.csproj" />
+    <ProjectReference Include="..\App2d.Sidescroller\App2d.Sidescroller.csproj" />
+    <ProjectReference Include="..\App2d.Editor\App2d.Editor.csproj" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<!-- The game's assets are committed under Assets/Static. Debug reads them through Assets/Runtime, a copy the build keeps current. -->
-		<StaticAsset Include="..\Assets\Static\**\*" Exclude="..\Assets\Static\**\*.db-wal;..\Assets\Static\**\*.db-shm;..\Assets\Static\**\*.before-reroll.db" />
-		<None Include="@(StaticAsset)" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest">
-			<CopyToOutputDirectory Condition="'$(Configuration)' == 'Debug'">Never</CopyToOutputDirectory>
-			<CopyToOutputDirectory Condition="'$(Configuration)' != 'Debug'">PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
-
-	<!-- Refresh pulled resources and bootstrap a missing Debug tree on normal builds. -->
-	<Target Name="SyncStaticAssets" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
-		<Copy SourceFiles="@(StaticAsset)" DestinationFiles="@(StaticAsset->'..\Assets\Runtime\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-	</Target>
-
-	<Target Name="ResetReleaseAssetsOutput" AfterTargets="GetCopyToOutputDirectoryItems" Condition="'$(DesignTimeBuild)' != 'true' and '$(Configuration)' != 'Debug'">
-		<RemoveDir Directories="$(OutDir)Assets" />
-	</Target>
-
-	<Target Name="ResetPublishedAssetsOutput" BeforeTargets="PrepareForPublish" Condition="'$(DesignTimeBuild)' != 'true' and '$(PublishDir)' != ''">
-		<RemoveDir Directories="$(PublishDir)Assets" />
-	</Target>
+  <Import Project="..\GameAssets.targets" />
 
 </Project>

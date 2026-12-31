@@ -39,10 +39,11 @@ public sealed class GameSmokeTests : IDisposable
     public void CrossingBuysTwoHerbsAndBrewsTonicWithTheXboxWheel()
     {
         using var road = new RiverRoad();
-        using var run = new SmokeRun(new GameOptions
+        using var crossing = new CrossingGame(new CrossingOptions
         {
-            Level = road.Manifest, SaveStore = _store, Wilds = true, Crossing = true
-        }, _output);
+            Level = road.Manifest, SaveStore = _store, Silent = true
+        });
+        using var run = new SmokeRun(crossing, _output);
 
         void Tick(Vector2f stick, Pad press = Pad.None, int ticks = 1)
         {
@@ -52,7 +53,7 @@ public sealed class GameSmokeTests : IDisposable
 
         Tick(default, Pad.A);
         Tick(default, ticks: 24);
-        var session = run.Game.Session.Crossing!;
+        var session = crossing.Crossing;
         var pack = session.Village.Pack(0);
         run.Capture("crossing-hud");
         Tick(Vector2f.UnitY);
@@ -79,7 +80,7 @@ public sealed class GameSmokeTests : IDisposable
         Tick(default, Pad.A);
         Tick(default, Pad.RightShoulder);
         run.Capture("crossing-bindings");
-        Assert.Equal(LevelScreen.Paused, run.Game.Screen);
+        Assert.Equal(LevelScreen.Paused, crossing.Screen);
     }
 
     [Fact]
@@ -857,24 +858,30 @@ public sealed class GameSmokeTests : IDisposable
         private readonly Renderer2D _renderer;
         private readonly StringBuilder _trace = new();
         private readonly string? _output;
+        private readonly bool _ownsGame;
         private long _frames;
 
         /// <param name="output">Where to keep drawn frames as PNGs, or null to keep none.</param>
         public SmokeRun(GameOptions options, string? output)
+            : this(new SideScrollerGame(options with { Silent = true }), output, ownsGame: true) { }
+
+        public SmokeRun(SideScrollerHost game, string? output, bool ownsGame = false)
         {
             _output = output;
+            _ownsGame = ownsGame;
             if (output is not null)
             {
                 Directory.CreateDirectory(output);
             }
 
-            Game = new(options with { Silent = true });
-            _renderer = new(Game.Camera, _graphics.Device);
-            Game.Camera.SetViewport(Width, Height);
-            Game.Initialize();
+            Host = game;
+            _renderer = new(Host.Camera, _graphics.Device);
+            Host.Camera.SetViewport(Width, Height);
+            Host.Initialize();
         }
 
-        public SideScrollerGame Game { get; }
+        public SideScrollerHost Host { get; }
+        public SideScrollerGame Game => (SideScrollerGame)Host;
         public InputState Input { get; } = new();
         public long Tick { get; private set; }
 
@@ -883,18 +890,18 @@ public sealed class GameSmokeTests : IDisposable
             for (var i = 0; i < ticks; i++)
             {
                 Tick++;
-                Game.Update(new FrameTime(World.TickSeconds, Tick * (double)World.TickSeconds, Tick), Input);
+                Host.Update(new FrameTime(World.TickSeconds, Tick * (double)World.TickSeconds, Tick), Input);
                 Input.EndFrame();
                 if (Tick % 2 == 0)
                 {
                     _frames++;
-                    Game.AdvancePresentation(Frame);
+                    Host.AdvancePresentation(Frame);
                 }
 
                 if (Tick % 20 == 0)
                 {
-                    var player = Game.Session.World.Player;
-                    var enemies = Game.Session.World.Level.Enemies.All;
+                    var player = Host.Session.World.Player;
+                    var enemies = Host.Session.World.Level.Enemies.All;
                     _trace.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{Tick,5} pos=({player.Position.X:0.00},{player.Position.Y:0.00}) vel=({player.Body.LinearVelocity.X:0.00},{player.Body.LinearVelocity.Y:0.00}) hp={player.Health.Current} grounded={player.IsGrounded} enemiesAlive={enemies.Count(e => e.IsAlive)} enemyHp={string.Join(',', enemies.Select(e => e.Health.Current))}"));
                 }
             }
@@ -914,7 +921,7 @@ public sealed class GameSmokeTests : IDisposable
             using (_graphics.Device.UseRenderTarget(target, Color4b.Black))
             {
                 _renderer.BeginFrame(Width, Height);
-                Game.RenderFrame(_renderer, Frame);
+                Host.RenderFrame(_renderer, Frame);
                 _renderer.EndFrame();
             }
 
@@ -947,7 +954,7 @@ public sealed class GameSmokeTests : IDisposable
         public void Dispose()
         {
             _renderer.Dispose();
-            Game.Dispose();
+            if (_ownsGame) Host.Dispose();
             _graphics.Dispose();
         }
     }

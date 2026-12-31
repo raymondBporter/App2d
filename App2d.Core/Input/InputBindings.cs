@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace App2d.Core.Input;
 
 /// <summary>One set of actions sharing a keyboard and gamepad. Saved bindings take priority over new defaults.</summary>
-public class InputBindings<TAction> where TAction : struct, Enum
+public class InputBindings<TAction> where TAction : notnull
 {
     private readonly Dictionary<TAction, ButtonBinding> _bindings = [];
     private readonly Func<Keys, bool> _allowKey;
@@ -24,12 +24,12 @@ public class InputBindings<TAction> where TAction : struct, Enum
         var keys = new HashSet<Keys>();
         foreach (var action in Definitions)
         {
-            if (saved is not null && saved.TryGetValue(action.Action.ToString(), out var binding))
+            if (saved is not null && saved.TryGetValue(action.Action.ToString()!, out var binding))
                 Set(action.Action, Available(binding));
         }
         foreach (var action in Definitions)
         {
-            if (saved?.ContainsKey(action.Action.ToString()) != true)
+            if (saved?.ContainsKey(action.Action.ToString()!) != true)
                 Set(action.Action, Available(action.Default));
         }
 
@@ -40,40 +40,50 @@ public class InputBindings<TAction> where TAction : struct, Enum
     }
 
     /// <summary>Swap an occupied input with the old one. Binding None clears just this cell.</summary>
-    public TAction? Bind(TAction action, GamepadButton2D button)
+    public bool TryBind(TAction action, GamepadButton2D button, out TAction? swapped)
     {
         if (button != GamepadButton2D.None && !CanBind(button)) throw new ArgumentOutOfRangeException(nameof(button));
         var previous = this[action].Xbox;
-        if (previous == button) return null;
-        TAction? swapped = null;
+        swapped = default;
+        if (previous == button) return false;
+        var found = false;
         foreach (var other in Definitions)
         {
             if (button == GamepadButton2D.None || this[other.Action].Xbox != button) continue;
             Set(other.Action, this[other.Action] with { Xbox = previous });
             swapped = other.Action;
+            found = true;
             break;
         }
         Set(action, this[action] with { Xbox = button });
-        return swapped;
+        return found;
     }
 
-    public TAction? Bind(TAction action, Keys key, bool alternate = false)
+    public bool TryBind(TAction action, Keys key, bool alternate, out TAction? swapped)
     {
         if (key != Keys.None && !CanBind(key)) throw new ArgumentOutOfRangeException(nameof(key));
         var previous = alternate ? this[action].Alternate : this[action].Key;
-        if (previous == key) return null;
-        TAction? swapped = null;
+        swapped = default;
+        if (previous == key) return false;
+        var found = false;
         foreach (var other in Definitions)
         {
             var binding = this[other.Action];
             if (key == Keys.None || (binding.Key != key && binding.Alternate != key)) continue;
             Set(other.Action, binding.Key == key ? binding with { Key = previous } : binding with { Alternate = previous });
             swapped = other.Action;
+            found = true;
             break;
         }
         Set(action, alternate ? this[action] with { Alternate = key } : this[action] with { Key = key });
-        return swapped;
+        return found;
     }
+
+    public TAction? Bind(TAction action, GamepadButton2D button) =>
+        TryBind(action, button, out var swapped) ? swapped : default;
+
+    public TAction? Bind(TAction action, Keys key, bool alternate = false) =>
+        TryBind(action, key, alternate, out var swapped) ? swapped : default;
 
     public void RestoreDefaults(bool xbox)
     {
@@ -82,7 +92,7 @@ public class InputBindings<TAction> where TAction : struct, Enum
     }
 
     public Dictionary<string, ButtonBinding> Snapshot() =>
-        Definitions.ToDictionary(item => item.Action.ToString(), item => this[item.Action]);
+        Definitions.ToDictionary(item => item.Action.ToString()!, item => this[item.Action]);
 
     private bool CanBind(Keys key) => key != Keys.None && _allowKey(key);
     private bool CanBind(GamepadButton2D button) => button != GamepadButton2D.None && _allowButton(button);

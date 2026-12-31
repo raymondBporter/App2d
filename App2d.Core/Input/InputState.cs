@@ -104,7 +104,7 @@ public sealed class InputState
         IsMouseCapturedByUi = mouse;
     }
 
-    internal void CancelButtons()
+    public void CancelButtons()
     {
         Keyboard.CancelHeld();
         Mouse.CancelHeld();

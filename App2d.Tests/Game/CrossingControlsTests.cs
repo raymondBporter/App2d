@@ -1,28 +1,31 @@
 using App2d.Core.Input;
-using App2d.Views.Hud;
 using App2d.Simulation.Player;
+using App2d.Simulation.Wilds;
+using App2d.Views.Hud;
 using Pad = App2d.Core.Input.GamepadButton2D;
 
 namespace App2d.Tests.Game;
 
 public sealed class CrossingControlsTests
 {
-    private readonly GameControls _controls = new(crossing: true);
+    private readonly GameControls _controls = new(profile: CrossingControls.Profile);
     private readonly InputState _input = new();
     private readonly CrossingPlayerInput _crossing;
     private readonly PlayerInput _player;
+    private readonly WildsInput _wilds;
 
     public CrossingControlsTests()
     {
         _crossing = new(_controls);
-        _player = new(_controls, wilds: true);
+        _player = new(_controls);
+        _wilds = new(_controls);
     }
 
-    private (PlayerCommand Player, int Action) Capture(
+    private (PlayerCommand Player, WildsCommand Wilds, int Action) Capture(
         Vector2f stick = default, Pad pressed = Pad.None, Pad held = Pad.None)
     {
         _input.SetGamepad(new(default, pressed | held, pressed, default) { RightStick = stick, IsConnected = true });
-        var result = _crossing.Capture(_input, _player);
+        var result = _crossing.Capture(_input, _player, _wilds);
         _input.EndFrame();
         return result;
     }
@@ -35,9 +38,10 @@ public sealed class CrossingControlsTests
         for (int i = 0; i < keys.Length; ++i)
         {
             _input.SetKey(keys[i], true);
-            var (player, action) = Capture();
+            var (player, wilds, action) = Capture();
             Assert.Equal(i + 1, action);
             Assert.Equal(default, player);
+            Assert.Equal(default, wilds);
             Assert.Equal(0, Capture().Action);
             _input.SetKey(keys[i], false);
         }
@@ -55,7 +59,7 @@ public sealed class CrossingControlsTests
     [Fact]
     public void WheelReachesEveryExtraActionAndRockfall()
     {
-        var visited = new HashSet<GameAction>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
         foreach (var page in CrossingWheel.Pages)
         {
             Assert.Same(page, _crossing.Wheel.Current);
@@ -67,10 +71,10 @@ public sealed class CrossingControlsTests
                 Assert.True(visited.Add(item));
                 Assert.Equal(0, Capture(stick).Action);
                 Assert.Equal(i, _crossing.Wheel.Selected);
-                var (player, action) = Capture(stick, Pad.RightTrigger);
+                var (player, wilds, action) = Capture(stick, Pad.RightTrigger);
                 Assert.False(player.RightWeaponHeld || player.DashHeld || player.Spell4Held);
-                Assert.Equal(item == GameAction.Rockfall, player.RockfallHeld);
-                if (item is GameAction.Pack or GameAction.Map or GameAction.Inspect or GameAction.Save or GameAction.Rockfall)
+                Assert.Equal(item == WildsControls.Rockfall, wilds.RockfallHeld);
+                if (item is CrossingControls.Pack or CrossingControls.Map or CrossingControls.Inspect or CrossingControls.Save or WildsControls.Rockfall)
                     Assert.Equal(0, action);
                 else Assert.Equal(CrossingControls.Command(item), action);
                 Assert.Equal(0, Capture(stick, held: Pad.RightTrigger).Action);
@@ -105,19 +109,19 @@ public sealed class CrossingControlsTests
     [Fact]
     public void DPadShortcutsNeverMoveOrMountAndUseTheCurrentBindings()
     {
-        Assert.Equal((default(PlayerCommand), 11), Capture(pressed: Pad.DPadUp));
+        Assert.Equal((default(PlayerCommand), default(WildsCommand), 11), Capture(pressed: Pad.DPadUp));
         Assert.Equal(default, Capture(pressed: Pad.DPadLeft));
         Assert.True(_crossing.BagOpen);
         Assert.Equal(default, Capture(pressed: Pad.DPadRight));
         Assert.True(_crossing.ShowMap);
         Assert.False(_crossing.BagOpen);
-        Assert.Equal(GameAction.Jump, _controls.Bind(GameAction.Use, Pad.A));
+        Assert.Equal(nameof(GameAction.Jump), _controls.Bind(CrossingControls.Use, Pad.A));
         Assert.Equal(11, Capture(pressed: Pad.A).Action);
         Assert.Equal("A", _crossing.Format("{Use}"));
         Assert.True(Capture(pressed: Pad.DPadUp).Player.JumpHeld);
-        _controls.Bind(GameAction.Buy, Keys.F);
+        _controls.Bind(CrossingControls.Buy, Keys.F);
         _input.SetKey(Keys.F, true);
-        Assert.Equal((default(PlayerCommand), 13), Capture());
+        Assert.Equal((default(PlayerCommand), default(WildsCommand), 13), Capture());
         Assert.Equal("F", _crossing.Format("{Buy}"));
         Assert.Equal("Y", _crossing.Format("{LeftWeapon}"));
     }
@@ -125,8 +129,9 @@ public sealed class CrossingControlsTests
     [Fact]
     public void FieldTabCanSwapAButtonAcrossTabsWithoutTouchingTheCampaign()
     {
-        var settings = new GameSettings(crossing: true);
-        var menu = new PauseMenu(settings, wilds: true);
+        var campaign = new GameSettings();
+        var settings = new GameSettings(profile: CrossingControls.Profile);
+        var menu = new PauseMenu(settings);
         double clock = 0;
         menu.Open(_input);
         void Press(Pad button)
@@ -141,9 +146,9 @@ public sealed class CrossingControlsTests
         Press(Pad.RightShoulder);
         Press(Pad.A);
         Press(Pad.X);
-        Assert.Equal(Pad.X, settings.Controls[GameAction.Use].Xbox);
+        Assert.Equal(Pad.X, settings.Controls[CrossingControls.Use].Xbox);
         Assert.Equal(Pad.DPadUp, settings.Controls[GameAction.Spell1].Xbox);
-        Assert.Equal(Pad.X, settings.Campaign[GameAction.Spell1].Xbox);
-        Assert.Equal(Pad.DPadUp, settings.Campaign[GameAction.Mount].Xbox);
+        Assert.Equal(Pad.X, campaign.Controls[GameAction.Spell1].Xbox);
+        Assert.Equal(Pad.DPadUp, campaign.Controls[GameAction.Mount].Xbox);
     }
 }

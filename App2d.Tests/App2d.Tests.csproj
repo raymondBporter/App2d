@@ -31,8 +31,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\App2d\App2d.csproj" />
     <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
     <ProjectReference Include="..\App2d.EditorUi\App2d.EditorUi.csproj" />
+    <ProjectReference Include="..\App2d.Sidescroller\App2d.Sidescroller.csproj" />
+    <ProjectReference Include="..\App2d.Editor\App2d.Editor.csproj" />
+    <ProjectReference Include="..\App2d.Wilds\App2d.Wilds.csproj" />
+    <ProjectReference Include="..\App2d\App2d.csproj" />
+    <ProjectReference Include="..\App2d.Stampede\App2d.Stampede.csproj" />
+    <ProjectReference Include="..\App2d.Crossing\App2d.Crossing.csproj" />
   </ItemGroup>
 </Project>

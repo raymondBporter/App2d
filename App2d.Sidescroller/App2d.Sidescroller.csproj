@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>App2d</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="App2d.Core.Characters" />
+    <Using Include="App2d.Simulation" />
+    <Using Include="App2d.Cast" />
+    <Using Include="App2d.Views" />
+    <Using Include="App2d.Levels" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\App2d.Core\App2d.Core.csproj" />
+    <ProjectReference Include="..\App2d.EditorUi\App2d.EditorUi.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+</Project>

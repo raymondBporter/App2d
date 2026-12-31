@@ -1,14 +1,19 @@
 using App2d.Simulation.Crossing;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;
+using App2d.Simulation.Wilds;
 
 namespace App2d.Tests.Game;
 
 public sealed class RiverJourneyTests
 {
-    private static World Map() => new(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
-        [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
-    { Wilds = RiverRoad.Layout, PlayerMaximumHealth = 30 });
+    private static (World World, Frontier Wilds) Map()
+    {
+        var world = new World(new(LevelFiles.HeroTraversal(), RiverRoad.Terrain(),
+            [new(1, ThingKind.PlayerSpawn, "start", true, new(320, 34))])
+        { PlayerMaximumHealth = 30 });
+        return (world, new Frontier(world, RiverRoad.Layout));
+    }
 
     private static void Walk(CrossingSession s, float target)
     {
@@ -21,8 +26,10 @@ public sealed class RiverJourneyTests
     [Fact]
     public void BrewsTowsCutsFreezesAndRestocksWithoutTravelShortcuts()
     {
-        using var w = Map();
-        using var s = new CrossingSession(w);
+        var (w, f) = Map();
+        using var _w = w;
+        using var _f = f;
+        using var s = new CrossingSession(w, f);
         var bag = s.Village.Pack(0);
         s.Step(default, 13);
         s.Step(default, 13);
@@ -51,8 +58,10 @@ public sealed class RiverJourneyTests
     [Fact]
     public void TimberBuildsWorkingLiftOnceAndRiderTravels()
     {
-        using var w = Map();
-        using var s = new CrossingSession(w);
+        var (w, f) = Map();
+        using var _w = w;
+        using var _f = f;
+        using var s = new CrossingSession(w, f);
         var p = s.Village.Pack(0);
         s.Step(default, 23);
         Assert.False(s.Matter.HasLift);
@@ -68,8 +77,10 @@ public sealed class RiverJourneyTests
     [Fact]
     public void CompanionNeedsTwoFeedingsAndCanWait()
     {
-        using var w = Map();
-        using var s = new CrossingSession(w);
+        var (w, f) = Map();
+        using var _w = w;
+        using var _f = f;
+        using var s = new CrossingSession(w, f);
         s.Step(default, 13);
         s.Step(default, 13);
         Walk(s, 916);
@@ -89,11 +100,13 @@ public sealed class RiverJourneyTests
         {
             for (int i = 0; i < 3; ++i)
             {
-                using var w = Map();
-                using var s = new CrossingSession(w, null, Path.Combine(folder.FullName, "river.json"));
+                var (w, f) = Map();
+                using var _w = w;
+                using var _f = f;
+                using var s = new CrossingSession(w, f, null, Path.Combine(folder.FullName, "river.json"));
                 for (int j = 0; j < 4; ++j)
                 {
-                    s.Step(new PlayerCommand { RockfallHeld = true });
+                    s.Step(default, new WildsCommand(RockfallHeld: true));
                     for (int k = 0; k < 183; ++k) s.Step(default);
                 }
                 Assert.Equal(21, s.Wilds.Field.Stones.Count);

@@ -9,9 +9,9 @@ Extract the full Windows x64 package. Open **Play The Crossing.cmd** for solo pl
 From the source folder with the .NET 11 SDK installed, choose one command. Replace the example IP with your host's address.
 
 ```powershell
-dotnet run --project App2d -- --crossing
-dotnet run --project App2d -- --host
-dotnet run --project App2d -- --join 192.168.1.25
+dotnet run --project App2d.Crossing
+dotnet run --project App2d.Crossing -- --host
+dotnet run --project App2d.Crossing -- --join 192.168.1.25
 ```
 
 ## Play together and save
