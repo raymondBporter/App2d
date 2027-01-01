@@ -31,7 +31,13 @@ public sealed class QuadrupedTests
     [InlineData(160)]
     public void WolfBitesOnceWithItsMovingJaw(int offset)
     {
-        using var world = Arena(Roster.Wolf, 20, offset);
+        foreach (var type in new[] { Roster.Wolf, Roster.DireWolf, Roster.WhiteWolf })
+            CheckWolfBite(type, offset);
+    }
+
+    private static void CheckWolfBite(EnemyType type, int offset)
+    {
+        using var world = Arena(type, 20, offset);
         var wolf = Assert.Single(world.Level.Enemies.All);
         var jaw = wolf.Colliders.Find("jaw", Layers.AttackRole)!;
         var lunges = Math.Abs(offset) > 100;

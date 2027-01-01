@@ -27,15 +27,19 @@ public sealed class ObjectEditorTests : IDisposable
             palette.Choices(enemies: false).Select(item => item.Type));
         Assert.Same(Roster.GiantRat, Assert.Single(palette.Choices(true, "GIANT RAT")).Type.Enemy);
         Assert.Same(Roster.GiantSnake, Assert.Single(palette.Choices(true, "giant-snake")).Type.Enemy);
+        Assert.Same(Roster.Wolf, Assert.Single(palette.Choices(true, "Grey wolf")).Type.Enemy);
         Assert.Empty(editor.ThingDefinitions);
     }
 
     [Theory]
     [InlineData("giant-rat")]
     [InlineData("giant-snake")]
+    [InlineData("ice-serpent")]
     [InlineData("alligator")]
     [InlineData("grizzly-bear")]
     [InlineData("polar-bear")]
+    [InlineData("dire-wolf")]
+    [InlineData("white-wolf")]
     [InlineData("orc-knight")]
     [InlineData("orc-magi")]
     [InlineData("zombie")]

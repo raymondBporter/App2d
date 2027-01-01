@@ -52,11 +52,17 @@ internal static class CreatureBodies
         fur: "#463331", shadow: "#2d2226", ruff: "#79604f", muzzle: "#b48c67");
     public static ImmutableArray<Attachment> PolarBear { get; } = QuadrupedBodies.Bear(BearContacts,
         fur: "#fff9e6", shadow: "#96aec2", ruff: "#dce7eb", muzzle: "#f4e2c7");
-    public static ImmutableArray<Attachment> Wolf { get; } = QuadrupedBodies.Wolf(Paws with
+    private static readonly QuadrupedContacts WolfContacts = Paws with
     {
         Muzzle = Layers.HurtRole,
         Jaw = new(Layers.AttackRole, "bite")
-    });
+    };
+    public static ImmutableArray<Attachment> Wolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
+        coat: "#91969c", dark: "#535963", light: "#ede9df");
+    public static ImmutableArray<Attachment> DireWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
+        coat: "#484452", dark: "#2d2a38", light: "#948993");
+    public static ImmutableArray<Attachment> WhiteWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
+        coat: "#edf5fc", dark: "#b8ccdc", light: "#fffefa");
     public static ImmutableArray<Attachment> Hawk { get; } = HawkBody.Build(new(
         Body: Layers.HurtRole, Head: Layers.HurtRole, Beak: new(Layers.HurtRole | Layers.AttackRole, "beak")));
     public static ImmutableArray<Attachment> GiantToad { get; } = ToadBody.Build(new(Slam, Slam, Slam, Layers.HurtRole));
@@ -65,6 +71,8 @@ internal static class CreatureBodies
         Jaw = new(Layers.AttackRole, "bite")
     });
     public static ImmutableArray<Attachment> GiantSnake { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"));
+    public static ImmutableArray<Attachment> IceSerpent { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"),
+        back: "#409dd2", belly: "#edfaff", mark: "#9ff6ff", ink: "#19385a");
     public static ImmutableArray<Attachment> Alligator { get; } = QuadrupedBodies.Alligator(Paws with
     {
         Jaw = new(Layers.HurtRole | Layers.AttackRole, "bite")

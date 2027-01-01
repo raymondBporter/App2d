@@ -20,11 +20,14 @@ public static partial class Roster
     private const string GrizzlyBearKey = "grizzly-bear";
     private const string PolarBearKey = "polar-bear";
     private const string WolfKey = "wolf";
+    private const string DireWolfKey = "dire-wolf";
+    private const string WhiteWolfKey = "white-wolf";
     private const string GiantToadKey = "giant-toad";
     private const string GiantRatKey = "giant-rat";
     private const string RatmanKey = "ratman";
     private const string LizardmanKey = "lizardman";
     private const string GiantSnakeKey = "giant-snake";
+    private const string IceSerpentKey = "ice-serpent";
     private const string AlligatorKey = "alligator";
     private const string HawkKey = "hawk";
 
@@ -139,16 +142,18 @@ public static partial class Roster
     }
 
     public static EnemyType Wolf => ResolveEnemy(WolfKey);
+    public static EnemyType DireWolf => ResolveEnemy(DireWolfKey);
+    public static EnemyType WhiteWolf => ResolveEnemy(WhiteWolfKey);
 
-    private static EnemyType CreateWolf()
+    private static EnemyType CreateWolf(string key, string name, ImmutableArray<Attachment> body, Color4b editorColor)
     {
         var snap = QuadrupedClips.Snap;
         var leap = ScaleClip(QuadrupedClips.LeapingBite, .75f);
         var character = new Combatant
         {
-            Name = WolfKey,
+            Name = key,
             Skeleton = QuadrupedSkeleton.Wolf,
-            Body = CreatureBodies.Wolf,
+            Body = body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,
@@ -171,7 +176,7 @@ public static partial class Roster
             ],
             Movement = Rectangle2D.FromSize(1.46f, 1f, new(-.1f, .5f)),
         };
-        return new("Wolf", character, new()
+        return new(name, character, new()
         {
             WalkSpeed = 2.5f,
             Range = 1.35f,
@@ -183,7 +188,7 @@ public static partial class Roster
         {
             Health = 4,
             KnockbackResistance = .8f,
-            EditorColor = new(123, 141, 161)
+            EditorColor = editorColor
         };
     }
 
@@ -308,15 +313,16 @@ public static partial class Roster
     }
 
     public static EnemyType GiantSnake => ResolveEnemy(GiantSnakeKey);
+    public static EnemyType IceSerpent => ResolveEnemy(IceSerpentKey);
 
-    private static EnemyType CreateGiantSnake()
+    private static EnemyType CreateSnake(string key, string name, ImmutableArray<Attachment> body, Color4b editorColor)
     {
         var bite = SnakeClips.Bite;
         var character = new Combatant
         {
-            Name = GiantSnakeKey,
+            Name = key,
             Skeleton = SnakeSkeleton.Skeleton,
-            Body = CreatureBodies.GiantSnake,
+            Body = body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = SnakeClips.Idle,
@@ -334,12 +340,12 @@ public static partial class Roster
             ],
             Movement = Rectangle2D.FromSize(2.6f, 1f, new(0, .5f)),
         };
-        return new("Giant snake", character, new()
+        return new(name, character, new()
         {
             WalkSpeed = 1.65f, Range = 2f, VerticalRange = 1.25f, Cooldown = .87f, RespectTerrain = true,
         })
         {
-            Health = 7, VenomousBite = true, EditorColor = new(65, 140, 96)
+            Health = 7, VenomousBite = true, EditorColor = editorColor
         };
     }
 

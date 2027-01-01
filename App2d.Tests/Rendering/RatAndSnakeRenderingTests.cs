@@ -47,25 +47,34 @@ public sealed class RatAndSnakeRenderingTests
     }
 
     [Fact]
-    public void RatAndSnakeKeepTheirMarkingsThroughApproachAndBite()
+    public void RatAndSnakeKeepTheirMarkingsThroughApproachAndBite() =>
+        CheckBites("giant-rat-and-snake.png", [Roster.GiantRat, Roster.GiantSnake]);
+
+    [Fact]
+    public void IceSerpentKeepsItsBlueScalesAndFrostDiamondsThroughTheBite() =>
+        CheckBites("ice-serpent.png", [Roster.IceSerpent]);
+
+    private static void CheckBites(string file, EnemyType[] types)
     {
-        const int cell = 456, row = 242, scale = 96, width = 3 * cell, height = 2 * row;
+        const int cell = 456, row = 242, scale = 96, width = 3 * cell;
+        var height = row * types.Length;
         using var graphics = new GraphicsTestContext();
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
         using var renderer = new PointCharacterRenderer(graphics.Device);
         var scene = new LayeredMesh { PixelsPerUnit = scale };
         using (graphics.Device.UseRenderTarget(target, new Color4b(39, 49, 68)))
         {
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < types.Length * 3; i++)
             {
-                var actor = i < 3 ? Roster.GiantRat.Character : Roster.GiantSnake.Character;
-                var (clip, time) = i switch
+                var type = types[i / 3];
+                var actor = type.Character;
+                var (clip, time) = (type == Roster.GiantRat, i % 3) switch
                 {
-                    0 => (QuadrupedClips.Idle, 0f),
-                    1 => (QuadrupedClips.Run, .13f),
-                    2 => (QuadrupedClips.Snap, .23f),
-                    3 => (SnakeClips.Slither, .24f),
-                    4 => (SnakeClips.Bite, .4f),
+                    (true, 0) => (QuadrupedClips.Idle, 0f),
+                    (true, 1) => (QuadrupedClips.Run, .13f),
+                    (true, _) => (QuadrupedClips.Snap, .23f),
+                    (false, 0) => (SnakeClips.Slither, .24f),
+                    (false, 1) => (SnakeClips.Bite, .4f),
                     _ => (SnakeClips.Bite, .59f)
                 };
                 var pose = CharacterPose.Sample(actor.Skeleton, clip, time);
@@ -78,14 +87,21 @@ public sealed class RatAndSnakeRenderingTests
         if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
         {
             Directory.CreateDirectory(directory);
-            target.SavePng(Path.Combine(directory, "giant-rat-and-snake.png"));
+            target.SavePng(Path.Combine(directory, file));
         }
         var pixels = new Color4b[cell * row];
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < types.Length * 3; i++)
         {
             target.GetData(0, new Microsoft.Xna.Framework.Rectangle(cell * (i % 3), row * (i / 3), cell, row), pixels, 0, pixels.Length);
-            Assert.Contains(ColorExtensions.FromHexRgb(i < 3 ? "#ff582d" : "#ffbb39"), pixels);
-            Assert.Contains(ColorExtensions.FromHexRgb(i < 3 ? "#776959" : "#418c60"), pixels);
+            var type = types[i / 3];
+            Assert.Contains(ColorExtensions.FromHexRgb(type == Roster.GiantRat ? "#ff582d" : "#ffbb39"), pixels);
+            if (type == Roster.IceSerpent)
+            {
+                Assert.Contains(ColorExtensions.FromHexRgb("#409dd2"), pixels);
+                Assert.Contains(ColorExtensions.FromHexRgb("#9ff6ff"), pixels);
+            }
+            else
+                Assert.Contains(ColorExtensions.FromHexRgb(type == Roster.GiantRat ? "#776959" : "#418c60"), pixels);
         }
     }
 }
