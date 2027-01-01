@@ -24,6 +24,7 @@ public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;
 public sealed record CheckpointActivated(long CheckpointId, int HitPoints, Vector2f Position) : WorldEvent;
 /// <summary>A hit that was accepted: the target took the damage.</summary>
 public sealed record DamageDealt(CombatDamage Damage) : WorldEvent;
+public sealed record EnemyAttackStarted(string EnemyKey, Vector2f Position) : WorldEvent;
 /// <summary>A named moment of an enemy's action or of something it threw: a swing, a shot, an impact. Mostly sounds.</summary>
 public sealed record EnemyCue(EntityId2D EnemyId, Vector2f Position, string Cue) : WorldEvent;
 

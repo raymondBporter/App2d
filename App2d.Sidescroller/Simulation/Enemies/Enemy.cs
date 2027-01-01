@@ -208,6 +208,7 @@ public sealed partial class Enemy : ICombatant
             resolved = resolved with { Timing = new(action, action.Clip.Duration / _casting.Stats(_tuning!).CastSeconds) };
         }
         _animator.Start(resolved);
+        _events.Add(new EnemyAttackStarted(Type.Key, Position));
         // A combo runs on without the wait until its last action.
         var chains = action.Next is not null && _comboStep + 1 < Type.Control.Combo;
         _nextAction = chains ? action.Next : null;
