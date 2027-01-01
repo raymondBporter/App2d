@@ -122,7 +122,7 @@ public sealed class World : IDisposable
             Player.Health.Reset(Respawn.HitPoints);
         }
         Arsenal.SyncPose(0, Player.Facing);
-        Level.SetActiveSavePoint(Respawn.CheckpointId);
+        Level.SetActiveSavePoint(setup.GhostDeath ? null : Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
         _ = Level.UpdateSavePoints(Player.Body.Collider);
 
@@ -367,7 +367,7 @@ public sealed class World : IDisposable
 
     private void UpdateProgress()
     {
-        if (Level.UpdateSavePoints(Player.Body.Collider) is { } checkpoint)
+        if (!Setup.GhostDeath && Level.UpdateSavePoints(Player.Body.Collider) is { } checkpoint)
         {
             Player.Health.Reset();
             Respawn = new(checkpoint.Position, Player.Health.BaseMaximum, checkpoint.ThingId);
@@ -404,7 +404,6 @@ public sealed class World : IDisposable
         Combat.Statuses.ClearFor(Player.Id);
         Player.Resurrect();
         Respawn = new(shrine.Position, Player.Health.BaseMaximum, shrine.ThingId);
-        Level.SetActiveSavePoint(shrine.ThingId);
         Arsenal.SyncPose(0, Player.Facing);
         _events.Add(new PlayerResurrected(Player.Position));
     }

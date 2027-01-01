@@ -234,7 +234,7 @@ public sealed class GameSmokeTests : IDisposable
         input.SetKey(Keys.D, true);
         run.Step(120);
         Assert.True(world.Player.Position.X > start.X + 500, "Holding right should run the player along the trail.");
-        Assert.NotNull(world.Respawn.CheckpointId);
+        Assert.All(world.Level.SavePoints, shrine => Assert.False(shrine.IsActive));
         Assert.False(File.Exists(_store.Path), "A single level leaves the saved game alone.");
         run.Capture("02-run");
         for (var swing = 0; swing < 12; swing++)
@@ -303,11 +303,7 @@ public sealed class GameSmokeTests : IDisposable
         Assert.True(world.Player.IsGrounded || !IsAsGenerated(world.Level.SpawnPoint));
         run.Capture("opened-1-start");
         run.Input.SetKey(Keys.D, true);
-        while (world.Respawn.CheckpointId is null && run.Tick < 600)
-        {
-            run.Step(1);
-        }
-
+        run.Step(90);
         run.Input.SetKey(Keys.D, false);
         run.Step(35);
         WaitForSave(run);

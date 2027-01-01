@@ -65,7 +65,23 @@ public sealed class GhostDeathTests : IDisposable
             Assert.True(world.Player.IsAlive);
             Assert.False(world.Player.IsGhost);
             Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
+            Assert.All(world.Level.SavePoints, shrine => Assert.False(shrine.IsActive));
         }
+    }
+
+    [Fact]
+    public void PassingAShrineWhileAliveDoesNotLightItUpOrActivateACheckpoint()
+    {
+        using var world = CreateWorld(ghostDeath: true);
+        var activated = false;
+        for (var i = 0; i < 200; i++)
+        {
+            world.Step(default(PlayerCommand) with { MoveX = 1f });
+            if (world.Events.OfType<CheckpointActivated>().Any()) activated = true;
+        }
+
+        Assert.False(activated);
+        Assert.All(world.Level.SavePoints, shrine => Assert.False(shrine.IsActive));
     }
 
     [Fact]
