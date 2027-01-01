@@ -31,7 +31,7 @@ public sealed class QuadrupedTests
     [InlineData(160)]
     public void WolfBitesOnceWithItsMovingJaw(int offset)
     {
-        foreach (var type in new[] { Roster.Wolf, Roster.DireWolf, Roster.WhiteWolf })
+        foreach (var type in new[] { Roster.Wolf, Roster.DireWolf, Roster.TimberWolf, Roster.WhiteWolf })
             CheckWolfBite(type, offset);
     }
 
@@ -146,7 +146,7 @@ public sealed class QuadrupedTests
     [InlineData(1, 140, 4)]
     public void BearSwipesUpCloseAndPouncesFromFurtherAway(int side, int distance, int damage)
     {
-        foreach (var type in new[] { Roster.Bear, Roster.GrizzlyBear, Roster.PolarBear })
+        foreach (var type in new[] { Roster.Bear, Roster.BlackBear, Roster.GrizzlyBear, Roster.PolarBear })
             CheckBearAttack(type, side, distance, damage);
     }
 

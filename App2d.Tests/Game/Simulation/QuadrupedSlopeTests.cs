@@ -13,8 +13,8 @@ public sealed class QuadrupedSlopeTests
     private const float Margin = 1.75f; // Beyond the half-width of even the widest body.
 
     private static EnemyType[] Animals =>
-        [Roster.Bear, Roster.GrizzlyBear, Roster.PolarBear, Roster.Bull, Roster.Wolf, Roster.DireWolf,
-         Roster.WhiteWolf, Roster.GiantRat, Roster.Alligator];
+        [Roster.Bear, Roster.BlackBear, Roster.GrizzlyBear, Roster.PolarBear, Roster.Bull,
+         Roster.Wolf, Roster.DireWolf, Roster.TimberWolf, Roster.WhiteWolf, Roster.GiantRat, Roster.Alligator];
 
     [Theory]
     [InlineData(1)]

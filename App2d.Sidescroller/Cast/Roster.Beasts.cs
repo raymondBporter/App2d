@@ -17,10 +17,12 @@ public static partial class Roster
 {
     private const string BullKey = "bull";
     private const string BearKey = "bear";
+    private const string BlackBearKey = "black-bear";
     private const string GrizzlyBearKey = "grizzly-bear";
     private const string PolarBearKey = "polar-bear";
     private const string WolfKey = "wolf";
     private const string DireWolfKey = "dire-wolf";
+    private const string TimberWolfKey = "timber-wolf";
     private const string WhiteWolfKey = "white-wolf";
     private const string GiantToadKey = "giant-toad";
     private const string GiantRatKey = "giant-rat";
@@ -91,6 +93,7 @@ public static partial class Roster
     }
 
     public static EnemyType Bear => ResolveEnemy(BearKey);
+    public static EnemyType BlackBear => ResolveEnemy(BlackBearKey);
     public static EnemyType GrizzlyBear => ResolveEnemy(GrizzlyBearKey);
     public static EnemyType PolarBear => ResolveEnemy(PolarBearKey);
 
@@ -143,6 +146,7 @@ public static partial class Roster
 
     public static EnemyType Wolf => ResolveEnemy(WolfKey);
     public static EnemyType DireWolf => ResolveEnemy(DireWolfKey);
+    public static EnemyType TimberWolf => ResolveEnemy(TimberWolfKey);
     public static EnemyType WhiteWolf => ResolveEnemy(WhiteWolfKey);
 
     private static EnemyType CreateWolf(string key, string name, ImmutableArray<Attachment> body, Color4b editorColor)

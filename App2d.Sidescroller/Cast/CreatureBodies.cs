@@ -48,6 +48,8 @@ internal static class CreatureBodies
         FrontFeet = new(Layers.HurtRole | Layers.AttackRole, "claws")
     };
     public static ImmutableArray<Attachment> Bear { get; } = QuadrupedBodies.Bear(BearContacts);
+    public static ImmutableArray<Attachment> BlackBear { get; } = QuadrupedBodies.Bear(BearContacts,
+        fur: "#222733", shadow: "#10141e", ruff: "#404959", muzzle: "#d7a972");
     public static ImmutableArray<Attachment> GrizzlyBear { get; } = QuadrupedBodies.Bear(BearContacts,
         fur: "#463331", shadow: "#2d2226", ruff: "#79604f", muzzle: "#b48c67");
     public static ImmutableArray<Attachment> PolarBear { get; } = QuadrupedBodies.Bear(BearContacts,
@@ -61,6 +63,8 @@ internal static class CreatureBodies
         coat: "#91969c", dark: "#535963", light: "#ede9df");
     public static ImmutableArray<Attachment> DireWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
         coat: "#484452", dark: "#2d2a38", light: "#948993");
+    public static ImmutableArray<Attachment> TimberWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
+        coat: "#bd8350", dark: "#543e36", light: "#ffe4b7");
     public static ImmutableArray<Attachment> WhiteWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
         coat: "#edf5fc", dark: "#b8ccdc", light: "#fffefa");
     public static ImmutableArray<Attachment> Hawk { get; } = HawkBody.Build(new(

@@ -14,12 +14,14 @@ public sealed class QuadrupedCoatRenderingTests
     [Fact]
     public void BearCoatsRenderOnTheSameRig() =>
         CheckCoats("bears.png", QuadrupedSkeleton.Bear, 200,
-            [Roster.Bear, Roster.GrizzlyBear, Roster.PolarBear], ["#744832", "#463331", "#fff9e6"]);
+            [Roster.Bear, Roster.BlackBear, Roster.GrizzlyBear, Roster.PolarBear],
+            ["#744832", "#222733", "#463331", "#fff9e6"]);
 
     [Fact]
     public void WolfCoatsRenderOnTheSameRig() =>
         CheckCoats("wolves.png", QuadrupedSkeleton.Wolf, 231,
-            [Roster.Wolf, Roster.DireWolf, Roster.WhiteWolf], ["#91969c", "#484452", "#edf5fc"]);
+            [Roster.DireWolf, Roster.TimberWolf, Roster.Wolf, Roster.WhiteWolf],
+            ["#484452", "#bd8350", "#91969c", "#edf5fc"]);
 
     private static void CheckCoats(string file, Skeleton2D skeleton, int originX, EnemyType[] animals, string[] coats)
     {
