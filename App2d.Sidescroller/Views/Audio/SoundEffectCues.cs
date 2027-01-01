@@ -77,6 +77,7 @@ public static class SoundEffectCues
         (SoundEffect.JotunRoar, "creature-jotun-roar", SoundCue2D.Of(.45f, "creature-jotun-roar")),
         (SoundEffect.ZombieMoan, "creature-zombie-moan", SoundCue2D.Of(.46f, "creature-zombie-moan")),
         (SoundEffect.ZombieRasp, "creature-zombie-rasp", SoundCue2D.Of(.52f, "creature-zombie-rasp")),
+        (SoundEffect.BoneRattle, "creature-bone-rattle", SoundCue2D.Of(.49f, "creature-bone-rattle")),
         (SoundEffect.RatSqueak, "rat-squeak", SoundCue2D.Of(.62f, "rat-squeak")),
         (SoundEffect.SnakeHiss, "snake-hiss", SoundCue2D.Of(.65f, "snake-hiss")),
     ];

@@ -52,6 +52,8 @@ internal sealed class CreatureAudio(World world, ISoundEffectSink2D<SoundEffect>
         "ogre" or "ice-ogre" => new(null, OgreRoar, OgreRoar),
         "jotun" => new(null, JotunRoar, JotunRoar),
         "zombie" or "diseased-corpse" => new(ZombieMoan, ZombieRasp, ZombieMoan),
+        "skeleton" or "skeleton-knight" or "skeleton-archer" or "skeleton-mage" or "skeleton-magi"
+            => new(BoneRattle, BoneRattle, BoneRattle),
         _ => default,
     };
 

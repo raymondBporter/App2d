@@ -55,16 +55,26 @@ internal sealed class AreaArt
         for (var x = left; x < Math.Min(left + map.ChunkSize, map.Width); x++)
         {
             var kind = map.GetTileKind(x, y);
-            if (!kind.IsSolid() || kind.IsSlope() || kind.IsSpikes() ||
-                map.GetTileKind(x, y + 1) != TileKind2D.Empty || map.GetBackWall(x, y + 1) != 0) continue;
+            if (!kind.IsSolid() || kind.IsSlope() || kind.IsSpikes()) continue;
+            var above = map.GetTileKind(x, y + 1);
+            if (above != TileKind2D.Empty) continue;
             var id = map.TilesetIds[map.GetTilesetIndex(x, y)];
             if (AreaPalette.For(id) is null) continue;
 
+            var hasBackWall = map.GetBackWall(x, y + 1) != 0;
             var offset = x - zone.Left - zone.Width / 2;
             var seed = GrassPlacement.Seed(x - zone.Left, y);
             var localRoot = new Vector2f(x - left + 0.5f, y - bottom + 1f) * map.TileSize;
-            // Distinct base layer per prop keeps each structure's parts cleanly ordered without interpenetration.
             var art = new AreaArt(items, localRoot, 48f - (propOrder++ % 40) * 0.8f);
+
+            // Context-aware dressing for real walkable castle cities, shops, stilt towns, and sewers!
+            if (id == "area-town" && zone.Plateau is { } plateau)
+            {
+                art.DecorateWalkableTown(map, x, y, offset, seed, plateau, hasBackWall, townStyle);
+                continue;
+            }
+
+            if (hasBackWall) continue;
 
             if (y + 1 == zone.Plateau)
             {
@@ -74,69 +84,19 @@ internal sealed class AreaArt
                     continue;
                 }
 
-                if (id == "area-town")
-                {
-                    if (townStyle == TownStyle.BigCity)
-                    {
-                        if (offset == 0) { art.CastleCitadel(); continue; }
-                        if (Math.Abs(offset) == 14) { art.CityTownhouse(seed, tall: true); continue; }
-                        if (Math.Abs(offset) == 24) { art.CastleTower(offset < 0 ? -1 : 1, seed); continue; }
-                        if (Math.Abs(offset) == 35) { art.CityTownhouse(seed, tall: false); continue; }
-                        if (Math.Abs(offset) == 46) { art.StiltBuilding(seed, tall: true, mossy: false); continue; }
-                        if (Math.Abs(offset) == 56) { art.MudHut(seed); continue; }
-                        if (Math.Abs(offset) is 9 or 19 or 29 or 40 or 51) { art.StreetLamp(ornate: true); continue; }
-                        continue;
-                    }
-
-                    if (townStyle == TownStyle.StiltVillage)
-                    {
-                        if (offset == 0) { art.StiltBuilding(seed, tall: true, mossy: true); continue; }
-                        if (Math.Abs(offset) == 15) { art.StiltBuilding(seed, tall: false, mossy: true); continue; }
-                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
-                        continue;
-                    }
-
-                    if (townStyle == TownStyle.DesertTown)
-                    {
-                        if (offset == 0) { art.AdobeTower(seed); continue; }
-                        if (Math.Abs(offset) == 15) { art.AdobeHut(seed); continue; }
-                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
-                        continue;
-                    }
-
-                    if (townStyle == TownStyle.AlpineKeep)
-                    {
-                        if (offset == 0) { art.CastleTower(0, seed, snowCap: zone.Name == "Last Light"); continue; }
-                        if (Math.Abs(offset) == 15) { art.MudHut(seed, snowCap: zone.Name == "Last Light"); continue; }
-                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
-                        continue;
-                    }
-
-                    // Frontier / starting town (e.g. Hearthwick, Greenhollow): castle gatehouse/keep center,
-                    // rustic mud-thatched huts, and a tall stilt watch-hut on the flank.
-                    if (offset == 0) { art.CastleTower(0, seed); continue; }
-                    if (offset == -16) { art.MudHut(seed); continue; }
-                    if (offset == 16) { art.StiltBuilding(seed, tall: false, mossy: false); continue; }
-                    if (Math.Abs(offset) is 10 or 24) { art.StreetLamp(ornate: false); continue; }
-                    continue;
-                }
-
                 if (id == "area-brute-camp" && offset % 12 == 0 && Math.Abs(offset) <= 12)
                 {
                     art.WarTent(seed);
                     continue;
                 }
 
-                // Standalone stilt watch-huts in swamp, forest, and mountain clearings for vertical silhouette variety.
+                // Standalone stilt watch-huts in swamp & forest clearings for vertical silhouette variety.
                 if (id is "area-swamp" or "area-forest" && Math.Abs(offset) == 22 && zone.Entrance is null)
                 {
                     art.StiltBuilding(seed, tall: id == "area-swamp", mossy: id == "area-swamp");
                     continue;
                 }
             }
-
-            // Avoid cluttering right on top of big city landmarks.
-            if (id == "area-town" && Math.Abs(offset) <= (townStyle == TownStyle.BigCity ? 72 : 24)) continue;
 
             // Blend prop style across zone boundaries too so props transition naturally.
             var styleId = AreaPalette.StyleIdAt(plan, x, y, id);
@@ -162,6 +122,208 @@ internal sealed class AreaArt
         if (prev == "desert" || next == "desert") return TownStyle.DesertTown;
         if (prev is "mountain" or "snow" || next is "mountain" or "snow") return TownStyle.AlpineKeep;
         return TownStyle.FrontierVillage;
+    }
+
+    private void DecorateWalkableTown(
+        TerrainChunk map, int x, int y, int offset, int seed, int plateau, bool hasBackWall, TownStyle style)
+    {
+        // Keep the Save Point shrine at offset == -8 completely clear.
+        if (Math.Abs(offset + 8) <= 2 && Math.Abs((y + 1) - plateau) <= 2) return;
+
+        var headroom = CountHeadroom(map, x, y + 1, 8);
+        if (headroom < 3) return;
+
+        // 1. SUBTERRANEAN SEWER DRESSING (below street level, back-walled)
+        if (hasBackWall && y < plateau - 4)
+        {
+            if (Math.Abs(x) % 9 == 4 && headroom >= 4)
+            {
+                SewerTorch();
+            }
+            else if (Math.Abs(x) % 11 == 2 && headroom >= 4)
+            {
+                SewerGrate(seed);
+            }
+            else if (Math.Abs(x) % 7 == 0 && headroom >= 4)
+            {
+                SewerBarrelCluster(seed);
+            }
+            return;
+        }
+
+        // 2. CASTLE INTERIOR HALLS & SHOP ROOMS (above street level, back-walled)
+        if (hasBackWall && y >= plateau - 2)
+        {
+            var isFloorWide = map.IsSolid(x - 1, y) && map.IsSolid(x + 1, y) &&
+                map.GetTileKind(x - 1, y + 1) == TileKind2D.Empty && map.GetTileKind(x + 1, y + 1) == TileKind2D.Empty;
+            if (!isFloorWide) return;
+
+            var slot = ((x % 9) + 9) % 9;
+            if (slot == 2 && headroom >= 5)
+            {
+                // Walkable indoor shop counter & shelves (NPC store ready!)
+                ShopCounter(seed);
+            }
+            else if (slot == 6 && headroom >= 6)
+            {
+                // Grand hall arched window + flanking royal banner!
+                ArchedWindow(0f, 52f, 24f, 42f, lit: true);
+                if ((seed & 1) == 0 && map.GetTileKind(x + 1, y + 2) == TileKind2D.Empty)
+                    Banner(32f, 126f, 16f, 48f, BannerRed, BannerGold);
+            }
+            else if (slot == 6 && headroom >= 4)
+            {
+                ArchedWindow(0f, 42f, 20f, 32f, lit: true);
+            }
+            return;
+        }
+
+        // 3. OPEN-SKY CASTLE STREETS, RAMPARTS, MARKET PLAZAS & ROOFTOPS
+        if (hasBackWall) return;
+        var flatSpan = map.IsSolid(x - 2, y) && map.IsSolid(x + 2, y) &&
+            map.GetTileKind(x - 1, y + 1) == TileKind2D.Empty && map.GetTileKind(x + 1, y + 1) == TileKind2D.Empty;
+
+        // High castle ramparts & battlements (Level 2 & Level 3 rooftops!)
+        if (y >= plateau + 11)
+        {
+            if (Math.Abs(x) % 10 == 5 && headroom >= 5)
+            {
+                CastleFlagpole(seed, style == TownStyle.BigCity);
+            }
+            else if (Math.Abs(x) % 10 == 0 && headroom >= 4)
+            {
+                CastleBrazier();
+            }
+            return;
+        }
+
+        // Mid-tier terraces & ground-level market plazas
+        if (flatSpan && headroom >= 5 && Math.Abs(x) % 14 == 6)
+        {
+            MarketStall(seed, style == TownStyle.BigCity);
+            return;
+        }
+
+        if (Math.Abs(x) % 11 == 3 && headroom >= 4)
+        {
+            StreetLamp(ornate: style == TownStyle.BigCity);
+            return;
+        }
+
+        if (flatSpan && headroom >= 4 && Math.Abs(x) % 13 == 9)
+        {
+            SewerBarrelCluster(seed);
+        }
+    }
+
+    private static int CountHeadroom(TerrainChunk map, int x, int startY, int max)
+    {
+        var count = 0;
+        for (var dy = 0; dy < max && startY + dy < map.Height; dy++)
+        {
+            var k = map.GetTileKind(x, startY + dy);
+            if (k.IsSolid() || k.IsOneWay() || k.IsLadder()) break;
+            count++;
+        }
+        return count;
+    }
+
+    private void ShopCounter(int seed)
+    {
+        var cloth = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#a93d37" : "#3a668c");
+        var trim = BannerGold;
+        // Back wall shelf with jars & potions
+        Box(0f, 54f, 66f, 6f, WoodDark, ThinInkW);
+        Box(-20f, 60f, 10f, 14f, "#5aa879", ThinInkW);
+        Box(-6f, 60f, 9f, 12f, "#d95b52", ThinInkW);
+        Box(12f, 60f, 12f, 16f, "#6ea3d4", ThinInkW);
+        // Warm hanging shop lamp
+        Line(0f, 98f, 0f, 84f, Ink, 2f);
+        Box(0f, 70f, 14f, 14f, "#433845", ThinInkW);
+        Box(0f, 72f, 9f, 10f, WindowGlow, 0f);
+        Oval(0f, 77f, 38f, 38f, new Color4b(255, 224, 130, 44), 0f);
+        // Timber merchant counter
+        Box(0f, 0f, 78f, 32f, WoodMid);
+        Box(0f, 26f, 84f, 7f, WoodLight);
+        Box(0f, 6f, 64f, 18f, cloth, ThinInkW);
+        Box(0f, 20f, 64f, 4f, trim, 0f);
+    }
+
+    private void MarketStall(int seed, bool royal)
+    {
+        var stripeA = ColorExtensions.FromHexRgb(royal ? "#b5363c" : (seed % 2 == 0 ? "#9e4d37" : "#3c7260"));
+        var stripeB = ColorExtensions.FromHexRgb("#f0dec0");
+        // Timber awning posts
+        Box(-44f, 0f, 7f, 74f, WoodDark, ThinInkW);
+        Box(44f, 0f, 7f, 74f, WoodDark, ThinInkW);
+        // Counter & crates
+        Box(0f, 0f, 84f, 28f, WoodMid);
+        Box(0f, 23f, 90f, 6f, WoodLight);
+        Box(-22f, 29f, 18f, 14f, "#c98b49", ThinInkW);
+        Oval(16f, 35f, 16f, 12f, "#d95b48", ThinInkW);
+        Oval(28f, 34f, 14f, 11f, "#7ab04c", ThinInkW);
+        // Striped sloped canopy awning
+        for (var i = -2; i <= 2; i++)
+        {
+            var c = (i & 1) == 0 ? stripeA : stripeB;
+            Poly([new(i * 19f - 9.5f, 66f), new(i * 19f + 9.5f, 66f), new(i * 19f + 8f, 84f), new(i * 19f - 8f, 84f)], c, ThinInkW);
+        }
+    }
+
+    private void CastleFlagpole(int seed, bool royal)
+    {
+        var flagColor = royal ? BannerRed : (seed % 2 == 0 ? BannerBlue : BannerRed);
+        Box(0f, 0f, 14f, 12f, "#706d7c");
+        Line(0f, 12f, 0f, 112f, Ink, 4f);
+        Oval(0f, 114f, 9f, 9f, BannerGold, ThinInkW);
+        Poly([new(0f, 108f), new(54f, 96f), new(0f, 82f)], flagColor);
+        Box(12f, 91f, 12f, 9f, BannerGold, 0f);
+    }
+
+    private void CastleBrazier()
+    {
+        Box(0f, 0f, 24f, 10f, "#4a4654");
+        Poly([new(-8f, 10f), new(8f, 10f), new(18f, 32f), new(-18f, 32f)], ColorExtensions.FromHexRgb("#5c5769"));
+        Peak(0f, 30f, 28f, 32f, "#f27435", 4f, ThinInkW);
+        Peak(0f, 32f, 14f, 20f, WindowGlow, -2f, 0f);
+        Oval(0f, 44f, 62f, 52f, new Color4b(255, 192, 92, 46), 0f);
+    }
+
+    private void SewerTorch()
+    {
+        Box(0f, 42f, 10f, 22f, WoodDark, ThinInkW);
+        Box(0f, 62f, 16f, 6f, "#54505e", ThinInkW);
+        Peak(0f, 66f, 20f, 26f, "#f07735", 3f, ThinInkW);
+        Peak(0f, 68f, 10f, 16f, WindowGlow, -2f, 0f);
+        Oval(0f, 76f, 72f, 72f, new Color4b(255, 196, 98, 48), 0f);
+    }
+
+    private void SewerGrate(int seed)
+    {
+        // Recessed circular iron drainage pipe opening in the sewer brick wall + moss trickle!
+        var iron = ColorExtensions.FromHexRgb("#646d68");
+        Oval(0f, 50f, 44f, 44f, "#4e5652");
+        Oval(0f, 50f, 32f, 32f, "#181d1c", ThinInkW);
+        for (var i = -1; i <= 1; i++) Line(i * 8f, 35f, i * 8f, 65f, iron, 2.6f);
+        Line(-14f, 50f, 14f, 50f, iron, 2.6f);
+        // Subtle damp moss trickle below the grate
+        var moss = ColorExtensions.FromHexRgb("#496846");
+        Poly([new(-9f, 30f), new(9f, 30f), new(4f, 2f), new(-5f, 2f)], moss, 0f);
+        if ((seed & 1) == 0)
+            Oval(0f, 4f, 28f, 8f, "#395d54", ThinInkW);
+    }
+
+    private void SewerBarrelCluster(int seed)
+    {
+        var band = ColorExtensions.FromHexRgb("#4c4854");
+        Box(-12f, 0f, 22f, 26f, WoodMid);
+        Line(-22f, 7f, -2f, 7f, band, 2.4f);
+        Line(-22f, 19f, -2f, 19f, band, 2.4f);
+        if ((seed & 1) == 0)
+        {
+            Box(12f, 0f, 20f, 20f, "#a97748");
+            Line(3f, 2f, 21f, 18f, WoodDark, 2f);
+        }
     }
 
     // --- Primitive helpers (each call nudges _layer slightly forward so painter's order stays exact) ---

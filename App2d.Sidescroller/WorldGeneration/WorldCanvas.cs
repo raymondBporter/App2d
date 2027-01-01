@@ -29,7 +29,7 @@ internal sealed class WorldCanvas(int left, int width)
     public void Rock(int left, int bottom, int right, int top, byte tileset) => Draw(left, bottom, right, top, _ => new(TileKind2D.Solid, tileset, null));
 
     public void Ramp(int left, int right, int row, bool up, byte tileset) =>
-        Draw(left, row, right, row, _ => new(up ? TileKind2D.SlopeUp : TileKind2D.SlopeDown, tileset, null));
+        Draw(left, row, right, row, cell => new(up ? TileKind2D.SlopeUp : TileKind2D.SlopeDown, tileset, cell.BackWall));
 
     /// <summary>Empties cells. A back wall makes them an inside; without one the sky shows.</summary>
     public void Hollow(int left, int bottom, int right, int top, byte? backWall) => Draw(left, bottom, right, top, _ => new(TileKind2D.Empty, 0, backWall));

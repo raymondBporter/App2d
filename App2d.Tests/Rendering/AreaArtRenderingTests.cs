@@ -37,36 +37,36 @@ public sealed class AreaArtRenderingTests
         using var renderer = new Renderer2D(camera, graphics.Device);
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
 
-        // 1. Big City with Castle Citadel (Kingsbridge)
+        // 1. Mega Castle City panoramic view (Kingsbridge: 3-4 jagged walkable castle levels + top of sewers)
         var city = plan.Zones.First(z => z.Name == "Kingsbridge");
-        Capture("01-big-city-castle", city.Left + city.Width * 0.5f, city.Plateau!.Value + 6.5f, zoom: 0.62f);
+        Capture("01-mega-castle-city-panorama", city.Left + city.Width * 0.5f, city.Plateau!.Value + 12f, zoom: 0.34f);
 
-        // 2. Starting Town with Mud Hut, Keep, and Stilt Building (Hearthwick, with Hero for scale)
+        // 2. Mega Castle City close-up: walkable castle streets, shops, bridges, battlements
+        Capture("02-mega-castle-city-closeup", city.Left + city.Width * 0.5f + 6f, city.Plateau!.Value + 10f, zoom: 0.68f);
+
+        // 3. 5-Level Winding Jagged Sewers beneath Kingsbridge!
+        Capture("03-kingsbridge-5level-sewers", city.Left + city.Width * 0.5f, city.Plateau!.Value - 33f, zoom: 0.34f);
+
+        // 4. Sewer close-up (torches, grates, sloped drains, ladders, catwalks)
+        Capture("04-sewer-closeup", city.Left + city.Width * 0.5f - 8f, city.Plateau!.Value - 20f, zoom: 0.72f);
+
+        // 5. Starting Castle Town (Hearthwick: walkable 3-level castle + 4-level sewer below)
         var startTown = plan.Zones.First(z => z.Name == "Hearthwick");
-        Capture("02-starting-town", startTown.Left + startTown.Width * 0.5f, startTown.Plateau!.Value + 4f, zoom: 0.72f);
+        Capture("05-starting-castle-town", startTown.Left + startTown.Width * 0.5f, startTown.Plateau!.Value + 4f, zoom: 0.45f);
 
-        // 3. Stilt Village in the Swamp (Reedhaven)
+        // 6. Walkable Multi-Level Stilt Village (Reedhaven)
         var stiltTown = plan.Zones.First(z => z.Name == "Reedhaven");
-        Capture("03-stilt-village", stiltTown.Left + stiltTown.Width * 0.5f, stiltTown.Plateau!.Value + 4f, zoom: 0.72f);
+        Capture("06-stilt-village", stiltTown.Left + stiltTown.Width * 0.5f, stiltTown.Plateau!.Value + 8f, zoom: 0.52f);
 
-        // 4. Seamless Zone Border Transition: Desert -> Mountain (Glass Canyon -> Splitrock Pass)
+        // 7. Seamless Zone Border Transition: Desert -> Mountain (Glass Canyon -> Splitrock Pass)
         var mountain = plan.Zones.First(z => z.Name == "Splitrock Pass");
-        var borderPixels = Capture("04-zone-transition-desert-mountain", mountain.Left, plan.Gates[mountain.Index].Ground + 1.5f, zoom: 0.9f);
+        var borderPixels = Capture("07-zone-transition-desert-mountain", mountain.Left, plan.Gates[mountain.Index].Ground + 1.5f, zoom: 0.9f);
 
-        // Verify the ground right across the zone seam blends smoothly instead of jumping abruptly.
         var sampleY = 470;
         var leftSample = borderPixels[sampleY * width + (width / 2 - 8)];
         var rightSample = borderPixels[sampleY * width + (width / 2 + 8)];
         var diff = Math.Abs(leftSample.R - rightSample.R) + Math.Abs(leftSample.G - rightSample.G) + Math.Abs(leftSample.B - rightSample.B);
         Assert.True(diff < 95, $"Expected smooth ground transition across zone border, got {leftSample} vs {rightSample} (diff {diff}).");
-
-        // 5. Forest slopes, platforms, ladders, and recessed back-wall tunnel (Thornroot)
-        var forest = plan.Zones.First(z => z.Name == "Thornroot");
-        Capture("05-forest-slopes-tunnel", forest.Left + forest.Width * 0.5f - 18f, forest.Plateau!.Value - 2f, zoom: 0.65f);
-
-        // 6. Desert Adobe Town (Sundial)
-        var desertTown = plan.Zones.First(z => z.Name == "Sundial");
-        Capture("06-desert-town", desertTown.Left + desertTown.Width * 0.5f, desertTown.Plateau!.Value + 4f, zoom: 0.74f);
 
         Color4b[] Capture(string name, float tileX, float tileY, float zoom)
         {

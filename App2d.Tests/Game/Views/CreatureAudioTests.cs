@@ -204,6 +204,25 @@ public sealed class CreatureAudioTests
     }
 
     [Fact]
+    public void SkeletonVariantsShareTheSameRattleAndCooldown()
+    {
+        using var world = Arena("skeleton", 50);
+        var sink = new RecordingSink();
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
+        audio.Attack(new("skeleton", world.Player.Position));
+        // Other creatures can call again after three seconds, but this rattle needs eight.
+        for (int tick = 0; tick < 4 * 60; tick++) audio.Step();
+        var variants = Roster.Enemies.Where(e => e.Key == "skeleton" || e.Key.StartsWith("skeleton-", StringComparison.Ordinal));
+        var rattle = new CreatureAudio.Voice(SoundEffect.BoneRattle, SoundEffect.BoneRattle, SoundEffect.BoneRattle);
+        foreach (var variant in variants)
+        {
+            Assert.Equal(rattle, CreatureAudio.For(variant.Key));
+            audio.Attack(new(variant.Key, world.Player.Position));
+        }
+        Assert.Equal(SoundEffect.BoneRattle, Assert.Single(sink.Played).Effect);
+    }
+
+    [Fact]
     public void EveryAssignedCreatureCallHasAnAudibleGameFormatClip()
     {
         foreach (var key in Roster.Enemies.Select(x => x.Key).Concat(Roster.Mounts.Select(x => x.Key)))

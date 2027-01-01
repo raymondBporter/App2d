@@ -39,6 +39,10 @@ internal static class AreaTerrainArt
 
     private static readonly Color4b Ink = AreaPalette.Ink;
     private static readonly Color4b DeepShadow = ColorExtensions.FromHexRgb("#19151d");
+    private static readonly Color4b SewerRock = ColorExtensions.FromHexRgb("#49514d");
+    private static readonly Color4b SewerBackWall = ColorExtensions.FromHexRgb("#2f3834");
+    private static readonly Color4b SewerMoss = ColorExtensions.FromHexRgb("#4a6246");
+    private static readonly Color4b CastleStone = ColorExtensions.FromHexRgb("#908b94");
     private static readonly Color4b WoodBase = ColorExtensions.FromHexRgb("#9d623b");
     private static readonly Color4b WoodLight = ColorExtensions.FromHexRgb("#c68652");
     private static readonly Color4b WoodDark = ColorExtensions.FromHexRgb("#693e24");
@@ -88,7 +92,7 @@ internal static class AreaTerrainArt
                 }
 
                 var depthShade = SubsurfaceShade(chunk, x, y);
-                var fill = Color4b.Lerp(AreaPalette.BlendAt(plan, x + 0.5f, id, y).Ground, DeepShadow, depthShade);
+                var fill = GroundFillAt(plan, id, x, y, depthShade);
                 var runEnd = x + 1;
                 while (runEnd < endX)
                 {
@@ -97,7 +101,7 @@ internal static class AreaTerrainArt
                     var nextId = chunk.TilesetIds[chunk.GetTilesetIndex(runEnd, y)];
                     if (AreaPalette.For(nextId) is null) break;
                     var nextShade = SubsurfaceShade(chunk, runEnd, y);
-                    var nextFill = Color4b.Lerp(AreaPalette.BlendAt(plan, runEnd + 0.5f, nextId, y).Ground, DeepShadow, nextShade);
+                    var nextFill = GroundFillAt(plan, nextId, runEnd, y, nextShade);
                     if (nextFill != fill) break;
                     runEnd++;
                 }
@@ -222,12 +226,35 @@ internal static class AreaTerrainArt
                 var lx = (x - startX) * tile;
                 var ly = (y - startY) * tile;
                 var palette = AreaPalette.BlendAt(plan, x + 0.5f, id, y);
-                var fill = Color4b.Lerp(palette.Ground, DeepShadow, 0.56f);
+                var plateau = PlateauAt(plan, x);
+                var inSewer = id == "area-town" && plateau is { } pRow && y < pRow - 2;
+                var inCastle = id == "area-town" && plateau is { } cRow && y >= cRow - 2;
+                var isTimberPost = !chunk.IsSolid(x - 1, y) && chunk.GetBackWall(x - 1, y) == 0 &&
+                    !chunk.IsSolid(x + 1, y) && chunk.GetBackWall(x + 1, y) == 0 && !inSewer;
+                if (isTimberPost)
+                {
+                    // Single-column open-air back-wall posts render as sturdy ink-outlined timber stilts!
+                    var pw = tile * 0.44f;
+                    var px = lx + (tile - pw) * 0.5f;
+                    AddRect(items, px, ly - SeamOverlap, pw, tile + SeamOverlap * 2f, WoodBase, LayerBackWallFill);
+                    AddRect(items, px + 1.5f, ly, pw * 0.28f, tile, WoodLight, LayerBackWallDetail);
+                    AddLine(items, new(px, ly), new(px, ly + tile), ThinInkStroke, LayerBackWallInk);
+                    AddLine(items, new(px + pw, ly), new(px + pw, ly + tile), ThinInkStroke, LayerBackWallInk);
+                    continue;
+                }
+
+                var fill = inSewer
+                    ? SewerBackWall
+                    : inCastle
+                        ? Color4b.Lerp(CastleStone, DeepShadow, 0.44f)
+                        : Color4b.Lerp(palette.Ground, DeepShadow, 0.56f);
                 AddRect(items, lx - SeamOverlap, ly - SeamOverlap, tile + SeamOverlap * 2f, tile + SeamOverlap * 2f, fill, LayerBackWallFill);
 
                 // Subtle recessed masonry / timber framing inside back walls so interiors read as built chambers.
                 var seed = GrassPlacement.Seed(x, y);
-                var stone = Color4b.Lerp(fill, palette.Ground, 0.14f);
+                var stone = inSewer && (seed % 5 == 0)
+                    ? Color4b.Lerp(fill, SewerMoss, 0.35f)
+                    : Color4b.Lerp(fill, inCastle ? CastleStone : palette.Ground, 0.16f);
                 var mortar = Color4b.Lerp(fill, DeepShadow, 0.34f);
                 var mortarStroke = Stroke(mortar, 1.1f);
                 var brickOffset = (y & 1) == 0 ? 0f : tile * 0.5f;
@@ -274,14 +301,16 @@ internal static class AreaTerrainArt
         string fallbackId)
     {
         var totalWidth = columns * tile;
-        var inside = chunk.GetBackWall(startTileX, startTileY + 1) != 0;
 
         for (var i = 0; i < columns; i++)
         {
             var tx = startTileX + i;
             var id = chunk.TilesetIds[chunk.GetTilesetIndex(tx, startTileY)];
-            var palette = AreaPalette.BlendAt(plan, tx + 0.5f, AreaPalette.For(id) is not null ? id : fallbackId);
-            var styleId = AreaPalette.StyleIdAt(plan, tx, startTileY, id);
+            var resolvedId = AreaPalette.For(id) is not null ? id : fallbackId;
+            var palette = AreaPalette.BlendAt(plan, tx + 0.5f, resolvedId);
+            var styleId = AreaPalette.StyleIdAt(plan, tx, startTileY, resolvedId);
+            var inside = chunk.GetBackWall(tx, startTileY) != 0 || chunk.GetBackWall(tx, startTileY + 1) != 0;
+            var slopeGround = GroundFillAt(plan, resolvedId, tx, startTileY, 0f);
 
             var t0 = (float)i / columns;
             var t1 = (float)(i + 1) / columns;
@@ -296,19 +325,19 @@ internal static class AreaTerrainArt
             var rightPad = i == columns - 1 ? 0f : SeamOverlap;
             var h0 = MathF.Max(1.5f, y0 - baseY);
             var h1 = MathF.Max(1.5f, y1 - baseY);
-            AddTrap(items, x0 - leftPad, x1 + rightPad, baseY, baseY, baseY + h0, baseY + h1, palette.Ground, LayerGroundFill);
+            AddTrap(items, x0 - leftPad, x1 + rightPad, baseY, baseY, baseY + h0, baseY + h1, slopeGround, LayerGroundFill);
 
             // Subtle biome rock/earth stripe inside taller portions of the slope.
             if (MathF.Min(y0, y1) - localMin.Y > 12f)
             {
-                var strata = Color4b.Lerp(palette.Ground, DeepShadow, 0.16f);
+                var strata = Color4b.Lerp(slopeGround, DeepShadow, 0.16f);
                 var sy0 = localMin.Y + (y0 - localMin.Y) * 0.42f;
                 var sy1 = localMin.Y + (y1 - localMin.Y) * 0.42f;
                 AddTrap(items, x0, x1, localMin.Y, localMin.Y, sy0, sy1, strata, LayerGroundStrata);
             }
 
             // Cel-shaded surface cap along the slope.
-            var capColor = inside ? Color4b.Lerp(palette.Ground, DeepShadow, 0.22f) : palette.Surface;
+            var capColor = inside ? Color4b.Lerp(slopeGround, DeepShadow, 0.22f) : palette.Surface;
             var capDark = Color4b.Lerp(capColor, DeepShadow, 0.26f);
             var capLight = Color4b.Lerp(capColor, Color4b.White, styleId == "area-snow" ? 0.55f : 0.28f);
             var capBottom0 = MathF.Max(localMin.Y, y0 - SlopeCapHeight);
@@ -629,6 +658,36 @@ internal static class AreaTerrainArt
         if (!chunk.IsSolid(x, y + 2)) return 0.07f;
         if (!chunk.IsSolid(x, y + 3)) return 0.14f;
         return 0.2f;
+    }
+
+    private static int? PlateauAt(WorldPlan? plan, int x)
+    {
+        if (plan is null) return null;
+        foreach (var zone in plan.Zones)
+        {
+            if (x >= zone.Left && x < zone.Left + zone.Width) return zone.Plateau;
+        }
+        return null;
+    }
+
+    private static Color4b GroundFillAt(WorldPlan? plan, string id, int x, int y, float depthShade)
+    {
+        var baseGround = AreaPalette.BlendAt(plan, x + 0.5f, id, y).Ground;
+        if (id == "area-town" && PlateauAt(plan, x) is { } plateau)
+        {
+            if (y >= plateau)
+            {
+                // Elevated castle walls & towers read as crisp cut stone above street level.
+                baseGround = Color4b.Lerp(baseGround, CastleStone, 0.58f);
+            }
+            else if (y < plateau - 4)
+            {
+                // Deep underground sewer rock transitions smoothly into damp mossy slate-stone.
+                var sewerT = Math.Clamp((plateau - 4 - y) / 10f, 0f, 1f);
+                baseGround = Color4b.Lerp(baseGround, SewerRock, sewerT * 0.78f);
+            }
+        }
+        return Color4b.Lerp(baseGround, DeepShadow, depthShade);
     }
 
     private static void AddRect(List<RenderGraphic> items, float x, float y, float w, float h, Color4b fill, float layer)

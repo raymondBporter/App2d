@@ -29,6 +29,11 @@ internal static class AreaTerrain
         Approach(center + radius, end - 10, height, finish);
         Flat(end - 10, end, finish);
 
+        if (town)
+        {
+            CastleTownTerrain.Build(plan, index, canvas, ground, tile);
+        }
+
         if (HasTunnel(area))
         {
             // A low road under a high one. The shafts are narrow enough to jump across.

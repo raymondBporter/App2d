@@ -67,5 +67,6 @@ public enum SoundEffect
     TrollGrowl,
     JotunRoar,
     ZombieMoan,
-    ZombieRasp
+    ZombieRasp,
+    BoneRattle
 }
