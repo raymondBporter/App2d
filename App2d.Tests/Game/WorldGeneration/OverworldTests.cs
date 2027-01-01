@@ -20,7 +20,8 @@ public sealed class OverworldTests
         Assert.Equal(layout.Zones.Select(z => (z.Name, z.Recipe, z.Width, z.Plateau, z.Entrance)),
             plan.Zones.Select(z => (z.Name, z.Recipe, z.Width, z.Plateau, z.Entrance)));
         Assert.Equal(7, plan.Zones.Count(z => z.Recipe == "town"));
-        Assert.Equal(7, plan.Zones.Count(z => z.Entrance != null));
+        Assert.Equal(8, plan.Zones.Count(z => z.Entrance != null));
+        Assert.Equal(2, plan.Zones.Count(z => z.Recipe == "jungle"));
         Assert.Empty(world.GiantTrees);
         foreach (var type in Roster.Enemies.Where(t => t.Control.Disposition == Disposition.Defensive))
             Assert.Contains(world.PositionThings, t => t.TypeKey == type.Key);
@@ -39,7 +40,12 @@ public sealed class OverworldTests
             var hostile = enemies.Except(animals).ToArray();
             if (area.Recipe == "town")
             {
-                Assert.Empty(hostile);
+                var sewerLimitY = (area.Plateau!.Value - 13) * WorldPlan.TileSize;
+                Assert.DoesNotContain(hostile, t => t.Y >= sewerLimitY);
+                var sewerHostiles = hostile.Where(t => t.Y < sewerLimitY).ToArray();
+                Assert.NotEmpty(sewerHostiles);
+                string[] sewerKeys = ["giant-rat", "giant-toad", "alligator", "ratman", "lizardman"];
+                Assert.All(sewerHostiles, enemy => Assert.Contains(enemy.TypeKey, sewerKeys));
                 Assert.Contains(animals, t => t.TypeKey == "cat");
                 Assert.Contains(animals, t => t.TypeKey == "dog");
                 Assert.Contains(animals, t => t.TypeKey == "chicken");

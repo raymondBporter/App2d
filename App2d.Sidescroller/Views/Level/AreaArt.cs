@@ -74,6 +74,15 @@ internal sealed class AreaArt
                 continue;
             }
 
+            if (id == "area-graveyard" && hasBackWall)
+            {
+                if (Math.Abs(x) % 6 == 2 && CountHeadroom(map, x, y + 1, 5) >= 4)
+                {
+                    art.SewerTorch();
+                }
+                continue;
+            }
+
             if (hasBackWall) continue;
 
             if (y + 1 == zone.Plateau)
@@ -84,16 +93,16 @@ internal sealed class AreaArt
                     continue;
                 }
 
-                if (id == "area-brute-camp" && offset % 12 == 0 && Math.Abs(offset) <= 12)
+                if (id == "area-brute-camp" && Math.Abs(offset) == 14)
                 {
                     art.WarTent(seed);
                     continue;
                 }
 
-                // Standalone stilt watch-huts in swamp & forest clearings for vertical silhouette variety.
-                if (id is "area-swamp" or "area-forest" && Math.Abs(offset) == 22 && zone.Entrance is null)
+                // Standalone stilt watch-huts in swamp, jungle & forest clearings for vertical silhouette variety.
+                if (id is "area-swamp" or "area-forest" or "area-jungle" && Math.Abs(offset) == 22 && zone.Entrance is null)
                 {
-                    art.StiltBuilding(seed, tall: id == "area-swamp", mossy: id == "area-swamp");
+                    art.StiltBuilding(seed, tall: id is "area-swamp" or "area-jungle", mossy: id is "area-swamp" or "area-jungle");
                     continue;
                 }
             }
@@ -133,8 +142,8 @@ internal sealed class AreaArt
         var headroom = CountHeadroom(map, x, y + 1, 8);
         if (headroom < 3) return;
 
-        // 1. SUBTERRANEAN SEWER DRESSING (below street level, back-walled)
-        if (hasBackWall && y < plateau - 4)
+        // 1. SUBTERRANEAN SEWER DRESSING (below the hidden basement cellar, back-walled)
+        if (hasBackWall && y < plateau - 13)
         {
             if (Math.Abs(x) % 9 == 4 && headroom >= 4)
             {
@@ -145,6 +154,16 @@ internal sealed class AreaArt
                 SewerGrate(seed);
             }
             else if (Math.Abs(x) % 7 == 0 && headroom >= 4)
+            {
+                SewerBarrelCluster(seed);
+            }
+            return;
+        }
+
+        // 1b. QUIET CELLAR BASEMENT (between castle street and deep sewer drop)
+        if (hasBackWall && y < plateau - 2)
+        {
+            if (Math.Abs(x) % 3 == 0 && headroom >= 3)
             {
                 SewerBarrelCluster(seed);
             }
@@ -178,7 +197,7 @@ internal sealed class AreaArt
             return;
         }
 
-        // 3. OPEN-SKY CASTLE STREETS, RAMPARTS, MARKET PLAZAS & ROOFTOPS
+        // 3. OPEN-SKY CASTLE STREETS, RAMPARTS, MARKET PLAZAS, SUBURBS & RURAL VILLAGES
         if (hasBackWall) return;
         var flatSpan = map.IsSolid(x - 2, y) && map.IsSolid(x + 2, y) &&
             map.GetTileKind(x - 1, y + 1) == TileKind2D.Empty && map.GetTileKind(x + 1, y + 1) == TileKind2D.Empty;
@@ -194,6 +213,22 @@ internal sealed class AreaArt
             {
                 CastleBrazier();
             }
+            return;
+        }
+
+        // Cozy Rural Mud/Thatched Huts (or Desert Adobe Huts) on open-sky ground in Rural Villages & Town Suburbs!
+        var isGroundStreet = Math.Abs((y + 1) - plateau) <= 1;
+        var clearForHut = isGroundStreet && headroom >= 6 &&
+            HasOpenSkySpan(map, x - 3, x + 3, y, minSky: 6) &&
+            Math.Abs(offset + 8) >= 6;
+        var inRuralOrSuburb = style is TownStyle.FrontierVillage or TownStyle.DesertTown or TownStyle.AlpineKeep ||
+            (style == TownStyle.BigCity && Math.Abs(offset) >= 50);
+        if (clearForHut && inRuralOrSuburb && Math.Abs(offset) % 14 == 6)
+        {
+            if (style == TownStyle.DesertTown)
+                AdobeHut(seed);
+            else
+                MudHut(seed, snowCap: style == TownStyle.AlpineKeep && y > 180);
             return;
         }
 
@@ -214,6 +249,16 @@ internal sealed class AreaArt
         {
             SewerBarrelCluster(seed);
         }
+    }
+
+    private static bool HasOpenSkySpan(TerrainChunk map, int fromX, int toX, int floorY, int minSky)
+    {
+        for (var cx = fromX; cx <= toX; cx++)
+        {
+            if (!map.IsSolid(cx, floorY) || map.GetBackWall(cx, floorY + 1) != 0) return false;
+            if (CountHeadroom(map, cx, floorY + 1, minSky) < minSky) return false;
+        }
+        return true;
     }
 
     private static int CountHeadroom(TerrainChunk map, int x, int startY, int max)
@@ -838,6 +883,17 @@ internal sealed class AreaArt
                 StylizedTree(h, seed, evergreen: (seed & 1) == 0, snow: false);
                 break;
 
+            case "area-jungle" when seed % 3 == 0:
+                if (seed % 12 == 0)
+                    JungleRuinPillar(h);
+                else
+                    JunglePalm(h, seed);
+                break;
+
+            case "area-jungle" when seed % 4 == 0:
+                JungleFern(seed);
+                break;
+
             case "area-plains" when seed % 9 == 0:
                 StylizedTree(h * 0.85f, seed, evergreen: false, snow: false);
                 break;
@@ -951,6 +1007,62 @@ internal sealed class AreaArt
             Peak(i * 7f, -3f, 9f, top, "#586d39", i * 5f, ThinInkW);
             if (i % 2 == 0) Oval(i * 12f, top, 9f, 20f, "#864c33", ThinInkW);
         }
+    }
+
+    private void JunglePalm(float h, int seed)
+    {
+        var trunk = ColorExtensions.FromHexRgb("#9c7853");
+        var trunkLight = ColorExtensions.FromHexRgb("#bf986b");
+        var frondDark = ColorExtensions.FromHexRgb("#1d7c4c");
+        var frondLight = ColorExtensions.FromHexRgb("#3fc76f");
+        var lean = ((seed & 1) == 0 ? 1 : -1) * (14f + (seed % 14));
+        var topY = h * 1.18f;
+
+        // Curved/leaning segmented tropical palm trunk
+        Poly([new(-11f, -3f), new(11f, -3f), new(lean * 0.55f + 7f, topY * 0.55f), new(lean * 0.55f - 7f, topY * 0.55f)], trunk);
+        Poly([new(lean * 0.55f - 7f, topY * 0.52f), new(lean * 0.55f + 7f, topY * 0.52f), new(lean + 5f, topY), new(lean - 5f, topY)], trunkLight);
+
+        // Hanging coconuts & emerald vines under the crown
+        Oval(lean - 7f, topY - 7f, 11f, 11f, "#6b472d", ThinInkW);
+        Oval(lean + 6f, topY - 8f, 10f, 10f, "#5c3b25", ThinInkW);
+
+        // Radiating tropical palm fronds
+        var frondSpan = h * 0.72f;
+        Poly([new(lean, topY + 4f), new(lean - frondSpan, topY - 12f), new(lean - frondSpan * 0.45f, topY + 24f)], frondDark);
+        Poly([new(lean, topY + 4f), new(lean + frondSpan, topY - 10f), new(lean + frondSpan * 0.45f, topY + 24f)], frondDark);
+        Poly([new(lean, topY + 6f), new(lean - frondSpan * 0.85f, topY + 22f), new(lean - frondSpan * 0.25f, topY + 42f)], frondLight);
+        Poly([new(lean, topY + 6f), new(lean + frondSpan * 0.85f, topY + 24f), new(lean + frondSpan * 0.25f, topY + 42f)], frondLight);
+        Peak(lean, topY + 6f, frondSpan * 0.42f, 44f, frondLight, lean * 0.12f);
+    }
+
+    private void JungleRuinPillar(float h)
+    {
+        var stone = ColorExtensions.FromHexRgb("#7e867c");
+        var stoneDark = ColorExtensions.FromHexRgb("#555e57");
+        var moss = ColorExtensions.FromHexRgb("#2fb565");
+        var ph = h * 1.05f;
+        Box(0f, -2f, 52f, 18f, stoneDark);
+        Box(0f, 14f, 38f, ph, stone);
+        Box(0f, ph + 10f, 48f, 14f, stoneDark);
+        // Carved temple glyph bands
+        Line(-14f, 42f, 14f, 42f, stoneDark, 2.5f);
+        Line(-14f, 68f, 14f, 68f, stoneDark, 2.5f);
+        // Draped jungle vines & moss crown
+        Oval(0f, ph + 24f, 44f, 16f, moss, ThinInkW);
+        Poly([new(-16f, ph + 18f), new(-8f, ph + 18f), new(-12f, ph - 24f)], moss, ThinInkW);
+        Poly([new(10f, ph + 18f), new(18f, ph + 18f), new(14f, ph - 14f)], moss, ThinInkW);
+    }
+
+    private void JungleFern(int seed)
+    {
+        var fernDark = ColorExtensions.FromHexRgb("#1f7d4d");
+        var fernLight = ColorExtensions.FromHexRgb("#3ec46e");
+        var bloom = ColorExtensions.FromHexRgb((seed & 1) == 0 ? "#f05c8a" : "#ffcf54");
+        Peak(-16f, -2f, 26f, 44f, fernDark, -18f, ThinInkW);
+        Peak(16f, -2f, 26f, 44f, fernDark, 18f, ThinInkW);
+        Peak(0f, -2f, 30f, 52f, fernLight, 0f, ThinInkW);
+        Oval(0f, 28f, 13f, 13f, bloom, ThinInkW);
+        Oval(-14f, 18f, 9f, 9f, bloom, ThinInkW);
     }
 
     private void DesertCactus(float h)

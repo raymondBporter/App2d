@@ -15,6 +15,7 @@ internal sealed record AreaPalette(Color4b Ground, Color4b Surface, Color4b Sky,
     {
         ["area-plains"]     = Colors("#865744", "#9bc24c", "#83cef0", "#619981"),
         ["area-forest"]     = Colors("#51433a", "#659e48", "#8dcabb", "#376f61"),
+        ["area-jungle"]     = Colors("#4f382b", "#2eb86b", "#79d9c8", "#1e7d5a"),
         ["area-swamp"]      = Colors("#3f4237", "#8c9646", "#9caa89", "#495f56"),
         ["area-desert"]     = Colors("#cc8d54", "#f7d586", "#f6c485", "#c4805b"),
         ["area-mountain"]   = Colors("#52586c", "#9da8b3", "#95b8d2", "#566987"),

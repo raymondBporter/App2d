@@ -1,6 +1,9 @@
+using App2d.Core.Audio;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Simulation.Level;
+using App2d.Views.Audio;
+using App2d.Views.Combat;
 using App2d.Views.Hero;
 using App2d.Views.Level;
 using App2d.WorldGeneration;
@@ -29,6 +32,10 @@ public sealed class AreaArtRenderingTests
         AreaBackdrop.AddTo(backdrop, plan);
         using var view = new LevelView(scene, textures, terrain, world.Level, plan: plan);
         using var heroView = new HeroView(scene, world.Arsenal.Director);
+        using var sounds = new SoundEffectBank2D<SoundEffect>(Path.Combine(TestAssetPath.Root, "audio", "sfx"), SoundEffectCues.Cues);
+        var spatial = new SpatialSoundEffectSink2D<SoundEffect>(sounds, () => world.Player.Position, SoundEffectCues.Falloff);
+        using var enemiesView = new EnemiesView(scene, spatial, world.Level.Enemies);
+        enemiesView.Sync();
         heroView.ApplyState(world.Player.CaptureState());
 
         const int width = 1024, height = 576;
@@ -37,30 +44,37 @@ public sealed class AreaArtRenderingTests
         using var renderer = new Renderer2D(camera, graphics.Device);
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
 
-        // 1. Mega Castle City panoramic view (Kingsbridge: 3-4 jagged walkable castle levels + top of sewers)
+        // 1. Big Capital City: Castle Core -> Medium Townhouse Ring -> Rural Suburbs (Kingsbridge)
         var city = plan.Zones.First(z => z.Name == "Kingsbridge");
-        Capture("01-mega-castle-city-panorama", city.Left + city.Width * 0.5f, city.Plateau!.Value + 12f, zoom: 0.34f);
+        Capture("01-big-city-core-to-suburbs", city.Left + city.Width * 0.5f - 36f, city.Plateau!.Value + 10f, zoom: 0.42f);
 
-        // 2. Mega Castle City close-up: walkable castle streets, shops, bridges, battlements
-        Capture("02-mega-castle-city-closeup", city.Left + city.Width * 0.5f + 6f, city.Plateau!.Value + 10f, zoom: 0.68f);
+        // 2. Small Rural Village: Mud Huts + Walkable Timber Stilt Loft (Hearthwick, NO big castle!)
+        var rural = plan.Zones.First(z => z.Name == "Hearthwick");
+        Capture("02-rural-village", rural.Left + rural.Width * 0.5f, rural.Plateau!.Value + 5f, zoom: 0.58f);
 
-        // 3. 5-Level Winding Jagged Sewers beneath Kingsbridge!
-        Capture("03-kingsbridge-5level-sewers", city.Left + city.Width * 0.5f, city.Plateau!.Value - 33f, zoom: 0.34f);
+        // 3. Plains: Rolling Background Grassy Hills holding up Foreground Elevated Trails (Redgrass Downs)
+        var plains = plan.Zones.First(z => z.Name == "Redgrass Downs");
+        Capture("03-plains-background-hills", plains.Left + plains.Width * 0.5f, plains.Plateau!.Value + 5f, zoom: 0.54f);
 
-        // 4. Sewer close-up (torches, grates, sloped drains, ladders, catwalks)
-        Capture("04-sewer-closeup", city.Left + city.Width * 0.5f - 8f, city.Plateau!.Value - 20f, zoom: 0.72f);
+        // 4. Area of Interest: Brute Camp (~1 screen) with 3-Level Wooden Watchtower (Cutpurse Camp)
+        var camp = plan.Zones.First(z => z.Name == "Cutpurse Camp");
+        Capture("04-brute-camp-wooden-tower", camp.Left + camp.Width * 0.5f, camp.Plateau!.Value + 7f, zoom: 0.58f);
 
-        // 5. Starting Castle Town (Hearthwick: walkable 3-level castle + 4-level sewer below)
-        var startTown = plan.Zones.First(z => z.Name == "Hearthwick");
-        Capture("05-starting-castle-town", startTown.Left + startTown.Width * 0.5f, startTown.Plateau!.Value + 4f, zoom: 0.45f);
+        // 5. Area of Interest: Graveyard (~1.5 screens) with Walkable Stone Crypts & Mausoleum (The Quiet Acre)
+        var grave = plan.Zones.First(z => z.Name == "The Quiet Acre");
+        Capture("05-graveyard-stone-crypts", grave.Left + grave.Width * 0.5f, grave.Plateau!.Value + 5f, zoom: 0.55f);
 
-        // 6. Walkable Multi-Level Stilt Village (Reedhaven)
-        var stiltTown = plan.Zones.First(z => z.Name == "Reedhaven");
-        Capture("06-stilt-village", stiltTown.Left + stiltTown.Width * 0.5f, stiltTown.Plateau!.Value + 8f, zoom: 0.52f);
+        // 6. Medium Fortified Town: Medium Core -> Rural Suburbs (Greenhollow)
+        var mediumTown = plan.Zones.First(z => z.Name == "Greenhollow");
+        Capture("06-medium-town", mediumTown.Left + mediumTown.Width * 0.5f, mediumTown.Plateau!.Value + 6f, zoom: 0.46f);
 
-        // 7. Seamless Zone Border Transition: Desert -> Mountain (Glass Canyon -> Splitrock Pass)
-        var mountain = plan.Zones.First(z => z.Name == "Splitrock Pass");
-        var borderPixels = Capture("07-zone-transition-desert-mountain", mountain.Left, plan.Gates[mountain.Index].Ground + 1.5f, zoom: 0.9f);
+        // 7. New Tropical Jungle Biome (Emerald Canopy)
+        var jungle = plan.Zones.First(z => z.Name == "Emerald Canopy");
+        Capture("07-tropical-jungle", jungle.Left + jungle.Width * 0.5f, jungle.Plateau!.Value + 3.5f, zoom: 0.72f);
+
+        // 8. Seamless Zone Border Transition: Mountain -> Plains (Splitrock Pass -> Amber Fields)
+        var amber = plan.Zones.First(z => z.Name == "Amber Fields");
+        var borderPixels = Capture("08-zone-transition-mountain-plains", amber.Left, plan.Gates[amber.Index].Ground + 1.5f, zoom: 0.9f);
 
         var sampleY = 470;
         var leftSample = borderPixels[sampleY * width + (width / 2 - 8)];

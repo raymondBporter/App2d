@@ -14,10 +14,11 @@ internal static class CastleTownTerrain
         int left = area.Left, end = left + area.Width, center = left + area.Width / 2;
         int height = area.Plateau!.Value;
 
-        var isBigCity = area.Width >= 160;
+        var isBigCity = area.Width >= 224;
+        var isMediumTown = !isBigCity && area.Width >= 128;
         var prevRecipe = index > 0 ? plan.Zones[index - 1].Recipe : "";
         var nextRecipe = index + 1 < plan.Zones.Length ? plan.Zones[index + 1].Recipe : "";
-        var isStiltVillage = !isBigCity && (prevRecipe == "swamp" || nextRecipe == "swamp");
+        var isStiltVillage = !isBigCity && !isMediumTown && (prevRecipe == "swamp" || nextRecipe == "swamp");
 
         // Stay strictly inside the flat town plateau (never clobbering rising/falling approach ramps or Zone 0 spawn).
         var minX = index == 0 ? Math.Max(left + 10, left + ZoneLayout.EndWall + 7) : left + 10;
@@ -29,20 +30,80 @@ internal static class CastleTownTerrain
 
         var saveX = center - 8;
 
-        if (isBigCity && cityR - cityL >= 88)
+        if (isBigCity && cityR - cityL >= 110)
         {
-            BuildMegaCastleCity(canvas, tile, cityL, cityR, center, height, saveX, random);
-            BuildWindingSewers(canvas, tile, cityL + 3, cityR - 3, center, height, levels: 5, saveX, random);
+            // TIER 3: BIG CAPITAL CITY -> Mega Castle Core (center) + Medium Townhouse Ring + Rural Suburbs (flanks)
+            var coreL = Math.Max(cityL + 18, center - 47);
+            var coreR = Math.Min(cityR - 18, center + 47);
+            BuildMegaCastleCity(canvas, tile, coreL, coreR, center, height, saveX, random);
+            BuildMediumOuterDistrict(canvas, tile, cityL, coreL, coreR, cityR, height);
+            BuildWindingSewers(canvas, tile, coreL + 3, coreR - 3, center, height, levels: 5, saveX, random);
         }
-        else if (isStiltVillage && cityR - cityL >= 42)
+        else if (isMediumTown && cityR - cityL >= 48)
         {
+            // TIER 2: MEDIUM TOWN -> 2-level Fortified Stone Core (center) + Rural Suburb Outskirts (flanks)
+            var coreL = Math.Max(cityL + 8, center - 24);
+            var coreR = Math.Min(cityR - 8, center + 24);
+            BuildMediumCoreTown(canvas, tile, coreL, coreR, center, height, saveX, random);
+            BuildWindingSewers(canvas, tile, coreL + 2, coreR - 2, center, height, levels: 3, saveX, random);
+        }
+        else if (isStiltVillage && cityR - cityL >= 40)
+        {
+            // TIER 1 (Swamp): Walkable Timber Stilt Village
             BuildStiltVillage(canvas, tile, cityL, cityR, center, height, saveX);
             BuildWindingSewers(canvas, tile, cityL + 2, cityR - 2, center, height, levels: 3, saveX, random);
         }
-        else if (cityR - cityL >= 42)
+        else if (cityR - cityL >= 36)
         {
-            BuildFortifiedCastleTown(canvas, tile, cityL, cityR, center, height, saveX, random);
-            BuildWindingSewers(canvas, tile, cityL + 2, cityR - 2, center, height, levels: 4, saveX, random);
+            // TIER 1 (Rural): Pure Rural Village (mud huts + 1 elevated timber stilt barn/loft, no stone castle!)
+            BuildRuralVillage(canvas, tile, cityL, cityR, center, height, saveX);
+            BuildWindingSewers(canvas, tile, cityL + 2, cityR - 2, center, height, levels: 2, saveX, random);
+        }
+    }
+
+    /// <summary>Medium-density walkable townhouses flanking the Big City castle walls before fading into rural suburbs.</summary>
+    private static void BuildMediumOuterDistrict(
+        WorldCanvas canvas, byte tile, int cityL, int coreL, int coreR, int cityR, int h)
+    {
+        // West Medium Townhouse (2 walkable floors) + small rural stilt granary further west
+        var wHouseR = coreL - 4;
+        var wHouseL = Math.Max(cityL + 10, wHouseR - 14);
+        if (wHouseR - wHouseL >= 9)
+        {
+            BuildStoneRoom(canvas, tile, wHouseL, wHouseR, h, ceilingRow: h + 6, doorLeft: true, doorRight: true);
+            canvas.Planks(wHouseL - 2, wHouseL + 1, h + 6, tile);
+            canvas.Ladder(wHouseL - 1, h, h + 6, tile);
+        }
+
+        // East Medium Townhouse (2 walkable floors) + rural suburb flank further east
+        var eHouseL = coreR + 4;
+        var eHouseR = Math.Min(cityR - 10, eHouseL + 14);
+        if (eHouseR - eHouseL >= 9)
+        {
+            BuildStoneRoom(canvas, tile, eHouseL, eHouseR, h, ceilingRow: h + 6, doorLeft: true, doorRight: true);
+            canvas.Planks(eHouseR - 1, eHouseR + 2, h + 6, tile);
+            canvas.Ladder(eHouseR + 1, h, h + 6, tile);
+        }
+    }
+
+    /// <summary>Tier 2 Medium Town: compact 2-level stone keep &amp; shop core, leaving open outer flanks for rural huts.</summary>
+    private static void BuildMediumCoreTown(
+        WorldCanvas canvas, byte tile, int coreL, int coreR, int center, int h, int saveX, Random random)
+    {
+        BuildFortifiedCastleTown(canvas, tile, coreL, coreR, center, h, saveX, random);
+    }
+
+    /// <summary>Tier 1 Rural Village: open country street with mud huts and one walkable timber stilt watch-loft.</summary>
+    private static void BuildRuralVillage(
+        WorldCanvas canvas, byte tile, int cityL, int cityR, int center, int h, int saveX)
+    {
+        // Single cozy 2-tier walkable wooden stilt barn/loft on the right of the village green (keeps saveX open!)
+        var loftL = Math.Max(saveX + 6, center + 1);
+        var loftR = Math.Min(cityR - 4, loftL + 12);
+        if (loftR - loftL >= 8)
+        {
+            BuildStiltDeck(canvas, tile, loftL, loftR, h + 5, ladderX: loftL + 2, h);
+            BuildStiltDeck(canvas, tile, loftL + 2, loftR - 1, h + 10, ladderX: loftR - 2, h + 5);
         }
     }
 
@@ -228,7 +289,9 @@ internal static class CastleTownTerrain
         if (span < 28) return;
 
         var levelSpans = new (int Left, int Right, int[] Floors)[levels];
-        var depth = 11;
+        // Thick solid foundation (19 tiles) keeps the sewer completely hidden below the castle streets!
+        var depth = 19;
+        var levelStep = levels >= 5 ? 12 : 12;
 
         for (var lvl = 0; lvl < levels; lvl++)
         {
@@ -249,7 +312,7 @@ internal static class CastleTownTerrain
 
             var floors = CarveJaggedTunnel(canvas, tile, l, r, baseFloor, lvl, levels, random);
             levelSpans[lvl] = (l, r, floors);
-            depth += random.Next(10, 12);
+            depth += levelStep;
         }
 
         // Carve the grand vaulted Undercroft Cistern chamber on the deepest level FIRST so shafts & ladders stay intact!
@@ -261,9 +324,9 @@ internal static class CastleTownTerrain
             var vFloor = int.MaxValue;
             for (var vx = vaultMid - vaultHalf; vx <= vaultMid + vaultHalf; vx++)
                 vFloor = Math.Min(vFloor, deepest.Floors[vx - deepest.Left]);
-            canvas.Hollow(vaultMid - vaultHalf, vFloor, vaultMid + vaultHalf, vFloor + 6, tile);
-            canvas.Hollow(vaultMid - vaultHalf + 3, vFloor + 7, vaultMid + vaultHalf - 3, vFloor + 8, tile);
-            canvas.Hollow(vaultMid - vaultHalf + 6, vFloor + 9, vaultMid + vaultHalf - 6, vFloor + 9, tile);
+            canvas.Hollow(vaultMid - vaultHalf, vFloor, vaultMid + vaultHalf, vFloor + 5, tile);
+            canvas.Hollow(vaultMid - vaultHalf + 3, vFloor + 6, vaultMid + vaultHalf - 3, vFloor + 7, tile);
+            canvas.Hollow(vaultMid - vaultHalf + 6, vFloor + 8, vaultMid + vaultHalf - 6, vFloor + 8, tile);
             for (var vx = vaultMid - vaultHalf; vx <= vaultMid + vaultHalf; vx++)
                 deepest.Floors[vx - deepest.Left] = vFloor;
             canvas.Planks(vaultMid - vaultHalf + 2, vaultMid - 3, vFloor + 3, tile);
@@ -271,19 +334,18 @@ internal static class CastleTownTerrain
             canvas.Planks(vaultMid - 4, vaultMid + 4, vFloor + 6, tile);
         }
 
-        // --- Street Manholes / Drainage Entrances down to Sewer Level 0 ---
+        // --- ONE SINGLE HIDDEN BASEMENT ENTRANCE ---
+        // A tiny tucked-away 1-tile ladder drops from inside a ground room into a quiet cellar (h - 8),
+        // and a second hidden ladder in the far corner of that cellar descends deep into Sewer Level 1 (h - 19)!
         var l0 = levelSpans[0];
-        var westEntry = Math.Clamp(l0.Left + 4, l0.Left + 2, saveX - 5);
-        CarveManholeShaft(canvas, tile, westEntry, l0.Floors[westEntry - l0.Left], h);
-
-        var eastEntry = Math.Clamp(l0.Right - 4, saveX + 9, l0.Right - 2);
-        CarveManholeShaft(canvas, tile, eastEntry, l0.Floors[eastEntry - l0.Left], h);
-
-        if (levels >= 5 && eastEntry - westEntry >= 36)
-        {
-            var midEntry = Math.Clamp(center + 12, westEntry + 14, eastEntry - 14);
-            CarveManholeShaft(canvas, tile, midEntry, l0.Floors[midEntry - l0.Left], h);
-        }
+        var hatchX = Math.Clamp(center + (levels >= 5 ? 16 : 8), l0.Left + 8, l0.Right - 4);
+        var cellarFloor = h - 8;
+        var cellarLeft = Math.Max(l0.Left + 2, hatchX - 7);
+        var cellarRight = Math.Min(l0.Right - 1, hatchX + 1);
+        var deepLadderX = cellarLeft + 1;
+        canvas.Hollow(cellarLeft, cellarFloor, cellarRight, cellarFloor + 4, tile);
+        CarveManholeShaft(canvas, tile, hatchX, cellarFloor, h);
+        CarveManholeShaft(canvas, tile, deepLadderX, l0.Floors[deepLadderX - l0.Left], cellarFloor);
 
         // --- Winding Zig-Zag Vertical Connectors between Sewer Levels ---
         for (var lvl = 0; lvl < levels - 1; lvl++)
@@ -328,9 +390,9 @@ internal static class CastleTownTerrain
             var segLen = Math.Min(right - x + 1, random.Next(7, 14));
             var segEnd = x + segLen - 1;
 
-            // Jagged organic height shifts (+/- 1 or 2 tiles) with smooth sloped stone drains!
-            var targetDelta = segIndex == 0 ? 0 : random.Next(-2, 3);
-            var nextFloor = Math.Clamp(baseFloor + targetDelta, baseFloor - 2, baseFloor + 2);
+            // Jagged organic height shifts (+/- 1 tile) with smooth sloped stone drains (never colliding with adjacent levels!)
+            var targetDelta = segIndex == 0 ? 0 : random.Next(-1, 2);
+            var nextFloor = Math.Clamp(baseFloor + targetDelta, baseFloor - 1, baseFloor + 1);
             var diff = nextFloor - curFloor;
 
             if (diff != 0 && segLen >= 4)
@@ -342,7 +404,7 @@ internal static class CastleTownTerrain
                     var prev = curFloor;
                     curFloor += stepDir;
                     var rampRow = Math.Min(prev, curFloor);
-                    var ceiling = Math.Max(prev, curFloor) + random.Next(5, 8);
+                    var ceiling = Math.Max(prev, curFloor) + random.Next(5, 7);
                     canvas.Hollow(x, rampRow, x + 1, ceiling, tile);
                     canvas.Ramp(x, x + 1, rampRow, up: stepDir > 0, tile);
                     floors[x - left] = curFloor;
@@ -358,7 +420,7 @@ internal static class CastleTownTerrain
             }
 
             var isCistern = (segIndex + levelIndex) % 3 == 1 && (segEnd - x) >= 8;
-            var ceilH = isCistern ? random.Next(8, 10) : random.Next(5, 7);
+            var ceilH = isCistern ? 7 : random.Next(5, 7);
             canvas.Hollow(x, curFloor, segEnd, curFloor + ceilH - 1, tile);
             for (var cx = x; cx <= segEnd; cx++) floors[cx - left] = curFloor;
 

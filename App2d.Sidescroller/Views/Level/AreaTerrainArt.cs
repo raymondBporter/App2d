@@ -227,8 +227,8 @@ internal static class AreaTerrainArt
                 var ly = (y - startY) * tile;
                 var palette = AreaPalette.BlendAt(plan, x + 0.5f, id, y);
                 var plateau = PlateauAt(plan, x);
-                var inSewer = id == "area-town" && plateau is { } pRow && y < pRow - 2;
-                var inCastle = id == "area-town" && plateau is { } cRow && y >= cRow - 2;
+                var inSewer = id == "area-town" && plateau is { } pRow && y < pRow - 10;
+                var inCastle = id == "area-town" && plateau is { } cRow && y >= cRow - 10;
                 var isTimberPost = !chunk.IsSolid(x - 1, y) && chunk.GetBackWall(x - 1, y) == 0 &&
                     !chunk.IsSolid(x + 1, y) && chunk.GetBackWall(x + 1, y) == 0 && !inSewer;
                 if (isTimberPost)
@@ -240,6 +240,37 @@ internal static class AreaTerrainArt
                     AddRect(items, px + 1.5f, ly, pw * 0.28f, tile, WoodLight, LayerBackWallDetail);
                     AddLine(items, new(px, ly), new(px, ly + tile), ThinInkStroke, LayerBackWallInk);
                     AddLine(items, new(px + pw, ly), new(px + pw, ly + tile), ThinInkStroke, LayerBackWallInk);
+                    continue;
+                }
+
+                // Natural open-air rolling Background Hills (e.g. Plains hills holding up foreground trails!)
+                var isNaturalHill = id is "area-plains" or "area-forest" or "area-jungle" or "area-swamp" &&
+                    plateau is { } hillBase && y >= hillBase - 1;
+                if (isNaturalHill)
+                {
+                    var hillEarth = Color4b.Lerp(palette.Ground, palette.Ridge, 0.34f);
+                    var hillFill = Color4b.Lerp(hillEarth, DeepShadow, 0.26f);
+                    var hillGrass = Color4b.Lerp(palette.Surface, palette.Ridge, 0.42f);
+                    var hillEdge = Color4b.Lerp(hillFill, DeepShadow, 0.48f);
+                    AddRect(items, lx - SeamOverlap, ly - SeamOverlap, tile + SeamOverlap * 2f, tile + SeamOverlap * 2f, hillFill, LayerBackWallFill);
+
+                    // Subtle earthen rolling contour bands inside the background hill (no brick lines!)
+                    if ((y & 1) == 0 && (GrassPlacement.Seed(x / 2, y) % 3) == 0)
+                    {
+                        AddRect(items, lx, ly + 8f, tile, 6f, Color4b.Lerp(hillFill, DeepShadow, 0.12f), LayerBackWallDetail);
+                    }
+
+                    // Soft grassy hillcrest rim wherever the background hill meets the open sky
+                    var openTop = !chunk.IsSolid(x, y + 1) && chunk.GetBackWall(x, y + 1) == 0;
+                    var openLeft = !chunk.IsSolid(x - 1, y) && chunk.GetBackWall(x - 1, y) == 0;
+                    var openRight = !chunk.IsSolid(x + 1, y) && chunk.GetBackWall(x + 1, y) == 0;
+                    if (openTop)
+                    {
+                        AddRect(items, lx - SeamOverlap, ly + tile - 8f, tile + SeamOverlap * 2f, 8f, hillGrass, LayerBackWallDetail);
+                        AddLine(items, new(lx, ly + tile), new(lx + tile, ly + tile), Stroke(hillEdge, 1.5f), LayerBackWallInk);
+                    }
+                    if (openLeft) AddLine(items, new(lx, ly), new(lx, ly + tile), Stroke(hillEdge, 1.3f), LayerBackWallInk);
+                    if (openRight) AddLine(items, new(lx + tile, ly), new(lx + tile, ly + tile), Stroke(hillEdge, 1.3f), LayerBackWallInk);
                     continue;
                 }
 
@@ -407,6 +438,7 @@ internal static class AreaTerrainArt
 
             case "area-plains":
             case "area-forest":
+            case "area-jungle":
             case "area-swamp":
                 // Organic overhanging turf scallops.
                 var dropA = 2.5f + (seed % 4);
@@ -680,10 +712,10 @@ internal static class AreaTerrainArt
                 // Elevated castle walls & towers read as crisp cut stone above street level.
                 baseGround = Color4b.Lerp(baseGround, CastleStone, 0.58f);
             }
-            else if (y < plateau - 4)
+            else if (y < plateau - 11)
             {
-                // Deep underground sewer rock transitions smoothly into damp mossy slate-stone.
-                var sewerT = Math.Clamp((plateau - 4 - y) / 10f, 0f, 1f);
+                // Deep underground sewer rock transitions smoothly into damp mossy slate-stone below the cellar.
+                var sewerT = Math.Clamp((plateau - 11 - y) / 10f, 0f, 1f);
                 baseGround = Color4b.Lerp(baseGround, SewerRock, sewerT * 0.78f);
             }
         }

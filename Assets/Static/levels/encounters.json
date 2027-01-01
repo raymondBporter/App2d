@@ -2,6 +2,7 @@
   "town":       { "tilesPerEnemy": 1, "limit": 0, "weights": {}, "animals": ["cat", "dog", "chicken", "pig", "bird", "sheep"] },
   "plains":     { "tilesPerEnemy": 37, "limit": 9, "weights": { "wolf": 5, "bull": 3, "hawk": 2, "club-caveman": 2, "cougar": 2 }, "animals": ["cow", "sheep", "boar", "goat", "rabbit", "bird", "deer"] },
   "forest":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "dire-wolf": 4, "bear": 2, "grizzly-bear": 1, "giant-rat": 2, "giant-snake": 2, "giant-spider": 3, "hawk": 1, "panther": 2 }, "animals": ["gorilla", "deer", "boar", "stag", "rabbit", "bird"] },
+  "jungle":     { "tilesPerEnemy": 28, "limit": 12, "weights": { "panther": 4, "giant-snake": 4, "giant-spider": 3, "lizardman": 4, "giant-toad": 2, "alligator": 2 }, "animals": ["gorilla", "gorilla", "boar", "bird"] },
   "swamp":      { "tilesPerEnemy": 29, "limit": 12, "weights": { "alligator": 6, "giant-toad": 4, "giant-snake": 3, "lizardman": 3, "water-elemental": 1, "panther": 2 }, "animals": ["bird"] },
   "desert":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "giant-snake": 4, "lizardman": 3, "fire-elemental": 2, "rock-thrower": 2, "fire-dragon": 1, "demon": 1 }, "animals": ["llama"] },
   "mountain":   { "tilesPerEnemy": 32, "limit": 13, "weights": { "rock-thrower": 3, "hawk": 3, "earth-elemental": 2, "troll": 2, "drake": 2, "air-elemental": 1, "cougar": 2 }, "animals": ["mountain-goat", "mountain-goat", "llama", "rabbit"] },

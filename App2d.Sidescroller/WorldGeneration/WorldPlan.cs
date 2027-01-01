@@ -63,7 +63,7 @@ public sealed record WorldPlan([property: JsonRequired] ulong Seed, ImmutableArr
             if (zone.Plateau is { } row)
             {
                 Ensure.InRange(row, 32, Height - 40);
-                Ensure.InRange(zone.Width, 3 * ChunkSize, 24 * ChunkSize);
+                Ensure.InRange(zone.Width, 2 * ChunkSize, 24 * ChunkSize);
                 Ensure.ThrowIfNot(Overworld.Kinds.Contains(zone.Recipe), $"Unknown area '{zone.Recipe}'.", nameof(Zones));
                 left += zone.Width;
                 continue;

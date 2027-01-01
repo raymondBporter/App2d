@@ -6,10 +6,12 @@ namespace App2d.WorldGeneration;
 internal static class AreaTerrain
 {
     internal static int Radius(int width, string kind) =>
-        kind == "town" ? Math.Min(52, width / 4) : width >= 224 ? 38 : 22;
+        kind == "town"
+            ? width >= 224 ? Math.Min(86, width / 3) : Math.Min(52, width / 4)
+            : width <= 64 ? 16 : width >= 224 ? 38 : 22;
 
     internal static bool HasTunnel(ZonePlan area) =>
-        area.Width >= 224 && area.Recipe is "swamp" or "forest" or "mountain" or "desert";
+        area.Width >= 224 && area.Recipe is "swamp" or "forest" or "jungle" or "mountain" or "desert";
 
     public static BuiltZone Build(WorldPlan plan, int index, Traversal traversal)
     {
@@ -23,15 +25,22 @@ internal static class AreaTerrain
         var town = area.Recipe == "town";
         var wild = area.Width >= 224 && !town;
         var radius = Radius(area.Width, area.Recipe);
-        Flat(left, left + 10, start);
-        Approach(left + 10, center - radius, start, height);
+        var edgeFlat = area.Width <= 64 ? 6 : 10;
+        Flat(left, left + edgeFlat, start);
+        Approach(left + edgeFlat, center - radius, start, height);
         Flat(center - radius, center + radius, height);
-        Approach(center + radius, end - 10, height, finish);
-        Flat(end - 10, end, finish);
+        Approach(center + radius, end - edgeFlat, height, finish);
+        Flat(end - edgeFlat, end, finish);
 
+        var customBuilt = false;
         if (town)
         {
             CastleTownTerrain.Build(plan, index, canvas, ground, tile);
+            customBuilt = true;
+        }
+        else
+        {
+            customBuilt = BiomeFeaturesTerrain.TryBuild(plan, index, canvas, ground, tile);
         }
 
         if (HasTunnel(area))
@@ -48,7 +57,7 @@ internal static class AreaTerrain
             }
         }
 
-        if (wild && area.Recipe is not ("swamp" or "desert"))
+        if (wild && !customBuilt && area.Recipe is not ("swamp" or "desert"))
         {
             var lifts = area.Recipe is "mountain" or "snow" ? 6 : random.Next(3, 6);
             var island = center + random.Next(-6, 7);

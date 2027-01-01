@@ -41,9 +41,16 @@ internal static class ZonePopulation
     {
         var hero = LevelFiles.HeroTraversal();
         var things = ImmutableArray.CreateBuilder<GeneratedThing>();
-        if (zone.Plan.Index == 0)
+        var spawnZone = zone.Plan.Plateau is null
+            ? 0
+            : plan.Zones.FirstOrDefault(z => z.Recipe == "town" && z.Width >= 160)?.Index ?? 0;
+        if (zone.Plan.Index == spawnZone)
         {
-            things.Add(new(ThingTypes.PlayerSpawn.TypeKey, StandingPlace.On(new(SpawnColumn, zone.Ground[SpawnColumn]), hero)));
+            var spawnCol = zone.Plan.Plateau is null
+                ? SpawnColumn
+                : zone.Plan.Left + zone.Plan.Width / 2 - 11;
+            var spawnRow = zone.Plan.Plateau ?? zone.Ground[spawnCol - zone.Plan.Left];
+            things.Add(new(ThingTypes.PlayerSpawn.TypeKey, StandingPlace.On(new(spawnCol, spawnRow), hero)));
         }
 
         Vector2i[] saves = zone.Plan.Plateau is { } height
@@ -120,6 +127,11 @@ internal static class ZonePopulation
     private static ImmutableArray<GeneratedThing> Hostiles(ZonePlan plan, ReachCheck check, ReachResult reach,
         IReadOnlyList<GeneratedThing> keep, Overworld.Encounter? population)
     {
+        if (plan.Plateau is { } townPlateau && plan.Recipe == "town")
+        {
+            return SewerHostiles(plan, townPlateau, check, reach, keep);
+        }
+
         if (population?.Limit == 0) return [];
         var random = WorldSeeds.Stream(plan.EnemySeed, "enemies");
         var allowed = plan.Index < 2 ? Difficulty.Easy : plan.Index < 6 ? Difficulty.Medium : Difficulty.Hard;
@@ -248,6 +260,65 @@ internal static class ZonePopulation
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// Populates the hidden underground sewers beneath a town while keeping the castle streets and basement cellar completely safe.
+    /// Deeper sewer levels transition organically from rats &amp; toads into alligators, ratmen, and lizardmen.
+    /// </summary>
+    private static ImmutableArray<GeneratedThing> SewerHostiles(ZonePlan plan, int plateau, ReachCheck check, ReachResult reach, IReadOnlyList<GeneratedThing> keep)
+    {
+        var random = WorldSeeds.Stream(plan.EnemySeed, "sewer-enemies");
+        var sewerCeiling = plateau - 14;
+        var target = plan.Width >= 160 ? 14 : 7;
+        var spacing = 9f * WorldPlan.TileSize;
+
+        var floors = new List<Vector2i>();
+        for (var x = plan.Left + 4; x < plan.Left + plan.Width - 4; x++)
+        {
+            for (var y = 2; y <= sewerCeiling; y++)
+            {
+                if (check.CanStand(x, y) && reach.IsReached(x, y))
+                {
+                    floors.Add(new(x, y));
+                }
+            }
+        }
+
+        if (floors.Count == 0) return [];
+
+        var anchors = floors.ToArray();
+        random.Shuffle(anchors);
+        var taken = keep.Where(thing => ThingTypes.Require(thing.TypeKey).Enemy is not null).Select(thing => thing.Position).ToList();
+        var left = target - keep.Count(t => ThingTypes.Require(t.TypeKey).Enemy?.Control.Disposition == Disposition.Offensive);
+        var enemies = ImmutableArray.CreateBuilder<GeneratedThing>();
+
+        (string Key, int Weight)[] upperPool = [("giant-rat", 5), ("giant-toad", 4), ("alligator", 1)];
+        (string Key, int Weight)[] midPool = [("alligator", 4), ("ratman", 4), ("giant-rat", 2), ("giant-toad", 2), ("lizardman", 1)];
+        (string Key, int Weight)[] deepPool = [("lizardman", 5), ("ratman", 4), ("alligator", 3), ("giant-rat", 1), ("giant-toad", 1)];
+
+        foreach (var floor in anchors)
+        {
+            if (left <= 0) break;
+            var depth = plateau - floor.Y;
+            var pool = depth < 27 ? upperPool : depth < 45 ? midPool : deepPool;
+            var ordered = pool.OrderBy(choice => -Math.Log(1 - random.NextDouble()) / choice.Weight);
+            foreach (var (key, _) in ordered)
+            {
+                var type = ThingTypes.Require(key).Enemy!;
+                var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
+                if (type.Control.Hops && TryStand(check, reach, floor, size + new Vector2f(4, 2) * WorldPlan.TileSize, 0) is null)
+                    continue;
+                if (TryStand(check, reach, floor, size, 0) is not { } position) continue;
+                if (taken.Any(other => (position - other).Length() < spacing)) continue;
+                enemies.Add(new(key, position));
+                taken.Add(position);
+                left--;
+                break;
+            }
+        }
+
+        return enemies.ToImmutable();
     }
 
     /// <summary>

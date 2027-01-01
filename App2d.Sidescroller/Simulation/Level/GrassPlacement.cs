@@ -21,7 +21,7 @@ public static class GrassPlacement
         GrowsGrass(map.TilesetIds[map.GetTilesetIndex(x, y)]);
 
     private static bool GrowsGrass(string id) =>
-        !id.StartsWith("area-", StringComparison.Ordinal) || id is "area-plains" or "area-forest";
+        !id.StartsWith("area-", StringComparison.Ordinal) || id is "area-plains" or "area-forest" or "area-jungle";
 
     public static Rect2f GrassBounds(IChunkedTileMap2D map, GrassCell cell)
     {

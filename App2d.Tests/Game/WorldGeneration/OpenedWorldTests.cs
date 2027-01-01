@@ -18,7 +18,9 @@ public sealed class OpenedWorldTests
         Assert.All(zones.Where(zone => !zone.ChangedByHand), zone =>
         {
             var area = level.Plan?.Zones[zone.Index];
-            var expectsWalls = area?.Plateau == null || area.Recipe == "town" || AreaTerrain.HasTunnel(area);
+            var expectsWalls = area?.Plateau == null ||
+                area.Recipe is "town" or "plains" or "graveyard" or "brute-camp" ||
+                AreaTerrain.HasTunnel(area);
             var columns = Enumerable.Range(zone.FirstColumn, zone.LastColumn - zone.FirstColumn + 1);
             Assert.Equal(expectsWalls, columns.Any(x => Enumerable.Range(0, map.Height).Any(y => map.GetBackWall(x, y) != 0)));
         });

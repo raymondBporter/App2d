@@ -16,7 +16,7 @@ internal static class Overworld
 
     // These IDs, in this order, are also the tile catalog in the saved database.
     public static readonly ImmutableArray<string> Kinds =
-        ["plains", "forest", "swamp", "desert", "mountain", "snow", "graveyard", "brute-camp", "orc-city", "town"];
+        ["plains", "forest", "swamp", "desert", "mountain", "snow", "graveyard", "brute-camp", "orc-city", "town", "jungle"];
     public static readonly ImmutableArray<string> Tilesets = [.. Kinds.Select(kind => "area-" + kind)];
 
     public static WorldPlan Plan(ulong seed, string layout)
@@ -31,11 +31,11 @@ internal static class Overworld
         {
             var a = areas[i];
             if (a is null || !Kinds.Contains(a.Kind) || string.IsNullOrWhiteSpace(a.Name) || !names.Add(a.Name) ||
-                a.Chunks is < 3 or > 24 || a.Height is < 32 or > WorldPlan.Height - 40)
-                throw new InvalidDataException($"Check overworld area {i + 1}. Use a unique name, known kind, 3–24 chunks and height 32–260.");
+                a.Chunks is < 2 or > 24 || a.Height is < 32 or > WorldPlan.Height - 40)
+                throw new InvalidDataException($"Check overworld area {i + 1}. Use a unique name, known kind, 2–24 chunks and height 32–260.");
             var theme = a.Kind switch
             {
-                "forest" or "swamp" or "plains" => "prehistoric",
+                "forest" or "jungle" or "swamp" or "plains" => "prehistoric",
                 "desert" or "orc-city" or "brute-camp" => "wasteland",
                 _ => "medieval"
             };
