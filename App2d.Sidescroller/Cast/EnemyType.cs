@@ -45,8 +45,8 @@ public sealed record EnemyControl
     public EnemyFlight? Flight { get; init; }
 }
 
-/// <summary>Out of 100 rolls on a landed bite, how many apply poison and how many of those apply greater poison.</summary>
-internal readonly record struct BiteVenom(int PoisonChance, int GreaterChance);
+/// <summary>Out of 100 rolls on a landed hit in <see cref="Group"/>, how many apply poison and how many of those apply greater poison.</summary>
+internal readonly record struct BiteVenom(int PoisonChance, int GreaterChance, string Group = "bite");
 
 /// <summary>
 /// A kind of enemy: the character it is, how it behaves and how much it can take. A level places one by its

@@ -48,6 +48,8 @@ public static partial class Roster
         (SwordsmanKey, resources => CreateHumanoid(resources, SwordsmanRecipe())),
         (SkeletonKey, resources => CreateUndead(resources, SkeletonKey)),
         (ZombieKey, _ => CreateZombie()),
+        (DiseasedCorpseKey, _ => CreateDiseasedCorpse()),
+        (MutantKey, _ => CreateMutant()),
         (GhostKey, _ => CreateGhost()),
         (SkeletonKnightKey, resources => CreateUndead(resources, SkeletonKnightKey)),
         (SkeletonMageKey, resources => CreateUndead(resources, SkeletonMageKey)),

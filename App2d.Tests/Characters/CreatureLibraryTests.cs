@@ -52,6 +52,8 @@ public sealed class CreatureLibraryTests
     public void UndeadAndElementalsCanPlayTheirClipsWithoutColliders()
     {
         CheckArt(PersonSkeleton.Skeleton, UndeadBody.Build(), [HumanoidClips.Walk]);
+        CheckArt(PersonSkeleton.Skeleton, ZombieBody.BuildDiseased(), [ZombieClips.Idle, ZombieClips.Walk, ZombieClips.Swipe]);
+        CheckArt(PersonSkeleton.Skeleton, MutantBody.Build(), [HumanoidClips.Idle, HumanoidClips.HeavyWalk, HumanoidClips.RightPunch, HumanoidClips.LeftPunch]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Earth(), [HumanoidClips.HeavyWalk]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Fire(), [HumanoidClips.EnergyBlast]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Water(), [HumanoidClips.EnergyBlast]);

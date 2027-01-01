@@ -5,7 +5,7 @@
   "desert":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "giant-snake": 4, "lizardman": 3, "fire-elemental": 2, "rock-thrower": 2, "fire-dragon": 1, "demon": 1 } },
   "mountain":   { "tilesPerEnemy": 32, "limit": 13, "weights": { "rock-thrower": 3, "hawk": 3, "earth-elemental": 2, "troll": 2, "drake": 2, "air-elemental": 1 } },
   "snow":       { "tilesPerEnemy": 31, "limit": 12, "weights": { "white-wolf": 4, "ice-serpent": 3, "polar-bear": 3, "jotun": 2, "ice-dragon": 2, "air-elemental": 1 } },
-  "graveyard":  { "tilesPerEnemy": 15, "limit": 9,  "weights": { "skeleton": 3, "skeleton-knight": 3, "zombie": 2, "skeleton-archer": 3, "skeleton-mage": 2, "ghost": 2 } },
+  "graveyard":  { "tilesPerEnemy": 15, "limit": 9,  "weights": { "skeleton": 3, "skeleton-knight": 3, "zombie": 2, "diseased-corpse": 2, "mutant": 2, "skeleton-archer": 3, "skeleton-mage": 2, "ghost": 2 } },
   "brute-camp": { "tilesPerEnemy": 16, "limit": 8,  "weights": { "maul-brute": 4, "club-caveman": 2, "rock-thrower": 2, "swordsman": 2, "cinder-gunner": 2, "ogre": 1 } },
   "orc-city":   { "tilesPerEnemy": 15, "limit": 11, "weights": { "orc": 5, "orc-knight": 3, "orc-magi": 2 } }
 }

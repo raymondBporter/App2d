@@ -75,6 +75,8 @@ internal static class Recipes
                 Hard("centaur"), Hard("winged-centaur"), Hard("centaur-axe"),
                 new("skeleton", Difficulty.Easy, Graveyard: true),
                 new("zombie", Difficulty.Easy, Graveyard: true),
+                new("diseased-corpse", Difficulty.Medium, Graveyard: true),
+                new("mutant", Difficulty.Medium, Graveyard: true),
                 new("skeleton-knight", Difficulty.Medium, Graveyard: true),
                 new("skeleton-archer", Difficulty.Medium, Graveyard: true),
                 new("skeleton-mage", Difficulty.Hard, Graveyard: true),

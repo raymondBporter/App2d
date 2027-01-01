@@ -125,10 +125,10 @@ public sealed partial class Enemy : ICombatant
         Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
         {
             attack.Knockback = target => Attack.Away(target, Body.Position.X);
-            if (venom is not null)
+            if (venom is not null && type.VenomousBite is { } bite)
             {
                 var tuning = spells ?? new();
-                attack.StatusOnHit = target => attack.Group == "bite"
+                attack.StatusOnHit = target => attack.Group == bite.Group
                     ? BitePoison(target, tuning, venom.Next(100)) : null;
             }
             attack.Landed = landing =>

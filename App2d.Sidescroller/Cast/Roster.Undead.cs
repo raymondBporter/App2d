@@ -65,10 +65,13 @@ public static partial class Roster
         };
     }
 
-    private const string ZombieKey = "zombie", SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
+    private const string ZombieKey = "zombie", DiseasedCorpseKey = "diseased-corpse", MutantKey = "mutant",
+        SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
         SkeletonMageKey = "skeleton-mage", SkeletonArcherKey = "skeleton-archer";
 
     public static EnemyType Zombie => ResolveEnemy(ZombieKey);
+    public static EnemyType DiseasedCorpse => ResolveEnemy(DiseasedCorpseKey);
+    public static EnemyType Mutant => ResolveEnemy(MutantKey);
     public static EnemyType Skeleton => ResolveEnemy(SkeletonKey);
     public static EnemyType SkeletonKnight => ResolveEnemy(SkeletonKnightKey);
     public static EnemyType SkeletonMage => ResolveEnemy(SkeletonMageKey);
@@ -102,6 +105,81 @@ public static partial class Roster
         {
             Health = 2,
             EditorColor = new(148, 182, 108),
+        };
+    }
+
+    private static EnemyType CreateDiseasedCorpse()
+    {
+        var character = new Combatant
+        {
+            Name = DiseasedCorpseKey,
+            Skeleton = PersonSkeleton.Skeleton,
+            Body = CreatureBodies.DiseasedCorpse,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = ZombieClips.Idle,
+                [CharacterAnimator.Walk] = ZombieClips.Walk,
+                [CharacterAnimator.Hit] = HumanoidClips.Hit,
+                [CharacterAnimator.Death] = HumanoidClips.Death,
+            },
+            Actions = [new(CharacterAnimator.Attack, ZombieClips.Swipe)
+            {
+                Hits = [Hit("swipe", ZombieClips.Swipe, "strike", "recover", "right-hand", new(1))],
+            }],
+            Movement = PersonBuild.Standard.Movement(),
+            Colliders = PersonLegHurt(),
+        };
+        return new("Diseased corpse", character, new EnemyControl
+        {
+            WalkSpeed = .72f, Range = .9f, Cooldown = 1.4f, RespectTerrain = true,
+        })
+        {
+            Health = 3,
+            VenomousBite = new(20, 2, "swipe"),
+            EditorColor = new(100, 156, 73),
+        };
+    }
+
+    private static EnemyType CreateMutant()
+    {
+        var character = new Combatant
+        {
+            Name = MutantKey,
+            Skeleton = PersonSkeleton.Skeleton,
+            Body = CreatureBodies.Mutant,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = HumanoidClips.Idle,
+                [CharacterAnimator.Walk] = HumanoidClips.HeavyWalk,
+                [CharacterAnimator.Run] = HumanoidClips.Run,
+                [CharacterAnimator.Hit] = HumanoidClips.Hit,
+                [CharacterAnimator.Death] = HumanoidClips.HeavyDeath,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, HumanoidClips.RightPunch)
+                {
+                    Hits = [Hit("fist", HumanoidClips.RightPunch, "strike", "recover", "right-hand", new(2))],
+                    Cues = [Cue("swing", HumanoidClips.RightPunch, "strike", "swing")],
+                    Next = "follow-up",
+                },
+                new("follow-up", HumanoidClips.LeftPunch)
+                {
+                    Hits = [Hit("fist", HumanoidClips.LeftPunch, "strike", "recover", "left-hand", new(2))],
+                    Cues = [Cue("swing", HumanoidClips.LeftPunch, "strike", "swing")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(.66f, 1.45f, new(0, .725f)),
+            Colliders = PersonLegHurt(),
+        };
+        return new("Mutant", character, new EnemyControl
+        {
+            WalkSpeed = 1.25f, Range = .9f, Cooldown = 1f, Combo = 2, RespectTerrain = true,
+        })
+        {
+            Health = 5,
+            KnockbackResistance = 1.25f,
+            EditorColor = new(226, 164, 141),
         };
     }
 

@@ -141,6 +141,43 @@ public sealed class UndeadTests
     }
 
     [Fact]
+    public void DiseasedCorpseShamblesSwipesAndCanPoisonOnHit()
+    {
+        var poisonSeed = Enumerable.Range(1, 500).First(seed => new Random(seed).Next(100) < 20);
+        var drySeed = Enumerable.Range(1, 500).First(seed => new Random(seed).Next(100) >= 20);
+
+        using var poisonedWorld = Arena(poisonSeed, new(), Roster.DiseasedCorpse, 80);
+        var corpse = Assert.Single(poisonedWorld.Level.Enemies.All);
+        for (var i = 0; i < 4 / World.TickSeconds && poisonedWorld.Player.Health.Current == 50; i++)
+            poisonedWorld.Step(default);
+        Assert.Equal(49, poisonedWorld.Player.Health.Current);
+        Assert.True(poisonedWorld.Combat.Statuses.Has(poisonedWorld.Player.Id, StatusEffectKind.Poison));
+        Assert.Same(PersonSkeleton.Skeleton, corpse.Character.Skeleton);
+
+        using var dryWorld = Arena(drySeed, new(), Roster.DiseasedCorpse, 80);
+        for (var i = 0; i < 4 / World.TickSeconds && dryWorld.Player.Health.Current == 50; i++)
+            dryWorld.Step(default);
+        Assert.Equal(49, dryWorld.Player.Health.Current);
+        Assert.Empty(dryWorld.Combat.Statuses.Active);
+    }
+
+    [Theory]
+    [InlineData(120)]
+    [InlineData(-120)]
+    public void HeadlessMutantHasNoHeadAndPunchesThePlayer(float distance)
+    {
+        var type = Roster.Mutant;
+        Assert.Same(PersonSkeleton.Skeleton, type.Character.Skeleton);
+        Assert.DoesNotContain(type.Character.Body, part => part.Mount == PersonSkeleton.HeadArt || part.Name == "head");
+        Assert.DoesNotContain(type.Character.AllColliders, collider => collider.Name == "head");
+
+        using var world = Arena(1, new(), type, distance);
+        for (var i = 0; i < 5 / World.TickSeconds && world.Player.Health.Current == 50; i++)
+            world.Step(default);
+        Assert.True(world.Player.Health.Current <= 48);
+    }
+
+    [Fact]
     public void BareSkeletonUsesOnlyItsFist()
     {
         var type = Roster.Skeleton;
