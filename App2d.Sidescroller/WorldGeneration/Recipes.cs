@@ -90,7 +90,7 @@ internal static class Recipes
             [
                 Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("spear-guard"),
                 Medium("winged-thrower"), Medium("minotaur-sword"), Medium("minotaur-axe"), Medium("centaur-javelin"),
-                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"), Hard("drake"), Hard("fire-dragon"), Hard("bone-dragon"),
+                Hard("centaur-sword"), Hard("centaur-falchion"), Hard("centaur-hammer"), Hard("drake"), Hard("fire-dragon"), Hard("bone-dragon"), Hard("demon"),
             ]),
     ];
 

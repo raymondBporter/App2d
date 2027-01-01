@@ -18,6 +18,8 @@ public sealed record EnemyControl
     public float Range { get; init; } = 1.5f;
     /// <summary>A ranged fighter can switch to its close attack inside this distance.</summary>
     public float MeleeRange { get; init; }
+    /// <summary>Cast from this far out while closing for a pounce or a melee attack. Zero keeps normal ranged steering.</summary>
+    public float ApproachCastRange { get; init; }
     public float VerticalRange { get; init; } = 2;
     /// <summary>The wait after an attack before the next.</summary>
     public float Cooldown { get; init; } = 1;

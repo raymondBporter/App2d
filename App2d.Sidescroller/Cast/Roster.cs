@@ -22,6 +22,7 @@ public static partial class Roster
         (JotunKey, resources => CreateGiant(resources, GiantKind.Jotun)),
         (OgreKey, resources => CreateGiant(resources, GiantKind.Ogre)),
         (TrollKey, resources => CreateGiant(resources, GiantKind.Troll)),
+        (DemonKey, CreateDemon),
         (OrcKey, resources => CreateOrc(resources, knight: false)),
         (OrcKnightKey, resources => CreateOrc(resources, knight: true)),
         (OrcMagiKey, _ => CreateOrcMagi()),

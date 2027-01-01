@@ -58,6 +58,7 @@ public sealed partial class Enemy : ICombatant
     private bool _chargeBlocked;
     private readonly Dictionary<string, ResolvedAction> _resolved = [];
     private string? _nextAction;
+    private bool _castOnApproach;
     private int _comboStep;
     private bool IsChargeAction => _animator.Action?.Name == CharacterAnimator.Charge;
     private float ChargeStart => _animator.Action?.Cue("rush")?.Seconds ?? Type.Control.ChargeStartSeconds;
@@ -367,7 +368,11 @@ public sealed partial class Enemy : ICombatant
         }
         var inRange = horizontalDistance <= config.Range * Scale && inHeight;
         var canCharge = !inRange && _cooldown <= 0 && config.ChargeRange > 0 && horizontalDistance <= config.ChargeRange * Scale && inHeight;
-        var canPounce = !inRange && _cooldown <= 0 && config.PounceRange > 0 && horizontalDistance <= config.PounceRange * Scale &&
+        // Cast once on approach, dive to close the gap and stay on foot in sword range.
+        var canCast = !inRange && _cooldown <= 0 && config.ApproachCastRange > 0 && inHeight &&
+            horizontalDistance <= config.ApproachCastRange * Scale && !_castOnApproach && HasClearShot(targetPosition);
+        var canPounce = !canCast && !inRange &&
+            _cooldown <= 0 && config.PounceRange > 0 && horizontalDistance <= config.PounceRange * Scale &&
             inHeight && CanPounce(delta);
         if (config.RespectTerrain && inRange && AttackPathBlocked(targetPosition))
         {
@@ -376,10 +381,12 @@ public sealed partial class Enemy : ICombatant
 
         // The target got away before the next swing: the combo is over.
         if (!inRange && _cooldown <= 0) EndCombo();
-        var attack = close ? CharacterAnimator.CloseAttack : CharacterAnimator.Attack;
-        if (_cooldown <= 0 && (inRange || canPounce || (canCharge && ChargeLaneClear(dt, delta))) &&
-            TryStartAction(inRange ? _nextAction ?? attack : canPounce ? CharacterAnimator.Pounce : CharacterAnimator.Charge, targetCursed))
+        var attack = canCast ? CharacterAnimator.Attack : canPounce ? CharacterAnimator.Pounce :
+            inRange ? _nextAction ?? (close ? CharacterAnimator.CloseAttack : CharacterAnimator.Attack) : CharacterAnimator.Charge;
+        if (_cooldown <= 0 && (inRange || canCast || canPounce || (canCharge && ChargeLaneClear(dt, delta))) &&
+            TryStartAction(attack, targetCursed))
         {
+            _castOnApproach = canCast;
             _attackTarget = targetPosition;
             _retreatUsed = false;
             Body.LinearVelocity = new(0, Body.LinearVelocity.Y);

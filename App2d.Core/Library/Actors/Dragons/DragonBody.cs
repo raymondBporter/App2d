@@ -403,6 +403,14 @@ public static class DragonBody
                 Ellipse2D.Create(new(0.22f, 0.14f), new(0.08f, -0.02f)), claws.Group)));
     }
 
+    internal static ImmutableArray<Attachment> FireWings()
+    {
+        var parts = ImmutableArray.CreateBuilder<Attachment>();
+        AddScaledWing(parts, FirePalette, near: false);
+        AddScaledWing(parts, FirePalette, near: true);
+        return parts.ToImmutable();
+    }
+
     private static void AddScaledWing(ImmutableArray<Attachment>.Builder parts, Palette p, bool near)
     {
         var prefix = near ? "near-wing" : "far-wing";
