@@ -2,6 +2,7 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Rendering;
 using App2d.Simulation.Level;
+using App2d.WorldGeneration;
 
 namespace App2d.Views.Hud;
 
@@ -37,12 +38,22 @@ public static class LevelHud
         return Action.Contains(local.X, local.Y);
     }
 
-    /// <summary>The name of the zone the player is in, its tip where it has one, and the keys for equipment and pause.</summary>
-    public static void DrawZonePanel(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls, bool holdingRock = false)
+    internal static string ZoneHint(Zone? zone, bool gamepad, GameControls controls, bool holdingRock, bool mounted)
     {
-        var hint = holdingRock
-            ? gamepad ? "Right stick to aim  /  Release to throw" : "I J K L to aim  /  Release to throw"
-            : controls.FormatHint(zone is null ? "" : gamepad ? zone.GamepadHint : zone.Hint, gamepad);
+        if (holdingRock) return gamepad ? "Right stick to aim  /  Release to throw" : "I J K L to aim  /  Release to throw";
+        if (zone is null) return "";
+
+        var template = gamepad ? zone.GamepadHint : zone.Hint;
+        if (mounted && controls.Profile == GameControls.DefaultProfile &&
+            template is WorldFolder.ClimbAndDashHint or WorldFolder.GamepadClimbAndDashHint)
+            template = "{Mount} dismount to climb or dash";
+        return controls.FormatHint(template, gamepad);
+    }
+
+    /// <summary>The name of the zone the player is in, its tip where it has one, and the keys for equipment and pause.</summary>
+    public static void DrawZonePanel(Renderer2D renderer, LevelInfo level, Zone? zone, bool gamepad, GameControls controls, bool holdingRock = false, bool mounted = false)
+    {
+        var hint = ZoneHint(zone, gamepad, controls, holdingRock, mounted);
         var size = renderer.View.TargetBounds.Size;
         var width = MathF.Min(306f, size.X - 24f);
         var height = hint.Length > 0 ? 82f : 59f;

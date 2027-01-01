@@ -1,4 +1,5 @@
 using App2d.Core.Input;
+using App2d.Views.Hud;
 using Pad = App2d.Core.Input.GamepadButton2D;
 
 namespace App2d.Tests.Game;
@@ -120,6 +121,27 @@ public sealed class SettingsTests : IDisposable
         controls.RestoreDefaults(xbox: true);
         Assert.Equal("X/K", controls.SpellBadge(0));
         Assert.Equal("Space / K", controls.FormatHint(hint, false));
+    }
+
+    [Fact]
+    public void RidingReplacesOnlyTheClimbAndDashTipAndRespectsBindings()
+    {
+        var zones = ZonesFile.Load(Path.Combine(TestAssetPath.StaticRoot, "levels", "world-1", "zones.json"));
+        var controls = new GameControls();
+        string Tip(bool gamepad, bool mounted = true, bool holdingRock = false) =>
+            LevelHud.ZoneHint(zones[1], gamepad, controls, holdingRock, mounted);
+
+        Assert.Equal("E dismount to climb or dash", Tip(false));
+        Assert.Equal("D-Up dismount to climb or dash", Tip(true));
+        controls.Bind(GameAction.Mount, Keys.K);
+        controls.Bind(GameAction.Mount, Pad.X);
+        Assert.Equal("K dismount to climb or dash", Tip(false));
+        Assert.Equal("X dismount to climb or dash", Tip(true));
+        Assert.Equal("Right stick to aim  /  Release to throw", Tip(true, holdingRock: true));
+        Assert.Equal("W climb  /  Shift dash", Tip(false, mounted: false));
+        Assert.Equal("Left stick up to climb  /  LB dash", Tip(true, mounted: false));
+        Assert.Equal(controls.FormatHint(zones[0].Hint, false),
+            LevelHud.ZoneHint(zones[0], false, controls, holdingRock: false, mounted: true));
     }
 
     [Fact]

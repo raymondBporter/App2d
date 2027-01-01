@@ -317,7 +317,7 @@ public sealed class LevelSession : IDisposable
         _airJump.Advance(deltaSeconds, _player.Position - new Vector2f(0, World.Setup.Traversal.PlayerColliderSize.Y * .5f));
         _hero.Advance(deltaSeconds, Paused);
         _hero.ApplyStatusTint(World.Player.Id, _statusEffects);
-        _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds);
+        _camera.Update(_player.Position, _player.LinearVelocity, _player.IsGrounded, deltaSeconds, _player.IsClimbingLadder);
     }
 
     /// <summary>

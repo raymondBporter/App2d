@@ -95,6 +95,7 @@ public sealed class SpellCastingTests
         var initial = world.Player.CaptureState().Spells.LooseRocks;
         Assert.True(initial.Length >= 6);
         world.Step(Spell4);
+        Assert.DoesNotContain(world.Events, e => e is RockGrabMissed);
         for (var i = 0; i < 12; i++) world.Step(default);
         var state = world.Player.CaptureState().Spells;
         Assert.True(Assert.Single(state.ThrownRocks).Velocity.X > 0);
@@ -137,9 +138,25 @@ public sealed class SpellCastingTests
         Assert.True(world.Player.IsGrounded);
         Assert.Contains(world.Player.CaptureState().Spells.LooseRocks, p => MathF.Abs(p.X) < 300);
         world.Step(Spell4);
+        Assert.Single(world.Events.OfType<RockGrabMissed>());
         Assert.Equal(SpellId.None, world.Player.CaptureState().Spells.ActiveSpell);
+        world.Step(Spell4);
+        Assert.DoesNotContain(world.Events, e => e is RockGrabMissed);
+        world.Step(default);
+        world.Step(Spell4);
+        Assert.Single(world.Events.OfType<RockGrabMissed>());
         for (var i = 0; i < 20; i++) world.Step(default);
         Assert.Equal(90, world.Player.CaptureState().Spells.Energy);
+    }
+
+    [Fact]
+    public void InsufficientEnergyDoesNotSignalAMissedRockGrab()
+    {
+        using var world = Arena(energy: 0);
+        world.Arsenal.EquipSpells(WithRocks);
+        world.Step(Spell4);
+        Assert.DoesNotContain(world.Events, e => e is RockGrabMissed);
+        Assert.Null(world.Player.CaptureState().Spells.HeldRock);
     }
 
     private static World Arena(int energy = 90, int enemySide = 0, bool wall = false, bool horse = false, SpellTuning? tuning = null)
