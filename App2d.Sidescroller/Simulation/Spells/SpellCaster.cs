@@ -72,7 +72,11 @@ internal sealed class SpellCaster(Health health, SpellTuning tuning, Func<Vector
                 continue;
             }
 
-            if (spell.Delivery == SpellDelivery.ThrowRock && Rocks?.TryGrab(command.Aim) != true) continue;
+            if (spell.Delivery == SpellDelivery.ThrowRock && Rocks?.TryGrab(command.Aim) != true)
+            {
+                if (Rocks is not null) publish(new RockGrabMissed(position()));
+                continue;
+            }
             _active = spell;
             _stats = stats;
             _slot = slot;

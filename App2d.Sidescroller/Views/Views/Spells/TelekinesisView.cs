@@ -8,7 +8,7 @@ internal static class TelekinesisView
     private static readonly Color4b Mint = new(89, 242, 217);
     private static readonly Color4b Glow = new(64, 231, 214, 70);
 
-    public static void Draw(ICanvas2D canvas, SpellState spells, Vector2f hand, float clock)
+    public static void Draw(ICanvas2D canvas, SpellState spells, Vector2f hand, float clock, float missFade)
     {
         foreach (var rock in spells.LooseRocks.AsSpan())
             Stone(canvas, rock);
@@ -28,6 +28,12 @@ internal static class TelekinesisView
             // Samples of the same ballistic arc the shot follows on release.
             for (var tick = 1; tick <= held.ClearTicks; tick++)
                 canvas.FillDisk(held.AtTick(tick), 3.3f - tick * .15f, new Color4b(136, 255, 233, 255 - tick * 16));
+        }
+        else if (missFade > 0 && spells.ActiveSpell == SpellId.None)
+        {
+            canvas.FillDisk(hand, 10 * missFade, Glow);
+            canvas.FillDisk(hand, 4 * missFade, Mint);
+            canvas.StrokeCircle(hand, 5 + (1 - missFade) * 14, new Color4b(89, 242, 217, (int)(255 * missFade)), 2);
         }
     }
 
