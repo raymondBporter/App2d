@@ -1,20 +1,56 @@
+using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Shapes;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
 using App2d.WorldGeneration;
+using System.Collections.Immutable;
 
 namespace App2d.Views.Level;
 
-/// <summary>Non-colliding scenery. Each root belongs to its ground chunk and disappears with that tile.</summary>
-internal sealed class AreaArt(List<WorldObject2D> walls, Vector2f root)
+/// <summary>
+/// Non-colliding dark-ink-outlined scenery anchored to ground chunks: Big City castles &amp; townhouses,
+/// rustic mud/thatched huts, tall timber stilt buildings, dungeon portal arches, and stylized biome props.
+/// </summary>
+internal sealed class AreaArt
 {
-    public static void Decorate(List<WorldObject2D> walls, TerrainChunk map, WorldPlan plan)
+    private const float InkW = 2.2f;
+    private const float ThinInkW = 1.4f;
+
+    private static readonly Color4b Ink = AreaPalette.Ink;
+    private static readonly Color4b WindowGlow = ColorExtensions.FromHexRgb("#ffe28a");
+    private static readonly Color4b WindowBright = ColorExtensions.FromHexRgb("#fff5c8");
+    private static readonly Color4b WoodMid = ColorExtensions.FromHexRgb("#8b5a3c");
+    private static readonly Color4b WoodDark = ColorExtensions.FromHexRgb("#5c3a27");
+    private static readonly Color4b WoodLight = ColorExtensions.FromHexRgb("#b67d53");
+    private static readonly Color4b BannerRed = ColorExtensions.FromHexRgb("#b83539");
+    private static readonly Color4b BannerGold = ColorExtensions.FromHexRgb("#f0c45d");
+    private static readonly Color4b BannerBlue = ColorExtensions.FromHexRgb("#356199");
+
+    private readonly List<RenderGraphic> _items;
+    private readonly Vector2f _root;
+    private float _layer;
+
+    private AreaArt(List<RenderGraphic> items, Vector2f root, float startLayer)
     {
+        _items = items;
+        _root = root;
+        _layer = startLayer;
+    }
+
+    public static GraphicVisual2D? Decorate(TerrainChunk map, WorldPlan plan)
+    {
+        var items = new List<RenderGraphic>(128);
         var left = map.Chunk.X * map.ChunkSize;
         var bottom = map.Chunk.Y * map.ChunkSize;
+        var chunkMin = map.Origin + new Vector2f(left, bottom) * map.TileSize;
         var zone = plan.Zones.FirstOrDefault(z => left >= z.Left && left < z.Left + z.Width);
-        if (zone is null) return;
+        if (zone is null) return null;
+
+        var townStyle = ResolveTownStyle(plan, zone);
+        var propOrder = 0;
+
         for (var y = bottom; y < Math.Min(bottom + map.ChunkSize, map.Height - 1); y++)
         for (var x = left; x < Math.Min(left + map.ChunkSize, map.Width); x++)
         {
@@ -23,178 +59,823 @@ internal sealed class AreaArt(List<WorldObject2D> walls, Vector2f root)
                 map.GetTileKind(x, y + 1) != TileKind2D.Empty || map.GetBackWall(x, y + 1) != 0) continue;
             var id = map.TilesetIds[map.GetTilesetIndex(x, y)];
             if (AreaPalette.For(id) is null) continue;
+
             var offset = x - zone.Left - zone.Width / 2;
             var seed = GrassPlacement.Seed(x - zone.Left, y);
-            var art = new AreaArt(walls, map.Origin + new Vector2f(x + .5f, y + 1) * map.TileSize);
+            var localRoot = new Vector2f(x - left + 0.5f, y - bottom + 1f) * map.TileSize;
+            // Distinct base layer per prop keeps each structure's parts cleanly ordered without interpenetration.
+            var art = new AreaArt(items, localRoot, 48f - (propOrder++ % 40) * 0.8f);
+
             if (y + 1 == zone.Plateau)
             {
-                if (zone.Entrance != null && Math.Abs(offset) <= 4)
+                if (zone.Entrance != null && Math.Abs(offset) <= 5)
                 {
-                    if (offset == 0) art.Arch();
+                    if (offset == 0) art.DungeonArch();
                     continue;
                 }
-                if (id == "area-town" && offset % 16 == 0 && Math.Abs(offset) <= (zone.Width >= 192 ? 48 : 16))
+
+                if (id == "area-town")
                 {
-                    art.House(seed, offset == 0);
+                    if (townStyle == TownStyle.BigCity)
+                    {
+                        if (offset == 0) { art.CastleCitadel(); continue; }
+                        if (Math.Abs(offset) == 14) { art.CityTownhouse(seed, tall: true); continue; }
+                        if (Math.Abs(offset) == 24) { art.CastleTower(offset < 0 ? -1 : 1, seed); continue; }
+                        if (Math.Abs(offset) == 35) { art.CityTownhouse(seed, tall: false); continue; }
+                        if (Math.Abs(offset) == 46) { art.StiltBuilding(seed, tall: true, mossy: false); continue; }
+                        if (Math.Abs(offset) == 56) { art.MudHut(seed); continue; }
+                        if (Math.Abs(offset) is 9 or 19 or 29 or 40 or 51) { art.StreetLamp(ornate: true); continue; }
+                        continue;
+                    }
+
+                    if (townStyle == TownStyle.StiltVillage)
+                    {
+                        if (offset == 0) { art.StiltBuilding(seed, tall: true, mossy: true); continue; }
+                        if (Math.Abs(offset) == 15) { art.StiltBuilding(seed, tall: false, mossy: true); continue; }
+                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
+                        continue;
+                    }
+
+                    if (townStyle == TownStyle.DesertTown)
+                    {
+                        if (offset == 0) { art.AdobeTower(seed); continue; }
+                        if (Math.Abs(offset) == 15) { art.AdobeHut(seed); continue; }
+                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
+                        continue;
+                    }
+
+                    if (townStyle == TownStyle.AlpineKeep)
+                    {
+                        if (offset == 0) { art.CastleTower(0, seed, snowCap: zone.Name == "Last Light"); continue; }
+                        if (Math.Abs(offset) == 15) { art.MudHut(seed, snowCap: zone.Name == "Last Light"); continue; }
+                        if (Math.Abs(offset) is 9 or 23) { art.StreetLamp(ornate: false); continue; }
+                        continue;
+                    }
+
+                    // Frontier / starting town (e.g. Hearthwick, Greenhollow): castle gatehouse/keep center,
+                    // rustic mud-thatched huts, and a tall stilt watch-hut on the flank.
+                    if (offset == 0) { art.CastleTower(0, seed); continue; }
+                    if (offset == -16) { art.MudHut(seed); continue; }
+                    if (offset == 16) { art.StiltBuilding(seed, tall: false, mossy: false); continue; }
+                    if (Math.Abs(offset) is 10 or 24) { art.StreetLamp(ornate: false); continue; }
                     continue;
                 }
+
                 if (id == "area-brute-camp" && offset % 12 == 0 && Math.Abs(offset) <= 12)
                 {
-                    art.Tent();
+                    art.WarTent(seed);
+                    continue;
+                }
+
+                // Standalone stilt watch-huts in swamp, forest, and mountain clearings for vertical silhouette variety.
+                if (id is "area-swamp" or "area-forest" && Math.Abs(offset) == 22 && zone.Entrance is null)
+                {
+                    art.StiltBuilding(seed, tall: id == "area-swamp", mossy: id == "area-swamp");
                     continue;
                 }
             }
-            art.Scatter(id, offset, seed);
+
+            // Avoid cluttering right on top of big city landmarks.
+            if (id == "area-town" && Math.Abs(offset) <= (townStyle == TownStyle.BigCity ? 72 : 24)) continue;
+
+            // Blend prop style across zone boundaries too so props transition naturally.
+            var styleId = AreaPalette.StyleIdAt(plan, x, y, id);
+            art.Scatter(styleId, offset, seed);
+        }
+
+        if (items.Count == 0) return null;
+        return new GraphicVisual2D(RenderGraphic.Group([.. items]))
+        {
+            Transform = Similarity2D.FromTranslation(chunkMin)
+        };
+    }
+
+    private enum TownStyle { FrontierVillage, BigCity, StiltVillage, DesertTown, AlpineKeep }
+
+    private static TownStyle ResolveTownStyle(WorldPlan plan, ZonePlan zone)
+    {
+        if (zone.Recipe != "town") return TownStyle.FrontierVillage;
+        if (zone.Width >= 160) return TownStyle.BigCity;
+        var prev = zone.Index > 0 ? plan.Zones[zone.Index - 1].Recipe : "";
+        var next = zone.Index + 1 < plan.Zones.Length ? plan.Zones[zone.Index + 1].Recipe : "";
+        if (prev == "swamp" || next == "swamp") return TownStyle.StiltVillage;
+        if (prev == "desert" || next == "desert") return TownStyle.DesertTown;
+        if (prev is "mountain" or "snow" || next is "mountain" or "snow") return TownStyle.AlpineKeep;
+        return TownStyle.FrontierVillage;
+    }
+
+    // --- Primitive helpers (each call nudges _layer slightly forward so painter's order stays exact) ---
+
+    private float NextLayer()
+    {
+        var l = _layer;
+        _layer -= 0.008f;
+        return l;
+    }
+
+    private void Box(float x, float y, float w, float h, string hex, float outline = InkW) =>
+        Box(x, y, w, h, ColorExtensions.FromHexRgb(hex), outline);
+
+    private void Box(float x, float y, float w, float h, Color4b fill, float outline = InkW)
+    {
+        var mat = outline > 0f ? RenderMaterial2D.FromColors(fill, Ink, outline) : RenderMaterial2D.FromColors(fill);
+        _items.Add(RenderGraphic.Shape(AxisAlignedRectangle2D.FromSize(new Vector2f(w, h)), mat, NextLayer())
+            .Transformed(Similarity2D.FromTranslation(_root + new Vector2f(x, y + h * 0.5f))));
+    }
+
+    private void Peak(float x, float y, float w, float h, string hex, float lean = 0f, float outline = InkW) =>
+        Peak(x, y, w, h, ColorExtensions.FromHexRgb(hex), lean, outline);
+
+    private void Peak(float x, float y, float w, float h, Color4b fill, float lean = 0f, float outline = InkW)
+    {
+        var mat = outline > 0f ? RenderMaterial2D.FromColors(fill, Ink, outline) : RenderMaterial2D.FromColors(fill);
+        _items.Add(RenderGraphic.Shape(
+                ConvexPolygon2D.Create([new(-w * 0.5f, 0f), new(w * 0.5f, 0f), new(lean, h)]), mat, NextLayer())
+            .Transformed(Similarity2D.FromTranslation(_root + new Vector2f(x, y))));
+    }
+
+    private void Poly(ReadOnlySpan<Vector2f> pts, Color4b fill, float outline = InkW)
+    {
+        var mat = outline > 0f ? RenderMaterial2D.FromColors(fill, Ink, outline) : RenderMaterial2D.FromColors(fill);
+        _items.Add(RenderGraphic.Shape(ConvexPolygon2D.Create([.. pts]), mat, NextLayer())
+            .Transformed(Similarity2D.FromTranslation(_root)));
+    }
+
+    private void Oval(float x, float y, float w, float h, string hex, float outline = InkW) =>
+        Oval(x, y, w, h, ColorExtensions.FromHexRgb(hex), outline);
+
+    private void Oval(float x, float y, float w, float h, Color4b fill, float outline = InkW)
+    {
+        var mat = outline > 0f ? RenderMaterial2D.FromColors(fill, Ink, outline) : RenderMaterial2D.FromColors(fill);
+        _items.Add(RenderGraphic.Shape(Ellipse2D.Create(new(w * 0.5f, h * 0.5f)), mat, NextLayer())
+            .Transformed(Similarity2D.FromTranslation(_root + new Vector2f(x, y))));
+    }
+
+    private void Line(float x1, float y1, float x2, float y2, Color4b color, float width = ThinInkW) =>
+        _items.Add(RenderGraphic.Path(
+            [_root + new Vector2f(x1, y1), _root + new Vector2f(x2, y2)],
+            new RenderMaterial2D { DirectFill = color, StrokeWidth = width }, NextLayer()));
+
+    private void ArchedWindow(float x, float y, float w, float h, bool lit = true)
+    {
+        var frame = ColorExtensions.FromHexRgb("#494454");
+        var glass = lit ? WindowGlow : ColorExtensions.FromHexRgb("#2d293a");
+        Box(x, y, w + 6f, h * 0.65f, frame, ThinInkW);
+        Oval(x, y + h * 0.65f, w + 6f, w + 6f, frame, ThinInkW);
+        Box(x, y + 3f, w, h * 0.62f, glass, 0f);
+        Oval(x, y + h * 0.65f, w, w, glass, 0f);
+        if (lit)
+        {
+            Box(x - w * 0.18f, y + 6f, w * 0.24f, h * 0.52f, WindowBright, 0f);
+        }
+        Line(x, y + 2f, x, y + h * 0.65f + w * 0.45f, frame, 2f);
+        Line(x - w * 0.5f, y + h * 0.45f, x + w * 0.5f, y + h * 0.45f, frame, 2f);
+    }
+
+    private void Battlements(float centerX, float y, float width, int merlons, Color4b stone, Color4b highlight)
+    {
+        Box(centerX, y - 10f, width + 10f, 12f, stone);
+        Box(centerX, y - 1f, width + 8f, 3f, highlight, 0f);
+        var step = width / merlons;
+        var mw = step * 0.56f;
+        for (var i = 0; i < merlons; i++)
+        {
+            var mx = centerX - width * 0.5f + step * (i + 0.5f);
+            Box(mx, y + 2f, mw, 16f, stone);
+            Box(mx, y + 14.5f, mw - 2f, 3f, highlight, 0f);
         }
     }
 
-    private void Box(float x, float y, float w, float h, string color) =>
-        walls.Add(new WorldObject2D(AxisAlignedRectangle2D.FromSize(new Vector2f(w, h)), Ink(color))
-            { Position = root + new Vector2f(x, y + h / 2) });
+    private void Banner(float x, float topY, float w, float h, Color4b primary, Color4b trim)
+    {
+        // Pole + hanging forked pennant.
+        Box(x, topY - 2f, w + 8f, 5f, WoodDark, ThinInkW);
+        Box(x, topY - h * 0.72f, w, h * 0.72f, primary, ThinInkW);
+        Poly([new(x - w * 0.5f, topY - h * 0.72f), new(x, topY - h * 0.72f), new(x - w * 0.5f, topY - h)], primary, ThinInkW);
+        Poly([new(x, topY - h * 0.72f), new(x + w * 0.5f, topY - h * 0.72f), new(x + w * 0.5f, topY - h)], primary, ThinInkW);
+        Box(x, topY - h * 0.56f, w * 0.34f, h * 0.38f, trim, 0f);
+    }
 
-    private void Peak(float x, float y, float w, float h, string color, float lean = 0) =>
-        walls.Add(new WorldObject2D(ConvexPolygon2D.Create([new(-w / 2, 0), new(w / 2, 0), new(lean, h)]), Ink(color))
-            { Position = root + new Vector2f(x, y) });
+    // --- 1. BIG CITY WITH CASTLES ---
 
-    private void Oval(float x, float y, float w, float h, string color) =>
-        walls.Add(new WorldObject2D(Ellipse2D.Create(new(w / 2, h / 2)), Ink(color))
-            { Position = root + new Vector2f(x, y) });
+    private void CastleCitadel()
+    {
+        var stone = ColorExtensions.FromHexRgb("#9b98a6");
+        var stoneLight = ColorExtensions.FromHexRgb("#bbb8c4");
+        var stoneDark = ColorExtensions.FromHexRgb("#737080");
+        var roof = ColorExtensions.FromHexRgb("#365373");
+        var roofLight = ColorExtensions.FromHexRgb("#4e749c");
 
-    private static SolidColorShader Ink(string color) => new(ColorExtensions.FromHexRgb(color));
+        // Rear flanking spire towers rising high behind the curtain wall.
+        foreach (var sign in new[] { -1, 1 })
+        {
+            var tx = sign * 145f;
+            Box(tx, -2f, 76f, 290f, stoneDark);
+            Box(tx - 18f, 0f, 26f, 286f, stone, 0f);
+            Battlements(tx, 286f, 84f, 4, stone, stoneLight);
+            Peak(tx, 300f, 94f, 96f, roof);
+            Peak(tx - 14f, 302f, 40f, 84f, roofLight, 14f, 0f);
+            // Spire finial & small flag.
+            Line(tx, 395f, tx, 428f, Ink, 3f);
+            Poly([new(tx, 426f), new(tx + 34f, 417f), new(tx, 408f)], BannerRed, ThinInkW);
+            ArchedWindow(tx, 195f, 18f, 34f);
+            ArchedWindow(tx, 115f, 18f, 34f);
+        }
+
+        // Tall central Royal Keep rising above everything.
+        Box(0f, -2f, 164f, 345f, stone);
+        Box(-44f, 0f, 54f, 340f, stoneLight, 0f);
+        Box(56f, 0f, 46f, 340f, stoneDark, 0f);
+        // Subtle stone ashlar courses on the keep (kept cleanly clear of the windows).
+        Box(-42f, 178f, 34f, 14f, stoneDark, ThinInkW);
+        Box(38f, 174f, 30f, 14f, stoneLight, ThinInkW);
+        Box(-24f, 302f, 36f, 14f, stoneDark, ThinInkW);
+        Box(28f, 294f, 28f, 12f, stoneLight, ThinInkW);
+        Battlements(0f, 342f, 174f, 7, stone, stoneLight);
+        Peak(0f, 356f, 146f, 108f, roof);
+        Peak(-20f, 358f, 64f, 94f, roofLight, 20f, 0f);
+        Line(0f, 462f, 0f, 504f, Ink, 3.5f);
+        Poly([new(0f, 500f), new(46f, 488f), new(0f, 476f)], BannerGold, ThinInkW);
+
+        // Front curtain wall & grand gatehouse arch.
+        Box(0f, -2f, 250f, 152f, stone);
+        Box(0f, 0f, 250f, 22f, stoneDark);
+        Battlements(0f, 150f, 258f, 9, stone, stoneLight);
+
+        // Vaulted castle gate with portcullis grill.
+        Oval(0f, 74f, 94f, 88f, stoneDark);
+        Oval(0f, 74f, 70f, 68f, "#262130", ThinInkW);
+        Box(0f, 0f, 70f, 76f, "#262130", ThinInkW);
+        for (var i = -2; i <= 2; i++) Line(i * 13f, 0f, i * 13f, 102f - MathF.Abs(i) * 5f, ColorExtensions.FromHexRgb("#5b5466"), 3f);
+        Line(-34f, 34f, 34f, 34f, ColorExtensions.FromHexRgb("#5b5466"), 3.5f);
+        Line(-34f, 68f, 34f, 68f, ColorExtensions.FromHexRgb("#5b5466"), 3.5f);
+
+        // Royal banners & glowing castle windows.
+        Banner(-80f, 134f, 22f, 64f, BannerRed, BannerGold);
+        Banner(80f, 134f, 22f, 64f, BannerRed, BannerGold);
+        ArchedWindow(0f, 232f, 28f, 46f);
+        ArchedWindow(-46f, 228f, 18f, 34f);
+        ArchedWindow(46f, 228f, 18f, 34f);
+    }
+
+    private void CastleTower(int side, int seed, bool snowCap = false)
+    {
+        var stone = ColorExtensions.FromHexRgb("#918e9c");
+        var stoneLight = ColorExtensions.FromHexRgb("#b4b1bf");
+        var stoneDark = ColorExtensions.FromHexRgb("#6b6878");
+        var roof = snowCap ? ColorExtensions.FromHexRgb("#e9f6ff") : ColorExtensions.FromHexRgb("#3c5a78");
+        var roofShade = snowCap ? ColorExtensions.FromHexRgb("#b9d8ea") : ColorExtensions.FromHexRgb("#2d435c");
+        var h = 215f + (seed % 36);
+
+        // Slight tapered stone base buttresses.
+        Poly([new(-54f, 0f), new(-34f, 0f), new(-34f, 54f)], stoneDark);
+        Poly([new(54f, 0f), new(34f, 0f), new(34f, 54f)], stoneDark);
+
+        Box(0f, -2f, 92f, h, stone);
+        Box(-24f, 0f, 32f, h - 4f, stoneLight, 0f);
+        Box(26f, 0f, 28f, h - 4f, stoneDark, 0f);
+        Box(0f, 0f, 96f, 20f, stoneDark);
+
+        // Masonry block accents.
+        Box(-18f, 64f, 26f, 14f, stoneDark, ThinInkW);
+        Box(16f, 128f, 28f, 14f, stoneLight, ThinInkW);
+        Box(-20f, 168f, 24f, 12f, stoneDark, ThinInkW);
+
+        // Heavy wooden arched door.
+        Oval(0f, 44f, 38f, 36f, WoodDark);
+        Box(0f, 0f, 38f, 46f, WoodMid);
+        Line(0f, 0f, 0f, 60f, WoodDark, 2f);
+        Oval(10f, 28f, 6f, 6f, BannerGold, ThinInkW);
+
+        ArchedWindow(0f, h - 84f, 20f, 36f);
+        Battlements(0f, h - 4f, 104f, 5, stone, stoneLight);
+
+        // Steep roof & banner.
+        Peak(0f, h + 10f, 114f, 86f, roof);
+        Peak(16f, h + 12f, 50f, 76f, roofShade, -16f, 0f);
+        Banner(side < 0 ? -24f : 24f, h - 18f, 18f, 48f, side == 0 ? BannerBlue : BannerRed, BannerGold);
+    }
+
+    private void CityTownhouse(int seed, bool tall)
+    {
+        var stone = ColorExtensions.FromHexRgb("#8f8682");
+        var plaster = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#edd4aa" : "#e3c596");
+        var plasterShade = ColorExtensions.FromHexRgb("#cfa978");
+        var roof = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#9e4938" : "#445c75");
+        var roofLight = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#be634d" : "#5e7d9e");
+        var h1 = 88f;
+        var h2 = tall ? 104f : 78f;
+        var w = 154f;
+
+        // Chimney.
+        Box(50f, h1 + h2 - 12f, 24f, 72f, "#7c6b69");
+        Box(50f, h1 + h2 + 56f, 32f, 10f, "#544749");
+
+        // Ground stone story.
+        Box(0f, -2f, w, h1 + 2f, stone);
+        Box(0f, 0f, w, 16f, "#6b6362");
+
+        // Overhanging half-timber upper story.
+        Box(0f, h1 - 2f, w + 16f, h2 + 4f, plaster);
+        Box(w * 0.34f, h1, w * 0.32f, h2, plasterShade, 0f);
+        Box(0f, h1 - 6f, w + 22f, 12f, WoodDark);
+        foreach (var bx in new[] { -w * 0.46f, -w * 0.16f, w * 0.16f, w * 0.46f })
+            Box(bx, h1, 10f, h2, WoodDark, ThinInkW);
+        // Diagonal timber bracing.
+        Line(-w * 0.46f, h1 + 4f, -w * 0.16f, h1 + h2 - 4f, WoodDark, 5f);
+        Line(w * 0.46f, h1 + 4f, w * 0.16f, h1 + h2 - 4f, WoodDark, 5f);
+
+        // Door & upper glowing windows.
+        Box(0f, 0f, 38f, 64f, WoodMid);
+        Oval(10f, 30f, 5f, 5f, BannerGold, ThinInkW);
+        foreach (var wx in new[] { -48f, 48f })
+        {
+            Box(wx, 24f, 30f, 34f, WoodDark, ThinInkW);
+            Box(wx, 27f, 24f, 28f, WindowGlow, 0f);
+            Line(wx, 27f, wx, 55f, WoodDark, 2f);
+            Line(wx - 12f, 41f, wx + 12f, 41f, WoodDark, 2f);
+        }
+        ArchedWindow(-38f, h1 + 24f, 20f, 34f);
+        ArchedWindow(38f, h1 + 24f, 20f, 34f);
+
+        // Steep gabled roof with highlight slope.
+        Box(0f, h1 + h2 - 4f, w + 32f, 12f, WoodDark);
+        Peak(0f, h1 + h2 + 4f, w + 48f, 92f, roof);
+        Peak(-26f, h1 + h2 + 6f, (w + 48f) * 0.44f, 80f, roofLight, 26f, 0f);
+        Oval(0f, h1 + h2 + 34f, 24f, 24f, WoodDark, ThinInkW);
+        Oval(0f, h1 + h2 + 34f, 16f, 16f, WindowGlow, 0f);
+    }
+
+    // --- 2. RUSTIC MUD / THATCHED HUTS ---
+
+    private void MudHut(int seed, bool snowCap = false)
+    {
+        var mud = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#c89f72" : "#be9268");
+        var mudShade = ColorExtensions.FromHexRgb("#9d754e");
+        var mudLight = ColorExtensions.FromHexRgb("#dfc095");
+        var thatch = snowCap ? ColorExtensions.FromHexRgb("#eaf6ff") : ColorExtensions.FromHexRgb("#b58643");
+        var thatchLight = snowCap ? ColorExtensions.FromHexRgb("#ffffff") : ColorExtensions.FromHexRgb("#d4a65c");
+        var thatchDark = snowCap ? ColorExtensions.FromHexRgb("#a9cadf") : ColorExtensions.FromHexRgb("#855d2b");
+        var w = 136f + (seed % 20);
+        var h = 76f + (seed % 16);
+
+        // Stone chimney with subtle smoke puffs.
+        Box(w * 0.34f, h - 6f, 22f, 58f, "#7a706d");
+        Oval(w * 0.37f, h + 66f, 20f, 16f, "#dce2e8", ThinInkW);
+        Oval(w * 0.44f, h + 84f, 26f, 18f, "#e9edf2", ThinInkW);
+
+        // Slightly tapered wattle-and-daub mud wall.
+        Poly([new(-w * 0.52f, -2f), new(w * 0.52f, -2f), new(w * 0.46f, h), new(-w * 0.46f, h)], mud);
+        Poly([new(-w * 0.5f, 0f), new(-w * 0.14f, 0f), new(-w * 0.12f, h - 2f), new(-w * 0.44f, h - 2f)], mudLight, 0f);
+        Poly([new(w * 0.18f, 0f), new(w * 0.5f, 0f), new(w * 0.44f, h - 2f), new(w * 0.2f, h - 2f)], mudShade, 0f);
+        // Stone plinth & timber corner posts.
+        Box(0f, -2f, w + 8f, 14f, "#7c726b");
+        Box(-w * 0.43f, 0f, 10f, h, WoodDark, ThinInkW);
+        Box(w * 0.43f, 0f, 10f, h, WoodDark, ThinInkW);
+
+        // Cozy arched wooden door & warm shuttered windows.
+        Oval(0f, 38f, 34f, 30f, WoodDark);
+        Box(0f, 0f, 34f, 40f, WoodMid);
+        Oval(9f, 24f, 5f, 5f, BannerGold, ThinInkW);
+        foreach (var wx in new[] { -w * 0.26f, w * 0.26f })
+        {
+            Box(wx, 26f, 24f, 26f, WoodDark, ThinInkW);
+            Box(wx, 29f, 18f, 20f, WindowGlow, 0f);
+            Line(wx, 29f, wx, 49f, WoodDark, 2f);
+            Line(wx - 9f, 39f, wx + 9f, 39f, WoodDark, 2f);
+        }
+
+        // Layered rounded-overhang thatched roof.
+        Peak(0f, h - 6f, w + 46f, 76f, thatchDark);
+        Peak(0f, h + 2f, w + 38f, 74f, thatch);
+        Peak(-16f, h + 6f, (w + 30f) * 0.48f, 64f, thatchLight, 16f, 0f);
+        // Thatch reed texture strokes.
+        for (var i = -3; i <= 3; i++)
+            Line(i * 18f, h + 10f, i * 11f, h + 44f, thatchDark, 1.6f);
+    }
+
+    private void AdobeHut(int seed)
+    {
+        var clay = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#dfb17c" : "#d4a06d");
+        var clayShade = ColorExtensions.FromHexRgb("#b37d4f");
+        var clayLight = ColorExtensions.FromHexRgb("#f0cda0");
+        var awning = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#b84539" : "#3a787e");
+        var w = 148f;
+        var h = 92f;
+
+        Box(0f, -2f, w, h + 2f, clay);
+        Box(-w * 0.34f, 0f, w * 0.28f, h - 2f, clayLight, 0f);
+        Box(w * 0.34f, 0f, w * 0.28f, h - 2f, clayShade, 0f);
+        Battlements(0f, h - 2f, w + 6f, 6, clay, clayLight);
+        // Exposed desert roof beams.
+        for (var i = -3; i <= 3; i++)
+            Oval(i * 20f, h - 14f, 8f, 8f, WoodDark, ThinInkW);
+        // Cloth awning & doorway.
+        Poly([new(-w * 0.46f, 54f), new(w * 0.46f, 54f), new(w * 0.4f, 68f), new(-w * 0.4f, 68f)], awning);
+        Oval(0f, 36f, 36f, 32f, "#3b2c2d");
+        Box(0f, 0f, 36f, 38f, "#3b2c2d");
+        ArchedWindow(-44f, 18f, 18f, 26f);
+        ArchedWindow(44f, 18f, 18f, 26f);
+    }
+
+    private void AdobeTower(int seed)
+    {
+        var clay = ColorExtensions.FromHexRgb("#deb078");
+        var clayLight = ColorExtensions.FromHexRgb("#f3d2a4");
+        var clayShade = ColorExtensions.FromHexRgb("#b67f50");
+        var dome = ColorExtensions.FromHexRgb("#4d8d8f");
+        var domeLight = ColorExtensions.FromHexRgb("#75b8b6");
+
+        // Draw dome behind tower parapet so only the upper hemisphere rises above the battlements.
+        Oval(0f, 194f, 102f, 88f, dome);
+        Oval(-14f, 206f, 44f, 52f, domeLight, 0f);
+        Line(0f, 238f, 0f, 266f, BannerGold, 3.5f);
+        Oval(0f, 268f, 10f, 10f, BannerGold, ThinInkW);
+        Box(0f, -2f, 108f, 198f, clay);
+        Box(-28f, 0f, 36f, 194f, clayLight, 0f);
+        Box(30f, 0f, 32f, 194f, clayShade, 0f);
+        Battlements(0f, 192f, 118f, 5, clay, clayLight);
+        ArchedWindow(0f, 112f, 22f, 40f);
+        Oval(0f, 44f, 42f, 38f, "#3a2a2c");
+        Box(0f, 0f, 42f, 46f, "#3a2a2c");
+    }
+
+    // --- 3. STILT BUILDINGS (Verticality Showcase!) ---
+
+    private void StiltBuilding(int seed, bool tall, bool mossy)
+    {
+        var stiltH = tall ? 116f : 78f;
+        var deckW = tall ? 148f : 126f;
+        var hutW = deckW - 26f;
+        var hutH = 74f + (seed % 14);
+        var wall = ColorExtensions.FromHexRgb(mossy ? "#a69772" : "#c79e6e");
+        var wallShade = ColorExtensions.FromHexRgb(mossy ? "#7e7152" : "#9c744a");
+        var roof = ColorExtensions.FromHexRgb(mossy ? "#4e6d48" : "#994e36");
+        var roofLight = ColorExtensions.FromHexRgb(mossy ? "#6f925f" : "#bc6b4a");
+
+        // Sturdy timber stilt pilings reaching down into the ground.
+        var outerX = deckW * 0.4f;
+        var innerX = deckW * 0.14f;
+        foreach (var px in new[] { -outerX, -innerX, innerX, outerX })
+        {
+            Box(px, -4f, 11f, stiltH + 8f, WoodDark);
+            Box(px - 2f, 0f, 3.5f, stiltH, WoodLight, 0f);
+        }
+
+        // Diagonal X cross-braces & mid horizontal stringer for authentic structural look.
+        var midY = stiltH * 0.52f;
+        Box(0f, midY - 4f, outerX * 2f + 12f, 8f, WoodMid, ThinInkW);
+        Line(-outerX, 6f, -innerX, midY, WoodMid, 5.5f);
+        Line(-innerX, 6f, -outerX, midY, WoodMid, 5.5f);
+        Line(innerX, 6f, outerX, midY, WoodMid, 5.5f);
+        Line(outerX, 6f, innerX, midY, WoodMid, 5.5f);
+        Line(-outerX, midY, -innerX, stiltH, WoodMid, 5.5f);
+        Line(outerX, midY, innerX, stiltH, WoodMid, 5.5f);
+        // Dark ink outlines along cross-braces.
+        Line(-outerX, 6f, -innerX, midY, Ink, 1.3f);
+        Line(outerX, 6f, innerX, midY, Ink, 1.3f);
+
+        // Side timber climbing ladder up to the veranda deck.
+        var ladX = outerX + 12f;
+        Box(ladX - 6f, -2f, 4f, stiltH + 8f, WoodLight, ThinInkW);
+        Box(ladX + 6f, -2f, 4f, stiltH + 8f, WoodLight, ThinInkW);
+        for (var ry = 12f; ry < stiltH + 2f; ry += 16f)
+            Box(ladX, ry, 14f, 3.5f, WoodLight, ThinInkW);
+
+        // Hanging glowing lantern suspended under the elevated deck!
+        Line(0f, stiltH, 0f, stiltH - 22f, Ink, 2f);
+        Box(0f, stiltH - 38f, 14f, 16f, "#433845", ThinInkW);
+        Box(0f, stiltH - 35f, 9f, 11f, WindowGlow, 0f);
+        Oval(0f, stiltH - 30f, 34f, 34f, new Color4b(255, 224, 130, 52), 0f);
+
+        // Elevated timber plank deck & veranda railing.
+        Box(0f, stiltH, deckW + 10f, 12f, WoodMid);
+        Box(0f, stiltH + 8.5f, deckW + 8f, 3f, WoodLight, 0f);
+        foreach (var rx in new[] { -deckW * 0.48f, -deckW * 0.34f, deckW * 0.34f, deckW * 0.48f })
+            Box(rx, stiltH + 12f, 5f, 22f, WoodDark, ThinInkW);
+        Box(-deckW * 0.41f, stiltH + 28f, deckW * 0.16f, 4.5f, WoodLight, ThinInkW);
+        Box(deckW * 0.41f, stiltH + 28f, deckW * 0.16f, 4.5f, WoodLight, ThinInkW);
+
+        // Upper hut sitting on the stilt platform.
+        var baseY = stiltH + 12f;
+        Box(0f, baseY, hutW, hutH, wall);
+        Box(hutW * 0.28f, baseY + 2f, hutW * 0.2f, hutH - 4f, wallShade, 0f);
+        foreach (var tx in new[] { -hutW * 0.45f, hutW * 0.45f })
+            Box(tx, baseY, 8f, hutH, WoodDark, ThinInkW);
+
+        // Door & warm glowing window on the stilt hut.
+        Box(-hutW * 0.16f, baseY, 28f, 48f, WoodMid);
+        Oval(-hutW * 0.16f + 7f, baseY + 22f, 4.5f, 4.5f, BannerGold, ThinInkW);
+        Box(hutW * 0.2f, baseY + 20f, 24f, 24f, WoodDark, ThinInkW);
+        Box(hutW * 0.2f, baseY + 23f, 18f, 18f, WindowGlow, 0f);
+        Line(hutW * 0.2f, baseY + 23f, hutW * 0.2f, baseY + 41f, WoodDark, 1.8f);
+        Line(hutW * 0.2f - 9f, baseY + 32f, hutW * 0.2f + 9f, baseY + 32f, WoodDark, 1.8f);
+
+        // Steep overhanging roof.
+        Box(0f, baseY + hutH - 4f, hutW + 24f, 8f, WoodDark);
+        Peak(0f, baseY + hutH + 2f, hutW + 38f, 62f, roof);
+        Peak(-14f, baseY + hutH + 4f, (hutW + 34f) * 0.46f, 54f, roofLight, 14f, 0f);
+
+        // Optional hanging moss vines under swamp stilt decks.
+        if (mossy)
+        {
+            var vine = ColorExtensions.FromHexRgb("#5f7d47");
+            foreach (var vx in new[] { -deckW * 0.36f, -deckW * 0.18f, deckW * 0.24f })
+                Poly([new(vx - 5f, stiltH), new(vx + 5f, stiltH), new(vx, stiltH - 28f)], vine, ThinInkW);
+        }
+    }
+
+    // --- 4. STREET LAMPS, DUNGEON ARCH, AND BIOME PROPS ---
+
+    private void StreetLamp(bool ornate)
+    {
+        var post = ColorExtensions.FromHexRgb(ornate ? "#444252" : "#644435");
+        var h = ornate ? 106f : 92f;
+        Box(0f, -2f, ornate ? 14f : 10f, 14f, post);
+        Box(0f, 10f, 7f, h, post);
+        if (ornate)
+        {
+            Box(10f, h + 4f, 24f, 5f, post, ThinInkW);
+            Box(18f, h - 14f, 18f, 22f, post, ThinInkW);
+            Box(18f, h - 11f, 12f, 16f, WindowGlow, 0f);
+            Peak(18f, h + 8f, 24f, 12f, post, 0f, ThinInkW);
+            Oval(18f, h - 3f, 44f, 44f, new Color4b(255, 224, 130, 48), 0f);
+        }
+        else
+        {
+            Box(0f, h - 2f, 24f, 28f, "#493943");
+            Box(0f, h + 2f, 16f, 20f, WindowGlow, 0f);
+            Peak(0f, h + 26f, 34f, 15f, "#544545");
+            Oval(0f, h + 12f, 44f, 44f, new Color4b(255, 224, 130, 45), 0f);
+        }
+    }
+
+    private void WarTent(int seed)
+    {
+        var hide = ColorExtensions.FromHexRgb(seed % 2 == 0 ? "#9c4736" : "#8d583a");
+        var hideLight = ColorExtensions.FromHexRgb("#cc8952");
+        var hideDark = ColorExtensions.FromHexRgb("#5e2c26");
+        // Guy ropes.
+        Line(-108f, 0f, -54f, 68f, WoodDark, 2f);
+        Line(108f, 0f, 54f, 68f, WoodDark, 2f);
+        Box(0f, 126f, 9f, 36f, WoodDark);
+        Peak(0f, -2f, 204f, 138f, hide);
+        Peak(-20f, 0f, 140f, 134f, hideLight, 20f, 0f);
+        Peak(38f, 0f, 88f, 122f, hideDark, -38f, 0f);
+        Peak(-8f, -2f, 76f, 98f, "#321f24", 6f);
+    }
+
+    private void DungeonArch()
+    {
+        var stone = ColorExtensions.FromHexRgb("#7b7888");
+        var stoneLight = ColorExtensions.FromHexRgb("#9d9aa9");
+        var stoneDark = ColorExtensions.FromHexRgb("#524e61");
+        var iron = ColorExtensions.FromHexRgb("#5e5766");
+
+        // Outer stone portal ring + dark cave interior.
+        Oval(0f, 108f, 174f, 158f, stoneDark);
+        Box(0f, -2f, 174f, 110f, stoneDark);
+        Oval(0f, 106f, 108f, 102f, "#1e1a26", ThinInkW);
+        Box(0f, -2f, 108f, 108f, "#1e1a26", ThinInkW);
+
+        // Dressed pillar quoins on left and right jambs.
+        for (var i = 0; i < 4; i++)
+        foreach (var px in new[] { -68f, 68f })
+            Box(px, i * 28f, 40f, 26f, i % 2 == 0 ? stone : stoneLight);
+
+        // Carved keystone & glowing rune crest.
+        Poly([new(-16f, 142f), new(16f, 142f), new(22f, 186f), new(-22f, 186f)], ColorExtensions.FromHexRgb("#b9a78c"));
+        Oval(0f, 165f, 14f, 18f, WindowGlow, ThinInkW);
+
+        // Portcullis iron bars.
+        for (var i = -2; i <= 2; i++)
+            Line(i * 19f, 0f, i * 19f, 146f - i * i * 6f, iron, 4.5f);
+        Line(-50f, 48f, 50f, 48f, iron, 5f);
+        Line(-50f, 94f, 50f, 94f, iron, 5f);
+
+        // Twin flickering wall sconces flanking the dungeon gate.
+        foreach (var sx in new[] { -68f, 68f })
+        {
+            Box(sx, 78f, 10f, 22f, WoodDark, ThinInkW);
+            Peak(sx, 98f, 20f, 26f, "#f27435", 3f, ThinInkW);
+            Peak(sx, 100f, 11f, 16f, WindowGlow, -2f, 0f);
+            Oval(sx, 108f, 48f, 48f, new Color4b(255, 196, 95, 52), 0f);
+        }
+    }
 
     private void Scatter(string id, int x, int seed)
     {
-        var h = 65 + seed % 66;
+        var h = 72f + seed % 64;
         switch (id)
         {
-            case "area-town" when x % 8 == 4 || x % 8 == -4:
-                Box(0, 0, 7, 102, "#634238");
-                Box(0, 88, 26, 32, "#493943");
-                Box(0, 92, 18, 23, "#ffda80");
-                Peak(0, 120, 39, 17, "#4f4241");
+            case "area-town" when Math.Abs(x) % 10 == 5:
+                StreetLamp(ornate: false);
                 break;
+
             case "area-forest" when seed % 3 == 0:
-            case "area-snow" when seed % 7 == 0:
-                var snow = id == "area-snow";
-                Box(0, -7, 15, h, "#5c4339");
-                for (var i = 0; i < 3; i++)
-                {
-                    var w = h * (1.2f - .22f * i);
-                    var y = h * (.42f + .34f * i);
-                    Peak(0, y, w, h * .87f, snow ? "#396176" : i == 0 ? "#26584a" : "#367555");
-                    Peak(0, y + h * .29f, w * .67f, h * .58f, snow ? "#effbff" : "#538c58");
-                }
+                StylizedTree(h, seed, evergreen: (seed & 1) == 0, snow: false);
                 break;
+
+            case "area-plains" when seed % 9 == 0:
+                StylizedTree(h * 0.85f, seed, evergreen: false, snow: false);
+                break;
+
+            case "area-snow" when seed % 6 == 0:
+                StylizedTree(h, seed, evergreen: true, snow: true);
+                break;
+
             case "area-swamp" when seed % 3 == 0:
-                for (var i = -2; i <= 2; i++)
-                {
-                    var top = h / 2 + i * 8;
-                    Peak(i * 7, -3, 10, top, "#526234", i * 6);
-                    if (i % 2 == 0) Oval(i * 13, top, 8, 19, "#834a31");
-                }
+                if (seed % 9 == 0)
+                    SwampCypress(h, seed);
+                else
+                    SwampReeds(h);
                 break;
+
             case "area-desert" when seed % 5 == 0:
-                Box(0, 0, 16, h, "#4c8468");
-                Oval(0, h, 16, 16, "#4c8468");
-                Box(-5, 3, 3, h - 4, "#8bb365");
-                foreach (var sign in new[] { -1, 1 })
-                {
-                    Box(13 * sign, h / 3, 28, 11, "#4c8468");
-                    Box(24 * sign, h / 3, 11, 35 + 10 * sign, "#4c8468");
-                }
-                Oval(0, h + 9, 13, 9, "#e4574c");
+                if (seed % 15 == 0)
+                    DesertObelisk(h);
+                else
+                    DesertCactus(h);
                 break;
+
             case "area-mountain" when seed % 4 == 0:
             case "area-snow" when seed % 5 == 0:
-                var ice = id == "area-snow";
-                Peak(0, -3, 61, h, ice ? "#65b9dc" : "#586479", 9);
-                Peak(19, -3, 26, h, ice ? "#dbfaff" : "#868fa0", -10);
-                Peak(-25, -3, 49, h * .55f, ice ? "#a6e1f4" : "#727f90", -12);
+                CragSpire(h, ice: id == "area-snow");
                 break;
+
             case "area-graveyard" when x % 3 == 0:
-                if (seed % 2 == 0)
-                {
-                    Box(0, 0, 13, h * .7f, "#484453");
-                    Box(0, h * .45f, 50, 12, "#484453");
-                }
-                else
-                {
-                    Oval(0, 37, 39, 44, "#797784");
-                    Box(0, 0, 39, 38, "#797784");
-                    for (var i = 0; i < 3; i++) Box(0, 20 + i * 7, 22 - i * 3, 3, "#514e5e");
-                }
-                Box(0, 0, 57, 10, "#535263");
+                Gravestone(h, seed);
                 break;
+
             case "area-orc-city" when x % 8 == 0:
-                for (var i = -2; i <= 2; i++)
-                {
-                    var top = h - Math.Abs(i) * 13;
-                    Box(i * 24, 0, 22, top, "#523737");
-                    Peak(i * 24, top, 22, 33, "#a67b55");
-                }
-                Box(0, 0, 6, 194, "#38292f");
-                Box(24, 137, 49, 51, "#a12e32");
-                Peak(24, 144, 32, 38, "#eac884");
+                OrcPalisade(h);
                 break;
-            case "area-brute-camp" when x % 12 is 6 or -6:
-                Box(0, 0, 54, 11, "#57382c");
-                Peak(0, 9, 43, 57, "#f47536", 7);
-                Peak(0, 9, 26, 37, "#ffda71", -4);
+
+            case "area-brute-camp" when Math.Abs(x) % 12 == 6:
+                Campfire();
                 break;
+
             case "area-plains" when seed % 4 == 0:
             case "area-forest" when seed % 4 == 0:
-                Oval(0, 10, 67, 32, "#4e8446");
-                Oval(13, 20, 43, 35, "#70a448");
-                for (var i = 0; i < 3; i++)
-                    Oval(i * 17 - 15, 19 + (seed >> (i * 4) & 15), 8, 8, "#ffda76");
+                FloweringBush(seed);
                 break;
         }
     }
 
-    private void House(int seed, bool hall)
+    private void StylizedTree(float h, int seed, bool evergreen, bool snow)
     {
-        var h = hall ? 153 : 101 + seed % 23;
-        var roof = hall ? "#38576a" : seed % 2 == 0 ? "#994c39" : "#924535";
-        Box(65, 0, 28, h + 62, "#76605b");
-        Box(65, h + 58, 37, 12, "#534143");
-        Box(0, -2, 202, h + 2, "#edc68f");
-        foreach (var x in new[] { -94, -28, 28, 94 }) Box(x, 0, 11, h, "#704735");
-        Box(0, 0, 202, 16, "#8b7364");
-        Box(0, 0, 45, 78, "#664039");
-        Oval(14, 36, 6, 6, "#ffd274");
-        foreach (var x in new[] { -61, 61 })
+        var bark = ColorExtensions.FromHexRgb("#6b4938");
+        var barkLight = ColorExtensions.FromHexRgb("#8a6149");
+
+        // Tapered trunk with root flare.
+        Poly([new(-13f, -3f), new(13f, -3f), new(7f, h * 0.9f), new(-7f, h * 0.9f)], bark);
+        Poly([new(-10f, 0f), new(-2f, 0f), new(-1f, h * 0.85f), new(-5f, h * 0.85f)], barkLight, 0f);
+
+        if (evergreen)
         {
-            Box(x, 34, 43, 49, "#624437");
-            Box(x, 39, 33, 39, "#ffe090");
-            Box(x, 39, 4, 39, "#875744");
-            Box(x, 56, 33, 4, "#875744");
+            var leafDark = ColorExtensions.FromHexRgb(snow ? "#2f576b" : "#255444");
+            var leafMid = ColorExtensions.FromHexRgb(snow ? "#45748a" : "#387551");
+            var leafHi = ColorExtensions.FromHexRgb(snow ? "#eefaff" : "#649e58");
+            for (var i = 0; i < 3; i++)
+            {
+                var w = h * (1.12f - 0.22f * i);
+                var y = h * (0.38f + 0.31f * i);
+                var tierH = h * (0.72f - 0.08f * i);
+                Peak(0f, y, w, tierH, leafDark);
+                Peak(-w * 0.08f, y + tierH * 0.08f, w * 0.72f, tierH * 0.84f, leafMid, w * 0.08f, 0f);
+                Peak(0f, y + tierH * 0.34f, w * 0.62f, tierH * 0.62f, leafHi, 0f, snow ? ThinInkW : 0f);
+            }
+            return;
         }
-        Box(0, h - 10, 227, 14, "#553c37");
-        Peak(0, h, 254, 93, roof);
-        Peak(0, h, 152, 61, "#e0b57f");
-        Oval(0, h + 20, 26, 26, "#624437");
-        Oval(0, h + 20, 17, 17, "#ffdc82");
+
+        // Broad billowing leafy canopy with cel-shaded shadow/mid/sunlit clusters.
+        var canopyDark = ColorExtensions.FromHexRgb("#2b5c42");
+        var canopyMid = ColorExtensions.FromHexRgb((seed & 2) == 0 ? "#43824c" : "#518d49");
+        var canopyLight = ColorExtensions.FromHexRgb((seed & 2) == 0 ? "#77b558" : "#8fc45a");
+        var cy = h * 0.92f;
+        var r = h * 0.44f;
+
+        Oval(-r * 0.72f, cy - r * 0.1f, r * 1.35f, r * 1.05f, canopyDark);
+        Oval(r * 0.72f, cy - r * 0.14f, r * 1.28f, r * 0.98f, canopyDark);
+        Oval(0f, cy + r * 0.28f, r * 1.75f, r * 1.28f, canopyMid);
+        Oval(-r * 0.42f, cy + r * 0.08f, r * 1.1f, r * 0.84f, canopyMid, 0f);
+        Oval(-r * 0.22f, cy + r * 0.5f, r * 1.08f, r * 0.66f, canopyLight, 0f);
     }
 
-    private void Tent()
+    private void SwampCypress(float h, int seed)
     {
-        Peak(0, 0, 210, 139, "#914533");
-        Peak(-22, 0, 166, 139, "#d18b53", 22);
-        Peak(-22, 0, 83, 107, "#492d30", 9);
-        Box(0, 138, 9, 34, "#583831");
+        var bark = ColorExtensions.FromHexRgb("#534a41");
+        var canopy = ColorExtensions.FromHexRgb("#496844");
+        var canopyHi = ColorExtensions.FromHexRgb("#6d8b4e");
+        var moss = ColorExtensions.FromHexRgb("#8ea462");
+
+        Poly([new(-16f, -3f), new(16f, -3f), new(6f, h * 0.95f), new(-6f, h * 0.95f)], bark);
+        Oval(-28f, h * 0.9f, 68f, 38f, canopy);
+        Oval(28f, h * 0.86f, 62f, 34f, canopy);
+        Oval(0f, h * 1.06f, 84f, 44f, canopyHi);
+        // Hanging moss drapes.
+        for (var i = -2; i <= 2; i++)
+        {
+            var len = 24f + ((seed + i * 7) & 15);
+            Poly([new(i * 18f - 4f, h * 0.84f), new(i * 18f + 4f, h * 0.84f), new(i * 18f, h * 0.84f - len)], moss, ThinInkW);
+        }
     }
 
-    private void Arch()
+    private void SwampReeds(float h)
     {
-        Oval(0, 104, 165, 151, "#535163");
-        Oval(0, 104, 102, 97, "#25202e");
-        Box(0, 0, 102, 106, "#25202e");
-        for (var i = 0; i < 4; i++)
-        foreach (var x in new[] { -65, 65 })
-            Box(x, i * 29, 39, 27, i % 2 == 0 ? "#827c7e" : "#9b9290");
-        Box(0, 146, 27, 40, "#b3a185");
-        Oval(0, 166, 13, 16, "#ffcf79");
-        for (var i = -2; i <= 2; i++) Box(i * 18, 0, 5, 132 - i * i * 3, "#645359");
-        Box(0, 53, 100, 7, "#645359");
+        for (var i = -2; i <= 2; i++)
+        {
+            var top = h * 0.52f + i * 7f;
+            Peak(i * 7f, -3f, 9f, top, "#586d39", i * 5f, ThinInkW);
+            if (i % 2 == 0) Oval(i * 12f, top, 9f, 20f, "#864c33", ThinInkW);
+        }
+    }
+
+    private void DesertCactus(float h)
+    {
+        var green = ColorExtensions.FromHexRgb("#4c8768");
+        var hi = ColorExtensions.FromHexRgb("#83b56c");
+        Box(0f, -2f, 18f, h, green);
+        Oval(0f, h, 18f, 18f, green);
+        Box(-4f, 4f, 4f, h - 6f, hi, 0f);
+        foreach (var sign in new[] { -1, 1 })
+        {
+            Box(15f * sign, h * 0.34f, 28f, 12f, green);
+            Box(25f * sign, h * 0.34f, 12f, 34f + 10f * sign, green);
+            Oval(25f * sign, h * 0.34f + 34f + 10f * sign, 12f, 12f, green);
+        }
+        Oval(0f, h + 10f, 14f, 10f, "#e85c4e", ThinInkW);
+    }
+
+    private void DesertObelisk(float h)
+    {
+        var sand = ColorExtensions.FromHexRgb("#cfa16b");
+        var sandLight = ColorExtensions.FromHexRgb("#e8c38d");
+        var sandShade = ColorExtensions.FromHexRgb("#a37548");
+        var obH = h * 1.15f;
+        Box(0f, -2f, 46f, 16f, sandShade);
+        Poly([new(-17f, 12f), new(17f, 12f), new(11f, obH), new(-11f, obH)], sand);
+        Poly([new(-14f, 14f), new(-2f, 14f), new(-2f, obH - 2f), new(-9f, obH - 2f)], sandLight, 0f);
+        Peak(0f, obH, 22f, 22f, sandLight);
+        Line(-6f, 38f, 6f, 38f, sandShade, 2f);
+        Line(-5f, 64f, 5f, 64f, sandShade, 2f);
+    }
+
+    private void CragSpire(float h, bool ice)
+    {
+        var dark = ColorExtensions.FromHexRgb(ice ? "#5faed4" : "#566176");
+        var mid = ColorExtensions.FromHexRgb(ice ? "#a6e1f6" : "#778497");
+        var hi = ColorExtensions.FromHexRgb(ice ? "#effcff" : "#9ba7b8");
+        Peak(0f, -3f, 66f, h, dark, 8f);
+        Peak(-10f, -3f, 32f, h * 0.92f, hi, 18f, 0f);
+        Peak(22f, -3f, 32f, h * 0.88f, mid, -10f);
+        Peak(-26f, -3f, 48f, h * 0.56f, mid, -10f);
+    }
+
+    private void Gravestone(float h, int seed)
+    {
+        var stone = ColorExtensions.FromHexRgb("#7b7887");
+        var dark = ColorExtensions.FromHexRgb("#504c5e");
+        if (seed % 2 == 0)
+        {
+            Box(0f, 0f, 14f, h * 0.72f, dark);
+            Box(0f, h * 0.44f, 50f, 13f, dark);
+        }
+        else
+        {
+            Oval(0f, 40f, 42f, 46f, stone);
+            Box(0f, 0f, 42f, 42f, stone);
+            for (var i = 0; i < 3; i++) Box(0f, 18f + i * 8f, 22f - i * 3f, 3f, dark, 0f);
+        }
+        Box(0f, -2f, 58f, 11f, dark);
+    }
+
+    private void OrcPalisade(float h)
+    {
+        for (var i = -2; i <= 2; i++)
+        {
+            var top = h - Math.Abs(i) * 12f;
+            Box(i * 22f, -2f, 20f, top, "#583c39");
+            Peak(i * 22f, top - 2f, 20f, 30f, "#b6885e");
+        }
+        Box(0f, 28f, 108f, 8f, WoodDark);
+        Box(0f, -2f, 7f, 196f, "#3b2c32");
+        Banner(26f, 188f, 44f, 56f, BannerRed, BannerGold);
+    }
+
+    private void Campfire()
+    {
+        Box(0f, -2f, 54f, 12f, "#5c3b2f");
+        Peak(0f, 8f, 44f, 58f, "#f47536", 6f);
+        Peak(0f, 10f, 26f, 38f, WindowGlow, -4f, 0f);
+        Oval(0f, 24f, 76f, 56f, new Color4b(255, 178, 78, 42), 0f);
+    }
+
+    private void FloweringBush(int seed)
+    {
+        Oval(0f, 12f, 68f, 34f, "#447a43");
+        Oval(12f, 22f, 44f, 34f, "#6ea84b");
+        for (var i = 0; i < 3; i++)
+            Oval(i * 17f - 16f, 18f + ((seed >> (i * 4)) & 15), 9f, 9f, "#ffdc78", ThinInkW);
     }
 }

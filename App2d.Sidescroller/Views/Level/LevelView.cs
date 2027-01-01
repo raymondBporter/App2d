@@ -77,12 +77,21 @@ public sealed class LevelView : IDisposable
     private void DrawBackWalls(Renderer2D renderer)
     {
         var bounds = renderer.View.VisibleWorldBounds;
-        if (_areas != null) bounds = Rect2f.Create(bounds.Min - new Vector2f(180, 320), bounds.Max + new Vector2f(180, 0));
+        if (_areas != null) bounds = Rect2f.Create(bounds.Min - new Vector2f(280, 520), bounds.Max + new Vector2f(280, 60));
         foreach (var cell in _terrain.QueryTerrain(bounds))
         {
-            foreach (var visual in GetBackWallVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))
+            var view = GetChunkView(_terrain.GetChunk(new(cell.X, cell.Y)));
+            foreach (var visual in view.BackWalls)
             {
                 renderer.Draw(visual);
+            }
+            if (view.BackWallGraphic is { } wallGraphic)
+            {
+                renderer.Draw(wallGraphic);
+            }
+            if (view.SceneryGraphic is { } scenery)
+            {
+                renderer.Draw(scenery);
             }
         }
     }
@@ -91,9 +100,14 @@ public sealed class LevelView : IDisposable
     {
         foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
         {
-            foreach (var visual in GetTerrainVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))
+            var view = GetChunkView(_terrain.GetChunk(new(cell.X, cell.Y)));
+            foreach (var visual in view.Visuals)
             {
                 renderer.Draw(visual);
+            }
+            if (view.TerrainGraphic is { } terrainGraphic)
+            {
+                renderer.Draw(terrainGraphic);
             }
         }
     }
@@ -168,6 +182,16 @@ public sealed class LevelView : IDisposable
 
     private ChunkView BuildChunkView(TerrainChunk chunk)
     {
+        if (AreaTerrainArt.UsesAreaPalette(chunk))
+        {
+            var terrainGraphic = AreaTerrainArt.BuildTerrain(chunk, _areas);
+            var backWallGraphic = AreaTerrainArt.BuildBackWalls(chunk, _areas);
+            var sceneryGraphic = _areas is not null ? AreaArt.Decorate(chunk, _areas) : null;
+            var areaView = new ChunkView(chunk.Revision, [], [], backWallGraphic, sceneryGraphic, terrainGraphic);
+            _chunks[chunk.Chunk] = areaView;
+            return areaView;
+        }
+
         var catalog = chunk.TilesetIds.Select(id => GetTileset(id, chunk.TileSize)).ToArray();
         var resolver = new TerrainTilesetResolver((x, y) => catalog[chunk.GetTilesetIndex(x, y)]);
         var factory = new TerrainVisualFactory(chunk, resolver);
@@ -198,8 +222,7 @@ public sealed class LevelView : IDisposable
 
         visuals.AddRange(factory.CreateSurfaceVisuals(chunk.Chunk));
         var walls = factory.CreateBackWalls(chunk.Chunk, catalog);
-        if (_areas != null) AreaArt.Decorate(walls, chunk, _areas);
-        var view = new ChunkView(chunk.Revision, walls, visuals);
+        var view = new ChunkView(chunk.Revision, walls, visuals, null, null, null);
         _chunks[chunk.Chunk] = view;
         return view;
     }
@@ -241,5 +264,11 @@ public sealed class LevelView : IDisposable
         _chunks.Clear();
     }
 
-    private sealed record ChunkView(long Revision, List<WorldObject2D> BackWalls, List<WorldObject2D> Visuals);
+    private sealed record ChunkView(
+        long Revision,
+        List<WorldObject2D> BackWalls,
+        List<WorldObject2D> Visuals,
+        GraphicVisual2D? BackWallGraphic,
+        GraphicVisual2D? SceneryGraphic,
+        GraphicVisual2D? TerrainGraphic);
 }
