@@ -120,7 +120,7 @@ public sealed partial class Enemy : ICombatant
         if (_flight is null && QuadrupedGrounding.Supports(Character.Skeleton))
             _grounding = new(_animator, _terrain, Scale);
         Health = new(type.Health);
-        var venom = type.VenomousBite ? new Random(placement) : null;
+        var venom = type.VenomousBite is { PoisonChance: > 0 } ? new Random(placement) : null;
         Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
         {
             attack.Knockback = target => Attack.Away(target, Body.Position.X);
@@ -145,8 +145,10 @@ public sealed partial class Enemy : ICombatant
     }
 
     internal PoisonStatusEffect? BitePoison(ICombatant target, SpellTuning tuning, int roll) =>
-        roll < 20 ? new(target, Id, Faction, tuning.PoisonTickDamage, tuning.PoisonTickIntervalSeconds,
-            tuning.PoisonTickCount, greater: roll < 2) : null;
+        Type.VenomousBite is { } bite && roll < bite.PoisonChance
+            ? new(target, Id, Faction, tuning.PoisonTickDamage, tuning.PoisonTickIntervalSeconds,
+                tuning.PoisonTickCount, greater: roll < bite.GreaterChance)
+            : null;
 
     /// <summary>The registered attached colliders, as the collision system holds them (world units).</summary>
     public CharacterColliders Colliders { get; }

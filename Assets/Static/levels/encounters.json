@@ -1,6 +1,6 @@
 {
   "plains":     { "tilesPerEnemy": 37, "limit": 9,  "weights": { "wolf": 5, "bull": 3, "hawk": 2, "club-caveman": 2 } },
-  "forest":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "dire-wolf": 4, "bear": 2, "grizzly-bear": 1, "giant-rat": 2, "giant-snake": 2, "hawk": 1 } },
+  "forest":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "dire-wolf": 4, "bear": 2, "grizzly-bear": 1, "giant-rat": 2, "giant-snake": 2, "giant-spider": 3, "hawk": 1 } },
   "swamp":      { "tilesPerEnemy": 29, "limit": 12, "weights": { "alligator": 6, "giant-toad": 4, "giant-snake": 3, "lizardman": 3, "water-elemental": 1 } },
   "desert":     { "tilesPerEnemy": 30, "limit": 12, "weights": { "giant-snake": 4, "lizardman": 3, "fire-elemental": 2, "rock-thrower": 2, "fire-dragon": 1 } },
   "mountain":   { "tilesPerEnemy": 32, "limit": 13, "weights": { "rock-thrower": 3, "hawk": 3, "earth-elemental": 2, "troll": 2, "drake": 2, "air-elemental": 1 } },

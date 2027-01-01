@@ -43,6 +43,9 @@ public sealed record EnemyControl
     public EnemyFlight? Flight { get; init; }
 }
 
+/// <summary>Out of 100 rolls on a landed bite, how many apply poison and how many of those apply greater poison.</summary>
+internal readonly record struct BiteVenom(int PoisonChance, int GreaterChance);
+
 /// <summary>
 /// A kind of enemy: the character it is, how it behaves and how much it can take. A level places one by its
 /// <see cref="Key"/>, which is its character's name; the level editor lists it by <see cref="Name"/>.
@@ -55,7 +58,7 @@ public sealed record EnemyType(string Name, Combatant Character, EnemyControl Co
     internal Func<int, EnemyType>? Loadout { get; init; }
     internal ImmutableArray<SpellDefinition> Spells { get; init; } = [];
     internal Func<Random, bool, int>? SpellIndex { get; init; }
-    internal bool VenomousBite { get; init; }
+    internal BiteVenom? VenomousBite { get; init; }
     internal MountId CastMount { get; init; } = PersonSkeleton.RightGrip;
     /// <summary>The colour of its marker in the level editor.</summary>
     public Color4b EditorColor { get; init; } = new(215, 163, 72);

@@ -40,6 +40,7 @@ public static partial class Roster
         (LizardmanKey, resources => CreateLizardman(resources)),
         (GiantSnakeKey, _ => CreateSnake(GiantSnakeKey, "Giant snake", CreatureBodies.GiantSnake, new(65, 140, 96))),
         (IceSerpentKey, _ => CreateSnake(IceSerpentKey, "Ice serpent", CreatureBodies.IceSerpent, new(64, 157, 210))),
+        (GiantSpiderKey, _ => CreateGiantSpider()),
         (AlligatorKey, _ => CreateAlligator()),
         (ShieldDefenderKey, resources => CreateHumanoid(resources, ShieldDefenderRecipe())),
         (SwordsmanKey, resources => CreateHumanoid(resources, SwordsmanRecipe())),

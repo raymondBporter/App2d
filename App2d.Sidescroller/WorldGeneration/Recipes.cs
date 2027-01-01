@@ -45,7 +45,7 @@ internal static class Recipes
             ],
             [
                 Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("dire-wolf"), Easy("giant-toad"),
-                Easy("giant-rat"), Medium("giant-snake"), Medium("alligator"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("giant-spider"), Medium("alligator"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
                 Hard("maul-brute"), Hard("minotaur-club"), Hard("jotun"), Hard("troll"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],

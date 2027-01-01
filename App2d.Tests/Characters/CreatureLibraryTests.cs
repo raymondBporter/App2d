@@ -10,6 +10,7 @@ using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Library.Actors.Quadrupeds;
+using App2d.Core.Library.Actors.Spiders;
 using App2d.Core.Library.Actors.Toads;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
@@ -35,6 +36,7 @@ public sealed class CreatureLibraryTests
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Bone(), DragonClips.All);
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Drake(), DragonClips.All);
         CheckArt(ToadSkeleton.Skeleton, ToadBody.Build(), [ToadClips.Idle, ToadClips.Hop, ToadClips.Hit, ToadClips.Death]);
+        CheckArt(SpiderSkeleton.Skeleton, SpiderBody.Build(), SpiderClips.All);
     }
 
     [Fact]
@@ -82,6 +84,7 @@ public sealed class CreatureLibraryTests
         CheckSensors(DragonBody.Bone(new() { Bite = Sensor }), "jaw");
         CheckSensors(DragonBody.Drake(new() { Bite = Sensor }), "jaw");
         CheckSensors(ToadBody.Build(new() { Throat = Sensor }), "throat");
+        CheckSensors(SpiderBody.Build(new() { Bite = Sensor }), "far-fang", "near-fang");
         CheckSensors(QuadrupedBodies.Bull(new() { Horns = Sensor }), "far-horn", "near-horn");
         var minotaur = Minotaur.BuildBody(horns: Sensor);
         CheckSensors(minotaur, "far-horn", "near-horn");

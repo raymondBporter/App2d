@@ -35,6 +35,7 @@ public sealed class ObjectEditorTests : IDisposable
     [InlineData("giant-rat")]
     [InlineData("giant-snake")]
     [InlineData("ice-serpent")]
+    [InlineData("giant-spider")]
     [InlineData("alligator")]
     [InlineData("black-bear")]
     [InlineData("grizzly-bear")]

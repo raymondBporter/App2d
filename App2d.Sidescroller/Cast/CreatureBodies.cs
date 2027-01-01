@@ -6,6 +6,7 @@ using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Library.Actors.Snakes;
+using App2d.Core.Library.Actors.Spiders;
 using App2d.Core.Library.Actors.Toads;
 using System.Collections.Immutable;
 
@@ -77,6 +78,7 @@ internal static class CreatureBodies
     public static ImmutableArray<Attachment> GiantSnake { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"));
     public static ImmutableArray<Attachment> IceSerpent { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"),
         back: "#409dd2", belly: "#edfaff", mark: "#9ff6ff", ink: "#19385a");
+    public static ImmutableArray<Attachment> GiantSpider { get; } = SpiderBody.Build(new(new(Layers.HurtRole), new(Layers.AttackRole, "bite")));
     public static ImmutableArray<Attachment> Alligator { get; } = QuadrupedBodies.Alligator(Paws with
     {
         Jaw = new(Layers.HurtRole | Layers.AttackRole, "bite")

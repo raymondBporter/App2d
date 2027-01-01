@@ -6,6 +6,7 @@ using App2d.Core.Library.Actors.Flyers;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Library.Actors.Snakes;
+using App2d.Core.Library.Actors.Spiders;
 using App2d.Core.Library.Actors.Toads;
 using App2d.Core.Library.Equipment.Armor;
 using System.Collections.Immutable;
@@ -30,6 +31,7 @@ public static partial class Roster
     private const string LizardmanKey = "lizardman";
     private const string GiantSnakeKey = "giant-snake";
     private const string IceSerpentKey = "ice-serpent";
+    private const string GiantSpiderKey = "giant-spider";
     private const string AlligatorKey = "alligator";
     private const string HawkKey = "hawk";
 
@@ -349,7 +351,43 @@ public static partial class Roster
             WalkSpeed = 1.65f, Range = 2f, VerticalRange = 1.25f, Cooldown = .87f, RespectTerrain = true,
         })
         {
-            Health = 7, VenomousBite = true, EditorColor = editorColor
+            Health = 7, VenomousBite = new(20, 2), EditorColor = editorColor
+        };
+    }
+
+    public static EnemyType GiantSpider => ResolveEnemy(GiantSpiderKey);
+
+    private static EnemyType CreateGiantSpider()
+    {
+        var bite = SpiderClips.Bite;
+        var character = new Combatant
+        {
+            Name = GiantSpiderKey,
+            Skeleton = SpiderSkeleton.Skeleton,
+            Body = CreatureBodies.GiantSpider,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = SpiderClips.Idle,
+                [CharacterAnimator.Walk] = SpiderClips.Walk,
+                [CharacterAnimator.Hit] = SpiderClips.Hit,
+                [CharacterAnimator.Death] = SpiderClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, bite)
+                {
+                    Hits = [Hit("bite", bite, "strike", "recover", "bite", new(2, "hit"))],
+                    Cues = [Cue("snap", bite, "strike", "swing")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(1.75f, 1.3f, new(-.05f, .65f)),
+        };
+        return new("Giant spider", character, new()
+        {
+            WalkSpeed = 2f, Range = 1.25f, VerticalRange = 1.25f, Cooldown = .95f, RespectTerrain = true,
+        })
+        {
+            Health = 6, KnockbackResistance = 1.1f, VenomousBite = new(10, 1), EditorColor = new(78, 56, 94)
         };
     }
 
