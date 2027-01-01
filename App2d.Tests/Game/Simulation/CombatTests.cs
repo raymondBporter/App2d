@@ -116,6 +116,7 @@ public sealed class CombatTests
 
     [Theory]
     [InlineData("jotun", "weapons/wooden-club", 2)]
+    [InlineData("ogre", "weapons/wooden-club", 1)]
     [InlineData("troll", "hammer/mesh-4", 1)]
     public void GiantDuelReachesAGroundedHeroWithTheEquippedWeapon(string key, string weapon, int heads)
     {
@@ -123,7 +124,17 @@ public sealed class CombatTests
         var actor = type.Character;
         Assert.InRange(actor.Height / Roster.Hero.Height, 1.4f, 1.6f);
         Assert.Equal(heads, actor.AllColliders.Count(c => c.Name.EndsWith("-head", StringComparison.Ordinal) && c.Collision.Overlaps(Layers.HurtRole)));
-        Assert.Contains(actor.Worn, item => item.Name == "hide-wrap");
+        if (key == "jotun")
+        {
+            Assert.Contains(actor.Worn, item => item.Name == "torn-shirt");
+            Assert.Contains(actor.Worn, item => item.Name == "boot-left");
+            Assert.Contains(actor.Worn, item => item.Name == "boot-right");
+            Assert.DoesNotContain(actor.Worn, item => item.Name == "hide-wrap");
+        }
+        else
+        {
+            Assert.Contains(actor.Worn, item => item.Name == "hide-wrap");
+        }
         using var world = Duel(type, new(-100, 34), Roster.HeroHealth);
         var enemy = Assert.Single(world.Level.Enemies.All);
         var start = world.Player.Health.Current;

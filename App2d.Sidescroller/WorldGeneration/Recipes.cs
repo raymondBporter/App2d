@@ -46,7 +46,7 @@ internal static class Recipes
             [
                 Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("dire-wolf"), Easy("giant-toad"),
                 Easy("giant-rat"), Medium("giant-snake"), Medium("giant-spider"), Medium("alligator"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
-                Hard("maul-brute"), Hard("minotaur-club"), Hard("jotun"), Hard("troll"),
+                Hard("maul-brute"), Hard("minotaur-club"), Hard("jotun"), Hard("ogre"), Hard("troll"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],
             null, TilesFor(Prehistoric, Medieval, Wasteland), 0.9f,
@@ -59,7 +59,7 @@ internal static class Recipes
                 Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
                 Easy("giant-rat"), Medium("giant-snake"), Medium("lizardman"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
                 Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"), Hard("drake"), Hard("fire-dragon"), Hard("ice-dragon"),
-                Hard("jotun"), Hard("troll"),
+                Hard("jotun"), Hard("ogre"), Hard("troll"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],
             Medieval, TilesFor(Medieval), 0.3f,
