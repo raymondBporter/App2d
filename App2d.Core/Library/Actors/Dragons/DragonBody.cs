@@ -89,9 +89,9 @@ public static class DragonBody
     private const string BoneInk = "#231f27";
 
     private static readonly RenderMaterial2D TatteredNear = RenderMaterial2D.FromColors(
-        new Color4b(86, 92, 108, 175), ColorExtensions.FromHexRgb(BoneInk), 0.02f, StrokeUnits2D.World);
+        new Color4b(86, 92, 108, 175), ColorExtensions.FromHexRgb(BoneInk), 0.02f);
     private static readonly RenderMaterial2D TatteredFar = RenderMaterial2D.FromColors(
-        new Color4b(54, 59, 72, 165), ColorExtensions.FromHexRgb(BoneInk), 0.02f, StrokeUnits2D.World);
+        new Color4b(54, 59, 72, 165), ColorExtensions.FromHexRgb(BoneInk), 0.02f);
 
     public static ImmutableArray<Attachment> Fire(DragonContacts contacts = default) => BuildScaled(FirePalette, contacts);
 

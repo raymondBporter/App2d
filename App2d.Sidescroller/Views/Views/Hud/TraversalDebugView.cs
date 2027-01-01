@@ -19,12 +19,12 @@ public sealed class TraversalDebugView(Traversal traversal)
         Ensure.NotNull(renderer);
         Span<Vector2f> runningArc = stackalloc Vector2f[_runningJumpArc.Length];
         Span<Vector2f> standingArc = stackalloc Vector2f[_standingJumpArc.Length];
-        var matrix = Similarity2D.FromTranslation(playerPosition, facing < 0f).ToMatrix();
+        var matrix = renderer.View.LocalToDevice(Similarity2D.FromTranslation(playerPosition, facing < 0f).ToMatrix());
         VertexTransforms2D.Transform(_runningJumpArc, runningArc, matrix);
         VertexTransforms2D.Transform(_standingJumpArc, standingArc, matrix);
 
-        renderer.DrawWorldPolyline(runningArc, GameUiTheme.RunningJump, 3f);
-        renderer.DrawWorldPolyline(standingArc, GameUiTheme.StandingJump, 2f);
+        renderer.DrawScreenPolyline(runningArc, GameUiTheme.RunningJump, 3f);
+        renderer.DrawScreenPolyline(standingArc, GameUiTheme.StandingJump, 2f);
     }
 
     public void DrawUI(Renderer2D renderer)

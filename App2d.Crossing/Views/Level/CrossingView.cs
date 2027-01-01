@@ -61,7 +61,7 @@ internal sealed class CrossingView : IDisposable
                 if (n % 4 == 0)
                 {
                     var a = new Vector2f(x + 7, -99 - n);
-                    r.DrawWorldSegment(a, a + new Vector2f(13, 2), new(160, 96, 65), 5, units: StrokeUnits2D.World);
+                    r.DrawWorldSegment(a, a + new Vector2f(13, 2), new(160, 96, 65), 5);
                 }
             }
             Band(left, -13, right, 0, new(49, 76, 54));
@@ -88,8 +88,8 @@ internal sealed class CrossingView : IDisposable
 
     private static void Stroke(Renderer2D r, Vector2f a, Vector2f b, float size, Color4b color)
     {
-        r.DrawWorldSegment(a, b, Ink, size + 2.9f, units: StrokeUnits2D.World);
-        r.DrawWorldSegment(a, b, color, size, units: StrokeUnits2D.World);
+        r.DrawWorldSegment(a, b, Ink, size + 2.9f);
+        r.DrawWorldSegment(a, b, color, size);
     }
 
     private static void Glider(Renderer2D r, Vector2f center, float facing, float time)
@@ -117,7 +117,7 @@ internal sealed class CrossingView : IDisposable
         {
             var p = new Vector2f(mark.X, mark.Y);
             r.DrawWorldDisk(p, 2.8f, mark.Blood ? new(140, 32, 29) : Oak);
-            if (!mark.Blood) r.DrawWorldSegment(p, p + new Vector2f(-mark.Facing * 8, 2), Paper, 1.6f, units: StrokeUnits2D.World);
+            if (!mark.Blood) r.DrawWorldSegment(p, p + new Vector2f(-mark.Facing * 8, 2), Paper, 1.6f);
         }
         foreach (var a in _s.Wilds.Herd.Animals)
         {

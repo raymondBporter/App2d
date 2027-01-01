@@ -66,8 +66,8 @@ public sealed partial class LayeredMesh(int initialCapacity = 32768)
     /// <summary>Layer offset for subsequently emitted primitives. It never changes positions or bounds.</summary>
     public float Layer { get; set; }
     /// <summary>
-    /// How many device pixels one unit of the mesh will cover when it is drawn, when whoever fills it knows; zero when not.
-    /// Whoever paints a curve into the mesh may cut it into fewer sides the smaller it will be seen. Clearing leaves it alone.
+    /// Optional tessellation LOD hint: roughly how many device pixels one mesh unit will cover when drawn (0 uses standard detail).
+    /// Affects only curve and round-cap segment counts — never positions, radii, or stroke widths. Clearing leaves it alone.
     /// </summary>
     public float PixelsPerUnit
     {

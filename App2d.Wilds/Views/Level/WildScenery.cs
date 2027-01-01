@@ -47,7 +47,7 @@ internal sealed class WildScenery
         _brush.Box(x, y, width, height, color);
 
     private void Line(float x, float y, float x2, float y2, float width, Color4b color) =>
-        _brush.Line(x, y, x2, y2, color, MathF.Max(.7f, width * _unit), units: StrokeUnits2D.Pixels);
+        _brush.Line(x, y, x2, y2, color, MathF.Max(.7f / _unit, width));
 
     private void Oval(float x, float y, float rx, float ry, Color4b color) =>
         _brush.Oval(x, y, rx, ry, color);
@@ -55,16 +55,15 @@ internal sealed class WildScenery
     private void Wash(float y1, float y2, Color4b top, Color4b bottom)
     {
         var transform = Matrix3x2.CreateScale(_w * _unit, (y2 - y1) * _unit)
-            * Matrix3x2.CreateTranslation(0, y1 * _unit) * _r.View.DeviceToWorldMatrix;
-        _r.Draw(Paper, transform, new LinearGradientShader(bottom, top));
+            * Matrix3x2.CreateTranslation(0, y1 * _unit);
+        _r.DrawScreenShape(Paper, transform, new LinearGradientShader(bottom, top));
     }
 
     public void Draw(Renderer2D renderer, float seconds, float storm, float wind, string theme)
     {
         _r = renderer;
         _unit = renderer.View.TargetBounds.Height / 1000f;
-        _brush = new(renderer, Matrix3x2.CreateScale(_unit) * renderer.View.DeviceToWorldMatrix, default,
-            _unit / renderer.View.PixelsPerWorldUnit);
+        _brush = CanvasBrush2D.At(renderer.Screen, Vector2f.Zero, scale: _unit);
         _w = renderer.View.TargetBounds.Width / _unit;
         var centre = renderer.View.DeviceToWorld(renderer.View.TargetBounds.Center);
         _cameraX = centre.X;
@@ -301,7 +300,7 @@ internal sealed class WildScenery
             left[j] = P(tx, ty - r);
             right[j] = P(tx, ty + r);
         }
-        _r.DrawWorldQuadStrip(left, right, ink);
+        _r.DrawScreenQuadStrip(left, right, ink);
         Oval(x, y, 72 * s, 39 * s, ink);
         Oval(x + 37 * s, y - 7 * s, 43 * s, 34 * s, ink);
         for (int j = 0; j < 23; ++j)
@@ -313,7 +312,7 @@ internal sealed class WildScenery
             left[j] = P(headX - r, headY - .44f * r);
             right[j] = P(headX + r, headY + .44f * r);
         }
-        _r.DrawWorldQuadStrip(left, right, ink);
+        _r.DrawScreenQuadStrip(left, right, ink);
         Oval(headX + 6 * s, headY, 16 * s, 11 * s, ink);
         Oval(headX + 16 * s, headY + 3 * s, 13 * s, 7 * s, ink);
         Oval(headX + 8 * s, headY - 2 * s, 1.4f * s, 1.4f * s, shadow);

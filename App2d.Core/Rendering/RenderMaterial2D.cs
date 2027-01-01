@@ -3,21 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace App2d.Core.Rendering;
 
-/// <summary>Whether a stroke or outline width is measured in world/local units or in device pixels.</summary>
-public enum StrokeUnits2D
-{
-    World,
-    Pixels,
-}
-
-/// <summary>The line round a shape or piece: its colour, as "#rrggbb", and its width in local units (or device pixels for overlays).</summary>
+/// <summary>The line round a shape or piece: its colour, as "#rrggbb", and its width in local/world units.</summary>
 public sealed record RenderOutline2D(string? Color = null, float? Width = null) : IValidatable
 {
     [JsonIgnore]
     internal Color4b? DirectColor { get; init; }
-
-    [JsonIgnore]
-    public StrokeUnits2D Units { get; init; } = StrokeUnits2D.World;
 
     [JsonIgnore]
     internal Color4b? ResolvedColor => DirectColor ?? (Color is { } hex ? ColorExtensions.FromHexRgb(hex) : null);
@@ -26,16 +16,12 @@ public sealed record RenderOutline2D(string? Color = null, float? Width = null) 
     {
         if (Color is not null) ColorExtensions.FromHexRgb(Color);
         Ensure.NonNegative(Width ?? 0, nameof(Width));
-        if (Units is < StrokeUnits2D.World or > StrokeUnits2D.Pixels)
-        {
-            throw new ArgumentOutOfRangeException(nameof(Units));
-        }
     }
 }
 
 /// <summary>
-/// Shared paint for character pieces, world objects and debug overlays: a solid or vertical-gradient fill, an optional line width
-/// for paths, and an optional outline. Authored colours are "#rrggbb"; runtime overlays can use <see cref="FromColors"/>.
+/// Shared paint for character pieces and world objects: a solid or vertical-gradient fill, an optional line width
+/// for paths, and an optional outline in local/world units. Authored colours are "#rrggbb"; runtime materials can use <see cref="FromColors"/>.
 /// </summary>
 public sealed record RenderMaterial2D : IValidatable
 {
@@ -53,39 +39,29 @@ public sealed record RenderMaterial2D : IValidatable
     public Color4b? FillColor => DirectFill ?? (Fill is { } hex ? ColorExtensions.FromHexRgb(hex) : null);
     internal Color4b? GradientEndColor => GradientEnd is { } hex ? ColorExtensions.FromHexRgb(hex) : null;
 
-    /// <summary>The colour and positive width this material edges with, when it has an outline.</summary>
+    /// <summary>The colour and positive width (in local/world units) this material edges with, when it has an outline.</summary>
     [JsonIgnore]
     public (Color4b Color, float Width)? Edge =>
         Outline is { Width: > 0 and var width } outline && outline.ResolvedColor is { } color
             ? (color, width)
             : null;
 
-    /// <summary>Whether <see cref="Edge"/>'s width is in world/local units or in device pixels.</summary>
-    [JsonIgnore]
-    public StrokeUnits2D OutlineUnits => Outline?.Units ?? StrokeUnits2D.World;
-
-    /// <summary>Builds a runtime material from straight-alpha colours, defaulting outline width to device pixels for overlays.</summary>
+    /// <summary>Builds a runtime material from straight-alpha colours, with outline width in local/world units.</summary>
     public static RenderMaterial2D FromColors(
         Color4b? fill = null,
         Color4b? outline = null,
-        float outlineWidth = 2f,
-        StrokeUnits2D outlineUnits = StrokeUnits2D.Pixels)
+        float outlineWidth = 2f)
     {
         if (fill is null && outline is null)
         {
             throw new ArgumentException("Provide a fill color, an outline color, or both.", nameof(fill));
         }
 
-        if (outlineUnits is < StrokeUnits2D.World or > StrokeUnits2D.Pixels)
-        {
-            throw new ArgumentOutOfRangeException(nameof(outlineUnits));
-        }
-
         RenderOutline2D? edge = null;
         if (outline is { } line)
         {
             Ensure.Positive(outlineWidth);
-            edge = new RenderOutline2D(Width: outlineWidth) { DirectColor = line, Units = outlineUnits };
+            edge = new RenderOutline2D(Width: outlineWidth) { DirectColor = line };
         }
 
         return new RenderMaterial2D { DirectFill = fill, Outline = edge };

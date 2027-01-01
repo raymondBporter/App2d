@@ -19,7 +19,7 @@ public sealed partial class Renderer2D
 
     internal PointCharacterRenderer? CharacterRenderer => _characterRenderer;
 
-    /// <summary>Draws the bones and joints of a character's current pose in world space.</summary>
+    /// <summary>Draws the bones and joints of a character's current pose as a screen-space debug overlay.</summary>
     public void DrawSkeleton(CharacterVisual2D character)
     {
         RequireFrame();
@@ -33,13 +33,14 @@ public sealed partial class Renderer2D
         {
             var parent = joints[i].Parent;
             if (parent == Skeleton2D.NoParent) continue;
-            DrawWorldSegment(placement.TransformPoint(world[(int)parent].Translation),
-                placement.TransformPoint(world[i].Translation), DebugTheme.SkeletonBone);
+            DrawScreenSegment(
+                View.WorldToDevice(placement.TransformPoint(world[(int)parent].Translation)),
+                View.WorldToDevice(placement.TransformPoint(world[i].Translation)),
+                DebugTheme.SkeletonBone);
         }
 
-        var radius = 3f / View.PixelsPerWorldUnit;
         foreach (var joint in world)
-            DrawWorldDisk(placement.TransformPoint(joint.Translation), radius, DebugTheme.SkeletonJoint);
+            DrawScreenDisk(View.WorldToDevice(placement.TransformPoint(joint.Translation)), 3f, DebugTheme.SkeletonJoint);
     }
 
     /// <summary>

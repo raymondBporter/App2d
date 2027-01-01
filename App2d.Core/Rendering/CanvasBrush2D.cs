@@ -63,26 +63,26 @@ public readonly record struct CanvasBrush2D
     public Vector2f Point(Vector2f local) => Vector2f.Transform(local, _transform);
 
     public void Line(float x1, float y1, float x2, float y2, Color4b color, float width,
-        LineCap2D cap = LineCap2D.Butt, StrokeUnits2D units = StrokeUnits2D.World) =>
-        _canvas.StrokeSegment(Point(x1, y1), Point(x2, y2), color, ScaleWidth(width, units), cap, units);
+        LineCap2D cap = LineCap2D.Butt) =>
+        _canvas.StrokeSegment(Point(x1, y1), Point(x2, y2), color, ScaleWidth(width), cap);
 
     public void Line(float x1, float y1, float x2, float y2, RenderMaterial2D material,
-        LineCap2D cap = LineCap2D.Butt, StrokeUnits2D units = StrokeUnits2D.World)
+        LineCap2D cap = LineCap2D.Butt)
     {
         Ensure.NotNull(material);
         var width = material.StrokeWidth ?? 0f;
         if (material.Edge is { } edge)
-            Line(x1, y1, x2, y2, edge.Color, width + edge.Width * 2f, cap, material.OutlineUnits);
+            Line(x1, y1, x2, y2, edge.Color, width + edge.Width * 2f, cap);
         if (material.FillColor is { } fill && width > 0f)
-            Line(x1, y1, x2, y2, fill, width, cap, units);
+            Line(x1, y1, x2, y2, fill, width, cap);
     }
 
     /// <summary>Strokes an ink backing line widened by <paramref name="border"/>, followed by the inner <paramref name="fill"/> stroke.</summary>
     public void InkedLine(float x1, float y1, float x2, float y2, Color4b fill, float width, float border,
-        LineCap2D cap = LineCap2D.Butt, StrokeUnits2D units = StrokeUnits2D.World)
+        LineCap2D cap = LineCap2D.Butt)
     {
-        if (border > 0f) Line(x1, y1, x2, y2, Ink, width + border, cap, units);
-        Line(x1, y1, x2, y2, fill, width, cap, units);
+        if (border > 0f) Line(x1, y1, x2, y2, Ink, width + border, cap);
+        Line(x1, y1, x2, y2, fill, width, cap);
     }
 
     /// <summary>Draws a filled disk in local scale, optionally backed by a concentric ink disk widened by <paramref name="border"/>.</summary>
@@ -93,34 +93,34 @@ public readonly record struct CanvasBrush2D
         _canvas.FillDisk(center, radius * _strokeScale, fill);
     }
 
-    public void Ring(float x, float y, float radius, Color4b color, float width, StrokeUnits2D units = StrokeUnits2D.World) =>
-        _canvas.StrokeCircle(Point(x, y), radius * _strokeScale, color, ScaleWidth(width, units), units);
+    public void Ring(float x, float y, float radius, Color4b color, float width) =>
+        _canvas.StrokeCircle(Point(x, y), radius * _strokeScale, color, ScaleWidth(width));
 
     public void Oval(float x, float y, float rx, float ry, Color4b fill, float outlineWidth = 0f) =>
-        DrawOval(x, y, rx, ry, fill, outlineWidth > 0f ? Ink : null, outlineWidth, StrokeUnits2D.World);
+        DrawOval(x, y, rx, ry, fill, outlineWidth > 0f ? Ink : null, outlineWidth);
 
     public void Oval(float x, float y, float rx, float ry, RenderMaterial2D material)
     {
         Ensure.NotNull(material);
         var edge = material.Edge;
-        DrawOval(x, y, rx, ry, material.FillColor, edge?.Color, edge?.Width ?? 0f, material.OutlineUnits);
+        DrawOval(x, y, rx, ry, material.FillColor, edge?.Color, edge?.Width ?? 0f);
     }
 
     public void Tri(float x1, float y1, float x2, float y2, float x3, float y3, Color4b fill, float outlineWidth = 0f) =>
         _canvas.DrawConvexPolygon([Point(x1, y1), Point(x2, y2), Point(x3, y3)], fill,
-            outlineWidth > 0f ? Ink : null, ScaleOutline(outlineWidth, StrokeUnits2D.World));
+            outlineWidth > 0f ? Ink : null, ScaleOutline(outlineWidth));
 
     public void Tri(float x1, float y1, float x2, float y2, float x3, float y3, RenderMaterial2D material)
     {
         Ensure.NotNull(material);
         var edge = material.Edge;
         _canvas.DrawConvexPolygon([Point(x1, y1), Point(x2, y2), Point(x3, y3)], material.FillColor,
-            edge?.Color, ScaleOutline(edge?.Width ?? 0f, material.OutlineUnits), material.OutlineUnits);
+            edge?.Color, ScaleOutline(edge?.Width ?? 0f));
     }
 
     public void Quad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, Color4b fill, float outlineWidth = 0f) =>
         _canvas.DrawConvexPolygon([Point(x1, y1), Point(x2, y2), Point(x3, y3), Point(x4, y4)], fill,
-            outlineWidth > 0f ? Ink : null, ScaleOutline(outlineWidth, StrokeUnits2D.World));
+            outlineWidth > 0f ? Ink : null, ScaleOutline(outlineWidth));
 
     public void Box(float x, float y, float width, float height, Color4b fill, float outlineWidth = 0f) =>
         Quad(x, y, x + width, y, x + width, y + height, x, y + height, fill, outlineWidth);
@@ -130,33 +130,33 @@ public readonly record struct CanvasBrush2D
         Ensure.NotNull(material);
         var edge = material.Edge;
         _canvas.DrawConvexPolygon([Point(x, y), Point(x + width, y), Point(x + width, y + height), Point(x, y + height)],
-            material.FillColor, edge?.Color, ScaleOutline(edge?.Width ?? 0f, material.OutlineUnits), material.OutlineUnits);
+            material.FillColor, edge?.Color, ScaleOutline(edge?.Width ?? 0f));
     }
 
     public void Polygon(ReadOnlySpan<Vector2f> localPoints, Color4b? fill, Color4b? outline = null,
-        float outlineWidth = 0f, StrokeUnits2D units = StrokeUnits2D.World)
+        float outlineWidth = 0f)
     {
         Ensure.ThrowIfTooShort(localPoints, 3);
         Span<Vector2f> world = localPoints.Length <= 64 ? stackalloc Vector2f[localPoints.Length] : new Vector2f[localPoints.Length];
         for (var i = 0; i < localPoints.Length; i++) world[i] = Point(localPoints[i]);
-        _canvas.DrawConvexPolygon(world, fill, outline, ScaleOutline(outlineWidth, units), units);
+        _canvas.DrawConvexPolygon(world, fill, outline, ScaleOutline(outlineWidth));
     }
 
     public void Polygon(ReadOnlySpan<Vector2f> localPoints, RenderMaterial2D material)
     {
         Ensure.NotNull(material);
         var edge = material.Edge;
-        Polygon(localPoints, material.FillColor, edge?.Color, edge?.Width ?? 0f, material.OutlineUnits);
+        Polygon(localPoints, material.FillColor, edge?.Color, edge?.Width ?? 0f);
     }
 
-    private void DrawOval(float x, float y, float rx, float ry, Color4b? fill, Color4b? outline, float outlineWidth, StrokeUnits2D units)
+    private void DrawOval(float x, float y, float rx, float ry, Color4b? fill, Color4b? outline, float outlineWidth)
     {
         Ensure.NonNegative(rx);
         Ensure.NonNegative(ry);
-        var scaledOutline = ScaleOutline(outlineWidth, units);
+        var scaledOutline = ScaleOutline(outlineWidth);
         if (_isAxisAligned)
         {
-            _canvas.DrawEllipse(Point(x, y), new(rx * _radiiScale.X, ry * _radiiScale.Y), fill, outline, scaledOutline, units);
+            _canvas.DrawEllipse(Point(x, y), new(rx * _radiiScale.X, ry * _radiiScale.Y), fill, outline, scaledOutline);
             return;
         }
 
@@ -164,12 +164,10 @@ public readonly record struct CanvasBrush2D
         Span<Vector2f> ring = stackalloc Vector2f[32];
         VertexGenerator2D.WriteEllipse(ring, new(x, y), new(rx, ry));
         for (var i = 0; i < ring.Length; i++) ring[i] = Point(ring[i]);
-        _canvas.DrawConvexPolygon(ring, fill, outline, scaledOutline, units);
+        _canvas.DrawConvexPolygon(ring, fill, outline, scaledOutline);
     }
 
-    private float ScaleWidth(float width, StrokeUnits2D units) =>
-        units == StrokeUnits2D.World ? width * _strokeScale : width;
+    private float ScaleWidth(float width) => width * _strokeScale;
 
-    private float ScaleOutline(float width, StrokeUnits2D units) =>
-        width > 0f ? ScaleWidth(width, units) : 0f;
+    private float ScaleOutline(float width) => width > 0f ? width * _strokeScale : 0f;
 }

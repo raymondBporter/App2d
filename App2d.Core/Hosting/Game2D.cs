@@ -134,7 +134,7 @@ public abstract class Game2D : IDisposable
                 if (collider.IsEnabled)
                 {
                     var (fill, outline) = DebugColors(collider);
-                    renderer.Draw(collider, RenderMaterial2D.FromColors(fill, outline, 2f));
+                    renderer.DrawScreenOverlay(collider, fill, outline, 2f);
                 }
             }
         }
@@ -266,17 +266,22 @@ public abstract class Game2D : IDisposable
 
     private static void DrawDebugGrid(Renderer2D renderer, float spacing = 50f, int majorLineEvery = 5)
     {
-        var visible = renderer.View.VisibleWorldBounds;
+        var view = renderer.View;
+        var visible = view.VisibleWorldBounds;
         for (var x = (int)MathF.Floor(visible.Left / spacing); x <= (int)MathF.Ceiling(visible.Right / spacing); x++)
         {
-            renderer.DrawWorldSegment(new(x * spacing, visible.Bottom), new(x * spacing, visible.Top),
+            renderer.DrawScreenSegment(
+                view.WorldToDevice(new(x * spacing, visible.Bottom)),
+                view.WorldToDevice(new(x * spacing, visible.Top)),
                 x == 0 ? DebugTheme.GridAxis : x % majorLineEvery == 0 ? DebugTheme.GridMajor : DebugTheme.GridMinor,
                 x == 0 ? 2f : 1f);
         }
 
         for (var y = (int)MathF.Floor(visible.Bottom / spacing); y <= (int)MathF.Ceiling(visible.Top / spacing); y++)
         {
-            renderer.DrawWorldSegment(new(visible.Left, y * spacing), new(visible.Right, y * spacing),
+            renderer.DrawScreenSegment(
+                view.WorldToDevice(new(visible.Left, y * spacing)),
+                view.WorldToDevice(new(visible.Right, y * spacing)),
                 y == 0 ? DebugTheme.GridAxis : y % majorLineEvery == 0 ? DebugTheme.GridMajor : DebugTheme.GridMinor,
                 y == 0 ? 2f : 1f);
         }

@@ -58,7 +58,7 @@ public static class GhostRig
     };
 
     private static readonly RenderMaterial2D Silk = RenderMaterial2D.FromColors(new Color4b(241, 249, 255, 208),
-        new Color4b(94, 107, 155, 195), .018f, StrokeUnits2D.World);
+        new Color4b(94, 107, 155, 195), .018f);
     private static readonly RenderMaterial2D Fold = RenderMaterial2D.FromColors(new Color4b(133, 160, 213, 135));
 
     public static ImmutableArray<Attachment> Body { get; } =

@@ -304,13 +304,15 @@ public abstract class SideScrollerHost : Game2D
         OnRenderWorldDebug(renderer);
         if (_showZones)
         {
+            var view = renderer.View;
             Span<Vector2f> outline = stackalloc Vector2f[4];
             foreach (var zone in _session.Asset.Zones)
             {
                 if (zone.Bounds.Intersects(Camera.VisibleWorldBounds))
                 {
                     VertexGenerator2D.WriteRectangle(outline, zone.Bounds.Min, zone.Bounds.Max);
-                    renderer.DrawWorldPolyline(outline, zone.Id == _musicDirector.CurrentZone?.Id ? GameUiTheme.ActiveZone : GameUiTheme.ZoneOutline, 2f);
+                    for (var i = 0; i < outline.Length; i++) outline[i] = view.WorldToDevice(outline[i]);
+                    renderer.DrawScreenPolyline(outline, zone.Id == _musicDirector.CurrentZone?.Id ? GameUiTheme.ActiveZone : GameUiTheme.ZoneOutline, 2f);
                 }
             }
         }

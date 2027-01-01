@@ -145,7 +145,6 @@ public sealed class TileEditor : IDisposable
     public float TileSize => _map.TileSize;
     public Vector2f VisibleDeviceSize => _camera.ViewportSize;
     public float Zoom => _camera.Zoom;
-    public float PixelsToWorldUnits(float pixels) => _camera.PixelsToWorldUnits(pixels);
     public ThingInspector InspectorView { get; }
     public IReadOnlyList<ThingDefinition> ThingDefinitions => _thingDefinitions;
     public IReadOnlyList<PlacedThing> PositionThings => _positionThings;
@@ -584,8 +583,7 @@ public sealed class TileEditor : IDisposable
     private void BeginThingSelectionOrDrag()
     {
         var world = _camera.DeviceToWorld(_lastMouseDevice);
-        var handleRadius = _camera.PixelsToWorldUnits(12f);
-        var handleRadiusSquared = handleRadius * handleRadius;
+        const float handleRadiusSquared = 18f * 18f;
         foreach (var thing in _positionThings.AsEnumerable().Reverse())
         {
             var position = new Vector2f(thing.X, thing.Y);
@@ -599,7 +597,7 @@ public sealed class TileEditor : IDisposable
             }
             else
             {
-                hit = Vector2f.DistanceSquared(world, position) <= handleRadiusSquared * 2.25f;
+                hit = Vector2f.DistanceSquared(_lastMouseDevice, _camera.WorldToDevice(position)) <= handleRadiusSquared;
             }
 
             if (hit)

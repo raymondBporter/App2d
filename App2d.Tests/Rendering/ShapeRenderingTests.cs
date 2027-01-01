@@ -161,7 +161,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawWorldSegment(new(-20, 0), new(20, 0), Color4b.Red, 4, units: StrokeUnits2D.World);
+        renderer.DrawWorldSegment(new(-20, 0), new(20, 0), Color4b.Red, 4);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -177,7 +177,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawWorldSegment(new(-20, 0.3f), new(20, 0.3f), Color4b.Red, 0.1f, units: StrokeUnits2D.World);
+        renderer.DrawWorldSegment(new(-20, 0.3f), new(20, 0.3f), Color4b.Red, 0.1f);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -193,7 +193,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawWorldPolyline([new(-20, 0), new(0, 0), new(0, 20)], Color4b.Red, 4, units: StrokeUnits2D.World);
+        renderer.DrawWorldPolyline([new(-20, 0), new(0, 0), new(0, 20)], Color4b.Red, 4);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -266,7 +266,7 @@ public sealed class ShapeRenderingTests
         using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
-        renderer.DrawWorldCircle(Vector2f.Zero, 20, Color4b.Red, 4, StrokeUnits2D.World);
+        renderer.DrawWorldCircle(Vector2f.Zero, 20, Color4b.Red, 4);
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
@@ -325,22 +325,42 @@ public sealed class ShapeRenderingTests
     }
 
     [Theory]
-    [InlineData(StrokeUnits2D.Pixels, false)]
-    [InlineData(StrokeUnits2D.World, true)]
-    public void MaterialOutlineUnitsControlWhetherStrokeScalesWithZoom(StrokeUnits2D units, bool coversThreePixelsIn)
+    [InlineData(1f, false)]
+    [InlineData(2f, true)]
+    public void MaterialOutlineScalesWithZoom(float zoom, bool coversThreePixelsIn)
     {
         using var graphics = new GraphicsTestContext();
-        using var renderer = new Renderer2D(new Camera2D { Zoom = 2f }, graphics.Device);
+        using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
         renderer.Draw(Rectangle2D.Create(new(-20, -20), new(20, 20)),
-            RenderMaterial2D.FromColors(Color4b.Lime, Color4b.Red, 4f, units));
+            RenderMaterial2D.FromColors(Color4b.Lime, Color4b.Red, 4f));
         renderer.EndFrame();
 
         var pixels = graphics.ReadPixels();
-        const int edge = 64 + 40;
+        var edge = 64 + (int)(20 * zoom);
         Assert.Equal(Color4b.Red, pixels[64 * 128 + edge - 1]);
         Assert.Equal(coversThreePixelsIn ? Color4b.Red : Color4b.Lime, pixels[64 * 128 + edge - 3]);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + edge - 6]);
+    }
+
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(2f)]
+    public void ScreenOverlayKeepsConstantPixelOutlineAcrossZoom(float zoom)
+    {
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D { Zoom = zoom }, graphics.Device);
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.Transparent);
+        renderer.DrawScreenOverlay(Rectangle2D.Create(new(-20, -20), new(20, 20)),
+            fillColor: Color4b.Lime, outlineColor: Color4b.Red, screenOutlineWidth: 4f);
+        renderer.EndFrame();
+
+        var pixels = graphics.ReadPixels();
+        var edge = 64 + (int)(20 * zoom);
+        Assert.Equal(Color4b.Red, pixels[64 * 128 + edge - 1]);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + edge - 3]);
         Assert.Equal(Color4b.Lime, pixels[64 * 128 + edge - 6]);
     }
 

@@ -340,12 +340,13 @@ The game passes its live `Renderer2D`. A preview can build the same effect with 
 using App2d.Core.Library.Effects.Spells;
 using App2d.Core.Rendering;
 
-var mesh = new LayeredMesh { PixelsPerUnit = 2 };
+var mesh = new LayeredMesh();
 MeteorArt.DrawImpact(mesh, position: default, fade: .75f);
 ```
 
-Call `mesh.Clear()` before sampling the next frame. Positions and radii use world units. Stroke widths
-stay in pixels, so set `PixelsPerUnit` to the preview scale. With no scale specified, one unit is one pixel.
+Call `mesh.Clear()` before sampling the next frame. Positions, radii, and stroke widths all use the mesh's
+own units (world units when drawn onto `Renderer2D`). Optionally set `PixelsPerUnit` as a tessellation LOD hint
+for curve and round-cap segment counts; leaving it at `0` uses standard detail.
 
 [AirJumpArt](App2d.Core/Library/Effects/AirJumpArt.cs) owns a reusable group of cloud shapes and wisps.
 The view samples the player's feet at `TrailTimes`. [PoisonArt](App2d.Core/Library/Effects/PoisonArt.cs)

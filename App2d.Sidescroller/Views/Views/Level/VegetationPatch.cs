@@ -333,8 +333,8 @@ public sealed class VegetationPatch
             stem[index] = flower.Root + new Vector2f(flowerSway * w * w, flower.Height * w);
         }
 
-        renderer.DrawWorldPolyline(stem, InkColor, Ink(1.9f), units: StrokeUnits2D.World);
-        renderer.DrawWorldPolyline(stem, StemColor, Ink(0.85f), units: StrokeUnits2D.World);
+        renderer.DrawWorldPolyline(stem, InkColor, Ink(1.9f));
+        renderer.DrawWorldPolyline(stem, StemColor, Ink(0.85f));
 
         const float leafWeight = 0.35f;
         var leafRoot = flower.Root + new Vector2f(flowerSway * leafWeight * leafWeight, flower.Height * leafWeight);

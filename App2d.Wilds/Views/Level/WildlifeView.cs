@@ -61,7 +61,7 @@ public static class WildlifeView
                     float angle = i * PI / 4;
                     var dir = new Vector2f(Cos(angle), Sin(angle));
                     var start = point + dir * (a.Radius + (1 - a.Impact) * 19);
-                    renderer.DrawWorldSegment(start, start + dir * a.Impact * (10 + (i % 3) * 7), Ivory, 3, LineCap2D.Round, StrokeUnits2D.World);
+                    renderer.DrawWorldSegment(start, start + dir * a.Impact * (10 + (i % 3) * 7), Ivory, 3, LineCap2D.Round);
                 }
             }
         }

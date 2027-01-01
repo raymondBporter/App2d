@@ -456,7 +456,7 @@ public sealed class LevelSession : IDisposable
             orb[1] = orbCenter + new Vector2f(19f, 0f);
             orb[2] = orbCenter + new Vector2f(0f, -25f);
             orb[3] = orbCenter + new Vector2f(-19f, 0f);
-            renderer.DrawWorldConvexPolygon(orb, new Color4b(72, 214, 255, 245), new Color4b(235, 252, 255, 255), 2.5f, StrokeUnits2D.Pixels);
+            renderer.DrawWorldConvexPolygon(orb, new Color4b(72, 214, 255, 245), new Color4b(235, 252, 255, 255), 2.5f);
             renderer.DrawWorldDisk(orbCenter + new Vector2f(0f, 5f), 8f, new Color4b(245, 255, 255, 230));
         }
     }
@@ -536,13 +536,13 @@ public sealed class LevelSession : IDisposable
         renderer.DrawScreenRoundedRectangle(pill, 24f, new Color4b(14, 24, 38, 210));
         renderer.DrawScreenRoundedRectangle(pill, 24f, new Color4b(85, 224, 255, (int)(180 + 70 * pulse)), 2.5f);
 
-        // Draw a directional chevron arrow pointing toward the nearest shrine in world coordinates mapped back to device space.
+        // Draw a directional chevron arrow pointing toward the nearest shrine directly in screen space.
         var perp = new Vector2f(-dir.Y, dir.X);
         Span<Vector2f> arrow = stackalloc Vector2f[3];
-        arrow[0] = renderer.View.DeviceToWorld(edgePos + dir * 13f);
-        arrow[1] = renderer.View.DeviceToWorld(edgePos - dir * 7f + perp * 9f);
-        arrow[2] = renderer.View.DeviceToWorld(edgePos - dir * 7f - perp * 9f);
-        renderer.DrawWorldConvexPolygon(arrow, new Color4b(135, 238, 255, 255), new Color4b(245, 255, 255, 255), 1.5f, StrokeUnits2D.Pixels);
+        arrow[0] = edgePos + dir * 13f;
+        arrow[1] = edgePos - dir * 7f + perp * 9f;
+        arrow[2] = edgePos - dir * 7f - perp * 9f;
+        renderer.DrawScreenConvexPolygon(arrow, new Color4b(135, 238, 255, 255), new Color4b(245, 255, 255, 255), 1.5f);
     }
 
     private void UpdateJumpSound()

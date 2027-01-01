@@ -22,6 +22,7 @@ public sealed partial class Renderer2D : IDisposable
     private readonly GraphicsDevice _device;
     private readonly BasicEffect _effect;
     private readonly FontAtlas2D _font = new();
+    private readonly ScreenCanvas2D _screen;
     private readonly VertexPositionColorTexture[] _vertices = new VertexPositionColorTexture[24576];
     private readonly Dictionary<Texture2D, Residency> _textures = [];
     private readonly LinkedList<Texture2D> _recentTextures = [];
@@ -50,6 +51,7 @@ public sealed partial class Renderer2D : IDisposable
         _camera = Ensure.RequireNotNull(camera);
         _device = Ensure.RequireNotNull(device);
         _effect = new BasicEffect(device) { VertexColorEnabled = true, World = XnaMatrix.Identity, View = XnaMatrix.Identity };
+        _screen = new ScreenCanvas2D(this);
     }
 
     public void BeginFrame(int width, int height) => BeginFrame(width, height, 0f);
@@ -94,9 +96,6 @@ public sealed partial class Renderer2D : IDisposable
         Flush();
         _device.Clear(ApplyDesaturation(color));
     }
-
-    /// <summary>Device pixels per world unit for the current camera, for strokes that should scale with zoom.</summary>
-    public float PixelsPerWorldUnit => _frameActive ? View.PixelsPerWorldUnit : _camera.PixelsPerWorldUnit;
 
     /// <summary>Draws everything in the scene, in the scene's order.</summary>
     public void Draw(Scene2D scene)

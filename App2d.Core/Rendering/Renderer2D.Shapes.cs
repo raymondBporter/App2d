@@ -21,21 +21,21 @@ public sealed partial class Renderer2D : ICanvas2D
     private LayeredMesh? _surfaceMesh;
 
     void ICanvas2D.FillDisk(Vector2f center, float radius, Color4b color) => DrawWorldDisk(center, radius, color);
-    void ICanvas2D.StrokeCircle(Vector2f center, float radius, Color4b color, float width, StrokeUnits2D units) =>
-        DrawWorldCircle(center, radius, color, width, units);
-    void ICanvas2D.StrokeSegment(Vector2f start, Vector2f end, Color4b color, float width, LineCap2D cap, StrokeUnits2D units) =>
-        DrawWorldSegment(start, end, color, width, cap, units);
-    void ICanvas2D.StrokePolyline(ReadOnlySpan<Vector2f> points, Color4b color, float width, LineCap2D cap, StrokeUnits2D units) =>
-        DrawWorldPolyline(points, color, width, cap, units);
+    void ICanvas2D.StrokeCircle(Vector2f center, float radius, Color4b color, float width) =>
+        DrawWorldCircle(center, radius, color, width);
+    void ICanvas2D.StrokeSegment(Vector2f start, Vector2f end, Color4b color, float width, LineCap2D cap) =>
+        DrawWorldSegment(start, end, color, width, cap);
+    void ICanvas2D.StrokePolyline(ReadOnlySpan<Vector2f> points, Color4b color, float width, LineCap2D cap) =>
+        DrawWorldPolyline(points, color, width, cap);
     void ICanvas2D.FillConvexPolygon(ReadOnlySpan<Vector2f> points, Color4b color) => DrawWorldConvexPolygon(points, color);
     void ICanvas2D.DrawConvexPolygon(ReadOnlySpan<Vector2f> points, Color4b? fillColor, Color4b? outlineColor,
-        float strokeWidth, StrokeUnits2D units) =>
-        DrawWorldConvexPolygon(points, fillColor, outlineColor, strokeWidth, units);
+        float strokeWidth) =>
+        DrawWorldConvexPolygon(points, fillColor, outlineColor, strokeWidth);
     void ICanvas2D.DrawEllipse(Vector2f center, Vector2f radii, Color4b? fillColor, Color4b? outlineColor,
-        float strokeWidth, StrokeUnits2D units) =>
-        DrawWorldEllipse(center, radii, fillColor, outlineColor, strokeWidth, units);
+        float strokeWidth) =>
+        DrawWorldEllipse(center, radii, fillColor, outlineColor, strokeWidth);
 
-    /// <summary>Draws a shape with a material (fill and/or outline), optional local-to-world transform, and optional local surface effects.</summary>
+    /// <summary>Draws a shape with a material (fill and/or outline in local units), optional local-to-world transform, and optional local surface effects.</summary>
     public void Draw(Shape2D shape, RenderMaterial2D material, Matrix3x2 localToWorld,
         ImmutableArray<RenderEffect2D> effects = default)
     {
@@ -53,12 +53,7 @@ public sealed partial class Renderer2D : ICanvas2D
         var surface = _surfaceMesh ??= new(256);
         surface.Clear();
         surface.PixelsPerUnit = MathF.Max(matrix.X.Length(), matrix.Y.Length());
-        var surfaceMaterial = material.OutlineUnits == StrokeUnits2D.Pixels
-            && material.Outline is { Width: > 0 and var pixelWidth } outline
-            && surface.PixelsPerUnit > 0
-            ? material with { Outline = outline with { Width = pixelWidth / surface.PixelsPerUnit, Units = StrokeUnits2D.World } }
-            : material;
-        ShapePainter2D.Paint(surface, shape, surfaceMaterial, Frame3D.Identity, effects, _effectTime);
+        ShapePainter2D.Paint(surface, shape, material, Frame3D.Identity, effects, _effectTime);
         SelectBatch(null, null);
         var vertices = surface.Vertices;
         for (var i = 0; i < vertices.Length; i += 3)
@@ -133,15 +128,8 @@ public sealed partial class Renderer2D : ICanvas2D
 
         if (material.Edge is { } edge)
         {
-            if (material.OutlineUnits == StrokeUnits2D.Pixels)
-            {
-                OutlineShape(shape, matrix, bounds, edge.Color, edge.Width);
-            }
-            else
-            {
-                var pixelsPerUnit = MathF.Sqrt(MathF.Abs(matrix.GetDeterminant()));
-                OutlineShape(shape, matrix, bounds, edge.Color, Math.Max(1f, edge.Width * pixelsPerUnit), LineCap2D.Round);
-            }
+            var pixelsPerUnit = MathF.Sqrt(MathF.Abs(matrix.GetDeterminant()));
+            OutlineShape(shape, matrix, bounds, edge.Color, Math.Max(1f, edge.Width * pixelsPerUnit), LineCap2D.Round);
         }
     }
 
@@ -216,14 +204,14 @@ public sealed partial class Renderer2D : ICanvas2D
         }
     }
 
-    /// <summary>Draws a finite world-space segment with width in device pixels or world units, and optional caps.</summary>
+    /// <summary>Draws a finite world-space segment with width in world units and optional caps.</summary>
     public void DrawWorldSegment(Vector2f start, Vector2f end, Color4b color,
-        float strokeWidth = 2f, LineCap2D cap = LineCap2D.Butt, StrokeUnits2D units = StrokeUnits2D.Pixels)
+        float strokeWidth = 2f, LineCap2D cap = LineCap2D.Butt)
     {
         RequireFrame();
         Ensure.Finite(start);
         Ensure.Finite(end);
-        var width = DeviceStrokeWidth(strokeWidth, units);
+        var width = DeviceStrokeWidth(strokeWidth);
         ValidateLineCap(cap);
         SelectBatch(null, null);
         Line(View.WorldToDevice(start), View.WorldToDevice(end), color, width, cap, cap);
@@ -246,9 +234,9 @@ public sealed partial class Renderer2D : ICanvas2D
     public void DrawWorldEllipse(Vector2f center, Vector2f radii, Color4b color) =>
         DrawWorldEllipse(center, radii, color, null, 0f);
 
-    /// <summary>Draws a world-space ellipse with optional fill and outline, without allocating a shape or material.</summary>
+    /// <summary>Draws a world-space ellipse with optional fill and outline in world units, without allocating a shape or material.</summary>
     public void DrawWorldEllipse(Vector2f center, Vector2f radii, Color4b? fillColor,
-        Color4b? outlineColor = null, float strokeWidth = 0f, StrokeUnits2D units = StrokeUnits2D.World)
+        Color4b? outlineColor = null, float strokeWidth = 0f)
     {
         RequireFrame();
         Ensure.Finite(center);
@@ -262,16 +250,15 @@ public sealed partial class Renderer2D : ICanvas2D
         Span<Vector2f> points = stackalloc Vector2f[VertexGenerator2D.UnitCircleSegments];
         var segments = ShapeTessellation2D.CurveSegments(MathF.Max(radii.X, radii.Y), View.WorldToDeviceMatrix);
         VertexGenerator2D.WriteEllipse(points[..segments], center, radii);
-        DrawWorldConvexPolygon(points[..segments], fillColor, outlineColor, strokeWidth, units);
+        DrawWorldConvexPolygon(points[..segments], fillColor, outlineColor, strokeWidth);
     }
 
-    /// <summary>Draws a world-space circle outline with width in device pixels or world units.</summary>
-    public void DrawWorldCircle(Vector2f center, float radius, Color4b color,
-        float strokeWidth = 2f, StrokeUnits2D units = StrokeUnits2D.Pixels)
+    /// <summary>Draws a world-space circle outline with width in world units.</summary>
+    public void DrawWorldCircle(Vector2f center, float radius, Color4b color, float strokeWidth = 2f)
     {
         RequireFrame();
         Ensure.NonNegative(radius);
-        var width = DeviceStrokeWidth(strokeWidth, units);
+        var width = DeviceStrokeWidth(strokeWidth);
         SelectBatch(null, null);
         Span<Vector2f> points = stackalloc Vector2f[VertexGenerator2D.UnitCircleSegments];
         var segments = ShapeTessellation2D.CurveSegments(radius, View.WorldToDeviceMatrix);
@@ -279,12 +266,12 @@ public sealed partial class Renderer2D : ICanvas2D
         StrokePolygon(points[..segments], View.WorldToDeviceMatrix, color, width);
     }
 
-    /// <summary>Draws a world-space polyline with width in device pixels or world units, and optional endpoint caps.</summary>
+    /// <summary>Draws a world-space polyline with width in world units and optional endpoint caps.</summary>
     public void DrawWorldPolyline(ReadOnlySpan<Vector2f> points, Color4b color,
-        float strokeWidth = 2f, LineCap2D cap = LineCap2D.Butt, StrokeUnits2D units = StrokeUnits2D.Pixels)
+        float strokeWidth = 2f, LineCap2D cap = LineCap2D.Butt)
     {
         RequireFrame();
-        var width = DeviceStrokeWidth(strokeWidth, units);
+        var width = DeviceStrokeWidth(strokeWidth);
         ValidateLineCap(cap);
         foreach (var point in points)
         {
@@ -304,9 +291,9 @@ public sealed partial class Renderer2D : ICanvas2D
     public void DrawWorldConvexPolygon(ReadOnlySpan<Vector2f> points, Color4b color) =>
         DrawWorldConvexPolygon(points, color, null, 0f);
 
-    /// <summary>Draws a transient convex world-space polygon with optional fill and outline.</summary>
+    /// <summary>Draws a transient convex world-space polygon with optional fill and outline in world units.</summary>
     public void DrawWorldConvexPolygon(ReadOnlySpan<Vector2f> points, Color4b? fillColor,
-        Color4b? outlineColor = null, float strokeWidth = 0f, StrokeUnits2D units = StrokeUnits2D.World)
+        Color4b? outlineColor = null, float strokeWidth = 0f)
     {
         RequireFrame();
         Ensure.ThrowIfTooShort(points, 3);
@@ -335,7 +322,7 @@ public sealed partial class Renderer2D : ICanvas2D
 
         if (outlineColor is { } outline && strokeWidth > 0f)
         {
-            StrokePolygon(points, matrix, outline, DeviceStrokeWidth(strokeWidth, units));
+            StrokePolygon(points, matrix, outline, DeviceStrokeWidth(strokeWidth));
         }
     }
 
@@ -379,15 +366,10 @@ public sealed partial class Renderer2D : ICanvas2D
         }
     }
 
-    private float DeviceStrokeWidth(float width, StrokeUnits2D units)
+    private float DeviceStrokeWidth(float worldWidth)
     {
-        Ensure.Positive(width);
-        return units switch
-        {
-            StrokeUnits2D.Pixels => width,
-            StrokeUnits2D.World => Math.Max(1f, width * View.PixelsPerWorldUnit),
-            _ => throw new ArgumentOutOfRangeException(nameof(units))
-        };
+        Ensure.Positive(worldWidth);
+        return MathF.Max(1f, worldWidth * View.PixelsPerWorldUnit);
     }
 
     private static void ValidateLineCap(LineCap2D cap)

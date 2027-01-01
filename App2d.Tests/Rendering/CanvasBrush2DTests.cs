@@ -13,14 +13,14 @@ public sealed class CanvasBrush2DTests
         var mesh = new LayeredMesh { PixelsPerUnit = 2f, Layer = 1.5f };
         ICanvas2D canvas = mesh;
 
-        canvas.StrokeSegment(new(0, 0), new(10, 0), Color4b.White, 4f, LineCap2D.Round, StrokeUnits2D.World);
+        canvas.StrokeSegment(new(0, 0), new(10, 0), Color4b.White, 4f, LineCap2D.Round);
         Assert.Equal(-2f, mesh.Min.X, 2);
         Assert.Equal(12f, mesh.Max.X, 2);
         Assert.Equal(4f, mesh.Max.Y - mesh.Min.Y, 2);
 
         mesh.Clear();
         mesh.Layer = 1.5f;
-        canvas.DrawEllipse(new(5, 3), new(6, 2), Color4b.Lime, Color4b.Red, 1f, StrokeUnits2D.World);
+        canvas.DrawEllipse(new(5, 3), new(6, 2), Color4b.Lime, Color4b.Red, 1f);
         Assert.True(mesh.TriangleCount > 12);
         Assert.Contains(mesh.Vertices.ToArray(), v => v.Color == Color4b.Lime);
         Assert.Contains(mesh.Vertices.ToArray(), v => v.Color == Color4b.Red);
@@ -32,7 +32,7 @@ public sealed class CanvasBrush2DTests
     {
         var mesh = new LayeredMesh { PixelsPerUnit = 2f };
         var ink = new Color4b(30, 30, 40);
-        var material = RenderMaterial2D.FromColors(Color4b.Cyan, Color4b.Yellow, 2f, StrokeUnits2D.World);
+        var material = RenderMaterial2D.FromColors(Color4b.Cyan, Color4b.Yellow, 2f);
 
         var scaled = CanvasBrush2D.Scaled(mesh, new(10, 5), -2f, 0.5f, 2f, ink);
         Assert.Equal(new Vector2f(4, 7), scaled.Point(3, 4));
@@ -63,7 +63,7 @@ public sealed class CanvasBrush2DTests
         using var graphics = new GraphicsTestContext();
         using var renderer = new Renderer2D(new Camera2D(), graphics.Device);
         var ink = Color4b.White;
-        var material = RenderMaterial2D.FromColors(Color4b.Blue, Color4b.Red, 4f, StrokeUnits2D.World);
+        var material = RenderMaterial2D.FromColors(Color4b.Blue, Color4b.Red, 4f);
 
         renderer.BeginFrame(128, 128);
         renderer.Clear(Color4b.Transparent);
@@ -85,5 +85,26 @@ public sealed class CanvasBrush2DTests
         // Dot at world (0, 20) -> screen (64, 44) with gold center and white border
         Assert.Equal(Color4b.Gold, pixels[44 * 128 + 64]);
         Assert.Equal(Color4b.White, pixels[37 * 128 + 64]);
+    }
+
+    [Fact]
+    public void ScreenCanvasDrawsInScreenPixelsRegardlessOfCameraZoom()
+    {
+        using var graphics = new GraphicsTestContext();
+        using var renderer = new Renderer2D(new Camera2D { Position = new(500, -300), Zoom = 3f }, graphics.Device);
+
+        renderer.BeginFrame(128, 128);
+        renderer.Clear(Color4b.Transparent);
+        var brush = CanvasBrush2D.At(renderer.Screen, new(64, 64), Color4b.White);
+        brush.Box(-20, -20, 40, 40, Color4b.Lime, 4f);
+        brush.Line(-20, 35, 20, 35, Color4b.Red, 4f);
+        renderer.EndFrame();
+
+        var pixels = graphics.ReadPixels();
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + 64]);
+        Assert.Equal(Color4b.White, pixels[64 * 128 + 84]);
+        Assert.Equal(Color4b.Lime, pixels[64 * 128 + 80]);
+        Assert.Equal(Color4b.Red, pixels[99 * 128 + 64]);
+        Assert.Equal(Color4b.Transparent, pixels[95 * 128 + 64]);
     }
 }

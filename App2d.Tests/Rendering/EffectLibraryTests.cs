@@ -8,10 +8,10 @@ namespace App2d.Tests.Rendering;
 public sealed class EffectLibraryTests
 {
     [Theory]
-    [InlineData(0f, 4f)]
-    [InlineData(.5f, 8f)]
-    [InlineData(2f, 2f)]
-    public void StrokesKeepTheirPixelWidthAndFlatEnds(float scale, float expectedWidth)
+    [InlineData(0f)]
+    [InlineData(.5f)]
+    [InlineData(2f)]
+    public void StrokesKeepTheirMeshUnitWidthAndFlatEndsRegardlessOfLodScale(float scale)
     {
         var mesh = new LayeredMesh { PixelsPerUnit = scale };
         ICanvas2D canvas = mesh;
@@ -21,7 +21,7 @@ public sealed class EffectLibraryTests
         Assert.Equal(2, mesh.TriangleCount);
         Assert.Equal(2f, mesh.Min.X);
         Assert.Equal(12f, mesh.Max.X);
-        Assert.Equal(expectedWidth, mesh.Max.Y - mesh.Min.Y);
+        Assert.Equal(4f, mesh.Max.Y - mesh.Min.Y);
     }
 
     [Fact]
