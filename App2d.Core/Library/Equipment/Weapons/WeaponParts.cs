@@ -7,7 +7,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
-using static App2d.Core.Rendering.Paints;
+using static App2d.Core.Library.Art;
 
 namespace App2d.Core.Library.Equipment.Weapons;
 

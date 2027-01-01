@@ -1,6 +1,5 @@
 using App2d.Core.Input;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 using System.Diagnostics;
 using System.Runtime;

@@ -5,7 +5,6 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
-using static App2d.Core.Rendering.Paints;
 
 namespace App2d.Core.Library.Actors.Humanoids;
 

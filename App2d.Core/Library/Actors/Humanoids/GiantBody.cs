@@ -6,7 +6,7 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
 using static App2d.Core.Library.Actors.Humanoids.PersonSkeleton;
-using static App2d.Core.Rendering.Paints;
+using static App2d.Core.Library.Art;
 
 namespace App2d.Core.Library.Actors.Humanoids;
 

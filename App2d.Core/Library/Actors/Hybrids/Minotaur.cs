@@ -49,7 +49,7 @@ public static class Minotaur
         .. PersonBody.Build(skin: "#a4623d", contacts: person).Where(piece => piece.Name != "head"),
         .. Attachment.Renumbered(QuadrupedBodies.BullHead(head, horns), Graft.Guest, QuadrupedSkeleton.BullScale * HeadScale),
         Attachment.Shape("nose-ring", BullHeadMount, Ellipse2D.Create(new(.078f, .089f), new(.435f, -.29f)),
-            Paints.Paint("#d39270", .032f, "#f8bd59"), -.25f)
+            Art.Paint("#d39270", .032f, "#f8bd59"), -.25f)
             .Transformed(Similarity2D.FromScale(QuadrupedSkeleton.BullScale * HeadScale)),
     ];
 

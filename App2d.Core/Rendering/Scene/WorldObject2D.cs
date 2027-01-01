@@ -4,7 +4,6 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
-using App2d.Rendering;
 using System.Numerics;
 
 namespace App2d.Core.Rendering;

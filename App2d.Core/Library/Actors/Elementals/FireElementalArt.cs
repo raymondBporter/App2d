@@ -292,15 +292,11 @@ internal static class FireElementalArt
     {
         var flare = 0.94f + 0.12f * MathF.Sin(time * 11.5f);
         // Sculpted fierce dark-char brow sockets
-        EmitPoly(mesh, frame, z, EyeRecess,
-            new(-0.085f, 0.074f), new(0.118f, 0.008f), new(0.044f, -0.078f), new(-0.056f, -0.038f));
-        EmitPoly(mesh, frame, z, EyeRecess,
-            new(0.140f, 0.004f), new(0.252f, 0.070f), new(0.226f, -0.058f), new(0.158f, -0.064f));
+        RenderGraphic.PaintConvexPolygon(mesh, [new(-0.085f, 0.074f), new(0.118f, 0.008f), new(0.044f, -0.078f), new(-0.056f, -0.038f)], frame, EyeRecess, z);
+        RenderGraphic.PaintConvexPolygon(mesh, [new(0.140f, 0.004f), new(0.252f, 0.070f), new(0.226f, -0.058f), new(0.158f, -0.064f)], frame, EyeRecess, z);
         // Blazing white-hot eyes
-        EmitPoly(mesh, frame, z - 0.004f, EyeGlow,
-            new(-0.046f, 0.034f * flare), new(0.100f, -0.006f), new(0.034f, -0.050f * flare), new(-0.020f, -0.024f));
-        EmitPoly(mesh, frame, z - 0.004f, EyeGlow,
-            new(0.158f, -0.006f), new(0.232f, 0.036f * flare), new(0.202f, -0.036f * flare), new(0.172f, -0.040f));
+        RenderGraphic.PaintConvexPolygon(mesh, [new(-0.046f, 0.034f * flare), new(0.100f, -0.006f), new(0.034f, -0.050f * flare), new(-0.020f, -0.024f)], frame, EyeGlow, z - 0.004f);
+        RenderGraphic.PaintConvexPolygon(mesh, [new(0.158f, -0.006f), new(0.232f, 0.036f * flare), new(0.202f, -0.036f * flare), new(0.172f, -0.040f)], frame, EyeGlow, z - 0.004f);
     }
 
     // --- Crackling Flame Arms & Roaring Fireball Fists ---
@@ -447,16 +443,6 @@ internal static class FireElementalArt
             if (i == 0) first = pt;
             else mesh.Triangle(center, prev, i == count ? first : pt, color);
             prev = pt;
-        }
-    }
-
-    private static void EmitPoly(LayeredMesh mesh, Frame3D frame, float z, Color4b color, params ReadOnlySpan<Vector2f> points)
-    {
-        mesh.Layer = z;
-        var p0 = frame.TransformPoint(new(points[0], 0f));
-        for (var i = 1; i + 1 < points.Length; i++)
-        {
-            mesh.Triangle(p0, frame.TransformPoint(new(points[i], 0f)), frame.TransformPoint(new(points[i + 1], 0f)), color);
         }
     }
 

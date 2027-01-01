@@ -8,7 +8,7 @@ using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
-using App2d.Rendering;
+using App2d.Views.Hero;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace App2d.Tests.Rendering;
@@ -106,7 +106,8 @@ public sealed class CharacterEffectCullingTests
     {
         var character = Figure(20);
         var view = Rect2f.FromSize(new Vector2f(2));
-        var trail = character.Swoosh = new BladeSwoosh();
+        var trail = new BladeSwoosh();
+        character.Underlay = trail;
         Assert.False(character.MayDrawIn(view));
         trail.Record(0, new(-20, 0), new(-19, 0), true);
         trail.Record(.01f, new(-20, 0), new(-20, 1), true);

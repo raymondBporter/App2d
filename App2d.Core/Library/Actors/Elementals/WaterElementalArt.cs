@@ -502,15 +502,11 @@ internal static class WaterElementalArt
     {
         var pulse = 0.92f + 0.10f * MathF.Sin(time * 4.5f);
         // Sculpted deep-sea eye shadows (two angled watery sockets instead of a flat visor bar)
-        EmitPoly(mesh, frame, z, EyeRecess,
-            new(-0.075f, 0.068f), new(0.118f, 0.008f), new(0.045f, -0.076f), new(-0.048f, -0.036f));
-        EmitPoly(mesh, frame, z, EyeRecess,
-            new(0.140f, 0.004f), new(0.246f, 0.066f), new(0.222f, -0.056f), new(0.158f, -0.062f));
+        RenderGraphic.PaintConvexPolygon(mesh, [new(-0.075f, 0.068f), new(0.118f, 0.008f), new(0.045f, -0.076f), new(-0.048f, -0.036f)], frame, EyeRecess, z);
+        RenderGraphic.PaintConvexPolygon(mesh, [new(0.140f, 0.004f), new(0.246f, 0.066f), new(0.222f, -0.056f), new(0.158f, -0.062f)], frame, EyeRecess, z);
         // Luminous glowing aqua eyes submerged inside
-        EmitPoly(mesh, frame, z - 0.004f, EyeGlow,
-            new(-0.042f, 0.032f * pulse), new(0.098f, -0.006f), new(0.034f, -0.048f * pulse), new(-0.018f, -0.024f));
-        EmitPoly(mesh, frame, z - 0.004f, EyeGlow,
-            new(0.158f, -0.006f), new(0.228f, 0.034f * pulse), new(0.200f, -0.034f * pulse), new(0.172f, -0.038f));
+        RenderGraphic.PaintConvexPolygon(mesh, [new(-0.042f, 0.032f * pulse), new(0.098f, -0.006f), new(0.034f, -0.048f * pulse), new(-0.018f, -0.024f)], frame, EyeGlow, z - 0.004f);
+        RenderGraphic.PaintConvexPolygon(mesh, [new(0.158f, -0.006f), new(0.228f, 0.034f * pulse), new(0.200f, -0.034f * pulse), new(0.172f, -0.038f)], frame, EyeGlow, z - 0.004f);
     }
 
     // --- Fluid Liquid Arms & Splashing Wave-Fists ---
@@ -713,16 +709,6 @@ internal static class WaterElementalArt
         RenderGraphic.PaintEllipse(mesh, pos, new(radius * 0.78f, radius * 0.78f), frame, fill, z - 0.001f);
         RenderGraphic.PaintEllipse(mesh, pos + new Vector2f(-radius * 0.25f, radius * 0.25f),
             new(radius * 0.30f, radius * 0.30f), frame, glint, z - 0.002f);
-    }
-
-    private static void EmitPoly(LayeredMesh mesh, Frame3D frame, float z, Color4b color, params ReadOnlySpan<Vector2f> points)
-    {
-        mesh.Layer = z;
-        var p0 = frame.TransformPoint(new(points[0], 0f));
-        for (var i = 1; i + 1 < points.Length; i++)
-        {
-            mesh.Triangle(p0, frame.TransformPoint(new(points[i], 0f)), frame.TransformPoint(new(points[i + 1], 0f)), color);
-        }
     }
 
     private static float Frac(float x) => x - MathF.Floor(x);

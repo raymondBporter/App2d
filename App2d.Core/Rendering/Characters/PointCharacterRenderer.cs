@@ -33,14 +33,14 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
         _dirtyRegions.Clear();
     }
 
-    /// <summary>A new depth layer, the swoosh (if any) behind, then the character, clipped to <paramref name="scissor"/> when given.</summary>
-    public void DrawActor(LayeredMesh mesh, Matrix projection, Matrix world, LayeredMesh? swoosh = null, XnaRectangle? scissor = null)
+    /// <summary>A new depth layer, the optional underlay behind, then the character, clipped to <paramref name="scissor"/> when given.</summary>
+    public void DrawActor(LayeredMesh mesh, Matrix projection, Matrix world, LayeredMesh? underlay = null, XnaRectangle? scissor = null)
     {
         ObjectDisposedException.ThrowIf(Disposed, this);
         Ensure.NotNull(mesh);
-        var hasSwoosh = swoosh is { Count: > 0 };
+        var hasUnderlay = underlay is { Count: > 0 };
         var hasMesh = mesh.Count > 0;
-        if (!hasMesh && !hasSwoosh)
+        if (!hasMesh && !hasUnderlay)
         {
             return;
         }
@@ -55,19 +55,19 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
         if (!_frameActive)
         {
             ClearDepth();
-            if (hasSwoosh) Draw(swoosh!, projection, world, scissor: clipped);
+            if (hasUnderlay) Draw(underlay!, projection, world, scissor: clipped);
             if (hasMesh) Draw(mesh, projection, world, scissor: clipped);
             return;
         }
 
-        var (minDepth, maxDepth) = CombinedDepthRange(mesh, hasMesh, swoosh, hasSwoosh);
+        var (minDepth, maxDepth) = CombinedDepthRange(mesh, hasMesh, underlay, hasUnderlay);
         var span = maxDepth - minDepth;
         if (span > BackCeiling - FrontLimit)
         {
             ClearDepth();
             _dirtyRegions.Clear();
             _depthPrimed = true;
-            if (hasSwoosh) Draw(swoosh!, projection, world, scissor: clipped);
+            if (hasUnderlay) Draw(underlay!, projection, world, scissor: clipped);
             if (hasMesh) Draw(mesh, projection, world, scissor: clipped);
             _dirtyRegions.Add((clipped, FrontLimit - 1f));
             return;
@@ -103,9 +103,9 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
         var shiftedProjection = projection;
         shiftedProjection.M43 += zBias * projection.M33;
 
-        if (hasSwoosh)
+        if (hasUnderlay)
         {
-            Draw(swoosh!, shiftedProjection, world, scissor: clipped);
+            Draw(underlay!, shiftedProjection, world, scissor: clipped);
         }
 
         if (hasMesh)
@@ -116,15 +116,15 @@ public sealed class PointCharacterRenderer(GraphicsDevice device) : LayeredMeshR
         _dirtyRegions.Add((clipped, newCeiling));
     }
 
-    private static (float Min, float Max) CombinedDepthRange(LayeredMesh mesh, bool hasMesh, LayeredMesh? swoosh, bool hasSwoosh)
+    private static (float Min, float Max) CombinedDepthRange(LayeredMesh mesh, bool hasMesh, LayeredMesh? underlay, bool hasUnderlay)
     {
-        if (hasMesh && hasSwoosh)
+        if (hasMesh && hasUnderlay)
         {
             var (meshMin, meshMax) = mesh.DepthRange;
-            var (swooshMin, swooshMax) = swoosh!.DepthRange;
-            return (MathF.Min(meshMin, swooshMin), MathF.Max(meshMax, swooshMax));
+            var (underlayMin, underlayMax) = underlay!.DepthRange;
+            return (MathF.Min(meshMin, underlayMin), MathF.Max(meshMax, underlayMax));
         }
 
-        return hasMesh ? mesh.DepthRange : swoosh!.DepthRange;
+        return hasMesh ? mesh.DepthRange : underlay!.DepthRange;
     }
 }

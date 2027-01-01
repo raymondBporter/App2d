@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework.Graphics;
 using System.Diagnostics;
 
-namespace App2d.Core.Rendering;
+namespace App2d.Core.Hosting;
 
 /// <summary>A Direct3D-backed MonoGame surface hosted in a WinForms control. The game host and the tool windows share it.</summary>
 public sealed class GraphicsSurface2D : Control

@@ -343,6 +343,25 @@ public abstract record RenderGraphic : IValidatable
         mesh.Layer = previous;
     }
 
+    /// <summary>Fills a local convex polygon fan directly with zero allocations.</summary>
+    public static void PaintConvexPolygon(
+        LayeredMesh mesh,
+        ReadOnlySpan<Vector2f> points,
+        Frame3D placement,
+        Color4b color,
+        float layer = 0)
+    {
+        if (points.Length < 3) return;
+        var previous = mesh.Layer;
+        mesh.Layer = layer;
+        var p0 = placement.TransformPoint(new(points[0], 0f));
+        for (var i = 1; i + 1 < points.Length; i++)
+        {
+            mesh.Triangle(p0, placement.TransformPoint(new(points[i], 0f)), placement.TransformPoint(new(points[i + 1], 0f)), color);
+        }
+        mesh.Layer = previous;
+    }
+
     /// <summary>Fills an axis-aligned local ellipse directly from the precomputed unit circle with zero allocations.</summary>
     public static void PaintEllipse(
         LayeredMesh mesh,

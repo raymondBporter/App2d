@@ -4,7 +4,6 @@ using App2d.Core.IO;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
 using App2d.Core.Tiles;
-using App2d.Rendering;
 using App2d.Simulation.Equipment;
 using App2d.Simulation.Player;
 using App2d.Tests.Rendering;

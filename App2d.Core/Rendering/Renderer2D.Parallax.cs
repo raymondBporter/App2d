@@ -1,8 +1,7 @@
 using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Rendering;
 using App2d.Core.Validation;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 public sealed partial class Renderer2D
 {

@@ -40,7 +40,7 @@ public sealed class HeroView : IDisposable
         Presentation = new(director);
         _visual = new()
         {
-            Swoosh = _swoosh,
+            Underlay = _swoosh,
             Scale = director.Scale,
             Extent = Rect2f.Create(new(-5, -3), new(5, 7))
         };

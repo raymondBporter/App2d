@@ -56,7 +56,7 @@ public static class ExtraHelmets
             Line(Steel.Ink, -.142f, .064f, new(-.337f, .08f), new(-.108f, .168f), new(.108f, .18f), new(.333f, .126f)),
             Line(Brass, -.143f, .041f, new(-.337f, .08f), new(-.108f, .168f), new(.108f, .18f), new(.333f, .126f)),
             Line(Brass, -.144f, .043f, new(-.009f, .391f), new(.039f, .297f), new(.062f, .181f)),
-            behind ? RenderGraphic.Empty : Polygon(Paints.Paint(Brass, .012f), -.145f,
+            behind ? RenderGraphic.Empty : Polygon(Art.Paint(Brass, .012f), -.145f,
                 new(.013f, .196f), new(.106f, .196f), new(.098f, .048f), new(.116f, -.022f),
                 new(.065f, -.076f), new(.014f, -.032f), new(.03f, .045f)),
             Oval(Light, -.146f, .06f, .17f, .021f, .021f));

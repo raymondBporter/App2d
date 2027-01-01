@@ -5,7 +5,6 @@ using App2d.Core.Grids;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.Views.Hud;
 
 namespace App2d.Editor;

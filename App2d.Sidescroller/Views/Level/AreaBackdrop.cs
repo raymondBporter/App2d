@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.WorldGeneration;
 
 namespace App2d.Views.Level;
@@ -53,7 +52,7 @@ internal static class AreaBackdrop
                 var bounds = renderer.View.VisibleWorldBounds;
                 var (sky, ridge) = ColorsAt(bounds.Center.X / scale);
                 if (distant)
-                    renderer.DrawWorldConvexPolygon([bounds.Min, new(bounds.Right, bounds.Min.Y), bounds.Max, new(bounds.Left, bounds.Max.Y)], sky);
+                    renderer.DrawWorldRectangle(bounds, sky);
                 var color = Color4b.Lerp(ridge, sky, distant ? .55f : .16f);
                 for (var i = 1; i < sections.Count; i++)
                 {

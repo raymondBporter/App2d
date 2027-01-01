@@ -158,7 +158,7 @@ public sealed class HeroShieldTests
         using var world = new World(new(traversal, map, [new(1, ThingKind.PlayerSpawn, "Start", true, new(100, 36))]));
         var scene = new Scene2D();
         using var view = new HeroView(scene, world.Arsenal.Director);
-        var visual = Assert.Single(scene.OfType<CharacterVisual2D>(), drawing => drawing.Swoosh is not null); // The other is a rider's far leg.
+        var visual = Assert.Single(scene.OfType<CharacterVisual2D>(), drawing => drawing.Underlay is not null); // The other is a rider's far leg.
         var wardrobe = view.Wardrobe;
         TestArmor.EquipSet(wardrobe, "plate");
         if (id != WeaponId.RoundShield.Id)

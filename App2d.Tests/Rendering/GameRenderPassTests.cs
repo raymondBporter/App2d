@@ -9,7 +9,6 @@ using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
-using App2d.Rendering;
 
 namespace App2d.Tests.Rendering;
 

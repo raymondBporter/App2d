@@ -3,7 +3,6 @@ using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
-using App2d.Rendering;
 using App2d.Tests.Game.Simulation;
 using App2d.Tests.Game.WorldGeneration;
 using App2d.Tests.Rendering;

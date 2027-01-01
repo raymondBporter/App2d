@@ -1,7 +1,7 @@
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Validation;
-using App2d.Rendering;
+using App2d.Core.Rendering;
 
 namespace App2d.Views.Level;
 

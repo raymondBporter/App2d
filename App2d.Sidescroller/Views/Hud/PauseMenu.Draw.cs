@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.Views.Hero;
 using Pad = App2d.Core.Input.GamepadButton2D;
 

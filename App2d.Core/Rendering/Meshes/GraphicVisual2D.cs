@@ -2,7 +2,6 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
-using App2d.Rendering;
 using System.Collections.Immutable;
 
 namespace App2d.Core.Rendering;

@@ -1,13 +1,19 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Core.Rendering.Paints;
 
 namespace App2d.Core.Library;
 
-/// <summary>Shared <see cref="RenderGraphic"/> shorthand builders for procedural library artwork.</summary>
+/// <summary>Shared <see cref="RenderGraphic"/> and material shorthand builders for procedural library artwork.</summary>
 internal static class Art
 {
+    /// <summary>The near-black outline ink shared across characters and props.</summary>
+    public const string Ink = "#222b32";
+
+    /// <summary>A plain fill, edged in ink unless told otherwise; a stroke width makes it a line.</summary>
+    public static RenderMaterial2D Paint(string fill, float edge = 0, string edgeColor = Ink, float? stroke = null) =>
+        new() { Fill = fill, StrokeWidth = stroke, Outline = edge > 0 ? new(edgeColor, edge) : null };
+
     public static RenderGraphic Polygon(string color, float layer, params Vector2f[] points) =>
         Polygon(Paint(color), layer, points);
 

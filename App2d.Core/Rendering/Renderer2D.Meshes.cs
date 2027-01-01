@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Primitives;
-using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,7 +7,7 @@ using System.Numerics;
 using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 public sealed partial class Renderer2D
 {

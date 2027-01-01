@@ -1,6 +1,5 @@
 using App2d.Core.Kinematics;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,12 +8,12 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 public sealed partial class Renderer2D
 {
     private PointCharacterRenderer? _characterRenderer;
-    private LayeredMesh? _swooshMesh;
+    private LayeredMesh? _underlayMesh;
     private LayeredMesh? _characterMesh;
 
     internal PointCharacterRenderer? CharacterRenderer => _characterRenderer;
@@ -56,7 +55,7 @@ public sealed partial class Renderer2D
             return;
         }
 
-        DrawLayeredMesh(character.LocalToWorld, character.VertexEffects, character.Swoosh,
+        DrawLayeredMesh(character.LocalToWorld, character.VertexEffects, character.Underlay,
             (Pose: pose, character.Drawn, Time: _effectTime),
             static (mesh, state) => AttachmentPainter.Paint(mesh, state.Pose.Posed, CollectionsMarshal.AsSpan(state.Drawn), state.Time));
     }
@@ -85,7 +84,7 @@ public sealed partial class Renderer2D
     private void DrawLayeredMesh<TState>(
         Similarity2D localToWorld,
         ImmutableArray<MeshVertexEffect2D> vertexEffects,
-        BladeSwoosh? swoosh,
+        ILayeredUnderlay2D? underlaySource,
         TState state,
         Action<LayeredMesh, TState> paint)
     {
@@ -100,18 +99,18 @@ public sealed partial class Renderer2D
         }
 
         LayeredMesh? underlay = null;
-        if (swoosh is { IsVisible: true })
+        if (underlaySource is { IsVisible: true })
         {
-            (_swooshMesh ??= new(4096)).Clear();
-            swoosh.Build(_swooshMesh);
-            if (_swooshMesh.Count > 0)
+            (_underlayMesh ??= new(4096)).Clear();
+            underlaySource.Build(_underlayMesh);
+            if (_underlayMesh.Count > 0)
             {
                 if (_desaturation > 0f)
                 {
-                    _swooshMesh.Desaturate(_desaturation);
+                    _underlayMesh.Desaturate(_desaturation);
                 }
 
-                underlay = _swooshMesh;
+                underlay = _underlayMesh;
             }
         }
 

@@ -2,7 +2,6 @@ using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using System.Numerics;
 
 namespace App2d.Tests.Rendering;

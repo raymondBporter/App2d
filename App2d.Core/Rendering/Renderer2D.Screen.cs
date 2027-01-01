@@ -5,13 +5,12 @@ using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
-using App2d.Core.Rendering;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
 using System.Numerics;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 public sealed partial class Renderer2D
 {
@@ -80,6 +79,23 @@ public sealed partial class Renderer2D
                 i == 1 ? cap : LineCap2D.Butt,
                 i == points.Length - 1 ? cap : LineCap2D.Butt);
         }
+    }
+
+    /// <summary>Draws a filled screen-space rectangle with bounds in device pixels (Y down).</summary>
+    public void DrawScreenRectangle(ScreenRectangle2D bounds, Color4b color) =>
+        DrawScreenRectangle(bounds, color, null, 0f);
+
+    /// <summary>Draws a screen-space rectangle with optional fill and outline width in device pixels (Y down).</summary>
+    public void DrawScreenRectangle(ScreenRectangle2D bounds, Color4b? fillColor, Color4b? outlineColor = null, float strokeWidth = 0f)
+    {
+        Span<Vector2f> corners =
+        [
+            new(bounds.Left, bounds.Top),
+            new(bounds.Right, bounds.Top),
+            new(bounds.Right, bounds.Bottom),
+            new(bounds.Left, bounds.Bottom)
+        ];
+        DrawScreenConvexPolygon(corners, fillColor, outlineColor, strokeWidth);
     }
 
     /// <summary>Draws a filled screen-space convex polygon with vertices in device pixels (Y down).</summary>

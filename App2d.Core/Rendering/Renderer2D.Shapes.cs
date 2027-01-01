@@ -6,7 +6,6 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Mathematics.Transforms;
-using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,7 +13,7 @@ using System.Collections.Immutable;
 using System.Numerics;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 public sealed partial class Renderer2D : ICanvas2D
 {
@@ -285,6 +284,17 @@ public sealed partial class Renderer2D : ICanvas2D
                 i == 1 ? cap : LineCap2D.Butt,
                 i == points.Length - 1 ? cap : LineCap2D.Butt);
         }
+    }
+
+    /// <summary>Draws a filled axis-aligned world-space rectangle without creating a scene object.</summary>
+    public void DrawWorldRectangle(Rect2f bounds, Color4b color) =>
+        DrawWorldRectangle(bounds, color, null, 0f);
+
+    /// <summary>Draws an axis-aligned world-space rectangle with optional fill and outline in world units.</summary>
+    public void DrawWorldRectangle(Rect2f bounds, Color4b? fillColor, Color4b? outlineColor = null, float strokeWidth = 0f)
+    {
+        Span<Vector2f> corners = [bounds.Min, new(bounds.Right, bounds.Bottom), bounds.Max, new(bounds.Left, bounds.Top)];
+        DrawWorldConvexPolygon(corners, fillColor, outlineColor, strokeWidth);
     }
 
     /// <summary>Draws a transient convex world-space polygon without creating a scene object.</summary>

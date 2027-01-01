@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Shapes;
 using App2d.Core.Kinematics;
 using App2d.Core.Rendering;
 using System.Collections.Immutable;
-using static App2d.Core.Rendering.Paints;
+using static App2d.Core.Library.Art;
 
 using App2d.Core.Library.Actors.Humanoids;
 

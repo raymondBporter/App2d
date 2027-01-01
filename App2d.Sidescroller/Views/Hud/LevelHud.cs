@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.Simulation.Level;
 using App2d.WorldGeneration;
 

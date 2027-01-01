@@ -24,11 +24,11 @@ public static class PersonFace
     private static readonly Vector2f Origin = new(.065f, 0);
     private static readonly Vector2f LeftEyePos = new(-.0498f, .0696f);
     private static readonly Vector2f RightEyePos = new(.1798f, .0696f);
-    private static readonly Color4b Ink = ColorExtensions.FromHexRgb(Paints.Ink);
+    private static readonly Color4b Ink = ColorExtensions.FromHexRgb(Art.Ink);
     private static readonly Color4b White = Color4b.White;
-    private static readonly RenderMaterial2D LidStroke = new() { Fill = Paints.Ink, StrokeWidth = .027f };
-    private static readonly RenderMaterial2D BrowStroke = new() { Fill = Paints.Ink, StrokeWidth = .0324f };
-    private static readonly RenderMaterial2D MouthStroke = new() { Fill = Paints.Ink, StrokeWidth = .0311f };
+    private static readonly RenderMaterial2D LidStroke = new() { Fill = Art.Ink, StrokeWidth = .027f };
+    private static readonly RenderMaterial2D BrowStroke = new() { Fill = Art.Ink, StrokeWidth = .0324f };
+    private static readonly RenderMaterial2D MouthStroke = new() { Fill = Art.Ink, StrokeWidth = .0311f };
     private static readonly Rect2f FaceBounds = Rect2f.Create(new(-.14f, -.22f), new(.27f, .24f));
 
     private enum EyeKind { Pupil, Wide, Lid, Cross }

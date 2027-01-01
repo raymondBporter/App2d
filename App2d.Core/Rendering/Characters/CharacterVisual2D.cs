@@ -4,7 +4,6 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Validation;
-using App2d.Rendering;
 using System.Collections.Immutable;
 using System.Numerics;
 
@@ -22,8 +21,8 @@ public sealed class CharacterVisual2D : IRenderable2D
     public List<Attachment> Drawn { get; } = [];
     /// <summary>Live effects applied in order to the complete posed mesh.</summary>
     public ImmutableArray<MeshVertexEffect2D> VertexEffects { get; set; } = [];
-    /// <summary>A live blade trail in the character's own space, drawn behind it.</summary>
-    public BladeSwoosh? Swoosh { get; set; }
+    /// <summary>Optional dynamic underlay drawn in the character's own space behind its attachments.</summary>
+    public ILayeredUnderlay2D? Underlay { get; set; }
     /// <summary>World units per character unit.</summary>
     public float Scale
     {
@@ -45,7 +44,7 @@ public sealed class CharacterVisual2D : IRenderable2D
     internal bool MayDrawIn(Rect2f visibleBounds)
     {
         if (Pose is not { } pose) return false;
-        if (!VertexEffects.IsDefaultOrEmpty || Swoosh is { IsVisible: true }) return true;
+        if (!VertexEffects.IsDefaultOrEmpty || Underlay is { IsVisible: true }) return true;
 
         // Most actors in view need no part checks. For the rest, bring the view into the pose's
         // coordinates once. A weapon or a grafted limb can reach in even when the feet are far out.

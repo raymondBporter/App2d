@@ -1,4 +1,4 @@
-namespace App2d.Core.Rendering;
+namespace App2d.Core;
 
 /// <summary>
 /// A value worked out once from its owner's other data and then kept. It takes no part in the owner's equality: a record

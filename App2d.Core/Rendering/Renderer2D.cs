@@ -2,7 +2,6 @@ using App2d.Core.Geometry.Meshes;
 using App2d.Core.Geometry.Meshes.Tessellation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
-using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,7 +12,7 @@ using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 using XnaVector2 = Microsoft.Xna.Framework.Vector2;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
-namespace App2d.Rendering;
+namespace App2d.Core.Rendering;
 
 /// <summary>Ordered GPU triangle batches using MonoGame's XNA graphics API.</summary>
 public sealed partial class Renderer2D : IDisposable

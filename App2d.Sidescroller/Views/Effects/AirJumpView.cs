@@ -8,7 +8,7 @@ namespace App2d.Views.Effects;
 internal sealed class AirJumpView : IDisposable
 {
     private readonly Scene2D _scene;
-    private readonly AirJumpArt _art = new();
+    private readonly RenderPass2D _pass;
     private readonly Vector2f[] _trail = new Vector2f[AirJumpArt.TrailTimes.Length];
     private Vector2f _origin, _previousFeet;
     private float _age;
@@ -16,7 +16,8 @@ internal sealed class AirJumpView : IDisposable
     public AirJumpView(Scene2D scene)
     {
         _scene = scene;
-        scene.Add(_art.Visuals, DrawLayers.Effects);
+        _pass = new RenderPass2D(renderer => AirJumpArt.Draw(renderer, _origin, _age, _trail)) { IsVisible = false };
+        scene.Add(_pass, DrawLayers.Effects);
     }
 
     public void Present(Vector2f feet)
@@ -24,14 +25,13 @@ internal sealed class AirJumpView : IDisposable
         _origin = _previousFeet = feet;
         _age = 0;
         _trail.AsSpan().Fill(feet);
-        _art.Visuals.IsVisible = true;
-        _art.Sample(_origin, _age, _trail);
+        _pass.IsVisible = true;
     }
 
     public void Advance(float dt, Vector2f feet)
     {
         Ensure.NonNegative(dt);
-        if (!_art.Visuals.IsVisible) return;
+        if (!_pass.IsVisible) return;
         var previousAge = _age;
         _age += dt;
         if (_age >= AirJumpArt.Duration)
@@ -48,10 +48,9 @@ internal sealed class AirJumpView : IDisposable
                 _trail[i] = Vector2f.Lerp(_previousFeet, feet, (time - previousAge) / dt);
         }
         _previousFeet = feet;
-        _art.Sample(_origin, _age, _trail);
     }
 
-    public void Reset() => _art.Visuals.IsVisible = false;
+    public void Reset() => _pass.IsVisible = false;
 
-    public void Dispose() => _scene.Remove(_art.Visuals);
+    public void Dispose() => _scene.Remove(_pass);
 }

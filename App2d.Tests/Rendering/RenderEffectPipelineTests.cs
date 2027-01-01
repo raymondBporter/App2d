@@ -1,6 +1,5 @@
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using System.Collections.Immutable;
 using System.Numerics;
 

@@ -1,7 +1,6 @@
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.Simulation.Crossing;
 using static System.MathF;
 
@@ -39,7 +38,7 @@ internal sealed class CrossingView : IDisposable
     {
         var b = r.View.VisibleWorldBounds;
         void Band(float x, float y, float right, float top, Color4b color) =>
-            r.DrawWorldConvexPolygon([new(x, y), new(right, y), new(right, top), new(x, top)], color);
+            r.DrawWorldRectangle(Core.Geometry.Primitives.Rect2f.Create(new(x, y), new(right, top)), color);
         Band(0, -512, 7680, -96, new(76, 53, 56));
         Band(2816, -124, 3328, -96, new(63, 82, 91));
         Ground(0, 2816);

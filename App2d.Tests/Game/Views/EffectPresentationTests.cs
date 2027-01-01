@@ -1,7 +1,6 @@
 using App2d.Core.Library.Effects;
 using App2d.Core.Physics;
 using App2d.Core.Rendering;
-using App2d.Rendering;
 using App2d.Simulation.Combat;
 using App2d.Simulation.Enemies;
 using App2d.Tests.Rendering;
@@ -14,26 +13,30 @@ namespace App2d.Tests.Game.Views;
 public sealed class EffectPresentationTests
 {
     [Fact]
-    public void AirJumpReusesTheGroupAndHidesItOnExpiryAndReset()
+    public void AirJumpReusesThePassAndHidesItOnExpiryAndReset()
     {
         var scene = new Scene2D();
         using (var view = new AirJumpView(scene))
         {
-            var group = Assert.IsType<RenderGroup2D>(Assert.Single(scene));
-            Assert.False(group.IsVisible);
+            var pass = Assert.IsType<RenderPass2D>(Assert.Single(scene));
+            Assert.False(pass.IsVisible);
             view.Present(default);
-            Assert.True(group.IsVisible);
-            var initial = group.Cast<WorldObject2D>().Count(p => p.IsVisible);
+            Assert.True(pass.IsVisible);
+            var mesh = new LayeredMesh();
+            AirJumpArt.Draw(mesh, default, 0f, [default, default, default]);
+            var initialTriangles = mesh.TriangleCount;
+            Assert.True(initialTriangles > 0);
+            mesh.Clear();
+            AirJumpArt.Draw(mesh, default, .1f, [new(0, 10), new(0, 20), new(0, 30)]);
+            Assert.True(mesh.TriangleCount > initialTriangles);
             view.Advance(.1f, new(0, 40));
-            Assert.True(group.Cast<WorldObject2D>().Count(p => p.IsVisible) > initial);
-            view.Present(new(0, 40));
-            Assert.Equal(initial, group.Cast<WorldObject2D>().Count(p => p.IsVisible));
+            Assert.True(pass.IsVisible);
             view.Advance(AirJumpArt.Duration, default);
-            Assert.False(group.IsVisible);
+            Assert.False(pass.IsVisible);
             view.Present(default);
-            Assert.Same(group, Assert.Single(scene));
+            Assert.Same(pass, Assert.Single(scene));
             view.Reset();
-            Assert.False(group.IsVisible);
+            Assert.False(pass.IsVisible);
         }
         Assert.Empty(scene);
     }

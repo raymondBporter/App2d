@@ -1,4 +1,4 @@
-using App2d.Rendering;
+using App2d.Core.Rendering;
 
 namespace App2d.Views.Level;
 
@@ -10,7 +10,7 @@ internal static class RescueTrailView
     {
         var box = r.View.VisibleWorldBounds;
         void Fill(float x, float y, float right, float top, Color4b c) =>
-            r.DrawWorldConvexPolygon([new(x, y), new(right, y), new(right, top), new(x, top)], c);
+            r.DrawWorldRectangle(Core.Geometry.Primitives.Rect2f.Create(new(x, y), new(right, top)), c);
         Fill(0, -512, 3840, 0, new(105, 60, 50));
         Fill(0, -86, 3840, 0, new(147, 80, 52));
         Fill(0, -37, 3840, 0, new(182, 103, 60));

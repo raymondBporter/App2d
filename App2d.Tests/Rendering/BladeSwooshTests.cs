@@ -1,5 +1,6 @@
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Rendering;
+using App2d.Views.Hero;
 
 namespace App2d.Tests.Rendering;
 

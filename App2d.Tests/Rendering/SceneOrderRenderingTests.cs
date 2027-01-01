@@ -2,7 +2,6 @@ using App2d.Core.Characters;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
-using App2d.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace App2d.Tests.Rendering;

@@ -22,7 +22,7 @@ public readonly record struct PersonContacts
 /// <summary>The bare person. Add the face, hair, clothes and held items to <see cref="Character.Worn"/>.</summary>
 public static class PersonBody
 {
-    private const string InkColor = Paints.Ink;
+    private const string InkColor = Art.Ink;
     private const float LimbWidth = 0.045f;
     private static readonly RenderMaterial2D Ink = new() { Fill = InkColor, StrokeWidth = LimbWidth };
 

@@ -7,7 +7,6 @@ using App2d.Core.Rendering.Characters;
 using System.Collections.Immutable;
 using static App2d.Core.Library.Art;
 using static App2d.Core.Library.Actors.Dragons.DragonSkeleton;
-using static App2d.Core.Rendering.Paints;
 
 namespace App2d.Core.Library.Actors.Dragons;
 

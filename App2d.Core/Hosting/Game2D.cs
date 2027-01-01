@@ -7,7 +7,6 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Characters;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Validation;
-using App2d.Rendering;
 using System.Diagnostics;
 
 namespace App2d.Core.Hosting;

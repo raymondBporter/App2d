@@ -348,7 +348,7 @@ Call `mesh.Clear()` before sampling the next frame. Positions, radii, and stroke
 own units (world units when drawn onto `Renderer2D`). Optionally set `PixelsPerUnit` as a tessellation LOD hint
 for curve and round-cap segment counts; leaving it at `0` uses standard detail.
 
-[AirJumpArt](App2d.Core/Library/Effects/AirJumpArt.cs) owns a reusable group of cloud shapes and wisps.
+[AirJumpArt](App2d.Core/Library/Effects/AirJumpArt.cs) draws its launch cloud and trailing wisps onto `ICanvas2D`.
 The view samples the player's feet at `TrailTimes`. [PoisonArt](App2d.Core/Library/Effects/PoisonArt.cs)
 defines the cast, impact, aura, tick burst and character tint. [StatusEffectsView](App2d/Views/Combat/StatusEffectsView.cs)
 selects the artwork and supplies the target bounds and a stable seed. Damage and tick timing stay in the simulation.

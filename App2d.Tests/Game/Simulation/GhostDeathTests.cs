@@ -5,7 +5,6 @@ using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
-using App2d.Rendering;
 using App2d.Simulation;
 using App2d.Simulation.Level;
 using App2d.Simulation.Player;

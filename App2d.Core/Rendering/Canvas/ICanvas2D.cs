@@ -4,8 +4,8 @@ namespace App2d.Core.Rendering;
 
 /// <summary>
 /// Flat artwork in draw order. Positions, radii, and stroke widths all share the canvas's own coordinate space
-/// (world units on <see cref="App2d.Rendering.Renderer2D"/>, local units on <see cref="LayeredMesh"/>, or screen pixels
-/// on <see cref="App2d.Rendering.Renderer2D.Screen"/>). Implementations consume spans during the call so the caller can reuse scratch space.
+/// (world units on <see cref="Renderer2D"/>, local units on <see cref="LayeredMesh"/>, or screen pixels
+/// on <see cref="Renderer2D.Screen"/>). Implementations consume spans during the call so the caller can reuse scratch space.
 /// </summary>
 public interface ICanvas2D
 {

@@ -3,7 +3,7 @@ using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Grids;
 using App2d.Core.Tiles;
-using App2d.Rendering;
+using App2d.Core.Rendering;
 using App2d.Simulation.Level;
 using System.Collections.Immutable;
 
