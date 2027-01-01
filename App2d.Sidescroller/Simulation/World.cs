@@ -11,8 +11,8 @@ using System.Collections.Immutable;
 
 namespace App2d.Simulation;
 
-/// <summary>Where a returning player resumes: the checkpoint and health they saved with.</summary>
-public readonly record struct SavedProgress(long SavePointId, int HitPoints);
+/// <summary>Where a returning player resumes: their saved position (or legacy checkpoint), health, and ghost state.</summary>
+public readonly record struct SavedProgress(long SavePointId, int HitPoints, Vector2f? Position = null, bool IsGhost = false);
 
 /// <summary>Where the player comes back after dying or falling out of the level.</summary>
 public readonly record struct RespawnPoint(Vector2f Position, int HitPoints, long? CheckpointId = null);
@@ -77,12 +77,25 @@ public sealed class World : IDisposable
         };
 
         Level = new(traversal, setup.TileMap, Physics, ids, setup.Things, setup.GiantTrees, setup.Objects);
-        Respawn = setup.SavedProgress is { HitPoints: > 0 } saved && saved.HitPoints <= setup.PlayerMaximumHealth && Level.FindSavePoint(saved.SavePointId) is { } savePoint
-            ? new(savePoint.Position, saved.HitPoints, savePoint.ThingId)
-            : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
-        Level.UpdateStreaming(Respawn.Position);
+        var saved = setup.SavedProgress;
+        var savedShrine = saved is { SavePointId: > 0 } ? Level.FindSavePoint(saved.Value.SavePointId) : null;
+        var savedHealthValid = saved is { } progress &&
+            (progress.IsGhost ? progress.HitPoints == 0 && setup.GhostDeath : progress.HitPoints > 0 && progress.HitPoints <= setup.PlayerMaximumHealth);
+        var savedPosition = savedHealthValid && saved!.Value.Position is { } pos &&
+            pos.X >= Level.TileMap.WorldBounds.Min.X && pos.X < Level.TileMap.WorldBounds.Max.X &&
+            pos.Y >= Level.TileMap.WorldBounds.Min.Y && pos.Y < Level.TileMap.WorldBounds.Max.Y
+            ? pos
+            : (Vector2f?)null;
 
-        Player = new(ids.Allocate(), collision, Physics, traversal, Respawn.Position, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
+        Respawn = savedShrine is not null
+            ? new(savedShrine.Position, savedHealthValid && savedPosition is null && !saved!.Value.IsGhost ? saved.Value.HitPoints : setup.PlayerMaximumHealth, savedShrine.ThingId)
+            : new(Level.SpawnPoint, setup.PlayerMaximumHealth);
+
+        var startPosition = savedPosition ?? (savedHealthValid && savedShrine is not null ? savedShrine.Position : Level.SpawnPoint);
+        ResumedFromSave = savedPosition is not null || (savedHealthValid && savedShrine is not null);
+        Level.UpdateStreaming(startPosition);
+
+        Player = new(ids.Allocate(), collision, Physics, traversal, startPosition, Layers.Player, Layers.PlayerMask, Faction.Player, setup.PlayerMaximumHealth, tileMap: setup.TileMap);
         combatants.Register(Player);
         Combat = new(collision, combatants);
         // The player's sword timing, hit box and launch points come from its character, posed exactly as it is drawn.
@@ -95,7 +108,19 @@ public sealed class World : IDisposable
         Arsenal.AttachTelekinesis(Level, Player);
         Arsenal.SeatLift = () => SeatLift(hero);
 
-        Player.Health.Reset(Respawn.HitPoints);
+        if (ResumedFromSave && saved!.Value.IsGhost)
+        {
+            Player.Health.Damage(Player.Health.Current);
+            Player.EnterGhost();
+        }
+        else if (ResumedFromSave)
+        {
+            Player.Health.Reset(saved!.Value.HitPoints);
+        }
+        else
+        {
+            Player.Health.Reset(Respawn.HitPoints);
+        }
         Arsenal.SyncPose(0, Player.Facing);
         Level.SetActiveSavePoint(Respawn.CheckpointId);
         Level.UpdateStreaming(Player.Position);
@@ -147,6 +172,8 @@ public sealed class World : IDisposable
     /// <summary>Adds an event produced by an external simulation system to this tick's <see cref="Events"/>.</summary>
     public void Emit(WorldEvent occurrence) => _events.Add(occurrence);
     public RespawnPoint Respawn { get; private set; }
+    /// <summary>Whether the player resumed from saved progress rather than starting fresh at the world's spawn.</summary>
+    public bool ResumedFromSave { get; }
     /// <summary>Time left before a dead player comes back; zero while alive.</summary>
     public float RestartSeconds { get; private set; }
 

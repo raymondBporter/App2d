@@ -11,6 +11,8 @@ namespace App2d.Tests.Game;
 public sealed class SavingProgressTests : IDisposable
 {
     private const int TicksPerSecond = 60;
+    private const float TestAutosaveSeconds = 0.5f;
+    private const int AutosaveTicks = 30;
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "app2d-saving-" + Guid.NewGuid().ToString("N"));
     private readonly InputState _input = new();
     private long _tick;
@@ -18,17 +20,23 @@ public sealed class SavingProgressTests : IDisposable
     private string SaveFile => Path.Combine(_folder, "save.json");
 
     [Fact]
-    public void TheLastSaveStaysWhenTheOneBeforeItIsSlow()
+    public void TheLastSaveStaysWhenTheOneBeforeItIsSlowWithoutBlockingTheGame()
     {
         using var disk = new HeldDisk();
         using var game = PlaySmallWorldThatSaves(disk.Write);
-        var first = WalkToTheNextSavePoint(game);
-        disk.LetGoWhenAwaitedBy(game);
-        var second = WalkToTheNextSavePoint(game);
-        Assert.NotEqual(first, second);
+        var firstX = WalkAndTriggerAutosave(game);
+        Assert.True(disk.WaitUntilStarted());
+        Assert.True(game.IsSaving);
+
+        // Keep moving and trigger another autosave while the disk is still stuck on the first write:
+        // the game thread must not block, and the newer snapshot must be written once the disk frees up.
+        var secondX = WalkAndTriggerAutosave(game);
+        Assert.True(secondX > firstX + 50f);
+        Assert.Equal(0, disk.Written);
+
+        disk.Release();
         Assert.True(SpinWait.SpinUntil(() => disk.Written == 2, HeldDisk.Patience));
-        Assert.Equal(second, SavedPoint());
-        Assert.True(disk.WasAwaited);
+        Assert.InRange(SavedPositionX()!.Value, secondX - 20f, secondX + 20f);
     }
 
     [Fact]
@@ -36,10 +44,10 @@ public sealed class SavingProgressTests : IDisposable
     {
         using var disk = new HeldDisk();
         using var game = PlaySmallWorldThatSaves(disk.Write);
-        var reached = WalkToTheNextSavePoint(game);
+        var reachedX = WalkAndTriggerAutosave(game);
         disk.LetGoWhenAwaitedBy(game);
         game.OpenWorld(LevelFiles.Load(SmokeLevel.Write(Path.Combine(_folder, "other"))), isOpenedWorld: false, standAt: null);
-        Assert.Equal(reached, SavedPoint());
+        Assert.InRange(SavedPositionX()!.Value, reachedX - 20f, reachedX + 20f);
         Assert.True(disk.WasAwaited);
     }
 
@@ -47,14 +55,14 @@ public sealed class SavingProgressTests : IDisposable
     public void ASaveIsWrittenBeforeTheGameEnds()
     {
         using var disk = new HeldDisk();
-        long reached;
+        float reachedX;
         using (var game = PlaySmallWorldThatSaves(disk.Write))
         {
-            reached = WalkToTheNextSavePoint(game);
+            reachedX = WalkAndTriggerAutosave(game);
             disk.LetGoWhenAwaitedBy(game);
         }
 
-        Assert.Equal(reached, SavedPoint());
+        Assert.InRange(SavedPositionX()!.Value, reachedX - 20f, reachedX + 20f);
         Assert.True(disk.WasAwaited);
     }
 
@@ -62,7 +70,7 @@ public sealed class SavingProgressTests : IDisposable
     public void AnErrorThatIsNoFileErrorSurfacesAfterTheGameHasPutEverythingAway()
     {
         var game = PlaySmallWorldThatSaves(static (_, _) => throw new InvalidOperationException("A mistake in the game."));
-        WalkToTheNextSavePoint(game);
+        WalkAndTriggerAutosave(game);
         Assert.Equal("A mistake in the game.", Assert.Throws<InvalidOperationException>(game.Dispose).Message);
         // The pictures are the last that the game lets go of.
         Assert.Throws<ObjectDisposedException>(() => game.Textures.Load("any.png"));
@@ -74,7 +82,7 @@ public sealed class SavingProgressTests : IDisposable
     {
         using var disk = new HeldDisk { Error = new IOException("The disk is full.") };
         using var game = PlaySmallWorldThatSaves(disk.Write);
-        WalkToTheNextSavePoint(game);
+        WalkAndTriggerAutosave(game);
         disk.LetGoWhenAwaitedBy(game);
         game.DebugPanel.Sections.SelectMany(section => section.Controls).OfType<DebugButton>().Single(button => button.Label == "Restart level").Run();
         Assert.True(disk.WasAwaited);
@@ -102,24 +110,63 @@ public sealed class SavingProgressTests : IDisposable
         Assert.False(game.Session.ShowsSaveResult);
     }
 
-    /// <summary>As a start of the game does. The first save point is near the start, so a player who begins there soon saves over the other one.</summary>
     [Fact]
-    public void TheWayBackToTheOpenedWorldGoesOnFromTheSave()
+    public void TheWayBackToTheOpenedWorldGoesOnFromTheAutosavedPosition()
     {
         using var game = PlaySmallWorldThatSaves(AtomicFile.WriteAllText);
-        WalkToTheNextSavePoint(game);
-        var saved = WalkToTheNextSavePoint(game);
+        var savedX = WalkAndTriggerAutosave(game);
+        Assert.True(SpinWait.SpinUntil(() => !game.IsSaving, HeldDisk.Patience));
 
         TryAnotherWorldAndGoBack(game);
 
-        Assert.Equal(saved, game.Session.World.Respawn.CheckpointId);
-        Assert.InRange(game.Session.PlayerState.Position.X, 490f, 510f);
+        Assert.True(game.Session.World.ResumedFromSave);
+        Assert.InRange(game.Session.PlayerState.Position.X, savedX - 20f, savedX + 20f);
         Tap(game, Keys.F1);
         Step(game, TicksPerSecond / 2);
-        Assert.InRange(game.Session.PlayerState.Position.X, 490f, 510f);
+        Assert.InRange(game.Session.PlayerState.Position.X, savedX - 20f, savedX + 20f);
         Assert.True(game.Session.World.Player.IsGrounded);
         Assert.False(game.IsSaving);
-        Assert.Equal(saved, SavedPoint());
+    }
+
+    [Fact]
+    public void QuittingAndReloadingWhileDeadResumesAsAGhostAtDeathPosition()
+    {
+        var levels = Path.Combine(_folder, "levels");
+        SmokeLevel.WriteOpened(levels);
+        var options = new GameOptions
+        {
+            LevelsFolder = levels,
+            SaveStore = new(SaveFile, AtomicFile.WriteAllText),
+            Silent = true,
+            AutosaveIntervalSeconds = TestAutosaveSeconds
+        };
+
+        float deathX;
+        using (var game = new SideScrollerGame(options))
+        {
+            Step(game, 1);
+            Tap(game, Keys.Enter);
+            _input.SetKey(Keys.D, true);
+            Step(game, 45);
+            _input.SetKey(Keys.D, false);
+            Assert.True(game.Session.World.Player.TakeDamage(game.Session.World.Player.Health.Maximum, Vector2f.Zero));
+            Step(game, 2);
+            Assert.True(game.Session.PlayerState.IsGhost);
+            deathX = game.Session.PlayerState.Position.X;
+        }
+
+        var loaded = new SaveStore(SaveFile).TryLoad();
+        Assert.NotNull(loaded);
+        Assert.True(loaded.IsGhost);
+        Assert.Equal(0, loaded.HitPoints);
+
+        using (var resumed = new SideScrollerGame(options))
+        {
+            Assert.True(resumed.Session.World.ResumedFromSave);
+            Assert.True(resumed.Session.PlayerState.IsGhost);
+            Assert.False(resumed.Session.PlayerState.IsAlive);
+            Assert.InRange(resumed.Session.PlayerState.Position.X, deathX - 10f, deathX + 10f);
+        }
     }
 
     [Theory]
@@ -170,28 +217,27 @@ public sealed class SavingProgressTests : IDisposable
             database.CreatePositionThing(new(database.CreateThingDefinition("save-point", "Second save point").DefinitionId, null, true, 500f, 34f));
         }
 
-        var game = new SideScrollerGame(new GameOptions { LevelsFolder = levels, SaveStore = new(SaveFile, write), Silent = true });
+        var game = new SideScrollerGame(new GameOptions
+        {
+            LevelsFolder = levels,
+            SaveStore = new(SaveFile, write),
+            Silent = true,
+            AutosaveIntervalSeconds = TestAutosaveSeconds
+        });
         Step(game, 1);
         Tap(game, Keys.Enter);
         return game;
     }
 
-    private long? SavedPoint() => new SaveStore(SaveFile).TryLoad()?.SavePointId;
+    private float? SavedPositionX() => new SaveStore(SaveFile).TryLoad()?.PositionX;
 
-    private long WalkToTheNextSavePoint(SideScrollerGame game)
+    private float WalkAndTriggerAutosave(SideScrollerGame game)
     {
         Assert.Equal(LevelScreen.Playing, game.Screen);
-        var world = game.Session.World;
-        var last = world.Respawn.CheckpointId;
         _input.SetKey(Keys.D, true);
-        for (var tick = 0; tick < 600 && world.Respawn.CheckpointId == last; tick++)
-        {
-            Step(game, 1);
-        }
-
+        Step(game, AutosaveTicks);
         _input.SetKey(Keys.D, false);
-        Assert.NotEqual(last, world.Respawn.CheckpointId);
-        return world.Respawn.CheckpointId!.Value;
+        return game.Session.PlayerState.Position.X;
     }
 
     private void Tap(SideScrollerGame game, Keys key)
@@ -251,6 +297,9 @@ public sealed class SavingProgressTests : IDisposable
             AtomicFile.WriteAllText(path, text);
             Interlocked.Increment(ref _written);
         }
+
+        public bool WaitUntilStarted() => _begun.Wait(Patience);
+        public void Release() => _letGo.Set();
 
         /// <summary>
         /// Lets go of the first write as soon as the game waits for it, and not before. The game no longer counts a save as

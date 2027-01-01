@@ -291,7 +291,7 @@ public sealed class GameSmokeTests : IDisposable
     [Fact]
     public void TheOpenedWorldBootsPlaysAndDraws()
     {
-        using var run = new SmokeRun(new GameOptions { SaveStore = _store }, _output);
+        using var run = new SmokeRun(new GameOptions { SaveStore = _store, AutosaveIntervalSeconds = 0.5f }, _output);
         var world = run.Game.Session.World;
         using var database = LevelDatabase.OpenRead(run.Game.Session.Asset.Maps[0].DatabasePath);
         var asGenerated = database.LoadGeneratedZones().Where(zone => !zone.ChangedByHand).ToArray();
@@ -309,11 +309,12 @@ public sealed class GameSmokeTests : IDisposable
         }
 
         run.Input.SetKey(Keys.D, false);
+        run.Step(35);
         WaitForSave(run);
-        run.Step(30);
-        PlayerSave? reached = world.Respawn.CheckpointId is { } point ? new(LevelFiles.OpenedWorld(LevelFiles.Root), point, world.Respawn.HitPoints) : null;
-        Assert.Equal(reached, _store.TryLoad());
-        Assert.True(reached is not null || !IsAsGenerated(world.Level.SpawnPoint));
+        var loaded = _store.TryLoad();
+        Assert.NotNull(loaded);
+        Assert.Equal(LevelFiles.OpenedWorld(LevelFiles.Root), loaded.Level);
+        Assert.True(loaded.HasPosition);
         run.Capture("opened-2-save-point");
 
         // Every long cave and every long stretch up high has a save point.
@@ -847,18 +848,18 @@ public sealed class GameSmokeTests : IDisposable
             Assert.True(disk.Wait(TimeSpan.FromSeconds(10)), "The game waited for the disk.");
             AtomicFile.WriteAllText(path, text);
         });
-        using var run = new SmokeRun(new GameOptions { LevelsFolder = levels, SaveStore = store }, _output);
+        using var run = new SmokeRun(new GameOptions { LevelsFolder = levels, SaveStore = store, AutosaveIntervalSeconds = 0.5f }, _output);
         run.Step(4);
         run.Tap(Keys.Enter);
 
         run.Game.OpenWorld(LevelFiles.Load(WriteSmallWorld()), isOpenedWorld: false, standAt: null);
-        WalkToTheFirstSavePoint();
+        WalkForAutosave();
         Assert.False(run.Game.IsSaving);
         Assert.False(run.Game.Session.ShowsSaveResult, "Nothing was saved, so nothing may say so.");
 
         // As after "Keep this world", which opens the copy among the levels.
         run.Game.OpenWorld(LevelFiles.Load(opened, levels), isOpenedWorld: true, standAt: null);
-        WalkToTheFirstSavePoint();
+        WalkForAutosave();
         run.Step(10);
         Assert.True(run.Game.IsSaving);
         Assert.False(run.Game.Session.ShowsSaveResult, "It is not saved yet.");
@@ -868,19 +869,12 @@ public sealed class GameSmokeTests : IDisposable
         Assert.Equal(opened, _store.TryLoad()?.Level);
         Assert.True(run.Game.Session.ShowsSaveResult);
 
-        void WalkToTheFirstSavePoint()
+        void WalkForAutosave()
         {
             Assert.Equal(LevelScreen.Playing, run.Game.Screen);
-            var world = run.Game.Session.World;
-            Assert.Null(world.Respawn.CheckpointId);
             run.Input.SetKey(Keys.D, true);
-            for (var tick = 0; tick < 600 && world.Respawn.CheckpointId is null; tick++)
-            {
-                run.Step(1);
-            }
-
+            run.Step(35);
             run.Input.SetKey(Keys.D, false);
-            Assert.NotNull(world.Respawn.CheckpointId);
         }
     }
 

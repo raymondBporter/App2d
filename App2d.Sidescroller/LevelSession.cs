@@ -54,6 +54,7 @@ public sealed class LevelSession : IDisposable
     private float _saveFeedbackSeconds;
     private Vector2f _saveFeedbackCenter;
     private bool _lastSaveSucceeded;
+    private bool _showSaveFeedbackRing;
     private float _resurrectFeedbackSeconds;
     private Vector2f _resurrectFeedbackCenter;
     private float _overlayClock;
@@ -364,11 +365,12 @@ public sealed class LevelSession : IDisposable
         _mounts.Sync();
     }
 
-    public void ShowSaveResult(bool succeeded, Vector2f position)
+    public void ShowSaveResult(bool succeeded, Vector2f position, bool showWorldRing = true)
     {
         _lastSaveSucceeded = succeeded;
         _saveFeedbackCenter = position;
         _saveFeedbackSeconds = SaveFeedbackSeconds;
+        _showSaveFeedbackRing = showWorldRing;
     }
 
     private void Quiet()
@@ -387,7 +389,7 @@ public sealed class LevelSession : IDisposable
 
     private void DrawSaveFeedback(Renderer2D renderer)
     {
-        if (ShowsSaveResult)
+        if (ShowsSaveResult && _showSaveFeedbackRing)
         {
             var progress = 1f - _saveFeedbackSeconds / SaveFeedbackSeconds;
             var alpha = (int)Math.Clamp(230f * (1f - progress), 0f, 230f);

@@ -5,6 +5,7 @@ using App2d.Rendering;
 using App2d.Simulation.Player;
 using App2d.Views.Hud;
 using App2d.WorldGeneration;
+using System.Runtime.ExceptionServices;
 
 namespace App2d;
 
@@ -15,6 +16,8 @@ public sealed record GameOptions : SideScrollerHostOptions
     public string? Level { get; init; }
     /// <summary>Where the opened world and the worlds that are kept are. Tests have a folder of their own, because the game's belongs to whoever plays it.</summary>
     public string LevelsFolder { get; init; } = LevelFiles.Root;
+    /// <summary>Seconds of active play between automatic background saves of the opened world.</summary>
+    public float AutosaveIntervalSeconds { get; init; } = 10f;
 }
 
 /// <summary>
@@ -24,13 +27,24 @@ public sealed record GameOptions : SideScrollerHostOptions
 public sealed class SideScrollerGame : SideScrollerHost
 {
     private readonly string _levelsFolder;
+    private readonly float _autosaveIntervalSeconds;
     /// <summary>What is played, as <see cref="LevelFiles.Load(string, string)"/> takes it.</summary>
     private string _level;
     /// <summary>Whether progress in what is played is saved. It is in the opened world, but not in a single level that is played instead.</summary>
     private bool _savesProgress;
-    /// <summary>The write of the last save. The disk may take longer than a frame, so the game goes on meanwhile.</summary>
-    private Task<bool>? _saving;
-    private Vector2f _savedAt;
+    /// <summary>Coordinates the background autosave worker so disk I/O and serialization never stall a frame.</summary>
+    private readonly Lock _saveLock = new();
+    private Task? _saveWorker;
+    private bool _saveWorkerRunning;
+    private bool _awaitingSave;
+    private PlayerSave? _pendingSave;
+    private Vector2f _pendingSavePosition;
+    private PlayerSave? _lastQueuedSave;
+    private PlayerSave? _sessionInitialSave;
+    private (bool Succeeded, Vector2f Position)? _completedSave;
+    private Exception? _saveError;
+    private float _autosaveElapsedSeconds;
+    private bool _hasPlayedSession;
     private TileEditor _editor = null!;
     private MapPicker _mapPicker = null!;
     private WorldTools _worldTools = null!;
@@ -40,6 +54,7 @@ public sealed class SideScrollerGame : SideScrollerHost
         : base(options)
     {
         _levelsFolder = options.LevelsFolder;
+        _autosaveIntervalSeconds = Ensure.Positive(options.AutosaveIntervalSeconds);
         _worldTools = new(LevelFiles.GeneratedWorlds, _levelsFolder, LevelFiles.HeroTraversal(), OpenWorld);
         _editorToolUi = new(Textures, DebugPanel, Controls, new(_worldTools, TravelTo));
         UseToolUi(_editorToolUi);
@@ -53,8 +68,17 @@ public sealed class SideScrollerGame : SideScrollerHost
 
     public TileEditor Editor => _editor;
     public WorldTools WorldTools => _worldTools;
-    /// <summary>Whether progress is still being written.</summary>
-    public bool IsSaving => _saving is { IsCompleted: false };
+    /// <summary>Whether progress is still being written on the background save worker.</summary>
+    public bool IsSaving
+    {
+        get
+        {
+            lock (_saveLock)
+            {
+                return !_awaitingSave && (_saveWorkerRunning || _pendingSave is not null);
+            }
+        }
+    }
 
     protected override bool SavesProgress => _savesProgress;
     protected override bool GhostDeath => true;
@@ -65,7 +89,20 @@ public sealed class SideScrollerGame : SideScrollerHost
     protected override string? BusyReasonForRestart() => _worldTools.Busy;
 
     /// <summary>The progress saved in what is played, or null. A save of another world says nothing about this one. It stays in its file until the player saves again.</summary>
-    private SavedProgress? LoadProgress() => _savesProgress && SaveStore.TryLoad() is { SavePointId: > 0 } save && save.Level == _level ? new(save.SavePointId, save.HitPoints) : null;
+    private SavedProgress? LoadProgress()
+    {
+        if (!_savesProgress || SaveStore.TryLoad() is not { } save || save.Level != _level)
+        {
+            return null;
+        }
+
+        if (save.HasPosition)
+        {
+            return new(save.SavePointId, save.HitPoints, new(save.PositionX!.Value, save.PositionY!.Value), save.IsGhost);
+        }
+
+        return save.SavePointId > 0 ? new(save.SavePointId, save.HitPoints) : null;
+    }
 
     protected override void RestartCurrentLevel(SavedProgress? progress)
     {
@@ -81,6 +118,7 @@ public sealed class SideScrollerGame : SideScrollerHost
     /// </summary>
     public void OpenWorld(LevelData level, bool isOpenedWorld, Vector2f? standAt)
     {
+        FlushCurrentSessionSave();
         if (level.Root != Session.Asset.Root)
         {
             _savesProgress = isOpenedWorld;
@@ -114,8 +152,19 @@ public sealed class SideScrollerGame : SideScrollerHost
 
     protected override void OnBeforeReplaceSession()
     {
-        FinishSaving();
+        FlushCurrentSessionSave();
         _editor?.Dispose();
+    }
+
+    private void FlushCurrentSessionSave()
+    {
+        if (_savesProgress && _hasPlayedSession && Session is not null)
+        {
+            EnqueueAutosaveIfChanged(Session);
+        }
+
+        _hasPlayedSession = false;
+        FinishSaving();
     }
 
     protected override void OnSessionCreated(LevelSession session, LevelData level, bool isOpenedWorld)
@@ -136,6 +185,10 @@ public sealed class SideScrollerGame : SideScrollerHost
         _editorToolUi.Show(_editor, session.Wardrobe);
         _worldTools.Show(level, isOpenedWorld, () => session.PlayerState.Position);
         _worldDesaturation = session.PlayerState.IsGhost ? 1f : 0f;
+        _autosaveElapsedSeconds = 0f;
+        _hasPlayedSession = false;
+        _sessionInitialSave = _savesProgress ? CaptureSave(session) : null;
+        _lastQueuedSave = null;
     }
 
     public override void AdvancePresentation(FrameTime time)
@@ -154,11 +207,7 @@ public sealed class SideScrollerGame : SideScrollerHost
 
     protected override void OnBeforeUpdate(FrameTime time, InputState input)
     {
-        if (_saving is { IsCompleted: true })
-        {
-            FinishSaving();
-        }
-
+        DrainCompletedSave();
         _worldTools.Update();
         _editor.IsLocked = _worldTools.Busy is not null;
     }
@@ -183,13 +232,28 @@ public sealed class SideScrollerGame : SideScrollerHost
 
     protected override void OnAfterSessionStep(LevelSession session)
     {
+        _hasPlayedSession = true;
+        if (!_savesProgress)
+        {
+            return;
+        }
+
+        _autosaveElapsedSeconds += World.TickSeconds;
         var events = session.World.Events;
+        var immediate = false;
         for (var i = 0; i < events.Count; i++)
         {
-            if (_savesProgress && events[i] is CheckpointActivated checkpoint)
+            if (events[i] is PlayerDied or PlayerResurrected)
             {
-                StartSaving(new(_level, checkpoint.CheckpointId, checkpoint.HitPoints), checkpoint.Position);
+                immediate = true;
+                break;
             }
+        }
+
+        if (immediate || _autosaveElapsedSeconds >= _autosaveIntervalSeconds)
+        {
+            _autosaveElapsedSeconds = 0f;
+            EnqueueAutosaveIfChanged(session);
         }
     }
 
@@ -203,22 +267,169 @@ public sealed class SideScrollerGame : SideScrollerHost
         }
     }
 
-    private void StartSaving(PlayerSave save, Vector2f position)
+    private PlayerSave CaptureSave(LevelSession session)
     {
-        // One after the other, so that the last one stays.
-        FinishSaving();
-        _savedAt = position;
-        _saving = Task.Run(() => SaveStore.TrySave(save));
+        var state = session.PlayerState;
+        return new(
+            _level,
+            session.World.Respawn.CheckpointId ?? 0,
+            state.IsGhost ? 0 : state.HitPoints,
+            state.Position.X,
+            state.Position.Y,
+            state.IsGhost);
     }
 
-    /// <summary>Shows how the last save went, and waits for it if it is still being written.</summary>
+    private void EnqueueAutosaveIfChanged(LevelSession session)
+    {
+        var snapshot = CaptureSave(session);
+        if (snapshot == _lastQueuedSave)
+        {
+            return;
+        }
+
+        if (_lastQueuedSave is null && _sessionInitialSave is { } initial && !HasMeaningfulChange(snapshot, initial))
+        {
+            return;
+        }
+
+        StartSaving(snapshot, session.PlayerState.Position);
+    }
+
+    private static bool HasMeaningfulChange(PlayerSave current, PlayerSave initial)
+    {
+        if (current.Level != initial.Level ||
+            current.SavePointId != initial.SavePointId ||
+            current.HitPoints != initial.HitPoints ||
+            current.IsGhost != initial.IsGhost)
+        {
+            return true;
+        }
+
+        if (!current.HasPosition || !initial.HasPosition)
+        {
+            return current.PositionX != initial.PositionX || current.PositionY != initial.PositionY;
+        }
+
+        var delta = new Vector2f(current.PositionX!.Value, current.PositionY!.Value) -
+            new Vector2f(initial.PositionX!.Value, initial.PositionY!.Value);
+        return delta.LengthSquared() >= 16f;
+    }
+
+    private void StartSaving(PlayerSave save, Vector2f position)
+    {
+        lock (_saveLock)
+        {
+            if (_saveError is not null)
+            {
+                return;
+            }
+
+            _lastQueuedSave = save;
+            _pendingSave = save;
+            _pendingSavePosition = position;
+            if (!_saveWorkerRunning)
+            {
+                _saveWorkerRunning = true;
+                _saveWorker = Task.Run(RunSaveWorker);
+            }
+        }
+    }
+
+    private void RunSaveWorker()
+    {
+        while (true)
+        {
+            PlayerSave next;
+            Vector2f position;
+            lock (_saveLock)
+            {
+                if (_pendingSave is null)
+                {
+                    _saveWorkerRunning = false;
+                    return;
+                }
+
+                next = _pendingSave;
+                position = _pendingSavePosition;
+                _pendingSave = null;
+            }
+
+            try
+            {
+                var succeeded = SaveStore.TrySave(next);
+                lock (_saveLock)
+                {
+                    if (!succeeded && _lastQueuedSave == next)
+                    {
+                        _lastQueuedSave = null;
+                    }
+
+                    _completedSave = (succeeded, position);
+                }
+            }
+            catch (Exception exception)
+            {
+                lock (_saveLock)
+                {
+                    _saveError = exception;
+                    _pendingSave = null;
+                    _saveWorkerRunning = false;
+                }
+
+                return;
+            }
+        }
+    }
+
+    private void DrainCompletedSave()
+    {
+        Exception? error;
+        (bool Succeeded, Vector2f Position)? completed;
+        lock (_saveLock)
+        {
+            error = _saveError;
+            _saveError = null;
+            completed = _completedSave;
+            _completedSave = null;
+        }
+
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        if (completed is { } result && Session is not null)
+        {
+            Session.ShowSaveResult(result.Succeeded, result.Position, showWorldRing: false);
+        }
+    }
+
+    /// <summary>Waits for any queued background save to finish and surfaces its result or unexpected error.</summary>
     private void FinishSaving()
     {
-        if (_saving is { } saving)
+        Task? worker;
+        lock (_saveLock)
         {
-            _saving = null;
-            Session.ShowSaveResult(saving.GetAwaiter().GetResult(), _savedAt);
+            worker = _saveWorker;
+            if (worker is not null)
+            {
+                _awaitingSave = true;
+            }
         }
+
+        try
+        {
+            worker?.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            lock (_saveLock)
+            {
+                _awaitingSave = false;
+            }
+        }
+
+        DrainCompletedSave();
     }
 
     /// <summary>F2 lists a level's maps and jumps the player to the one chosen. True while the list is open.</summary>

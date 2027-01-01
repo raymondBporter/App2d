@@ -150,7 +150,7 @@ public abstract class SideScrollerHost : Game2D
         }
 
         PhysicsWorld = _session.World.Physics;
-        _hasCheckpoint = _session.World.Respawn.CheckpointId is not null;
+        _hasCheckpoint = _session.World.ResumedFromSave;
         _toolUi.PauseMenuOpen = false;
 
         foreach (var layer in Background.ToArray())

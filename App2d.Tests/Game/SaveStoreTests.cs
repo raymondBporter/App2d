@@ -36,6 +36,8 @@ public sealed class PlayerSaveStore2DTests : IDisposable
     [InlineData("{ \"level\": \"\", \"savePointId\": 1, \"hitPoints\": 5 }")]
     [InlineData("{ \"level\": \"world-1\", \"savePointId\": -1, \"hitPoints\": 5 }")]
     [InlineData("{ \"level\": \"world-1\", \"savePointId\": 1, \"hitPoints\": 0 }")]
+    [InlineData("{ \"level\": \"world-1\", \"savePointId\": 0, \"hitPoints\": 5, \"isGhost\": true }")]
+    [InlineData("{ \"level\": \"world-1\", \"savePointId\": 0, \"hitPoints\": 5, \"positionX\": 100 }")]
     public void ASaveWithImpossibleValuesStartsAsNewGame(string json)
     {
         var store = NewStore();
@@ -43,6 +45,19 @@ public sealed class PlayerSaveStore2DTests : IDisposable
         File.WriteAllText(store.Path, json);
 
         Assert.Null(store.TryLoad());
+    }
+
+    [Fact]
+    public void AutosavePositionAndGhostStateRoundTrip()
+    {
+        var store = NewStore();
+        var alive = new PlayerSave("world-1", 0, 3, 412.5f, 64f, IsGhost: false);
+        Assert.True(store.TrySave(alive));
+        Assert.Equal(alive, store.TryLoad());
+
+        var ghost = new PlayerSave("world-1", 7, 0, 520f, 96f, IsGhost: true);
+        Assert.True(store.TrySave(ghost));
+        Assert.Equal(ghost, store.TryLoad());
     }
 
     public void Dispose()
