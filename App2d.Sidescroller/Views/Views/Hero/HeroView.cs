@@ -3,6 +3,7 @@ using App2d.Core;
 using App2d.Core.Animation;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Kinematics;
+using App2d.Core.Library.Actors;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Library.Equipment.Weapons;
 using App2d.Core.Rendering;
@@ -22,6 +23,9 @@ public sealed class HeroView : IDisposable
     private readonly CharacterVisual2D _visual;
     /// <summary>What of a rider is drawn behind the mount: the far leg and whatever is worn on it.</summary>
     private readonly CharacterVisual2D _farSide;
+    /// <summary>The ghost sheet rendered in place of the hero while dead in ghost mode.</summary>
+    private readonly CharacterVisual2D _ghostVisual;
+    private readonly CharacterPose _ghostPose = CharacterPose.Rest(GhostRig.Skeleton);
     private readonly BladeSwoosh _swoosh = new();
     private readonly Dictionary<SkeletonClip2D, bool> _backhands = [];
     /// <summary>The swoosh sits just behind the blade so the sword always draws over it.</summary>
@@ -43,6 +47,17 @@ public sealed class HeroView : IDisposable
         scene.Add(_visual, DrawLayers.Hero);
         _farSide = new() { Scale = director.Scale, Extent = _visual.Extent };
         scene.Add(_farSide, DrawLayers.RiderFarSide);
+        _ghostVisual = new()
+        {
+            Scale = director.Scale,
+            Extent = Rect2f.Create(new(-2, -1), new(2, 3)),
+            IsVisible = false
+        };
+        foreach (var part in GhostRig.Body)
+        {
+            _ghostVisual.Drawn.Add(part);
+        }
+        scene.Add(_ghostVisual, DrawLayers.Hero);
         Wardrobe = new(director.Moves, equipment);
     }
 
@@ -58,6 +73,8 @@ public sealed class HeroView : IDisposable
         _capeAirflow = default;
         _visual.Pose = null;
         _farSide.Pose = null;
+        _ghostVisual.Pose = null;
+        _ghostVisual.IsVisible = false;
         _visual.VertexEffects = [];
         _farSide.VertexEffects = [];
     }
@@ -90,6 +107,20 @@ public sealed class HeroView : IDisposable
 
     private void Update()
     {
+        if (_state.IsGhost)
+        {
+            _visual.IsVisible = false;
+            _farSide.IsVisible = false;
+            _swoosh.Record((float)_clock, default, default, false);
+            _ghostPose.Resample(GhostRig.Float, _clock, repeat: true);
+            _ghostPose.Clock = _clock;
+            _ghostPose.At(Presentation.Pose.Position, _state.Facing < 0f);
+            _ghostVisual.Pose = _ghostPose;
+            _ghostVisual.IsVisible = !Hidden;
+            return;
+        }
+
+        _ghostVisual.IsVisible = false;
         var frame = Presentation.Frame;
         if (frame.Clip is null)
         {
@@ -190,5 +221,6 @@ public sealed class HeroView : IDisposable
     {
         _scene.Remove(_visual);
         _scene.Remove(_farSide);
+        _scene.Remove(_ghostVisual);
     }
 }

@@ -93,6 +93,8 @@ public sealed class Player : ICombatant
     public bool IsSustainingJump => _motor.IsSustainingJump;
     public float JumpPower => _motor.JumpPower;
     public bool IsAlive => Health.IsAlive;
+    /// <summary>Whether this player died into ghost form and can roam to a resurrect shrine without fighting or taking hits.</summary>
+    public bool IsGhost { get; private set; }
 
     public PlayerState CaptureState() => CaptureState(_actions?.CaptureSpellState() ?? SpellState.Empty);
 
@@ -113,6 +115,7 @@ public sealed class Player : ICombatant
         Spells = spells,
         IsGuarding = _actions?.IsGuarding == true,
         IsMounted = Mount is not null,
+        IsGhost = IsGhost,
         Seat = Mount?.Seat ?? default
     };
 
@@ -154,6 +157,18 @@ public sealed class Player : ICombatant
     {
         var previous = _previousCommand;
         _previousCommand = command;
+        if (IsGhost)
+        {
+            var ghostIntent = MovementIntent.Derive(command, previous) with { DashPressed = false };
+            if (MathF.Abs(command.MoveX) > 0.01f)
+            {
+                Face(command.MoveX);
+            }
+
+            _motor.UpdateBeforePhysics(ghostIntent, Facing, deltaSeconds);
+            return;
+        }
+
         if (!IsAlive)
         {
             return;
@@ -224,6 +239,18 @@ public sealed class Player : ICombatant
 
     internal void UpdateMotionAndWeapons(float deltaSeconds)
     {
+        if (IsGhost)
+        {
+            _motor.UpdateAfterPhysics(deltaSeconds);
+            if (IsWallGripping)
+            {
+                Face(-_motor.WallDirection);
+            }
+
+            _actions?.SyncPose(deltaSeconds, Facing);
+            return;
+        }
+
         if (!IsAlive)
         {
             _motor.UpdatePassiveAfterPhysics();
@@ -326,8 +353,49 @@ public sealed class Player : ICombatant
             new Vector2f(direction * horizontalKnockback, verticalKnockback));
     }
 
+    /// <summary>Transitions a fallen player into ghost form at their current position so they can walk and jump to a resurrect shrine.</summary>
+    public void EnterGhost()
+    {
+        IsGhost = true;
+        DownAttackBouncedThisFrame = false;
+        LandingSpeedThisFrame = 0f;
+        InvulnerabilitySeconds = 0f;
+        _footstepSeconds = 0f;
+        Body.IsCollider = true;
+        Body.MotionType = BodyMotionType2D.Dynamic;
+        Body.LinearVelocity = Vector2f.Zero;
+        Body.AngularVelocity = 0f;
+        _motor.Reset();
+        _actions?.Reset();
+        Face(Facing);
+    }
+
+    /// <summary>Restores a ghost player to life at their current position with full (or specified) hit points.</summary>
+    public void Resurrect(int? hitPoints = null)
+    {
+        IsGhost = false;
+        DownAttackBouncedThisFrame = false;
+        LandingSpeedThisFrame = 0f;
+        _footstepSeconds = 0f;
+        if (hitPoints is { } restoredHitPoints)
+        {
+            Health.Reset(restoredHitPoints);
+        }
+        else
+        {
+            Health.Reset();
+        }
+
+        Body.IsCollider = true;
+        Body.MotionType = BodyMotionType2D.Dynamic;
+        _actions?.Reset();
+        Face(Facing);
+        InvulnerabilitySeconds = Math.Max(InvulnerabilitySeconds, 0.35f);
+    }
+
     public void Reset(Vector2f spawnPoint, int? hitPoints = null)
     {
+        IsGhost = false;
         DownAttackBouncedThisFrame = false;
         Ensure.Finite(spawnPoint);
         if (hitPoints is { } savedHitPoints)

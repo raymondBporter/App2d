@@ -78,6 +78,8 @@ public abstract class SideScrollerHost : Game2D
     protected bool IsControllerConnected => _isControllerConnected;
     protected bool HasCheckpoint => _hasCheckpoint;
     protected virtual bool SavesProgress => false;
+    /// <summary>When true, dying leaves the player roaming as a ghost until they reach a resurrect shrine.</summary>
+    protected virtual bool GhostDeath => false;
     protected virtual bool IsEditorActive => false;
     protected virtual bool IsMapPickerOpen => false;
     protected virtual bool ShowZonePanel => false;
@@ -141,7 +143,7 @@ public abstract class SideScrollerHost : Game2D
             OnSessionDisposing(_session);
             _session.Dispose();
         }
-        _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls, TerrainDrawer);
+        _session = new(level, progress, Scene, Camera, Textures, _sounds, _settings.Controls, TerrainDrawer, GhostDeath);
         if (saveFailed)
         {
             _session.ShowSaveResult(false, _session.PlayerState.Position);
@@ -292,6 +294,8 @@ public abstract class SideScrollerHost : Game2D
             _session.Advance(time.DeltaSeconds);
         }
     }
+
+    protected override void RenderWorldOverlay(Renderer2D renderer) => _session.DrawWorldOverlay(renderer);
 
     public override void RenderWorldDebug(Renderer2D renderer)
     {

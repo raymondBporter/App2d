@@ -34,6 +34,7 @@ public sealed class SideScrollerGame : SideScrollerHost
     private TileEditor _editor = null!;
     private MapPicker _mapPicker = null!;
     private WorldTools _worldTools = null!;
+    private float _worldDesaturation;
 
     public SideScrollerGame(GameOptions options)
         : base(options)
@@ -56,6 +57,8 @@ public sealed class SideScrollerGame : SideScrollerHost
     public bool IsSaving => _saving is { IsCompleted: false };
 
     protected override bool SavesProgress => _savesProgress;
+    protected override bool GhostDeath => true;
+    protected override float WorldDesaturation => _editor.IsActive ? 0f : _worldDesaturation;
     protected override bool IsEditorActive => _editor.IsActive;
     protected override bool IsMapPickerOpen => _mapPicker.IsOpen;
     protected override bool ShowZonePanel => true;
@@ -132,6 +135,21 @@ public sealed class SideScrollerGame : SideScrollerHost
         _mapPicker = new(level.Maps);
         _editorToolUi.Show(_editor, session.Wardrobe);
         _worldTools.Show(level, isOpenedWorld, () => session.PlayerState.Position);
+        _worldDesaturation = session.PlayerState.IsGhost ? 1f : 0f;
+    }
+
+    public override void AdvancePresentation(FrameTime time)
+    {
+        base.AdvancePresentation(time);
+        var target = Session.PlayerState.IsGhost ? 1f : 0f;
+        if (_worldDesaturation < target)
+        {
+            _worldDesaturation = MathF.Min(target, _worldDesaturation + time.DeltaSeconds * 2.5f);
+        }
+        else if (_worldDesaturation > target)
+        {
+            _worldDesaturation = MathF.Max(target, _worldDesaturation - time.DeltaSeconds * 3.5f);
+        }
     }
 
     protected override void OnBeforeUpdate(FrameTime time, InputState input)

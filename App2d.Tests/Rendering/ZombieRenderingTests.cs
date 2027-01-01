@@ -101,4 +101,91 @@ public sealed class ZombieRenderingTests
             Assert.Contains(ColorExtensions.FromHexRgb(MutantBody.Flesh), pixels);
         }
     }
+
+    [Fact]
+    public void LichRendersHunchedInTatteredGreyRobesWithGnarledStaff()
+    {
+        const int cell = 330, height = 400, scale = 158, cols = 4, width = cell * cols;
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        var scene = new LayeredMesh { PixelsPerUnit = scale };
+
+        var hero = Roster.Hero;
+        var lich = Roster.Lich.Character;
+        using (graphics.Device.UseRenderTarget(target, new Color4b(39, 49, 68)))
+        {
+            Draw(hero, hero.Clip("idle")!, 0f, 0);
+            Draw(lich, LichClips.Idle, 0f, 1);
+            Draw(lich, LichClips.Walk, .32f, 2);
+            Draw(lich, LichClips.Cast, .35f, 3);
+
+            void Draw(Combatant actor, Core.Animation.SkeletonClip2D clip, float time, int col)
+            {
+                var pose = CharacterPose.Sample(actor.Skeleton, clip, time);
+                scene.Clear();
+                AttachmentPainter.Paint(scene, pose.Posed, actor.Drawn(pose), time);
+                var anchor = new Vector2f(col * cell + 115, height - 30);
+                renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, scale), Matrix.Identity);
+            }
+        }
+
+        if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            target.SavePng(Path.Combine(directory, "lich.png"));
+        }
+
+        var pixels = new Color4b[cell * height];
+        for (var col = 1; col < cols; col++)
+        {
+            target.GetData(0, new Microsoft.Xna.Framework.Rectangle(cell * col, 0, cell, height), pixels, 0, pixels.Length);
+            Assert.Contains(ColorExtensions.FromHexRgb(LichBody.RobeLight), pixels);
+            Assert.Contains(ColorExtensions.FromHexRgb(LichBody.RobeMid), pixels);
+            Assert.Contains(ColorExtensions.FromHexRgb(LichBody.EyeGlow), pixels);
+            Assert.Contains(ColorExtensions.FromHexRgb("#3ec7b6"), pixels);
+        }
+    }
+
+    [Fact]
+    public void SkeletonMagiIsRedTintedAndUnrobed()
+    {
+        var magi = Roster.SkeletonMagi.Character;
+        Assert.DoesNotContain(magi.Body, part => part.Name.StartsWith("robe-", StringComparison.Ordinal));
+        Assert.Empty(magi.Worn);
+
+        const int cell = 280, height = 380, scale = 158, cols = 3, width = cell * cols;
+        using var graphics = new GraphicsTestContext();
+        using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
+        using var renderer = new PointCharacterRenderer(graphics.Device);
+        var scene = new LayeredMesh { PixelsPerUnit = scale };
+
+        Combatant[] cast = [Roster.Skeleton.Character, Roster.SkeletonMage.Character, magi];
+        using (graphics.Device.UseRenderTarget(target, new Color4b(39, 49, 68)))
+        {
+            for (var col = 0; col < cols; col++)
+            {
+                var actor = cast[col];
+                var clip = col == 2 ? HumanoidClips.EnergyBlast : HumanoidClips.Idle;
+                var time = col == 2 ? .3f : 0f;
+                var pose = CharacterPose.Sample(actor.Skeleton, clip, time);
+                scene.Clear();
+                AttachmentPainter.Paint(scene, pose.Posed, actor.Drawn(pose), time);
+                var anchor = new Vector2f(col * cell + cell / 2f, height - 28);
+                renderer.DrawActor(scene, LayeredMeshRenderer.Projection(width, height, anchor, scale), Matrix.Identity);
+            }
+        }
+
+        if (Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            target.SavePng(Path.Combine(directory, "skeleton-magi.png"));
+        }
+
+        var pixels = new Color4b[cell * height];
+        target.GetData(0, new Microsoft.Xna.Framework.Rectangle(cell * 2, 0, cell, height), pixels, 0, pixels.Length);
+        Assert.Contains(ColorExtensions.FromHexRgb(UndeadBody.RedIvory), pixels);
+        Assert.Contains(ColorExtensions.FromHexRgb(UndeadBody.RedShade), pixels);
+        Assert.Contains(ColorExtensions.FromHexRgb(UndeadBody.RedEmber), pixels);
+    }
 }

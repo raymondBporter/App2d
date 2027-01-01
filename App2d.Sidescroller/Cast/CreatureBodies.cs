@@ -86,9 +86,12 @@ internal static class CreatureBodies
     public static ImmutableArray<Attachment> Ratman { get; } = RatmanBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Lizardman { get; } = LizardmanBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Undead { get; } = UndeadBody.Build(PersonBuild.CombatContacts);
+    public static ImmutableArray<Attachment> RedUndead { get; } = UndeadBody.Build(PersonBuild.CombatContacts,
+        ivory: UndeadBody.RedIvory, shade: UndeadBody.RedShade, ember: UndeadBody.RedEmber);
     public static ImmutableArray<Attachment> Zombie { get; } = ZombieBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> DiseasedCorpse { get; } = ZombieBody.BuildDiseased(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Mutant { get; } = MutantBody.Build(PersonBuild.CombatContacts);
+    public static ImmutableArray<Attachment> Lich { get; } = LichBody.Build(.94f, .82f, PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> CentaurBody { get; } = Centaur.BuildBody(Hoofed, PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> MinotaurBody { get; } = Minotaur.BuildBody(PersonBuild.CombatContacts, Horned.Head, Horned.Horns);
 

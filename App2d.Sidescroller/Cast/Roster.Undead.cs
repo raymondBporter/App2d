@@ -66,15 +66,17 @@ public static partial class Roster
     }
 
     private const string ZombieKey = "zombie", DiseasedCorpseKey = "diseased-corpse", MutantKey = "mutant",
-        SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
-        SkeletonMageKey = "skeleton-mage", SkeletonArcherKey = "skeleton-archer";
+        LichKey = "lich", SkeletonKey = "skeleton", SkeletonKnightKey = "skeleton-knight",
+        SkeletonMageKey = "skeleton-mage", SkeletonMagiKey = "skeleton-magi", SkeletonArcherKey = "skeleton-archer";
 
     public static EnemyType Zombie => ResolveEnemy(ZombieKey);
     public static EnemyType DiseasedCorpse => ResolveEnemy(DiseasedCorpseKey);
     public static EnemyType Mutant => ResolveEnemy(MutantKey);
+    public static EnemyType Lich => ResolveEnemy(LichKey);
     public static EnemyType Skeleton => ResolveEnemy(SkeletonKey);
     public static EnemyType SkeletonKnight => ResolveEnemy(SkeletonKnightKey);
     public static EnemyType SkeletonMage => ResolveEnemy(SkeletonMageKey);
+    public static EnemyType SkeletonMagi => ResolveEnemy(SkeletonMagiKey);
     public static EnemyType SkeletonArcher => ResolveEnemy(SkeletonArcherKey);
 
     private static EnemyType CreateZombie()
@@ -183,6 +185,47 @@ public static partial class Roster
         };
     }
 
+    private static EnemyType CreateLich()
+    {
+        var build = new PersonBuild(1, .94f, 1, .82f, .96f, LichBody.Skin);
+        var swing = ScaleClip(HumanoidClips.OverheadSwing, .72f);
+        var character = new Combatant
+        {
+            Name = LichKey,
+            Skeleton = build.Skeleton(),
+            Movement = build.Movement(),
+            Colliders = PersonLegHurt(build.Legs, build.Width),
+            Body = CreatureBodies.Lich,
+            Worn = [new("weapon", SwordHand, OrcStaff.Build(Layers.AttackRole))],
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = LichClips.Idle,
+                [CharacterAnimator.Walk] = LichClips.Walk,
+                [CharacterAnimator.Hit] = HumanoidClips.Hit,
+                [CharacterAnimator.Death] = HumanoidClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, LichClips.Cast),
+                new(CharacterAnimator.CloseAttack, swing)
+                {
+                    Hits = [Hit("staff", swing, "strike", "recover", "weapon", new(2, "hit"))],
+                    Cues = [Cue("swing", swing, "strike", "swing")],
+                },
+            ],
+        };
+        return new("Lich", character, new()
+        {
+            Range = 8f, MeleeRange = 1.45f, WalkSpeed = .95f, Cooldown = 1.6f, RetreatRange = 2.2f, RespectTerrain = true,
+        })
+        {
+            Health = 8,
+            KnockbackResistance = 1.1f,
+            Spells = SpellCatalog.Offensive,
+            EditorColor = new(134, 146, 156),
+        };
+    }
+
     private static readonly (string Piece, MountId Mount)[] ScrapSlots =
     [
         ("pauldron", LeftShoulderArt), ("pauldron", RightShoulderArt),
@@ -216,6 +259,8 @@ public static partial class Roster
         ImmutableArray<Attachment> clothes = [];
         var control = new EnemyControl { WalkSpeed = 1.15f, RespectTerrain = true };
         var mage = key == SkeletonMageKey;
+        var magi = key == SkeletonMagiKey;
+        var caster = mage || magi;
         if (key == SkeletonKnightKey)
         {
             // Keep a one-in-five shield roll as more shield designs are added.
@@ -237,10 +282,10 @@ public static partial class Roster
             clothes = ScrapArmor(resources, random, ArmorSet.Leather, ArmorSet.StuddedLeather, ArmorSet.Ringmail);
             control = control with { RetreatRange = 1.6f, VerticalRange = 2.5f, Cooldown = 1.35f };
         }
-        else if (mage)
+        else if (caster)
         {
-            clothes = PersonWizardClothing.Robe;
-            control = control with { RetreatRange = 2f, Cooldown = 2.2f };
+            if (mage) clothes = PersonWizardClothing.Robe;
+            control = control with { RetreatRange = 2f, Cooldown = magi ? 2f : 2.2f };
         }
 
         var (name, health, color) = key switch
@@ -248,13 +293,15 @@ public static partial class Roster
             SkeletonKnightKey => ("Skeleton knight", 6, new Color4b(154, 177, 199)),
             SkeletonArcherKey => ("Skeleton archer", 3, new Color4b(195, 151, 98)),
             SkeletonMageKey => ("Skeleton mage", 3, new Color4b(109, 214, 204)),
+            SkeletonMagiKey => ("Skeleton magi", 4, new Color4b(230, 128, 120)),
             _ => ("Skeleton", 1, new Color4b(255, 241, 204)),
         };
+        var bones = magi ? CreatureBodies.RedUndead : CreatureBodies.Undead;
         var character = new Combatant
         {
             Name = key,
             Skeleton = PersonSkeleton.Skeleton,
-            Body = [.. CreatureBodies.Undead, .. clothes, .. kit?.Carrier ?? []],
+            Body = [.. bones, .. clothes, .. kit?.Carrier ?? []],
             Worn = kit is null ? [] : [kit.Held],
             Roles = new Dictionary<string, SkeletonClip2D>
             {
@@ -264,7 +311,7 @@ public static partial class Roster
                 [CharacterAnimator.Hit] = HumanoidClips.Hit,
                 [CharacterAnimator.Death] = HumanoidClips.Death,
             },
-            Actions = kit?.Actions ?? (mage
+            Actions = kit?.Actions ?? (caster
                 ? [new(CharacterAnimator.Attack, HumanoidClips.EnergyBlast)]
                 : [new(CharacterAnimator.Attack, HumanoidClips.RightPunch)
                 {
@@ -273,11 +320,11 @@ public static partial class Roster
             Movement = PersonBuild.Standard.Movement(),
             Colliders = PersonLegHurt(),
         };
-        return new(name, character, control with { Range = kit?.Range ?? (mage ? 8f : .85f), Combo = kit?.Combo ?? 1 })
+        return new(name, character, control with { Range = kit?.Range ?? (caster ? 8f : .85f), Combo = kit?.Combo ?? 1 })
         {
             Health = health,
             EditorColor = color,
-            Spells = mage ? SpellCatalog.Offensive : [],
+            Spells = caster ? SpellCatalog.Offensive : [],
             Loadout = kit is not null && seed is null ? value => CreateUndead(resources, key, value) : null,
         };
 

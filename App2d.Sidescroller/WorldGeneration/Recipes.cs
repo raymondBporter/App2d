@@ -80,6 +80,8 @@ internal static class Recipes
                 new("skeleton-knight", Difficulty.Medium, Graveyard: true),
                 new("skeleton-archer", Difficulty.Medium, Graveyard: true),
                 new("skeleton-mage", Difficulty.Hard, Graveyard: true),
+                new("skeleton-magi", Difficulty.Hard, Graveyard: true),
+                new("lich", Difficulty.Hard, Graveyard: true),
                 new("ghost", Difficulty.Hard, Graveyard: true),
             ]),
         new("ruined-city", ["Rustfall", "The Sunken Quarter", "Ashmarket", "Glasswaste", "Ironside", "The Last Exchange"],

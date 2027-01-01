@@ -100,5 +100,23 @@ public sealed class ColorExtensionsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => color.WithAlpha(float.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => color.ScaleAlpha(float.PositiveInfinity));
         Assert.Throws<ArgumentOutOfRangeException>(() => color.ScaleRgb(float.NegativeInfinity));
+        Assert.Throws<ArgumentOutOfRangeException>(() => color.Desaturate(float.NaN));
+    }
+
+    [Fact]
+    public void DesaturateConvertsToSingleChannelGreyscaleAndPreservesAlpha()
+    {
+        var cyan = new Color4b(40, 200, 240, 180);
+        Assert.Equal(cyan, cyan.Desaturate(0f));
+        var grey = cyan.Desaturate(1f);
+        Assert.Equal(grey.R, grey.G);
+        Assert.Equal(grey.G, grey.B);
+        Assert.Equal((byte)180, grey.A);
+        Assert.InRange(grey.R, 150, 165);
+
+        var half = cyan.Desaturate(0.5f);
+        Assert.Equal((byte)180, half.A);
+        Assert.True(half.R > cyan.R && half.R < grey.R);
+        Assert.True(half.B < cyan.B && half.B > grey.B);
     }
 }

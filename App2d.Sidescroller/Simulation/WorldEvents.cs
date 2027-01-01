@@ -17,6 +17,7 @@ public sealed record PlayerBlocked(Vector2f Position) : WorldEvent
     public WeaponId Weapon { get; init; }
 }
 public sealed record PlayerDied : WorldEvent;
+public sealed record PlayerResurrected(Vector2f Position) : WorldEvent;
 public sealed record PlayerMounted(Vector2f Position) : WorldEvent;
 public sealed record PlayerDismounted(Vector2f Position) : WorldEvent;
 public sealed record PlayerRespawned(Vector2f Position) : WorldEvent;

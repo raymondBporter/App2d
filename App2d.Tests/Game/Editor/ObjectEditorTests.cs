@@ -48,6 +48,8 @@ public sealed class ObjectEditorTests : IDisposable
     [InlineData("zombie")]
     [InlineData("diseased-corpse")]
     [InlineData("mutant")]
+    [InlineData("lich")]
+    [InlineData("skeleton-magi")]
     [InlineData("ghost")]
     [InlineData("fire-dragon")]
     [InlineData("ice-dragon")]

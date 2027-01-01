@@ -64,6 +64,8 @@ public abstract class Game2D : IDisposable
     public virtual bool ExitOnEscape => true;
     public bool ExitRequested { get; protected set; }
     protected virtual Color4b BackgroundColor => DebugTheme.Background;
+    /// <summary>How strongly the world (background and scene) is desaturated to single-channel greyscale: 0 is full color, 1 is monochrome.</summary>
+    protected virtual float WorldDesaturation => 0f;
     public virtual IGameToolUi2D? ToolUi => null;
 
     public virtual void Initialize()
@@ -74,14 +76,21 @@ public abstract class Game2D : IDisposable
     {
     }
 
-    /// <summary>Called between BeginFrame and EndFrame. Game graphics, then world debug, then UI.</summary>
+    /// <summary>Called between BeginFrame and EndFrame. Game graphics, then colored world overlays, then world debug, then UI.</summary>
     public void RenderFrame(Renderer2D renderer, FrameTime time)
     {
+        renderer.Desaturation = DrawGraphics ? WorldDesaturation : 0f;
         renderer.Clear(DrawGraphics ? BackgroundColor : DebugTheme.Background);
         if (DrawGraphics)
         {
             renderer.Draw(Background);
             Render(renderer);
+        }
+
+        renderer.Desaturation = 0f;
+        if (DrawGraphics)
+        {
+            RenderWorldOverlay(renderer);
         }
 
         RenderWorldDebug(renderer);
@@ -90,6 +99,9 @@ public abstract class Game2D : IDisposable
 
     /// <summary>Game graphics only. The frame is already cleared; debug and UI draw afterward.</summary>
     public virtual void Render(Renderer2D renderer) => renderer.Draw(Scene);
+
+    /// <summary>World-space graphics drawn in full color over the world, even while <see cref="WorldDesaturation"/> is active.</summary>
+    protected virtual void RenderWorldOverlay(Renderer2D renderer) { }
 
     public virtual void Dispose()
     {

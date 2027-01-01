@@ -257,6 +257,8 @@ public sealed class UndeadTests
     [Theory]
     [InlineData("skeleton-mage")]
     [InlineData("orc-magi")]
+    [InlineData("lich")]
+    [InlineData("skeleton-magi")]
     public void EveryOffensiveSpellChargesOnThePlayerTimerAndAffectsThePlayer(string key)
     {
         var type = Roster.Enemies.Single(enemy => enemy.Key == key);

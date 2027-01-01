@@ -1,4 +1,6 @@
 using App2d.Core.Audio;
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Input;
 using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
@@ -23,6 +25,8 @@ namespace App2d;
 public sealed class LevelSession : IDisposable
 {
     private const float SaveFeedbackSeconds = 1.1f;
+    private const float ResurrectFeedbackSeconds = 0.85f;
+    private const float ShrineOrbHeight = 82f;
     /// <summary>How long the player needs to stand where it is put, and to be seen there: it blinks when it comes back.</summary>
     private const int TravelTicks = 6;
     private readonly GameControls _controls;
@@ -50,6 +54,9 @@ public sealed class LevelSession : IDisposable
     private float _saveFeedbackSeconds;
     private Vector2f _saveFeedbackCenter;
     private bool _lastSaveSucceeded;
+    private float _resurrectFeedbackSeconds;
+    private Vector2f _resurrectFeedbackCenter;
+    private float _overlayClock;
     private bool _paused;
 
     public LevelSession(
@@ -60,7 +67,8 @@ public sealed class LevelSession : IDisposable
         TextureCache2D textures,
         SoundEffectBank2D<SoundEffect> sounds,
         GameControls controls,
-        Action<Renderer2D>? drawTerrain = null)
+        Action<Renderer2D>? drawTerrain = null,
+        bool ghostDeath = false)
     {
         Asset = asset;
         _controls = controls;
@@ -68,7 +76,7 @@ public sealed class LevelSession : IDisposable
         _sounds = sounds;
         _scene = scene;
         _terrain = new(asset.TileMap);
-        World = new(LevelFiles.CreateSetup(asset, progress));
+        World = new(LevelFiles.CreateSetup(asset, progress, ghostDeath));
         var traversal = World.Setup.Traversal;
         _camera = new(camera, asset.TileMap.WorldBounds, World.Player.Position);
         camera.Zoom = asset.Info.Zoom;
@@ -272,6 +280,18 @@ public sealed class LevelSession : IDisposable
                 _hero.Presentation.ResetContact();
                 EndJumpSound();
                 break;
+            case PlayerResurrected resurrected:
+                EndJumpSound();
+                _hero.Reset();
+                _sounds.Play(SoundEffect.PlayerRespawn);
+                _weapons.Reset();
+                _spells.Reset();
+                _statusEffects.Reset();
+                _contacts.Reset();
+                _airJump.Reset();
+                _resurrectFeedbackCenter = resurrected.Position;
+                _resurrectFeedbackSeconds = ResurrectFeedbackSeconds;
+                break;
             case MeteorImpact:
                 _camera.Shake(2.0f);
                 break;
@@ -327,6 +347,8 @@ public sealed class LevelSession : IDisposable
     public void AdvanceFeedback(float deltaSeconds)
     {
         _saveFeedbackSeconds = Math.Max(0f, _saveFeedbackSeconds - deltaSeconds);
+        _resurrectFeedbackSeconds = Math.Max(0f, _resurrectFeedbackSeconds - deltaSeconds);
+        _overlayClock += deltaSeconds;
         _worldSounds.Update();
     }
 
@@ -373,6 +395,70 @@ public sealed class LevelSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// Draws full-color world-space overlays after the world pass: glowing resurrect shrine beacons while the player is a ghost,
+    /// plus the expanding light ring on resurrection.
+    /// </summary>
+    public void DrawWorldOverlay(Renderer2D renderer)
+    {
+        if (_player.IsGhost)
+        {
+            DrawGhostShrineBeacons(renderer);
+        }
+
+        if (_resurrectFeedbackSeconds > 0f)
+        {
+            var progress = 1f - _resurrectFeedbackSeconds / ResurrectFeedbackSeconds;
+            var alpha = (int)Math.Clamp(235f * (1f - progress), 0f, 235f);
+            var innerAlpha = (int)Math.Clamp(140f * (1f - progress), 0f, 140f);
+            renderer.DrawWorldDisk(_resurrectFeedbackCenter, float.Lerp(24f, 96f, progress), new Color4b(145, 240, 255, innerAlpha));
+            renderer.DrawWorldCircle(_resurrectFeedbackCenter, float.Lerp(28f, 150f, progress), new Color4b(235, 252, 255, alpha), 5f);
+            renderer.DrawWorldCircle(_resurrectFeedbackCenter, float.Lerp(16f, 115f, progress), new Color4b(95, 225, 255, alpha), 3f);
+        }
+    }
+
+    private void DrawGhostShrineBeacons(Renderer2D renderer)
+    {
+        var shrines = World.Level.SavePoints;
+        if (shrines.Count == 0) return;
+
+        var visible = renderer.View.VisibleWorldBounds;
+        var expanded = Rect2f.Create(visible.Min - new Vector2f(220f, 220f), visible.Max + new Vector2f(220f, 220f));
+        var pulse = 0.5f + 0.5f * MathF.Sin(_overlayClock * 4.5f);
+        var bob = MathF.Sin(_overlayClock * 4.5f) * 5f;
+        Span<Vector2f> orb = stackalloc Vector2f[4];
+        Span<Vector2f> beam = stackalloc Vector2f[4];
+
+        for (var i = 0; i < shrines.Count; i++)
+        {
+            var basePos = shrines[i].BasePosition;
+            var orbCenter = basePos + new Vector2f(0f, ShrineOrbHeight + bob);
+            if (!expanded.Contains(orbCenter)) continue;
+
+            // Soft vertical spirit light pillar rising from the shrine so it stands out against the greyscale world.
+            var pillarHalfWidth = float.Lerp(22f, 30f, pulse);
+            var pillarTop = orbCenter + new Vector2f(0f, 260f);
+            beam[0] = basePos + new Vector2f(-pillarHalfWidth, 8f);
+            beam[1] = basePos + new Vector2f(pillarHalfWidth, 8f);
+            beam[2] = pillarTop + new Vector2f(pillarHalfWidth * 0.45f, 0f);
+            beam[3] = pillarTop + new Vector2f(-pillarHalfWidth * 0.45f, 0f);
+            renderer.DrawWorldConvexPolygon(beam, new Color4b(78, 220, 255, (int)(28 + 16 * pulse)));
+
+            // Layered ethereal glow halos.
+            renderer.DrawWorldDisk(orbCenter, float.Lerp(82f, 98f, pulse), new Color4b(55, 205, 255, (int)(30 + 18 * pulse)));
+            renderer.DrawWorldDisk(orbCenter, float.Lerp(46f, 56f, pulse), new Color4b(115, 232, 255, (int)(68 + 28 * pulse)));
+            renderer.DrawWorldCircle(orbCenter, float.Lerp(32f, 64f, pulse), new Color4b(170, 245, 255, (int)(120 * (1f - pulse * 0.6f))), 2.5f);
+
+            // Vibrant colored diamond shrine orb cutting through the greyscale world.
+            orb[0] = orbCenter + new Vector2f(0f, 25f);
+            orb[1] = orbCenter + new Vector2f(19f, 0f);
+            orb[2] = orbCenter + new Vector2f(0f, -25f);
+            orb[3] = orbCenter + new Vector2f(-19f, 0f);
+            renderer.DrawWorldConvexPolygon(orb, new Color4b(72, 214, 255, 245), new Color4b(235, 252, 255, 255), 2.5f, StrokeUnits2D.Pixels);
+            renderer.DrawWorldDisk(orbCenter + new Vector2f(0f, 5f), 8f, new Color4b(245, 255, 255, 230));
+        }
+    }
+
     public void DrawDebug(Renderer2D renderer)
     {
         if (ShowTraversalDebug)
@@ -384,6 +470,11 @@ public sealed class LevelSession : IDisposable
     public void DrawHud(Renderer2D renderer)
     {
         if (!SuppressPlayerHud) PlayerHud.Draw(renderer, _player, _controls);
+        if (_player.IsGhost && !SuppressPlayerHud)
+        {
+            DrawGhostShrineIndicator(renderer);
+        }
+
         if (ShowsSaveResult)
         {
             renderer.DrawScreenLabel(_lastSaveSucceeded ? "SAVED" : "SAVE FAILED", new Vector2f(24f, 222f));
@@ -393,6 +484,63 @@ public sealed class LevelSession : IDisposable
         {
             _traversalDebug.DrawUI(renderer);
         }
+    }
+
+    /// <summary>When dead as a ghost and no resurrect shrine is on screen, points along the screen edge toward the nearest shrine.</summary>
+    private void DrawGhostShrineIndicator(Renderer2D renderer)
+    {
+        var shrines = World.Level.SavePoints;
+        if (shrines.Count == 0) return;
+
+        var visible = renderer.View.VisibleWorldBounds;
+        var playerPos = _player.Position;
+        var nearestDistanceSq = float.PositiveInfinity;
+        var nearestPos = Vector2f.Zero;
+
+        for (var i = 0; i < shrines.Count; i++)
+        {
+            var orbPos = shrines[i].BasePosition + new Vector2f(0f, ShrineOrbHeight);
+            if (visible.Contains(orbPos))
+            {
+                return;
+            }
+
+            var distSq = (orbPos - playerPos).LengthSquared();
+            if (distSq < nearestDistanceSq)
+            {
+                nearestDistanceSq = distSq;
+                nearestPos = orbPos;
+            }
+        }
+
+        var viewport = renderer.View.TargetBounds.Size;
+        if (viewport.X < 160f || viewport.Y < 160f) return;
+
+        var center = viewport * 0.5f;
+        var targetDevice = renderer.View.WorldToDevice(nearestPos);
+        var toTarget = targetDevice - center;
+        var length = toTarget.Length();
+        if (length < 1f) return;
+
+        var dir = toTarget / length;
+        const float margin = 64f;
+        var half = center - new Vector2f(margin, margin);
+        var scaleX = MathF.Abs(dir.X) > 1e-4f ? half.X / MathF.Abs(dir.X) : float.PositiveInfinity;
+        var scaleY = MathF.Abs(dir.Y) > 1e-4f ? half.Y / MathF.Abs(dir.Y) : float.PositiveInfinity;
+        var edgePos = center + dir * MathF.Min(scaleX, scaleY);
+
+        var pulse = 0.5f + 0.5f * MathF.Sin(_overlayClock * 5f);
+        var pill = new ScreenRectangle2D(edgePos.X - 24f, edgePos.Y - 24f, edgePos.X + 24f, edgePos.Y + 24f);
+        renderer.DrawScreenRoundedRectangle(pill, 24f, new Color4b(14, 24, 38, 210));
+        renderer.DrawScreenRoundedRectangle(pill, 24f, new Color4b(85, 224, 255, (int)(180 + 70 * pulse)), 2.5f);
+
+        // Draw a directional chevron arrow pointing toward the nearest shrine in world coordinates mapped back to device space.
+        var perp = new Vector2f(-dir.Y, dir.X);
+        Span<Vector2f> arrow = stackalloc Vector2f[3];
+        arrow[0] = renderer.View.DeviceToWorld(edgePos + dir * 13f);
+        arrow[1] = renderer.View.DeviceToWorld(edgePos - dir * 7f + perp * 9f);
+        arrow[2] = renderer.View.DeviceToWorld(edgePos - dir * 7f - perp * 9f);
+        renderer.DrawWorldConvexPolygon(arrow, new Color4b(135, 238, 255, 255), new Color4b(245, 255, 255, 255), 1.5f, StrokeUnits2D.Pixels);
     }
 
     private void UpdateJumpSound()

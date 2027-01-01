@@ -54,7 +54,7 @@ public static class LevelFiles
     }
 
     /// <summary>Everything a world needs to play a level: the level's content, and the player's size and abilities from the hero.</summary>
-    public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress)
+    public static WorldSetup CreateSetup(LevelData level, SavedProgress? progress, bool ghostDeath = false)
     {
         var things = level.PositionThings.Where(thing => ThingTypes.Require(thing.TypeKey).WorldKind is not null).Select(ThingTypes.ToRuntime).ToArray();
         return new(HeroTraversal(), level.TileMap, things)
@@ -64,6 +64,7 @@ public static class LevelFiles
             Objects = level.Objects,
             GiantTrees = level.GiantTrees,
             SavedProgress = progress,
+            GhostDeath = ghostDeath,
         };
     }
 

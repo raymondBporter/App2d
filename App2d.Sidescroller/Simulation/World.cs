@@ -26,6 +26,8 @@ public sealed record WorldSetup(Traversal Traversal, IChunkedTileMap2D TileMap, 
     public SpellTuning Spells { get; init; } = new();
     /// <summary>Ignored when it names a checkpoint the level no longer has, or health the player cannot have.</summary>
     public SavedProgress? SavedProgress { get; init; }
+    /// <summary>When true, dying leaves the player roaming as a ghost until they reach a resurrect shrine instead of auto-respawning.</summary>
+    public bool GhostDeath { get; init; }
 
     public WorldSetup Validate()
     {
@@ -112,8 +114,19 @@ public sealed class World : IDisposable
         Player.Died += () =>
         {
             Dismount(hop: false);
-            Arsenal.Director.PlayDeath();
-            Arsenal.SyncPose(0, Player.Facing);
+            if (Setup.GhostDeath)
+            {
+                Combat.Statuses.ClearFor(Player.Id);
+                Player.EnterGhost();
+                Arsenal.SyncPose(0, Player.Facing);
+                _ = Level.UpdateSavePoints(Player.Body.Collider);
+            }
+            else
+            {
+                Arsenal.Director.PlayDeath();
+                Arsenal.SyncPose(0, Player.Facing);
+            }
+
             _events.Add(new PlayerDied());
         };
         Player.Blocked += position => _events.Add(new PlayerBlocked(position) { Weapon = Arsenal.GuardWeapon });
@@ -171,7 +184,7 @@ public sealed class World : IDisposable
         Level.UpdateStreaming(Player.Position);
         Level.UpdateWorldMotion(dt);
         Player.BeginFrame(dt);
-        Level.Enemies.Update(dt, Player.Position, Combat.Statuses.Has(Player.Id, StatusEffectKind.Curse));
+        Level.Enemies.Update(dt, Player.Position, Combat.Statuses.Has(Player.Id, StatusEffectKind.Curse), targetAlive: !Player.IsGhost);
         var restarting = RestartSeconds > 0f;
         if (restarting)
         {
@@ -205,7 +218,14 @@ public sealed class World : IDisposable
             AfterDamage?.Invoke(command);
             if (!Player.IsAlive)
             {
-                RestartSeconds = DeathRestartSeconds;
+                if (Player.IsGhost)
+                {
+                    UpdateGhostProgress();
+                }
+                else
+                {
+                    RestartSeconds = DeathRestartSeconds;
+                }
             }
             else
             {
@@ -332,6 +352,34 @@ public sealed class World : IDisposable
         {
             RespawnPlayer();
         }
+    }
+
+    private void UpdateGhostProgress()
+    {
+        if (Level.UpdateSavePoints(Player.Body.Collider) is { } shrine)
+        {
+            ResurrectPlayer(shrine);
+            return;
+        }
+
+        if (Player.Position.Y < Level.TileMap.WorldBounds.Min.Y - FallOutDepth)
+        {
+            Player.Body.Position = Respawn.Position;
+            Player.Body.LinearVelocity = Vector2f.Zero;
+            Level.UpdateStreaming(Respawn.Position);
+            _ = Level.UpdateSavePoints(Player.Body.Collider);
+        }
+    }
+
+    private void ResurrectPlayer(LevelThing shrine)
+    {
+        RestartSeconds = 0f;
+        Combat.Statuses.ClearFor(Player.Id);
+        Player.Resurrect();
+        Respawn = new(shrine.Position, Player.Health.BaseMaximum, shrine.ThingId);
+        Level.SetActiveSavePoint(shrine.ThingId);
+        Arsenal.SyncPose(0, Player.Facing);
+        _events.Add(new PlayerResurrected(Player.Position));
     }
 
     private void RespawnPlayer()

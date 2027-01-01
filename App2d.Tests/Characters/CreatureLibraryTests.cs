@@ -54,6 +54,7 @@ public sealed class CreatureLibraryTests
         CheckArt(PersonSkeleton.Skeleton, UndeadBody.Build(), [HumanoidClips.Walk]);
         CheckArt(PersonSkeleton.Skeleton, ZombieBody.BuildDiseased(), [ZombieClips.Idle, ZombieClips.Walk, ZombieClips.Swipe]);
         CheckArt(PersonSkeleton.Skeleton, MutantBody.Build(), [HumanoidClips.Idle, HumanoidClips.HeavyWalk, HumanoidClips.RightPunch, HumanoidClips.LeftPunch]);
+        CheckArt(PersonSkeleton.Build(1, .94f, 1, .82f), LichBody.Build(), [LichClips.Idle, LichClips.Walk, LichClips.Cast]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Earth(), [HumanoidClips.HeavyWalk]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Fire(), [HumanoidClips.EnergyBlast]);
         CheckArt(PersonSkeleton.Skeleton, ElementalBodies.Water(), [HumanoidClips.EnergyBlast]);

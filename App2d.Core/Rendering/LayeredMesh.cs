@@ -140,6 +140,16 @@ public sealed partial class LayeredMesh(int initialCapacity = 32768)
         TransformByEffects(effects, time);
     }
 
+    internal void Desaturate(float amount)
+    {
+        if (amount <= 0f || Count == 0) return;
+        var vertices = _geometry.EditAttributes(0);
+        for (var i = 0; i < vertices.Length; i++)
+        {
+            vertices[i] = vertices[i] with { Color = vertices[i].Color.Desaturate(amount) };
+        }
+    }
+
     // In a method of its own: the lambda captures its parameters, and that closure is made on entry, before any early
     // return. Left in ApplyVertexEffects it cost every character 32 bytes a frame, effects or not.
     private void TransformByEffects(ImmutableArray<MeshVertexEffect2D> effects, float time) =>

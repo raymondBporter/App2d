@@ -33,9 +33,17 @@ public sealed partial class Renderer2D : IDisposable
     private bool _frameActive;
     private bool _disposed;
     private float _effectTime;
+    private float _desaturation;
 
     /// <summary>The view captured at the start of the frame, or the current parallax view while drawing a layer.</summary>
     public FrameView2D View { get; private set; }
+
+    /// <summary>How strongly subsequent draws are desaturated toward single-channel greyscale: 0 is full color, 1 is monochrome. Reset to 0 at <see cref="BeginFrame(int, int, float)"/>.</summary>
+    public float Desaturation
+    {
+        get => _desaturation;
+        set => _desaturation = Realf.Clamp01(Ensure.Finite(value));
+    }
 
     public Renderer2D(Camera2D camera, GraphicsDevice device)
     {
@@ -54,6 +62,7 @@ public sealed partial class Renderer2D : IDisposable
         Ensure.Positive(width);
         Ensure.Positive(height);
         _effectTime = Ensure.Finite(timeSeconds);
+        _desaturation = 0f;
         _camera.SetViewport(width, height);
         View = _camera.GetFrameView();
         _device.Viewport = new Viewport(0, 0, width, height);
@@ -83,7 +92,7 @@ public sealed partial class Renderer2D : IDisposable
     {
         RequireFrame();
         Flush();
-        _device.Clear(color);
+        _device.Clear(ApplyDesaturation(color));
     }
 
     /// <summary>Device pixels per world unit for the current camera, for strokes that should scale with zoom.</summary>
@@ -159,7 +168,40 @@ public sealed partial class Renderer2D : IDisposable
             sampler = new SamplerState { AddressU = key.X, AddressV = key.Y, Filter = key.Filter };
             _samplers.Add(key, sampler);
         }
-        SelectBatch(resident.Texture, sampler);
+
+        var selected = resident.Texture;
+        if (_desaturation >= 0.5f)
+        {
+            if (resident.GreyscaleTexture is null)
+            {
+                var gpu = new GpuTexture(_device, texture.Width, texture.Height, false, SurfaceFormat.Color);
+                try
+                {
+                    var pixels = texture.CopyPixels();
+                    for (var i = 0; i < pixels.Length; i++)
+                    {
+                        var grey = pixels[i].Desaturate();
+                        pixels[i] = Color4b.FromNonPremultiplied(grey.R, grey.G, grey.B, grey.A);
+                    }
+
+                    gpu.SetData(pixels);
+                }
+                catch
+                {
+                    gpu.Dispose();
+                    throw;
+                }
+
+                resident.GreyscaleTexture = gpu;
+                var extraBytes = (long)texture.Width * texture.Height * 4;
+                resident.Bytes += extraBytes;
+                _textureBytes += extraBytes;
+            }
+
+            selected = resident.GreyscaleTexture;
+        }
+
+        SelectBatch(selected, sampler);
     }
 
     private void SelectBatch(GpuTexture? texture, SamplerState? sampler)
@@ -221,11 +263,16 @@ public sealed partial class Renderer2D : IDisposable
         _vertices[_vertexCount++] = c;
     }
 
-    private static VertexPositionColorTexture Vertex(Vector2f point, Color4b color, Vector2f uv = default) =>
-        new(new XnaVector3(point.X, point.Y, 0),
-            Color4b.FromNonPremultiplied(color.R, color.G, color.B, color.A), new XnaVector2(uv.X, uv.Y));
+    private Color4b ApplyDesaturation(Color4b color) => _desaturation <= 0f ? color : color.Desaturate(_desaturation);
 
-    private static VertexPositionColorTexture MaterialVertex(Vector2f local, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
+    private VertexPositionColorTexture Vertex(Vector2f point, Color4b color, Vector2f uv = default)
+    {
+        color = ApplyDesaturation(color);
+        return new(new XnaVector3(point.X, point.Y, 0),
+            Color4b.FromNonPremultiplied(color.R, color.G, color.B, color.A), new XnaVector2(uv.X, uv.Y));
+    }
+
+    private VertexPositionColorTexture MaterialVertex(Vector2f local, Matrix3x2 matrix, Rect2f bounds, IShader2D shader)
     {
         var uv = Vector2f.Zero;
         switch (shader)
@@ -402,7 +449,7 @@ public sealed partial class Renderer2D : IDisposable
             return;
         }
 
-        if (_batchTexture == resident.Texture)
+        if (_batchTexture == resident.Texture || _batchTexture == resident.GreyscaleTexture)
         {
             Flush();
             _batchTexture = null;
@@ -411,6 +458,7 @@ public sealed partial class Renderer2D : IDisposable
         _textureBytes -= resident.Bytes;
         _recentTextures.Remove(resident.Node);
         resident.Texture.Dispose();
+        resident.GreyscaleTexture?.Dispose();
     }
 
     public void Dispose()
@@ -440,5 +488,11 @@ public sealed partial class Renderer2D : IDisposable
     }
 
     private readonly record struct SamplerKey(TextureAddressMode X, TextureAddressMode Y, TextureFilter Filter);
-    private sealed record Residency(GpuTexture Texture, LinkedListNode<Texture2D> Node, long Bytes);
+    private sealed class Residency(GpuTexture texture, LinkedListNode<Texture2D> node, long bytes)
+    {
+        public GpuTexture Texture { get; } = texture;
+        public GpuTexture? GreyscaleTexture { get; set; }
+        public LinkedListNode<Texture2D> Node { get; } = node;
+        public long Bytes { get; set; } = bytes;
+    }
 }

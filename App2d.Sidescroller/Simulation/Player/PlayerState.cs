@@ -35,6 +35,8 @@ public readonly record struct PlayerState(
     public SpellState Spells { get; init; } = SpellState.Empty;
     public bool IsGuarding { get; init; }
     public bool IsMounted { get; init; }
+    /// <summary>Whether the player has died and is roaming as a ghost looking for a resurrect shrine.</summary>
+    public bool IsGhost { get; init; }
     /// <summary>Where the hips rest on the mount, in world units. Only while <see cref="IsMounted"/>.</summary>
     public Vector2f Seat { get; init; }
 

@@ -93,6 +93,10 @@ public sealed partial class Renderer2D
         _characterMesh.PixelsPerUnit = MathF.Sqrt(MathF.Abs(localToDevice.GetDeterminant()));
         paint(_characterMesh, state);
         _characterMesh.ApplyVertexEffects(vertexEffects, _effectTime);
+        if (_desaturation > 0f)
+        {
+            _characterMesh.Desaturate(_desaturation);
+        }
 
         LayeredMesh? underlay = null;
         if (swoosh is { IsVisible: true })
@@ -101,6 +105,11 @@ public sealed partial class Renderer2D
             swoosh.Build(_swooshMesh);
             if (_swooshMesh.Count > 0)
             {
+                if (_desaturation > 0f)
+                {
+                    _swooshMesh.Desaturate(_desaturation);
+                }
+
                 underlay = _swooshMesh;
             }
         }

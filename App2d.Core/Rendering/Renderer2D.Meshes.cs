@@ -50,7 +50,9 @@ public sealed partial class Renderer2D
 
     private void DrawMeshCore(TriangleMesh2D mesh, Matrix3x2 localToDevice, Rect2f bounds, IShader2D material)
     {
-        if (!TryGetMeshStyle(material, out var style))
+        if (!TryGetMeshStyle(material, out var style)
+            || (_desaturation > 0f && material is LinearGradientShader)
+            || (_desaturation > 0f && material is TextureShader2D textured && (textured.BaseColor.R != textured.BaseColor.G || textured.BaseColor.G != textured.BaseColor.B)))
         {
             foreach (var triangle in mesh.Triangles)
             {
@@ -78,7 +80,7 @@ public sealed partial class Renderer2D
             if (material is SolidColorShader solid)
             {
                 // BasicEffect premultiplies diffuse RGB by Alpha before applying vertex colors.
-                var color = solid.BaseColor.ToVector4();
+                var color = ApplyDesaturation(solid.BaseColor).ToVector4();
                 _effect.DiffuseColor = new XnaVector3(color.X, color.Y, color.Z);
                 _effect.Alpha = color.W;
             }

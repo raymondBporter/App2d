@@ -37,6 +37,21 @@ public static class ColorExtensions
     public static Color4b Multiply(this Color4b color, Color4b? tint) => tint is not { } t ? color
         : new((byte)(color.R * t.R / 255), (byte)(color.G * t.G / 255), (byte)(color.B * t.B / 255), (byte)(color.A * t.A / 255));
 
+    /// <summary>Blends RGB toward Rec. 601 luminance (single-channel greyscale) by <paramref name="amount"/> in [0, 1], preserving alpha.</summary>
+    public static Color4b Desaturate(this Color4b color, float amount = 1f)
+    {
+        Ensure.Finite(amount);
+        amount = Realf.Clamp01(amount);
+        if (amount <= 0f) return color;
+        var luma = (byte)Math.Clamp((int)(color.R * 0.299f + color.G * 0.587f + color.B * 0.114f + 0.5f), 0, 255);
+        if (amount >= 1f) return new(luma, luma, luma, color.A);
+        return new(
+            (byte)Math.Clamp((int)(color.R + (luma - color.R) * amount + 0.5f), 0, 255),
+            (byte)Math.Clamp((int)(color.G + (luma - color.G) * amount + 0.5f), 0, 255),
+            (byte)Math.Clamp((int)(color.B + (luma - color.B) * amount + 0.5f), 0, 255),
+            color.A);
+    }
+
     /// <summary>Parses an opaque #RRGGBB color.</summary>
     public static Color4b FromHexRgb(string hex)
     {

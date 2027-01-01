@@ -221,7 +221,7 @@ public sealed partial class Enemy : ICombatant
         _comboStep = 0;
     }
 
-    public void Update(float dt, Vector2f targetPosition, bool targetCursed = false)
+    public void Update(float dt, Vector2f targetPosition, bool targetCursed = false, bool targetAlive = true)
     {
         if (!_enabled)
         {
@@ -248,6 +248,26 @@ public sealed partial class Enemy : ICombatant
         {
             _followingSlope = false;
             if (_flight is null) Body.GravityScale = 1f;
+            return;
+        }
+
+        if (!targetAlive)
+        {
+            EndCombo();
+            _retreatRemaining = 0f;
+            if (_flight is not null)
+            {
+                Body.LinearVelocity = Vector2f.Zero;
+            }
+            else if (_animator.Action is null)
+            {
+                Body.LinearVelocity = new(0f, Body.LinearVelocity.Y);
+                FollowSlope(dt);
+            }
+            else
+            {
+                Body.LinearVelocity = new(0f, Body.LinearVelocity.Y);
+            }
             return;
         }
 

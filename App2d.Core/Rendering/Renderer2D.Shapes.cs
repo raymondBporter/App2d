@@ -348,6 +348,7 @@ public sealed partial class Renderer2D : ICanvas2D
         SelectBatch(null, null);
 
         var matrix = View.WorldToDeviceMatrix;
+        color = ApplyDesaturation(color);
         var premul = Color4b.FromNonPremultiplied(color.R, color.G, color.B, color.A);
         var p0L = Vector2f.Transform(left[0], matrix);
         var p0R = Vector2f.Transform(right[0], matrix);
