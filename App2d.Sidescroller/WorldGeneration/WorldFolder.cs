@@ -20,11 +20,14 @@ public static class WorldFolder
     public static void GenerateOverworld(string folder, ulong seed, string layout) =>
         Write(folder, WorldGenerator.Create(Overworld.Plan(seed, layout), LevelFiles.HeroTraversal()));
 
+    internal const string ClimbAndDashHint = "{Up} climb  /  {Dash} dash";
+    internal const string GamepadClimbAndDashHint = "Left stick up to climb  /  {Dash} dash";
+
     /// <summary>The keys that the first zones tell the player about, because nothing else in the world does.</summary>
     private static readonly ImmutableArray<(string Hint, string GamepadHint)> KeyHints =
     [
         ("{Jump} jump  /  {LeftWeapon} left hand  /  {RightWeapon} right hand", ""),
-        ("{Up} climb  /  {Dash} dash", "Left stick up to climb  /  {Dash} dash"),
+        (ClimbAndDashHint, GamepadClimbAndDashHint),
     ];
 
     internal static void Write(string folder, GeneratedWorld world)
