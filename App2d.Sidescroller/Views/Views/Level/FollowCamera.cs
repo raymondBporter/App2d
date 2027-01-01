@@ -46,24 +46,26 @@ public sealed class FollowCamera
         Reset(initialPlayerPosition);
     }
 
-    public void Update(Vector2f playerPosition, Vector2f playerVelocity, bool isGrounded, float deltaSeconds)
+    public void Update(Vector2f playerPosition, Vector2f playerVelocity, bool isGrounded, float deltaSeconds, bool isClimbingLadder = false)
     {
         if (deltaSeconds <= 0f)
         {
             return;
         }
 
-        if (isGrounded)
+        // A rung supports the player even at rest. Don't pull the view back to the floor above the shaft.
+        var supported = isGrounded || isClimbingLadder;
+        if (supported)
         {
             _lastGroundedPlayerY = playerPosition.Y;
         }
 
         var halfView = _camera.VisibleWorldBounds.HalfSize;
         UpdateLookAhead(playerVelocity.X, halfView.X, deltaSeconds);
-        UpdateVerticalFraming(playerVelocity.Y, isGrounded, deltaSeconds);
+        UpdateVerticalFraming(playerVelocity.Y, supported, deltaSeconds);
 
         var focus = new Vector2f(playerPosition.X + _lookAhead, GetVerticalFocus(playerPosition));
-        var verticalDeadZone = halfView.Y * float.Lerp(VerticalDeadZoneViewportRatio, FallingVerticalDeadZoneViewportRatio, _fallBlend);
+        var verticalDeadZone = halfView.Y * float.Lerp(VerticalDeadZoneViewportRatio, FallingVerticalDeadZoneViewportRatio, isClimbingLadder ? 1f : _fallBlend);
         var target = new Vector2f(
             KeepInsideDeadZone(_followPosition.X, focus.X, halfView.X * HorizontalDeadZoneViewportRatio),
             KeepInsideDeadZone(_followPosition.Y, focus.Y, verticalDeadZone));

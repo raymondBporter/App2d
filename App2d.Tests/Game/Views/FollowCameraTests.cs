@@ -135,6 +135,31 @@ public sealed class SideScrollerCamera2DTests
         Assert.True(camera.Position.X < 0f);
     }
 
+    [Theory]
+    [InlineData(120f)]
+    [InlineData(180f)]
+    public void StoppingOnALadderKeepsTheClimberInView(float speed)
+    {
+        var (controller, camera) = CreateCamera();
+        camera.SetViewport(1920, 1080);
+        const float dt = 1f / 60f;
+        var position = Vector2f.Zero;
+        var velocity = new Vector2f(0f, -speed);
+        // Descend farther than half a screen, then rest on the same rung for three seconds.
+        while (position.Y > -534f)
+        {
+            position += velocity * dt;
+            controller.Update(position, velocity, false, dt, isClimbingLadder: true);
+            Assert.True(camera.VisibleWorldBounds.Min.Y < position.Y - 34f);
+        }
+
+        for (var frame = 0; frame < 180; frame++)
+        {
+            controller.Update(position, Vector2f.Zero, false, dt, isClimbingLadder: true);
+            Assert.True(camera.VisibleWorldBounds.Min.Y < position.Y - 34f);
+        }
+    }
+
     private static (FollowCamera Controller, Camera2D Camera) CreateCamera(
         Vector2f? initialPlayerPosition = null)
     {
