@@ -146,8 +146,25 @@ level, the player and the enemies directly and react to those events.
 
 ### Making, changing and keeping a world
 
-The game plays one large world of 12 zones, which a generator makes from a seed. In a Debug build, press `F1` and choose **World** to
-make another one or to change this one. The game waits meanwhile, and `F1` goes back to playing.
+World 1 is one continuous road through 23 named areas. In a Debug build, press `F1` and choose **World** to
+edit it or try a new layout. The game waits meanwhile, and `F1` goes back to playing.
+
+- **Move places** by reordering [overworld.json](Assets/Static/levels/overworld.json). Each entry has a unique name,
+  a kind, a width in 32-tile chunks and the height of its central clearing in tiles. The generator joins the clearings
+  with ramps. If a climb is too steep, widen either area or bring their heights closer together. Keep the name to
+  keep its random seeds. An optional `entrance` draws a barred gate for a future dungeon.
+- **Tune fights** in [encounters.json](Assets/Static/levels/encounters.json). Lower `tilesPerEnemy` for more enemies.
+  The target is the area width divided by that number, rounded and capped by `limit`. Each weight is relative to
+  the others in its pool. Available space and safe distances can reduce the count. Towns skip enemy generation.
+  After changing this file, use **Reroll enemies** on the World tab. These are initial placements. No timer runs.
+- **Preview a layout** with an unused seed in the editor or run the command below in the repository root.
+  The output folder must be new. Inspect its `picture.png` and try it with `--level`. A full rebuild replaces hand
+  edits, so keep a copy of the current folder before replacing the four generated files in `Assets/Static/levels/world-1`.
+
+```powershell
+dotnet run --project App2d -- --generate-overworld "$PWD/Assets/Static/levels/overworld.json" "$PWD/artifacts/layout-preview" 1
+dotnet run --project App2d -- --level "$PWD/artifacts/layout-preview/world.json"
+```
 
 - **Make:** type a seed and press **New world**, or press **Next seed** until you like the start. New worlds go to
   `artifacts/worlds/world-<seed>`, which git ignores. A seed that you used before opens its world as you left it.
@@ -156,7 +173,7 @@ make another one or to change this one. The game waits meanwhile, and `F1` goes 
 - **Change by hand:** paint tiles and place things on the other two tabs. Every change is saved at once, and `Ctrl+Z` takes it back.
 - **Slopes** rise or fall one tile from left to right. In **Tiles**, paint **Slope up** or **Slope down** across a row.
   Five adjacent matching tiles make a single 5:1 ramp. Start the next run one row higher or lower to keep going.
-  The opening stretch of `world-1` has examples just past the first save point and beyond the arch.
+  Splitrock Pass has long runs of connected ramps.
   **Check world** still treats each slope tile as a full block.
 - **Make a zone again:** the tab names the zone you are in. **Reroll ground** replaces everything in it. If you changed the zone by hand,
   it asks first, and keeps the map from before as `level.before-reroll.db` until you reroll such a zone again. A zone that you did not
@@ -170,7 +187,10 @@ make another one or to change this one. The game waits meanwhile, and `F1` goes 
 
 A world is a folder. `world.json` has its name, the text of its briefing screen, its camera zoom and backdrop, and what the generator
 planned. `zones.json` names its zones and the tips shown in each. `level.db` is the map with everything in it, and `picture.png` shows it.
-The generator is in `WorldGeneration`. A new kind of zone is one more entry in [Recipes](App2d/WorldGeneration/Recipes.cs).
+The area catalog is in [Overworld](App2d.Sidescroller/WorldGeneration/Overworld.cs). Append new kinds to preserve the
+tile indices in existing maps. [Terrain colors](App2d.Sidescroller/WorldGeneration/AreaPalette.cs),
+[decorations](App2d.Sidescroller/Views/Views/Level/AreaArt.cs) and
+[parallax](App2d.Sidescroller/Views/Views/Level/AreaBackdrop.cs) can change without regenerating terrain.
 
 ### Adding an enemy
 

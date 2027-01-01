@@ -8,6 +8,7 @@ using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Library.Actors.Snakes;
 using App2d.Core.Library.Actors.Toads;
 using App2d.Core.Library.Equipment.Armor;
+using System.Collections.Immutable;
 
 namespace App2d.Cast;
 
@@ -16,12 +17,15 @@ public static partial class Roster
 {
     private const string BullKey = "bull";
     private const string BearKey = "bear";
+    private const string GrizzlyBearKey = "grizzly-bear";
+    private const string PolarBearKey = "polar-bear";
     private const string WolfKey = "wolf";
     private const string GiantToadKey = "giant-toad";
     private const string GiantRatKey = "giant-rat";
     private const string RatmanKey = "ratman";
     private const string LizardmanKey = "lizardman";
     private const string GiantSnakeKey = "giant-snake";
+    private const string AlligatorKey = "alligator";
     private const string HawkKey = "hawk";
 
     /// <summary>A brown bull that lowers its head and charges.</summary>
@@ -84,16 +88,18 @@ public static partial class Roster
     }
 
     public static EnemyType Bear => ResolveEnemy(BearKey);
+    public static EnemyType GrizzlyBear => ResolveEnemy(GrizzlyBearKey);
+    public static EnemyType PolarBear => ResolveEnemy(PolarBearKey);
 
-    private static EnemyType CreateBear()
+    private static EnemyType CreateBear(string key, string name, ImmutableArray<Attachment> body, Color4b editorColor)
     {
         var swipe = QuadrupedClips.Swipe;
         var pounce = QuadrupedClips.Pounce;
         var character = new Combatant
         {
-            Name = BearKey,
+            Name = key,
             Skeleton = QuadrupedSkeleton.Bear,
-            Body = CreatureBodies.Bear,
+            Body = body,
             Roles = new Dictionary<string, SkeletonClip2D>
             {
                 [CharacterAnimator.Idle] = QuadrupedClips.Idle,
@@ -116,7 +122,7 @@ public static partial class Roster
             ],
             Movement = Rectangle2D.FromSize(2.05f, 1.5f, new(-.1f, .75f)),
         };
-        return new("Bear", character, new()
+        return new(name, character, new()
         {
             WalkSpeed = 1.3f,
             Range = 1.45f,
@@ -128,7 +134,7 @@ public static partial class Roster
         {
             Health = 12,
             KnockbackResistance = 2f,
-            EditorColor = new(125, 83, 59)
+            EditorColor = editorColor
         };
     }
 
@@ -263,6 +269,42 @@ public static partial class Roster
         };
         var type = CreateHumanoid(resources, lizardman, [.. CreatureBodies.Lizardman, .. armor]);
         return seed is null ? type with { Loadout = value => CreateLizardman(resources, value) } : type;
+    }
+
+    public static EnemyType Alligator => ResolveEnemy(AlligatorKey);
+
+    private static EnemyType CreateAlligator()
+    {
+        var bite = QuadrupedClips.Chomp;
+        var character = new Combatant
+        {
+            Name = AlligatorKey,
+            Skeleton = QuadrupedSkeleton.Alligator,
+            Body = CreatureBodies.Alligator,
+            Roles = new Dictionary<string, SkeletonClip2D>
+            {
+                [CharacterAnimator.Idle] = QuadrupedClips.Idle,
+                [CharacterAnimator.Walk] = ScaleClip(QuadrupedClips.Walk, .5f),
+                [CharacterAnimator.Hit] = QuadrupedClips.Hit,
+                [CharacterAnimator.Death] = QuadrupedClips.Death,
+            },
+            Actions =
+            [
+                new(CharacterAnimator.Attack, bite)
+                {
+                    Hits = [Hit("bite", bite, "strike", "recover", "bite", new(2, "heavy"))],
+                    Cues = [Cue("snap", bite, "strike", "swing")],
+                },
+            ],
+            Movement = Rectangle2D.FromSize(2.4f, 1.25f, new(0, .625f)),
+        };
+        return new("Alligator", character, new()
+        {
+            WalkSpeed = 1.05f, Range = 2.15f, VerticalRange = 1f, Cooldown = 1.1f, RespectTerrain = true,
+        })
+        {
+            Health = 6, KnockbackResistance = 1.4f, EditorColor = new(83, 135, 71)
+        };
     }
 
     public static EnemyType GiantSnake => ResolveEnemy(GiantSnakeKey);

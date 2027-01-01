@@ -392,7 +392,8 @@ public sealed class VegetationView : IDisposable
     }
 
     /// <summary>The leafy procedural trees would contradict a dead wasteland.</summary>
-    private static bool GrowsTrees(string tileset) => !tileset.StartsWith("ink-wasteland-", StringComparison.Ordinal);
+    private static bool GrowsTrees(string tileset) => !tileset.StartsWith("ink-wasteland-", StringComparison.Ordinal)
+        && !tileset.StartsWith("area-", StringComparison.Ordinal);
 
     private static VegetationStyle Style(string tileset, float size)
     {

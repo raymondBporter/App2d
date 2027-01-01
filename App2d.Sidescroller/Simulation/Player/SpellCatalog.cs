@@ -61,6 +61,9 @@ public static class SpellCatalog
         new(SpellId.MagicDart, SpellDelivery.Projectile, static t => new(t.MagicDartCost, t.MagicDartSeconds, t.MagicDartDamage))
     ];
 
+    internal static ImmutableArray<SpellDefinition> Offensive { get; } =
+        [.. All.Where(spell => !spell.IsSelfCast && spell.Delivery != SpellDelivery.None)];
+
     private static readonly Dictionary<SpellId, SpellDefinition> ById = All.ToDictionary(spell => spell.Id);
 
     public static SpellDefinition Get(SpellId id) => ById.GetValueOrDefault(id, Empty);

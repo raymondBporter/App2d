@@ -7,8 +7,9 @@ namespace App2d.Core.Library.Actors.Quadrupeds;
 /// <summary>Shared four-legged animations. Moves and limb targets are offsets from each animal's rest pose.</summary>
 public static partial class QuadrupedClips
 {
-    private static readonly Interpolator<Vector2f, float> Smooth = Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
-    private static readonly Interpolator<float, float> SmoothTurn = Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
+    // Clips in other partial files can initialize before the fields in this file.
+    private static Interpolator<Vector2f, float> Smooth => Interpolation.Default<Vector2f, float>().WithProgress(Easingf.Smooth);
+    private static Interpolator<float, float> SmoothTurn => Interpolation.ShortestAngle<float>().WithProgress(Easingf.Smooth);
     private static Interpolator<Vector2f, float> Cubic(Vector2f c1, Vector2f c2) => Interpolation.Cubic(c1, c2);
 
     /// <summary>The far front and near hind feet move together through the charge.</summary>

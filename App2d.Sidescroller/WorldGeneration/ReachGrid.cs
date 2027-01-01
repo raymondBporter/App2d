@@ -13,6 +13,7 @@ internal enum ReachCell : byte
     Plank = 2,
     Ladder = 4,
     Spikes = 8,
+    Slope = 16,
 }
 
 /// <summary>The flat top of a giant tree's branch, as a plank from one place to another in tiles, carried by the cells of a row.</summary>
@@ -74,6 +75,7 @@ internal sealed class ReachGrid(int left, int width, int height)
     }
 
     public static ReachCell CellOf(TileKind2D kind) =>
+        (kind.IsSlope() ? ReachCell.Slope : ReachCell.Open) |
         (kind.IsOneWay() ? ReachCell.Plank : kind.IsSolid() ? ReachCell.Solid : ReachCell.Open) |
         (kind.IsLadder() || kind.IsSolid() && kind.IsGrippable() ? ReachCell.Ladder : ReachCell.Open) |
         (kind.IsSpikes() ? ReachCell.Spikes : ReachCell.Open);

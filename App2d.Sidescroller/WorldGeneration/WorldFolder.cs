@@ -17,6 +17,9 @@ public static class WorldFolder
     public const string MapFile = "level.db";
     public const string PictureFile = "picture.png";
 
+    public static void GenerateOverworld(string folder, ulong seed, string layout) =>
+        Write(folder, WorldGenerator.Create(Overworld.Plan(seed, layout), LevelFiles.HeroTraversal()));
+
     /// <summary>The keys that the first zones tell the player about, because nothing else in the world does.</summary>
     private static readonly ImmutableArray<(string Hint, string GamepadHint)> KeyHints =
     [
@@ -73,7 +76,8 @@ public static class WorldFolder
         var document = new WorldFile.WorldDocument(1, [new("world", name, -1, [new("world", name, 0, MapFile)])])
         {
             Name = name,
-            Briefing = "Caves below, and mountains, treetops and towers above.",
+            Briefing = plan.Zones[0].Plateau is null ? "Caves below, and mountains, treetops and towers above."
+                : $"From {plan.Zones[0].Name} to {plan.Zones[^1].Name}. Look for paths above and below the road.",
             Generator = plan,
         };
         AtomicFile.WriteAllText(Path.Combine(folder, ManifestFile), JsonSerializer.Serialize(document, JsonProfiles.World));

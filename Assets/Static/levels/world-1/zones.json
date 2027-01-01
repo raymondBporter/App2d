@@ -3,71 +3,141 @@
   "zones": [
     {
       "id": "zone-1",
-      "name": "Thornroot",
+      "name": "Hearthwick",
       "minX": 0,
       "minY": 0,
-      "maxX": 14336,
+      "maxX": 3072,
       "maxY": 9600,
       "priority": 0,
-      "theme": "prehistoric",
+      "theme": "medieval",
       "hint": "{Jump} jump  /  {LeftWeapon} left hand  /  {RightWeapon} right hand"
     },
     {
       "id": "zone-2",
-      "name": "Stonewatch",
-      "minX": 14336,
+      "name": "Amber Fields",
+      "minX": 3072,
       "minY": 0,
-      "maxX": 26624,
+      "maxX": 11264,
       "maxY": 9600,
       "priority": 0,
-      "theme": "medieval",
+      "theme": "prehistoric",
       "hint": "{Up} climb  /  {Dash} dash",
       "gamepadHint": "Left stick up to climb  /  {Dash} dash"
     },
     {
       "id": "zone-3",
-      "name": "Amber Hollows",
-      "minX": 26624,
+      "name": "Thornroot",
+      "minX": 11264,
       "minY": 0,
-      "maxX": 37888,
+      "maxX": 20480,
       "maxY": 9600,
       "priority": 0,
       "theme": "prehistoric"
     },
     {
       "id": "zone-4",
-      "name": "Glasswaste",
-      "minX": 37888,
+      "name": "Greenhollow",
+      "minX": 20480,
       "minY": 0,
-      "maxX": 49152,
-      "maxY": 9600,
-      "priority": 0,
-      "theme": "wasteland"
-    },
-    {
-      "id": "zone-5",
-      "name": "The Long Wall",
-      "minX": 49152,
-      "minY": 0,
-      "maxX": 60416,
+      "maxX": 23552,
       "maxY": 9600,
       "priority": 0,
       "theme": "medieval"
     },
     {
-      "id": "zone-6",
-      "name": "Fernwood",
-      "minX": 60416,
+      "id": "zone-5",
+      "name": "The Old Growth",
+      "minX": 23552,
       "minY": 0,
-      "maxX": 74752,
+      "maxX": 31744,
       "maxY": 9600,
       "priority": 0,
       "theme": "prehistoric"
     },
     {
+      "id": "zone-6",
+      "name": "The Quiet Acre",
+      "minX": 31744,
+      "minY": 0,
+      "maxX": 35840,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
       "id": "zone-7",
-      "name": "King\u0027s Road",
-      "minX": 74752,
+      "name": "Blackwater Fen",
+      "minX": 35840,
+      "minY": 0,
+      "maxX": 46080,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-8",
+      "name": "Reedhaven",
+      "minX": 46080,
+      "minY": 0,
+      "maxX": 49152,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-9",
+      "name": "The Sunk Road",
+      "minX": 49152,
+      "minY": 0,
+      "maxX": 57344,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-10",
+      "name": "Redgrass Downs",
+      "minX": 57344,
+      "minY": 0,
+      "maxX": 65536,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "prehistoric"
+    },
+    {
+      "id": "zone-11",
+      "name": "Cutpurse Camp",
+      "minX": 65536,
+      "minY": 0,
+      "maxX": 69632,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "wasteland"
+    },
+    {
+      "id": "zone-12",
+      "name": "Kingsbridge",
+      "minX": 69632,
+      "minY": 0,
+      "maxX": 75776,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-13",
+      "name": "The Brass Dunes",
+      "minX": 75776,
+      "minY": 0,
+      "maxX": 86016,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "wasteland"
+    },
+    {
+      "id": "zone-14",
+      "name": "Sundial",
+      "minX": 86016,
       "minY": 0,
       "maxX": 89088,
       "maxY": 9600,
@@ -75,54 +145,94 @@
       "theme": "medieval"
     },
     {
-      "id": "zone-8",
-      "name": "The Last Exchange",
+      "id": "zone-15",
+      "name": "Glass Canyon",
       "minX": 89088,
       "minY": 0,
-      "maxX": 101376,
+      "maxX": 97280,
       "maxY": 9600,
       "priority": 0,
       "theme": "wasteland"
     },
     {
-      "id": "zone-9",
-      "name": "The Old Growth",
-      "minX": 101376,
+      "id": "zone-16",
+      "name": "Splitrock Pass",
+      "minX": 97280,
       "minY": 0,
-      "maxX": 113664,
-      "maxY": 9600,
-      "priority": 0,
-      "theme": "prehistoric"
-    },
-    {
-      "id": "zone-10",
-      "name": "The Fallen March",
-      "minX": 113664,
-      "minY": 0,
-      "maxX": 124928,
+      "maxX": 108544,
       "maxY": 9600,
       "priority": 0,
       "theme": "medieval"
     },
     {
-      "id": "zone-11",
-      "name": "Mossback Woods",
-      "minX": 124928,
+      "id": "zone-17",
+      "name": "Ironjaw Hold",
+      "minX": 108544,
       "minY": 0,
-      "maxX": 138240,
+      "maxX": 113664,
       "maxY": 9600,
       "priority": 0,
-      "theme": "prehistoric"
+      "theme": "wasteland"
     },
     {
-      "id": "zone-12",
-      "name": "Windcut Ridge",
-      "minX": 138240,
+      "id": "zone-18",
+      "name": "The Grey Steps",
+      "minX": 113664,
       "minY": 0,
-      "maxX": 153600,
+      "maxX": 122880,
       "maxY": 9600,
       "priority": 0,
-      "theme": "prehistoric"
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-19",
+      "name": "Highwatch",
+      "minX": 122880,
+      "minY": 0,
+      "maxX": 125952,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-20",
+      "name": "Windcut Ridge",
+      "minX": 125952,
+      "minY": 0,
+      "maxX": 137216,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-21",
+      "name": "Whitecap Glacier",
+      "minX": 137216,
+      "minY": 0,
+      "maxX": 146432,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-22",
+      "name": "Last Light",
+      "minX": 146432,
+      "minY": 0,
+      "maxX": 149504,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
+    },
+    {
+      "id": "zone-23",
+      "name": "Frostfall",
+      "minX": 149504,
+      "minY": 0,
+      "maxX": 159744,
+      "maxY": 9600,
+      "priority": 0,
+      "theme": "medieval"
     }
   ]
 }

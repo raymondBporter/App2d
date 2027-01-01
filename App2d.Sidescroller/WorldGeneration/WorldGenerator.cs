@@ -12,8 +12,11 @@ internal sealed record GeneratedWorld(WorldPlan Plan, EditableTileMap2D Map, Imm
 internal static class WorldGenerator
 {
     public static GeneratedWorld Create(ulong seed, Traversal traversal, int zoneCount = WorldPlan.DefaultZoneCount)
+        => Create(WorldPlan.Create(seed, zoneCount), traversal);
+
+    public static GeneratedWorld Create(WorldPlan plan, Traversal traversal)
     {
-        var plan = WorldPlan.Create(seed, zoneCount);
+        var zoneCount = plan.Zones.Length;
         var zones = new BuiltZone[zoneCount];
         var things = new ImmutableArray<GeneratedThing>[zoneCount];
         try
@@ -30,7 +33,7 @@ internal static class WorldGenerator
             ExceptionDispatchInfo.Throw(failures.Flatten().InnerExceptions[0]);
         }
 
-        var map = new EditableTileMap2D(plan.Width, WorldPlan.Height, WorldPlan.TileSize, WorldPlan.ChunkSize, Vector2f.Zero, Recipes.Tilesets);
+        var map = new EditableTileMap2D(plan.Width, WorldPlan.Height, WorldPlan.TileSize, WorldPlan.ChunkSize, Vector2f.Zero, plan.Tilesets);
         foreach (var zone in zones)
         {
             Copy(zone, map);

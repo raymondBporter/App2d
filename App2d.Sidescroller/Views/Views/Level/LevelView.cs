@@ -1,3 +1,6 @@
+using App2d.Core.Geometry.Primitives;
+using App2d.Core.Geometry.Shapes;
+using App2d.WorldGeneration;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Objects;
 using App2d.Core.Rendering;
@@ -28,8 +31,12 @@ public sealed class LevelView : IDisposable
     private readonly List<RenderPass2D> _passes = [];
     private long _revision = -1;
 
-    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level, Action<Renderer2D>? drawTerrain = null)
+    private readonly WorldPlan? _areas;
+
+    internal LevelView(Scene2D scene, TextureCache2D textures, TerrainSource terrain, SimulationLevel level,
+        Action<Renderer2D>? drawTerrain = null, WorldPlan? plan = null)
     {
+        _areas = plan?.Zones[0].Plateau is null ? null : plan;
         _scene = scene;
         _textures = textures;
         _terrain = terrain;
@@ -70,7 +77,9 @@ public sealed class LevelView : IDisposable
 
     private void DrawBackWalls(Renderer2D renderer)
     {
-        foreach (var cell in _terrain.QueryTerrain(renderer.View.VisibleWorldBounds))
+        var bounds = renderer.View.VisibleWorldBounds;
+        if (_areas != null) bounds = Rect2f.Create(bounds.Min - new Vector2f(180, 320), bounds.Max + new Vector2f(180, 0));
+        foreach (var cell in _terrain.QueryTerrain(bounds))
         {
             foreach (var visual in GetBackWallVisuals(_terrain.GetChunk(new(cell.X, cell.Y))))
             {
@@ -168,10 +177,19 @@ public sealed class LevelView : IDisposable
         {
             if (collision.Slope is { } slope)
             {
-                visuals.Add(new WorldObject2D(slope.Shape(collision.Bounds.Size), new SolidColorShader(new Color4b(203, 137, 72)))
+                var tile = (collision.Bounds.Min - chunk.Origin) / chunk.TileSize;
+                var palette = resolver.GetTileset((int)tile.X, (int)tile.Y).Palette;
+                visuals.Add(new WorldObject2D(slope.Shape(collision.Bounds.Size), new SolidColorShader(palette?.Ground ?? new Color4b(203, 137, 72)))
                 {
                     Position = collision.Bounds.Center
                 });
+                if (palette is not null)
+                {
+                    var width = collision.Bounds.Size.X;
+                    var rim = ConvexPolygon2D.Create([new(0, slope.LeftHeight - 5), new(width, slope.RightHeight - 5),
+                        new(width, slope.RightHeight), new(0, slope.LeftHeight)]);
+                    visuals.Add(new WorldObject2D(rim, new SolidColorShader(palette.Surface)) { Position = collision.Bounds.Min });
+                }
             }
             else if (collision.Kind.IsSolid())
             {
@@ -180,7 +198,9 @@ public sealed class LevelView : IDisposable
         }
 
         visuals.AddRange(factory.CreateSurfaceVisuals(chunk.Chunk));
-        var view = new ChunkView(chunk.Revision, factory.CreateBackWalls(chunk.Chunk, catalog), visuals);
+        var walls = factory.CreateBackWalls(chunk.Chunk, catalog);
+        if (_areas != null) AreaArt.Decorate(walls, chunk, _areas);
+        var view = new ChunkView(chunk.Revision, walls, visuals);
         _chunks[chunk.Chunk] = view;
         return view;
     }

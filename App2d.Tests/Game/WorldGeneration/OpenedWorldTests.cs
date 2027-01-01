@@ -16,7 +16,12 @@ public sealed class OpenedWorldTests
         using var database = LevelDatabase.OpenRead(level.Maps[0].DatabasePath);
         var zones = database.LoadGeneratedZones();
         Assert.All(zones.Where(zone => !zone.ChangedByHand), zone =>
-            Assert.Contains(Enumerable.Range(zone.FirstColumn, zone.LastColumn - zone.FirstColumn + 1), x => Enumerable.Range(0, map.Height).Any(y => map.GetBackWall(x, y) != 0)));
+        {
+            var area = level.Plan?.Zones[zone.Index];
+            var expectsWalls = area?.Plateau == null || AreaTerrain.HasTunnel(area);
+            var columns = Enumerable.Range(zone.FirstColumn, zone.LastColumn - zone.FirstColumn + 1);
+            Assert.Equal(expectsWalls, columns.Any(x => Enumerable.Range(0, map.Height).Any(y => map.GetBackWall(x, y) != 0)));
+        });
         if (zones.All(zone => !zone.ChangedByHand))
         {
             WorldRules.Check(level);

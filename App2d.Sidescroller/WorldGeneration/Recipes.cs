@@ -45,7 +45,7 @@ internal static class Recipes
             ],
             [
                 Easy("spear-guard"), Easy("club-caveman"), Easy("rock-thrower"), Easy("cinder-gunner"), Easy("wolf"), Easy("giant-toad"),
-                Easy("giant-rat"), Medium("giant-snake"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
+                Easy("giant-rat"), Medium("giant-snake"), Medium("alligator"), Medium("lizardman"), Medium("bear"), Medium("bull"), Medium("shield-defender"), Medium("hawk"),
                 Hard("maul-brute"), Hard("minotaur-club"), Hard("jotun"), Hard("troll"),
             ]),
         new("mountain-range", ["The Teeth", "Greyspine", "Windcut Ridge", "The High Stair", "Ravenpeaks", "Broken Crown"],
@@ -71,6 +71,7 @@ internal static class Recipes
             [
                 Easy("spear-guard"), Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"),
                 Medium("bull"), Medium("swordsman"), Medium("shield-defender"), Medium("centaur-archer"),
+                Medium("orc"), Hard("orc-knight"), Hard("orc-magi"),
                 Hard("centaur"), Hard("winged-centaur"), Hard("centaur-axe"),
                 new("skeleton", Difficulty.Easy, Graveyard: true),
                 new("zombie", Difficulty.Easy, Graveyard: true),

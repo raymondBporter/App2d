@@ -168,6 +168,11 @@ public sealed class WorldTab(WorldTools tools, Action<Vector2f> travel)
     {
         var recipe = plan.Zones[zone].Recipe;
         ImGui.TextUnformatted($"Zone {zone + 1} of {plan.Zones.Length}: {char.ToUpperInvariant(recipe[0])}{recipe[1..].Replace('-', ' ')}");
+        if (plan.Zones[zone] is { Plateau: not null } area)
+        {
+            ImGui.TextUnformatted(area.Name);
+            if (area.Entrance != null) ImGui.TextUnformatted($"Dungeon entrance · {area.Entrance}");
+        }
         var isChanged = tools.IsChangedByHand(zone);
         if (isChanged)
         {

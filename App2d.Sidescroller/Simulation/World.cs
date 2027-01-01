@@ -254,7 +254,12 @@ public sealed class World : IDisposable
         }
 
         Arsenal.InterruptActions();
-        Player.Body.Position = new(nearest.Body.Position.X, Player.Position.Y);
+        var playerHalfHeight = Player.Position.Y - Player.Feet.Y;
+        var slopeLift = Setup.Traversal.PlayerColliderSize.X * 0.5f * MathF.Abs(MathF.Tan(nearest.Pitch));
+        var targetY = nearest.Pitch != 0f
+            ? nearest.Feet.Y + playerHalfHeight + slopeLift
+            : Player.Position.Y;
+        Player.Body.Position = new(nearest.Body.Position.X, targetY);
         Player.Body.LinearVelocity = Vector2f.Zero;
         nearest.TakeRider(Player);
         Player.Ride(nearest);

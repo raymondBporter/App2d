@@ -27,6 +27,7 @@ public sealed class CreatureLibraryTests
         CheckArt(QuadrupedSkeleton.Skeleton, QuadrupedBodies.Horse(), QuadrupedClips.All);
         CheckArt(QuadrupedSkeleton.Bull, QuadrupedBodies.Bull(), QuadrupedClips.All);
         CheckArt(QuadrupedSkeleton.Bear, QuadrupedBodies.Bear(), QuadrupedClips.All);
+        CheckArt(QuadrupedSkeleton.Alligator, QuadrupedBodies.Alligator(), [QuadrupedClips.Idle, QuadrupedClips.Walk, QuadrupedClips.Chomp]);
         CheckArt(QuadrupedSkeleton.Wolf, QuadrupedBodies.Wolf(), [.. QuadrupedClips.All, QuadrupedClips.Snap, QuadrupedClips.LeapingBite]);
         CheckArt(HawkSkeleton.Skeleton, HawkBody.Build(), FlyerClips.All);
         CheckArt(DragonSkeleton.Skeleton, DragonBody.Fire(), DragonClips.All);

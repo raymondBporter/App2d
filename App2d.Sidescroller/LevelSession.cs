@@ -75,7 +75,7 @@ public sealed class LevelSession : IDisposable
         _camera.Reset(World.Player.Position);
 
         _traversalDebug = new(traversal);
-        _level = new(scene, textures, _terrain, World.Level, drawTerrain);
+        _level = new(scene, textures, _terrain, World.Level, drawTerrain, asset.Plan);
         _hero = new(scene, World.Arsenal.Director, Equipment);
         World.Arsenal.EquipWeapons(Equipment.Weapons);
         World.Arsenal.EquipSpells(Equipment.Spells);

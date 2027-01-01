@@ -1,5 +1,6 @@
 using App2d.Core.Animation;
 using App2d.Core.Kinematics;
+using App2d.Core.Mathematics.Transforms;
 using App2d.Simulation.Player;
 
 namespace App2d.Animation;
@@ -54,14 +55,17 @@ internal sealed class CharacterPlayback(Skeleton2D skeleton)
     }
 
     public void Sample(CharacterFrame frame, float dt, double clock, Vector2f position, bool mirror,
-        ReadOnlySpan<PoseOverlay?> equipment = default, float blendSeconds = 0)
+        ReadOnlySpan<PoseOverlay?> equipment = default, float blendSeconds = 0, float rotation = 0)
     {
         var changed = Frame.Key != frame.Key || Frame.Clip != frame.Clip;
         if (changed) Lift();
         var layersChanged = SetLayers(frame.Overlay, equipment);
         if (blendSeconds > 0 && (changed || layersChanged)) Blend(blendSeconds);
         _transition.Advance(dt);
-        _planted.Sample(Pose, frame.Clip, frame.Seconds, frame.Repeat, position, mirror,
+        var transform = rotation == 0f
+            ? Similarity2D.FromTranslation(position, mirror)
+            : Similarity2D.FromTranslation(position, mirror).WithRotation(rotation);
+        _planted.Sample(Pose, frame.Clip, frame.Seconds, frame.Repeat, transform,
             _layers.AsSpan(0, _count), reversed: frame.ReverseMotion, hold: frame.Planted, transition: _transition);
         Pose.Clock = clock;
         Frame = frame;

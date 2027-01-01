@@ -6,6 +6,7 @@ using App2d.Core.Rendering;
 using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.Core.Validation;
+using App2d.WorldGeneration;
 using System.Text.Json;
 
 namespace App2d.Views.Level;
@@ -31,7 +32,8 @@ internal sealed class TerrainTileset
     /// <summary>What a back wall is multiplied by, so it reads as further away than the ground.</summary>
     private static readonly Color4b BackWallShade = new(105, 105, 120);
 
-    private readonly Texture2D _fill;
+    private readonly Texture2D? _fill;
+    internal AreaPalette? Palette { get; }
     private readonly float _fillPeriod;
     private readonly IShader2D _topShader;
     private readonly IShader2D _topInsideShader;
@@ -57,6 +59,24 @@ internal sealed class TerrainTileset
     private readonly float _innerCornerSize;
     private readonly float _oneWayVisualHeight;
     private readonly float _spikeVisualHeight;
+
+    private TerrainTileset(AreaPalette palette)
+    {
+        Palette = palette;
+        _surfaceThickness = _outerCornerSize = 5;
+        _innerCornerSize = 1;
+        _oneWayVisualHeight = 8;
+        _spikeVisualHeight = 24;
+        _topShader = _outerCornerShader = new SolidColorShader(palette.Surface);
+        _topInsideShader = _leftShader = _rightShader = _bottomShader = _innerCornerShader =
+            new SolidColorShader(Color4b.Lerp(palette.Ground, Color4b.Black, .2f));
+        _leftGripShader = _rightGripShader = new SolidColorShader(new(235, 173, 83));
+        _oneWayStandaloneShader = _oneWayLeftShader = _oneWayMiddleShader = _oneWayRightShader =
+            new SolidColorShader(new(162, 95, 49));
+        _ladderTopShader = _ladderMiddleShader = new SolidColorShader(new(229, 174, 96));
+        _spikeStandaloneShader = _spikeLeftShader = _spikeMiddleShader = _spikeRightShader =
+            new SolidColorShader(new(227, 92, 76));
+    }
 
     private TerrainTileset(TextureCache2D textures, string relativeRoot, string tilesetId, float tileSize, TilesetManifest manifest)
     {
@@ -105,6 +125,7 @@ internal sealed class TerrainTileset
         Ensure.NotNull(textures);
         AssetId.Validate(tilesetId);
         Ensure.Positive(tileSize);
+        if (AreaPalette.For(tilesetId) is { } palette) return new(palette);
         var relativeRoot = Path.Combine("environments", "tilesets", tilesetId);
         var manifestPath = Path.Combine(textures.ContentRoot, relativeRoot, "tileset.json");
         if (!File.Exists(manifestPath))
@@ -136,7 +157,27 @@ internal sealed class TerrainTileset
 
     private WorldObject2D CreateFill(Rect2f bounds, Color4b color) =>
         CreateVisual(bounds.Size, bounds.Center,
-            new TextureShader2D(_fill, new Vector2f(_fillPeriod), imageOrigin: -bounds.Center, color: color));
+            Palette is { } p
+                ? new SolidColorShader(color == Color4b.White ? p.Ground : Color4b.Lerp(p.Ground, Color4b.Black, .56f))
+                : new TextureShader2D(_fill!, new Vector2f(_fillPeriod), imageOrigin: -bounds.Center, color: color));
+
+    internal void AddDetails(List<WorldObject2D> visuals, Rect2f bounds, TileKind2D kind)
+    {
+        var size = bounds.Size.X;
+        for (var i = -1; i <= 1; i += 2)
+        {
+            if (kind.IsLadder())
+            {
+                visuals.Add(CreateVisual(new(size * .12f, size), bounds.Center + new Vector2f(size * .36f * i, 0), _ladderTopShader));
+                visuals.Add(CreateVisual(new(size * .64f, size * .1f), bounds.Center + new Vector2f(0, size * .25f * i), _ladderMiddleShader));
+            }
+            else
+            {
+                visuals.Add(new WorldObject2D(ConvexPolygon2D.Create([new(-size / 4, 0), new(size / 4, 0), new(0, size * .8f)]),
+                    _spikeMiddleShader) { Position = bounds.Center + new Vector2f(i * size / 4, -size / 2) });
+            }
+        }
+    }
 
     public WorldObject2D CreateLadder(Rect2f tileBounds, bool isTop) =>
         CreateVisual(tileBounds.Size, tileBounds.Center, isTop ? _ladderTopShader : _ladderMiddleShader);

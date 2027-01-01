@@ -271,6 +271,24 @@ public sealed class GameSmokeTests : IDisposable
     /// high. Where somebody has changed the world by hand there may be no floor and no save point, and then it only has to play.
     /// </summary>
     [Fact]
+    public void OverworldDrawsEveryHabitatAtItsLandmark()
+    {
+        using var run = new SmokeRun(new GameOptions { Level = Path.Combine(LevelFiles.Root, "world-1", "world.json"), SaveStore = _store }, _output);
+        run.Step(4);
+        run.Tap(Keys.Enter);
+        var session = run.Game.Session;
+        foreach (var area in session.Asset.Plan!.Zones.DistinctBy(z => z.Recipe))
+        {
+            var save = Assert.Single(session.World.Level.SavePoints, p =>
+                p.Spec.Position.X >= area.Left * WorldPlan.TileSize && p.Spec.Position.X < (area.Left + area.Width) * WorldPlan.TileSize);
+            session.World.Travel(save.Spec.Position + new Vector2f(8 * WorldPlan.TileSize, 0));
+            run.Step(40);
+            Assert.True(session.World.Player.IsGrounded);
+            Assert.True(run.Capture("area-" + area.Recipe, count: true) > 100);
+        }
+    }
+
+    [Fact]
     public void TheOpenedWorldBootsPlaysAndDraws()
     {
         using var run = new SmokeRun(new GameOptions { SaveStore = _store }, _output);

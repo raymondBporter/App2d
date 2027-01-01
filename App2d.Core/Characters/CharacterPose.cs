@@ -10,6 +10,10 @@ namespace App2d.Core.Characters;
 /// <summary>A second clip laid over the first on the joints, limbs and mounts of a mask: a sword swing over walking legs.</summary>
 public readonly record struct PoseOverlay(SkeletonClip2D Clip, double Seconds, SkeletonMask2D Mask, float Weight = 1);
 
+/// <summary>Adjusts local joint transforms and/or limb IK goals on a sampled pose before IK is re-solved.</summary>
+public delegate void PoseAdjustment<TState>(ref TState state, scoped Span<RigidTransform2D> local, scoped Span<LimbGoal2D> goals)
+    where TState : allows ref struct;
+
 /// <summary>
 /// A character in one pose, placed in the world. The joints are in the character's own space: facing +X, feet at the origin,
 /// in the skeleton's units. <see cref="Transform"/> says where that space is (including any mirror, rotation, or scale).
@@ -214,6 +218,26 @@ public sealed class CharacterPose
         skeleton.ToWorld(local, _world);
         // Each keyed offset is consumed before its slot becomes the joint's final layer.
         skeleton.ToLayers(keyed, keyed);
+        return this;
+    }
+
+    /// <summary>
+    /// Applies a procedural adjustment to local joint transforms and/or limb IK goals on top of the latest sampled pose,
+    /// then re-solves limb IK and refreshes world joint transforms. Allocates nothing.
+    /// </summary>
+    public CharacterPose Adjust<TState>(ref TState state, PoseAdjustment<TState> adjust)
+        where TState : allows ref struct
+    {
+        var skeleton = Skeleton;
+        Span<LimbGoal2D> goals = stackalloc LimbGoal2D[skeleton.Limbs.Length];
+        for (var i = 0; i < goals.Length; i++)
+        {
+            var limb = skeleton.Limbs[i];
+            goals[i] = new(_world[(int)limb.End], limb.Bend);
+        }
+        adjust(ref state, _local, goals);
+        SkeletonIk2D.Place(skeleton, _local, goals);
+        skeleton.ToWorld(_local, _world);
         return this;
     }
 

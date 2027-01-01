@@ -21,21 +21,23 @@ public static class QuadrupedSkeleton
     public const float BullScale = .9f;
     public const float BearScale = 1.05f;
     public const float WolfScale = .74f;
+    public const float AlligatorScale = .86f;
 
     /// <summary>Horse and bull share the same stifle, hock and hoof proportions.</summary>
     public static Skeleton2D Skeleton { get; } = Build(1f, hooves: true);
     public static Skeleton2D Bull { get; } = Build(BullScale, hooves: true);
     public static Skeleton2D Bear { get; } = Build(BearScale, hooves: false);
-    public static Skeleton2D Wolf { get; } = BuildWolf();
+    public static Skeleton2D Wolf { get; } = BuildWithJaw(WolfScale);
+    public static Skeleton2D Alligator { get; } = BuildWithJaw(AlligatorScale);
 
-    // Append the jaw so the wolf can still play all four-legged clips as authored.
+    // Append the jaw so biting animals can still play all four-legged clips as authored.
     public const JointId Jaw = NearFrontFoot + 1;
     public const MountId JawArt = HeadToHeadUp + 1;
 
-    private static Skeleton2D BuildWolf()
+    private static Skeleton2D BuildWithJaw(float scale)
     {
-        var rig = Build(WolfScale, hooves: false, headHeight: .18f);
-        var jaw = new Joint2D("jaw", Head, new(new Vector2f(.12f, -.09f) * WolfScale), JointLimits2D.Hinge(), WolfScale);
+        var rig = Build(scale, hooves: false, headHeight: .18f);
+        var jaw = new Joint2D("jaw", Head, new(new Vector2f(.12f, -.09f) * scale), JointLimits2D.Hinge(), scale);
         return new Skeleton2D([.. rig.Joints, jaw])
         {
             Limbs = rig.Limbs,

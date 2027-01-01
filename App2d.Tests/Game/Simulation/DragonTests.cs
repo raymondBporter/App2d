@@ -3,6 +3,7 @@ using App2d.Core.Characters;
 using App2d.Core.Library.Actors.Dragons;
 using App2d.Core.Tiles;
 using App2d.Simulation.Level;
+using App2d.WorldGeneration;
 
 namespace App2d.Tests.Game.Simulation;
 
@@ -143,16 +144,11 @@ public sealed class DragonTests
     }
 
     [Fact]
-    public void WorldOnePlacesFireIceAndBoneDragonsNearTheStart()
+    public void DragonsBelongToTheirHabitatsAndTheGraveyardHasNoBoneDragon()
     {
-        var path = Path.Combine(LevelFiles.Root, "world-1", "level.db");
-        using var db = LevelDatabase.OpenRead(path);
-        var placed = db.LoadPositionThings();
-        foreach (var key in new[] { "fire-dragon", "ice-dragon", "bone-dragon", "drake" })
-        {
-            var dragon = Assert.Single(placed, thing => thing.TypeKey == key && !thing.Generated);
-            Assert.True(dragon.Enabled);
-            Assert.InRange(dragon.X, 800f, 3000f);
-        }
+        Assert.Contains("fire-dragon", Overworld.Population("desert").Weights.Keys);
+        Assert.Contains("ice-dragon", Overworld.Population("snow").Weights.Keys);
+        Assert.Contains("drake", Overworld.Population("mountain").Weights.Keys);
+        Assert.DoesNotContain("bone-dragon", Overworld.Population("graveyard").Weights.Keys);
     }
 }

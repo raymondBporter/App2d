@@ -2,6 +2,7 @@ using App2d.Core.Rendering.Textures;
 using App2d.Core.Tiles;
 using App2d.EditorUi;
 using App2d.Views.Level;
+using App2d.WorldGeneration;
 using ImGuiNET;
 using System.Numerics;
 
@@ -72,6 +73,7 @@ internal static class TileMenu
 
                     var size = new Vector2(58, 58) * Ui.Scale;
                     if (kind.IsSlope() ? SlopeButton(kind, size) :
+                        AreaPalette.For(editor.SelectedTilesetId) is { } style ? AreaButton(kind, style, size) :
                         ImGui.ImageButton("preview", textureId(PreviewPath(textures, editor.SelectedTilesetId, kind)), size))
                     {
                         editor.SelectKind(kind);
@@ -96,6 +98,33 @@ internal static class TileMenu
                 Ui.Help("Paint across one row. Five matching tiles make one ramp five tiles wide and one tile high.");
             }
         });
+
+    private static bool AreaButton(TileKind2D kind, AreaPalette style, Vector2 size)
+    {
+        var clicked = ImGui.Button("##preview", size + 2 * ImGui.GetStyle().FramePadding);
+        var min = ImGui.GetItemRectMin() + ImGui.GetStyle().FramePadding;
+        var draw = ImGui.GetWindowDrawList();
+        var ground = ImGui.GetColorU32(new Vector4(style.Ground.R, style.Ground.G, style.Ground.B, 255) / 255);
+        var trim = ImGui.GetColorU32(new Vector4(style.Surface.R, style.Surface.G, style.Surface.B, 255) / 255);
+        if (kind.IsLadder())
+        {
+            for (var i = 0; i <= 3; i++)
+                draw.AddLine(min + size * new Vector2(.2f, i / 3f), min + size * new Vector2(.8f, i / 3f), trim, 3);
+            foreach (var x in new[] { .2f, .8f }) draw.AddLine(min + size * new Vector2(x, 0), min + size * new Vector2(x, 1), trim, 4);
+        }
+        else if (kind.IsSpikes())
+        {
+            for (var i = 0; i < 2; i++) draw.AddTriangleFilled(min + size * new Vector2(i * .5f, 1),
+                min + size * new Vector2(i * .5f + .5f, 1), min + size * new Vector2(i * .5f + .25f, .1f), trim);
+        }
+        else
+        {
+            if (!kind.IsOneWay()) draw.AddRectFilled(min, min + size, ground);
+            draw.AddRectFilled(min, min + size * new Vector2(1, .16f), trim);
+            if (kind.IsGrippable()) draw.AddRectFilled(min, min + size * new Vector2(.16f, 1), trim);
+        }
+        return clicked;
+    }
 
     private static bool SlopeButton(TileKind2D kind, Vector2 size)
     {

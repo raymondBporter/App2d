@@ -93,7 +93,8 @@ internal static class WorldPicture
 
     private static void DrawTiles(Canvas canvas, IChunkedTileMap2D map)
     {
-        Color[] rock = [.. map.TilesetIds.Select(id => Rock.GetValueOrDefault(id, OtherRock))];
+        Color[] rock = [.. map.TilesetIds.Select(id => AreaPalette.For(id) is { } p
+            ? Color.FromArgb(p.Ground.R, p.Ground.G, p.Ground.B) : Rock.GetValueOrDefault(id, OtherRock))];
         // The rows at the same time, because somebody waits for the picture.
         Parallel.For(0, map.Height, y =>
         {

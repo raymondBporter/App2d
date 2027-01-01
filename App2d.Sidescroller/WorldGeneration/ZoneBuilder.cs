@@ -36,7 +36,8 @@ internal static class ZoneBuilder
     /// <summary>How far below the ground the caves are, away from the gates.</summary>
     private const int NearestCave = 28, FarthestCave = 42;
 
-    public static BuiltZone Build(WorldPlan plan, int zone, Traversal traversal) => Build(plan, zone, CreateLayout(plan, zone), traversal);
+    public static BuiltZone Build(WorldPlan plan, int zone, Traversal traversal) =>
+        plan.Zones[zone].Plateau is not null ? AreaTerrain.Build(plan, zone, traversal) : Build(plan, zone, CreateLayout(plan, zone), traversal);
 
     /// <summary>Builds a zone with the places that a layout names, whatever its recipe is.</summary>
     public static BuiltZone Build(WorldPlan plan, int zone, ZoneLayout layout, Traversal traversal)

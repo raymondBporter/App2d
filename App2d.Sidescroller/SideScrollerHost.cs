@@ -156,7 +156,11 @@ public abstract class SideScrollerHost : Game2D
             Background.Remove(layer);
         }
 
-        if (level.Info.Backdrop == "dusk")
+        if (level.Plan is { } plan && plan.Zones[0].Plateau.HasValue)
+        {
+            AreaBackdrop.AddTo(Background, plan);
+        }
+        else if (level.Info.Backdrop == "dusk")
         {
             DuskBackdrop.AddTo(Background);
         }

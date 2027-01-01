@@ -143,6 +143,11 @@ internal sealed class TerrainVisualFactory(IChunkedTileMap2D tileMap, TerrainTil
             {
                 var kind = _tileMap.GetTileKind(x, y);
                 if (kind.IsSlope()) continue;
+                if ((kind.IsLadder() || kind.IsSpikes()) && _tilesets.GetTileset(x, y) is { Palette: not null } style)
+                {
+                    style.AddDetails(visuals, GetTileBounds(x, y), kind);
+                    continue;
+                }
                 if (kind.IsLadder())
                 {
                     visuals.Add(_tilesets.GetTileset(x, y).CreateLadder(

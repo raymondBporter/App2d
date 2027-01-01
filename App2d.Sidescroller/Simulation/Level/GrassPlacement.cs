@@ -17,7 +17,11 @@ public static class GrassPlacement
     public static bool HasGrass(IChunkedTileMap2D map, int x, int y) =>
         x >= 0 && x < map.Width && y >= 0 && y < map.Height - 1 &&
         map.GetTileKind(x, y) is var kind && kind.IsSolid() && !kind.IsSpikes() && !kind.IsSlope() &&
-        map.GetTileKind(x, y + 1) == TileKind2D.Empty && map.GetBackWall(x, y + 1) == 0;
+        map.GetTileKind(x, y + 1) == TileKind2D.Empty && map.GetBackWall(x, y + 1) == 0 &&
+        GrowsGrass(map.TilesetIds[map.GetTilesetIndex(x, y)]);
+
+    private static bool GrowsGrass(string id) =>
+        !id.StartsWith("area-", StringComparison.Ordinal) || id is "area-plains" or "area-forest";
 
     public static Rect2f GrassBounds(IChunkedTileMap2D map, GrassCell cell)
     {

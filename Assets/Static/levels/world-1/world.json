@@ -16,188 +16,367 @@
     }
   ],
   "name": "World 1",
-  "briefing": "Caves below, and mountains, treetops and towers above.",
+  "briefing": "From Hearthwick to Frostfall. Look for paths above and below the road.",
   "generator": {
     "seed": 1,
     "zones": [
       {
         "index": 0,
-        "recipe": "giant-forest",
-        "name": "Thornroot",
-        "theme": "prehistoric",
+        "recipe": "town",
+        "name": "Hearthwick",
+        "theme": "medieval",
         "left": 0,
-        "width": 448,
-        "groundSeed": 483576524992893695,
-        "enemySeed": 16665855793896932975
+        "width": 96,
+        "groundSeed": 5681500717140526767,
+        "enemySeed": 8538551131577586031,
+        "plateau": 120
       },
       {
         "index": 1,
-        "recipe": "old-kingdom",
-        "name": "Stonewatch",
-        "theme": "medieval",
-        "left": 448,
-        "width": 384,
-        "groundSeed": 5548913209985440627,
-        "enemySeed": 1252802214143673326
+        "recipe": "plains",
+        "name": "Amber Fields",
+        "theme": "prehistoric",
+        "left": 96,
+        "width": 256,
+        "groundSeed": 11878979977249102798,
+        "enemySeed": 15999730822228457343,
+        "plateau": 130
       },
       {
         "index": 2,
-        "recipe": "giant-forest",
-        "name": "Amber Hollows",
+        "recipe": "forest",
+        "name": "Thornroot",
         "theme": "prehistoric",
-        "left": 832,
-        "width": 352,
-        "groundSeed": 658426521507865944,
-        "enemySeed": 7022636760276637605
+        "left": 352,
+        "width": 288,
+        "groundSeed": 4150107458208112180,
+        "enemySeed": 2357864912389665870,
+        "plateau": 152,
+        "entrance": "Hollow Roots"
       },
       {
         "index": 3,
-        "recipe": "ruined-city",
-        "name": "Glasswaste",
-        "theme": "wasteland",
-        "left": 1184,
-        "width": 352,
-        "groundSeed": 12599901900803655280,
-        "enemySeed": 17986734671303907004
+        "recipe": "town",
+        "name": "Greenhollow",
+        "theme": "medieval",
+        "left": 640,
+        "width": 96,
+        "groundSeed": 6354001869781086219,
+        "enemySeed": 9675450666024897626,
+        "plateau": 142
       },
       {
         "index": 4,
-        "recipe": "old-kingdom",
-        "name": "The Long Wall",
-        "theme": "medieval",
-        "left": 1536,
-        "width": 352,
-        "groundSeed": 12656020089709430975,
-        "enemySeed": 9969156361663021779
+        "recipe": "forest",
+        "name": "The Old Growth",
+        "theme": "prehistoric",
+        "left": 736,
+        "width": 256,
+        "groundSeed": 3203360979883360651,
+        "enemySeed": 14807074850433458747,
+        "plateau": 116
       },
       {
         "index": 5,
-        "recipe": "giant-forest",
-        "name": "Fernwood",
-        "theme": "prehistoric",
-        "left": 1888,
-        "width": 448,
-        "groundSeed": 6475816638263879771,
-        "enemySeed": 15970831907183405525
+        "recipe": "graveyard",
+        "name": "The Quiet Acre",
+        "theme": "medieval",
+        "left": 992,
+        "width": 128,
+        "groundSeed": 6835916813681750480,
+        "enemySeed": 3246612417057534575,
+        "plateau": 98,
+        "entrance": "The Catacombs"
       },
       {
         "index": 6,
-        "recipe": "old-kingdom",
-        "name": "King\u0027s Road",
-        "theme": "medieval",
-        "left": 2336,
-        "width": 448,
-        "groundSeed": 466729568848068506,
-        "enemySeed": 16500242424969042808
+        "recipe": "swamp",
+        "name": "Blackwater Fen",
+        "theme": "prehistoric",
+        "left": 1120,
+        "width": 320,
+        "groundSeed": 15478783561176108982,
+        "enemySeed": 761656900469560905,
+        "plateau": 68
       },
       {
         "index": 7,
-        "recipe": "ruined-city",
-        "name": "The Last Exchange",
-        "theme": "wasteland",
-        "left": 2784,
-        "width": 384,
-        "groundSeed": 17516770033477878261,
-        "enemySeed": 4765663908699119342
+        "recipe": "town",
+        "name": "Reedhaven",
+        "theme": "medieval",
+        "left": 1440,
+        "width": 96,
+        "groundSeed": 1806244253976300398,
+        "enemySeed": 18253228294598657638,
+        "plateau": 70
       },
       {
         "index": 8,
-        "recipe": "giant-forest",
-        "name": "The Old Growth",
+        "recipe": "swamp",
+        "name": "The Sunk Road",
         "theme": "prehistoric",
-        "left": 3168,
-        "width": 384,
-        "groundSeed": 12433632929996359832,
-        "enemySeed": 13326845418568820110
+        "left": 1536,
+        "width": 256,
+        "groundSeed": 4277014906550802757,
+        "enemySeed": 14972699031613629941,
+        "plateau": 78,
+        "entrance": "Drowned Halls"
       },
       {
         "index": 9,
-        "recipe": "old-kingdom",
-        "name": "The Fallen March",
-        "theme": "medieval",
-        "left": 3552,
-        "width": 352,
-        "groundSeed": 11576696365869734714,
-        "enemySeed": 10543953196979586826
+        "recipe": "plains",
+        "name": "Redgrass Downs",
+        "theme": "prehistoric",
+        "left": 1792,
+        "width": 256,
+        "groundSeed": 14694930399434220066,
+        "enemySeed": 4728139234078288294,
+        "plateau": 119
       },
       {
         "index": 10,
-        "recipe": "giant-forest",
-        "name": "Mossback Woods",
-        "theme": "prehistoric",
-        "left": 3904,
-        "width": 416,
-        "groundSeed": 11114391894008871773,
-        "enemySeed": 9592813548247505039
+        "recipe": "brute-camp",
+        "name": "Cutpurse Camp",
+        "theme": "wasteland",
+        "left": 2048,
+        "width": 128,
+        "groundSeed": 213677277847112692,
+        "enemySeed": 8122660150391975906,
+        "plateau": 117
       },
       {
         "index": 11,
-        "recipe": "mountain-range",
+        "recipe": "town",
+        "name": "Kingsbridge",
+        "theme": "medieval",
+        "left": 2176,
+        "width": 192,
+        "groundSeed": 8035217521966321302,
+        "enemySeed": 6193866409730671792,
+        "plateau": 124
+      },
+      {
+        "index": 12,
+        "recipe": "desert",
+        "name": "The Brass Dunes",
+        "theme": "wasteland",
+        "left": 2368,
+        "width": 320,
+        "groundSeed": 6129847810318773092,
+        "enemySeed": 16421460400004639539,
+        "plateau": 90,
+        "entrance": "Sun Vault"
+      },
+      {
+        "index": 13,
+        "recipe": "town",
+        "name": "Sundial",
+        "theme": "medieval",
+        "left": 2688,
+        "width": 96,
+        "groundSeed": 10124182453097988343,
+        "enemySeed": 17490620145728555685,
+        "plateau": 93
+      },
+      {
+        "index": 14,
+        "recipe": "desert",
+        "name": "Glass Canyon",
+        "theme": "wasteland",
+        "left": 2784,
+        "width": 256,
+        "groundSeed": 4399830684733671760,
+        "enemySeed": 5225887845591448336,
+        "plateau": 123
+      },
+      {
+        "index": 15,
+        "recipe": "mountain",
+        "name": "Splitrock Pass",
+        "theme": "medieval",
+        "left": 3040,
+        "width": 352,
+        "groundSeed": 8578436514129961288,
+        "enemySeed": 16879738663446698753,
+        "plateau": 196,
+        "entrance": "Deep Forge"
+      },
+      {
+        "index": 16,
+        "recipe": "orc-city",
+        "name": "Ironjaw Hold",
+        "theme": "wasteland",
+        "left": 3392,
+        "width": 160,
+        "groundSeed": 5839738694655860641,
+        "enemySeed": 7608360701387214963,
+        "plateau": 181
+      },
+      {
+        "index": 17,
+        "recipe": "mountain",
+        "name": "The Grey Steps",
+        "theme": "medieval",
+        "left": 3552,
+        "width": 288,
+        "groundSeed": 15578125751872483567,
+        "enemySeed": 14371434434433999113,
+        "plateau": 148
+      },
+      {
+        "index": 18,
+        "recipe": "town",
+        "name": "Highwatch",
+        "theme": "medieval",
+        "left": 3840,
+        "width": 96,
+        "groundSeed": 6558482553910165234,
+        "enemySeed": 17398966296209578746,
+        "plateau": 150
+      },
+      {
+        "index": 19,
+        "recipe": "mountain",
         "name": "Windcut Ridge",
-        "theme": "prehistoric",
-        "left": 4320,
-        "width": 480,
-        "groundSeed": 271886090170789241,
-        "enemySeed": 16183147279811046284
+        "theme": "medieval",
+        "left": 3936,
+        "width": 352,
+        "groundSeed": 1252694531020010041,
+        "enemySeed": 15748974975605297735,
+        "plateau": 221,
+        "entrance": "The Sky Prison"
+      },
+      {
+        "index": 20,
+        "recipe": "snow",
+        "name": "Whitecap Glacier",
+        "theme": "medieval",
+        "left": 4288,
+        "width": 288,
+        "groundSeed": 11514689763551488240,
+        "enemySeed": 16249031733464342654,
+        "plateau": 192
+      },
+      {
+        "index": 21,
+        "recipe": "town",
+        "name": "Last Light",
+        "theme": "medieval",
+        "left": 4576,
+        "width": 96,
+        "groundSeed": 18067932727250025421,
+        "enemySeed": 4166477565101268767,
+        "plateau": 190
+      },
+      {
+        "index": 22,
+        "recipe": "snow",
+        "name": "Frostfall",
+        "theme": "medieval",
+        "left": 4672,
+        "width": 320,
+        "groundSeed": 14794785219749382191,
+        "enemySeed": 17240691461487424843,
+        "plateau": 239,
+        "entrance": "The Frozen Crown"
       }
     ],
     "gates": [
       {
         "x": 0,
-        "ground": 129
+        "ground": 120
       },
       {
-        "x": 448,
-        "ground": 136
+        "x": 96,
+        "ground": 121
       },
       {
-        "x": 832,
+        "x": 352,
         "ground": 140
       },
       {
-        "x": 1184,
-        "ground": 142,
-        "cave": 102
+        "x": 640,
+        "ground": 143
+      },
+      {
+        "x": 736,
+        "ground": 138
+      },
+      {
+        "x": 992,
+        "ground": 103
+      },
+      {
+        "x": 1120,
+        "ground": 91
+      },
+      {
+        "x": 1440,
+        "ground": 70
       },
       {
         "x": 1536,
-        "ground": 134
+        "ground": 71
       },
       {
-        "x": 1888,
-        "ground": 127,
-        "cave": 101
+        "x": 1792,
+        "ground": 98
       },
       {
-        "x": 2336,
+        "x": 2048,
         "ground": 118
+      },
+      {
+        "x": 2176,
+        "ground": 120
+      },
+      {
+        "x": 2368,
+        "ground": 115
+      },
+      {
+        "x": 2688,
+        "ground": 93
       },
       {
         "x": 2784,
-        "ground": 123
+        "ground": 97
       },
       {
-        "x": 3168,
-        "ground": 118,
-        "cave": 90
+        "x": 3040,
+        "ground": 151
+      },
+      {
+        "x": 3392,
+        "ground": 185
       },
       {
         "x": 3552,
-        "ground": 118
+        "ground": 170
       },
       {
-        "x": 3904,
-        "ground": 118,
-        "cave": 79
+        "x": 3840,
+        "ground": 150
       },
       {
-        "x": 4320,
-        "ground": 118,
-        "cave": 73
+        "x": 3936,
+        "ground": 157
       },
       {
-        "x": 4800,
-        "ground": 118
+        "x": 4288,
+        "ground": 204
+      },
+      {
+        "x": 4576,
+        "ground": 190
+      },
+      {
+        "x": 4672,
+        "ground": 195
+      },
+      {
+        "x": 4992,
+        "ground": 239
       }
     ]
   }

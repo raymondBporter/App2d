@@ -1,5 +1,7 @@
 using App2d.Animation;
 using App2d.Core.Characters;
+using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Library.Actors.Hybrids;
 using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Tiles;
@@ -53,6 +55,67 @@ public sealed class QuadrupedTests
         Assert.Equal(world.Player.Health.Maximum - 2, world.Player.Health.Current);
     }
 
+    private static float AlligatorHalfHeight =>
+        WorldUnits.AuthoredToWorld(ShapeBounds2D.Calculate(Roster.Alligator.Character.Movement).Size.Y) / 2;
+
+    [Theory]
+    [InlineData(-86)]
+    [InlineData(-100)]
+    public void StandingSwordReachesTheAlligatorsSnoutBeforeTheBite(int offset)
+    {
+        using var world = Arena(Roster.Alligator, AlligatorHalfHeight, offset);
+        var gator = Assert.Single(world.Level.Enemies.All);
+        world.Step(new() { LeftWeaponHeld = true });
+        for (var tick = 0; tick < 20; tick++) world.Step(default);
+        Assert.True(gator.Health.Current < gator.Health.Maximum);
+        Assert.Equal(world.Player.Health.Maximum, world.Player.Health.Current);
+    }
+
+    [Theory]
+    [InlineData(-86)]
+    [InlineData(86)]
+    [InlineData(150)]
+    public void AlligatorOpensWideThenHitsOnceAsTheJawCloses(int offset)
+    {
+        using var world = Arena(Roster.Alligator, AlligatorHalfHeight, offset);
+        var gator = Assert.Single(world.Level.Enemies.All);
+        var jaw = gator.Colliders.Find("jaw", Layers.AttackRole)!;
+        var opened = false;
+        var struck = false;
+        for (var tick = 0; tick < 180; tick++)
+        {
+            world.Step(default);
+            if (jaw.Enabled)
+            {
+                Assert.True(opened);
+                struck = true;
+            }
+            else if (struck) break;
+            else opened |= gator.Pose.Local[(int)QuadrupedSkeleton.Jaw].Rotation < -.65f;
+        }
+        Assert.True(struck);
+        Assert.False(jaw.Enabled);
+        Assert.Equal(world.Player.Health.Maximum - 2, world.Player.Health.Current);
+    }
+
+    [Fact]
+    public void WorldOnePlacesAlligatorsOnTheGroundInSwamps()
+    {
+        using var db = LevelDatabase.OpenRead(Path.Combine(LevelFiles.Root, "world-1", "level.db"));
+        var map = db.Load();
+        var gators = db.LoadPositionThings().Where(p => p.TypeKey == Roster.Alligator.Key && p.Enabled).ToArray();
+        Assert.True(gators.Length >= 3);
+        foreach (var gator in gators)
+        {
+            var row = (int)((gator.Y - AlligatorHalfHeight) / map.TileSize);
+            var col = (int)(gator.X / map.TileSize);
+            Assert.Equal(row * map.TileSize, gator.Y - AlligatorHalfHeight);
+            Assert.Equal("area-swamp", map.TilesetIds[map.GetTilesetIndex(col, row - 1)]);
+            Assert.True(map.IsSolid(col, row - 1));
+            Assert.False(map.IsSolid(col, row));
+        }
+    }
+
     [Fact]
     public void HoovesFoldBehindTheStifleAndPawsKeepTheHigherPivot()
     {
@@ -77,7 +140,13 @@ public sealed class QuadrupedTests
     [InlineData(1, 140, 4)]
     public void BearSwipesUpCloseAndPouncesFromFurtherAway(int side, int distance, int damage)
     {
-        using var world = Arena(Roster.Bear, 30, side * distance);
+        foreach (var type in new[] { Roster.Bear, Roster.GrizzlyBear, Roster.PolarBear })
+            CheckBearAttack(type, side, distance, damage);
+    }
+
+    private static void CheckBearAttack(EnemyType type, int side, int distance, int damage)
+    {
+        using var world = Arena(type, 30, side * distance);
         var bear = Assert.Single(world.Level.Enemies.All);
         var start = bear.Position;
         var leaps = distance > 100;

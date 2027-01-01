@@ -46,9 +46,11 @@ internal static class ZonePopulation
             things.Add(new(ThingTypes.PlayerSpawn.TypeKey, StandingPlace.On(new(SpawnColumn, zone.Ground[SpawnColumn]), hero)));
         }
 
-        Vector2i[] saves = [.. SavePoints(plan, zone)];
+        Vector2i[] saves = zone.Plan.Plateau is { } height
+            ? [new(zone.Plan.Left + zone.Plan.Width / 2 - 8, height)]
+            : [.. SavePoints(plan, zone)];
         things.AddRange(saves.Select(save => new GeneratedThing(ThingTypes.SavePoint.TypeKey, StandingPlace.On(save, hero))));
-        if (zone.Plan.Index % ZonesPerHorse == 0)
+        if (zone.Plan.Plateau is null ? zone.Plan.Index % ZonesPerHorse == 0 : zone.Plan.Recipe == "town")
         {
             things.Add(Horse(plan, zone, saves));
         }
@@ -62,14 +64,17 @@ internal static class ZonePopulation
     /// <summary>Enemies only, for a reroll. keep holds save points and hand-placed enemies already there.</summary>
     public static ImmutableArray<GeneratedThing> Enemies(ZonePlan plan, ReachCheck check, ReachResult reach, IReadOnlyList<GeneratedThing> keep)
     {
+        if (plan.Recipe == "town") return [];
+        var population = plan.Plateau is null ? null : Overworld.Population(plan.Recipe);
+        if (population?.Limit == 0) return [];
         var random = WorldSeeds.Stream(plan.EnemySeed, "enemies");
         var allowed = plan.Index < 2 ? Difficulty.Easy : plan.Index < 6 ? Difficulty.Medium : Difficulty.Hard;
-        var choices = Recipes.Require(plan.Recipe).Enemies.Where(choice => choice.Difficulty <= allowed);
-        string[] pool = [.. choices.Where(choice => !choice.Graveyard).Select(choice => choice.Enemy)];
+        var choices = population is null ? Recipes.Require(plan.Recipe).Enemies.Where(choice => choice.Difficulty <= allowed) : [];
+        string[] pool = population is null ? [.. choices.Where(choice => !choice.Graveyard).Select(choice => choice.Enemy)] : [.. population.Weights.Keys];
         string[] graveyard = [.. choices.Where(choice => choice.Graveyard).Select(choice => choice.Enemy)];
         random.Shuffle(pool);
         random.Shuffle(graveyard);
-        var variety = random.Next(4, 7);
+        var variety = population is null ? random.Next(4, 7) : pool.Length;
 
         // The first steps in the world have no enemies, and groups on both sides of a gate are as far apart as any others.
         var (first, end) = (plan.Left + (plan.Index == 0 ? ZoneLayout.GentleStart : GroupsApart / 2), plan.Left + plan.Width - (GroupsApart / 2));
@@ -87,7 +92,9 @@ internal static class ZonePopulation
 
         var savePoints = keep.Where(thing => thing.TypeKey == ThingTypes.SavePoint.TypeKey).Select(thing => thing.Position).ToArray();
         var taken = keep.Where(thing => ThingTypes.Require(thing.TypeKey).Enemy is not null).Select(thing => thing.Position).ToList();
-        var left = (int)MathF.Round(floors.Count / (float)TilesPerEnemy) - taken.Count;
+        var budget = population is null ? (int)MathF.Round(floors.Count / (float)TilesPerEnemy)
+            : Math.Min(population.Limit, (int)MathF.Round(plan.Width / (float)population.TilesPerEnemy));
+        var left = budget - taken.Count;
         var enemies = ImmutableArray.CreateBuilder<GeneratedThing>();
         var anchors = floors.ToArray();
         random.Shuffle(anchors);
@@ -154,7 +161,7 @@ internal static class ZonePopulation
             savePoints.All(save => (position - save).Length() >= SaveClearance * WorldPlan.TileSize) &&
             taken.TrueForAll(other => (position - other).Length() >= (group.Contains(other) ? GroupSpacing : GroupsApart) * WorldPlan.TileSize);
 
-        // The kind that the zone has fewest of goes first, so every kind gets its turn and a large one takes the room it finds.
+        // Legacy zones give the least common kind first choice. Authored areas use their own weights.
         bool TryAdd(Vector2i floor, List<Vector2f> group)
         {
             if (left <= 0)
@@ -162,7 +169,11 @@ internal static class ZonePopulation
                 return false;
             }
 
-            foreach (var kind in Enumerable.Range(0, kinds.Length).OrderBy(kind => used[kind]).ThenBy(_ => random.Next()).ToArray())
+            // Weighted sampling without replacement lets a smaller enemy try a site a larger one cannot fit.
+            var order = population is null
+                ? Enumerable.Range(0, kinds.Length).OrderBy(kind => used[kind]).ThenBy(_ => random.Next())
+                : Enumerable.Range(0, kinds.Length).OrderBy(kind => -Math.Log(1 - random.NextDouble()) / population.Weights[kinds[kind].Key]);
+            foreach (var kind in order)
             {
                 var type = kinds[kind].Type;
                 var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
@@ -198,7 +209,8 @@ internal static class ZonePopulation
         for (var column = left; column <= right; column++)
         {
             // A branch ends where no tile does, so it is not floor for a whole body.
-            if (!reach.IsReached(column, floor.Y) || (grid[column, floor.Y - 1] & (ReachCell.Solid | ReachCell.Plank)) == 0 || grid.IsBranch(column, floor.Y - 1))
+            if (!reach.IsReached(column, floor.Y) || (grid[column, floor.Y - 1] & (ReachCell.Solid | ReachCell.Plank)) == 0 ||
+                (grid[column, floor.Y - 1] & ReachCell.Slope) != 0 || grid.IsBranch(column, floor.Y - 1))
             {
                 return null;
             }
@@ -220,7 +232,7 @@ internal static class ZonePopulation
     {
         var type = Roster.Horse;
         var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * (WorldUnits.WorldUnitsPerAuthoredUnit * type.Size);
-        var (first, end) = zone.Plan.Index == 0 ? (StartSaveColumn + 5, ZoneLayout.GentleStart - 2) : (zone.Plan.Left, zone.Plan.Left + zone.Plan.Width);
+        var (first, end) = zone.Plan.Index == 0 ? (StartSaveColumn + 5, Math.Min(ZoneLayout.GentleStart - 2, zone.Plan.Width - 2)) : (zone.Plan.Left, zone.Plan.Left + zone.Plan.Width);
         var spots = new List<Vector2f>();
         for (var x = first; x < end; x++)
         {

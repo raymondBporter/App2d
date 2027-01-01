@@ -88,6 +88,8 @@ internal sealed record Humanoid(string Key, string Name, string Weapon)
     public PersonBuild Build { get; init; } = PersonBuild.Standard;
     public PersonLook Look { get; init; } = new();
     public Gait Gait { get; init; }
+    public SkeletonClip2D? Idle { get; init; }
+    public SkeletonClip2D? Walk { get; init; }
     /// <summary>How it moves and picks its fights. One that has a <see cref="EnemyControl.Flight"/> grows wings.</summary>
     public EnemyControl Control { get; init; } = new();
     /// <summary>How near its target must be before it attacks. The weapon's own reach when not given.</summary>
@@ -142,7 +144,7 @@ public static partial class Roster
             worn.Add(resources.Get<CharacterPart>(key).Wear(PersonSkeleton.RightFootArt, $"{name}-right"));
         }
 
-        var idle = kit.Idle ?? HumanoidClips.Idle;
+        var idle = kit.Idle ?? who.Idle ?? HumanoidClips.Idle;
         var roles = new Dictionary<string, SkeletonClip2D>
         {
             [CharacterAnimator.Idle] = wings?.Beating(idle) ?? idle,
@@ -151,7 +153,7 @@ public static partial class Roster
         };
         if (wings is null)
         {
-            roles[CharacterAnimator.Walk] = kit.Walk ?? who.Gait switch
+            roles[CharacterAnimator.Walk] = kit.Walk ?? who.Walk ?? who.Gait switch
             {
                 Gait.Heavy => HumanoidClips.HeavyWalk,
                 Gait.Run => HumanoidClips.Run,

@@ -151,7 +151,9 @@ public sealed class WorldTools(string worldsFolder, string levelsFolder, Travers
 
         Start($"Making world {seed}", () =>
         {
-            WorldFolder.Write(folder, WorldGenerator.Create(seed, traversal, ZoneCount));
+            var layout = Path.Combine(levelsFolder, "overworld.json");
+            var plan = File.Exists(layout) ? Overworld.Plan(seed, layout) : WorldPlan.Create(seed, ZoneCount);
+            WorldFolder.Write(folder, WorldGenerator.Create(plan, traversal));
             return new($"World {seed} is new.") { Opens = ManifestOf(folder) };
         });
     }

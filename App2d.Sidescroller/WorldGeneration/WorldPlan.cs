@@ -10,7 +10,13 @@ namespace App2d.WorldGeneration;
 /// </summary>
 public sealed record Gate(int X, int Ground, int? Cave, int? High);
 
-public sealed record ZonePlan(int Index, string Recipe, string Name, string Theme, int Left, int Width, [property: JsonRequired] ulong GroundSeed, [property: JsonRequired] ulong EnemySeed);
+public sealed record ZonePlan(int Index, string Recipe, string Name, string Theme, int Left, int Width, [property: JsonRequired] ulong GroundSeed, [property: JsonRequired] ulong EnemySeed)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Plateau { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Entrance { get; init; }
+}
 
 /// <summary>
 /// What is fixed about a world before any zone is drawn. A zone is drawn from its own plan and its two gates alone, which is
@@ -28,6 +34,9 @@ public sealed record WorldPlan([property: JsonRequired] ulong Seed, ImmutableArr
 
     [JsonIgnore]
     public int Width => Zones.Sum(zone => zone.Width);
+
+    [JsonIgnore]
+    internal ImmutableArray<string> Tilesets => Zones[0].Plateau is null ? Recipes.Tilesets : Overworld.Tilesets;
 
     /// <summary>The count of zones is even, because only then do whole chunks add up to <see cref="TilesPerZone"/> tiles a zone.</summary>
     public static WorldPlan Create(ulong seed, int zoneCount = DefaultZoneCount)
@@ -50,6 +59,15 @@ public sealed record WorldPlan([property: JsonRequired] ulong Seed, ImmutableArr
             Ensure.ThrowIf(zone is null, $"Zone {index} is null.", nameof(Zones));
             Ensure.ThrowIf(zone.Index != index || zone.Left != left, $"Zone {index} does not follow the zone before it.", nameof(Zones));
             Ensure.ThrowIf(zone.Width % ChunkSize != 0, $"Zone {index} does not end on a chunk border.", nameof(Zones));
+            Ensure.ThrowIf(zone.Plateau.HasValue != Zones[0].Plateau.HasValue, "Cannot mix area and legacy layouts.", nameof(Zones));
+            if (zone.Plateau is { } row)
+            {
+                Ensure.InRange(row, 32, Height - 40);
+                Ensure.InRange(zone.Width, 3 * ChunkSize, 24 * ChunkSize);
+                Ensure.ThrowIfNot(Overworld.Kinds.Contains(zone.Recipe), $"Unknown area '{zone.Recipe}'.", nameof(Zones));
+                left += zone.Width;
+                continue;
+            }
             Ensure.InRange(zone.Width, MinimumZoneChunks * ChunkSize, MaximumZoneChunks * ChunkSize);
             var recipe = Recipes.All.FirstOrDefault(recipe => recipe.Id == zone.Recipe);
             Ensure.ThrowIf(recipe is null, $"Zone {index} has the recipe '{zone.Recipe}', which does not exist.", nameof(Zones));

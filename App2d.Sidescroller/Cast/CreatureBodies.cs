@@ -43,10 +43,15 @@ internal static class CreatureBodies
 
     public static ImmutableArray<Attachment> Horse { get; } = QuadrupedBodies.Horse(Hoofed);
     public static ImmutableArray<Attachment> Bull { get; } = QuadrupedBodies.Bull(Horned);
-    public static ImmutableArray<Attachment> Bear { get; } = QuadrupedBodies.Bear(Paws with
+    private static readonly QuadrupedContacts BearContacts = Paws with
     {
         FrontFeet = new(Layers.HurtRole | Layers.AttackRole, "claws")
-    });
+    };
+    public static ImmutableArray<Attachment> Bear { get; } = QuadrupedBodies.Bear(BearContacts);
+    public static ImmutableArray<Attachment> GrizzlyBear { get; } = QuadrupedBodies.Bear(BearContacts,
+        fur: "#463331", shadow: "#2d2226", ruff: "#79604f", muzzle: "#b48c67");
+    public static ImmutableArray<Attachment> PolarBear { get; } = QuadrupedBodies.Bear(BearContacts,
+        fur: "#fff9e6", shadow: "#96aec2", ruff: "#dce7eb", muzzle: "#f4e2c7");
     public static ImmutableArray<Attachment> Wolf { get; } = QuadrupedBodies.Wolf(Paws with
     {
         Muzzle = Layers.HurtRole,
@@ -60,6 +65,10 @@ internal static class CreatureBodies
         Jaw = new(Layers.AttackRole, "bite")
     });
     public static ImmutableArray<Attachment> GiantSnake { get; } = SnakeBody.Build(new(Layers.HurtRole), new(Layers.AttackRole, "bite"));
+    public static ImmutableArray<Attachment> Alligator { get; } = QuadrupedBodies.Alligator(Paws with
+    {
+        Jaw = new(Layers.HurtRole | Layers.AttackRole, "bite")
+    });
     public static ImmutableArray<Attachment> Ratman { get; } = RatmanBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Lizardman { get; } = LizardmanBody.Build(PersonBuild.CombatContacts);
     public static ImmutableArray<Attachment> Undead { get; } = UndeadBody.Build(PersonBuild.CombatContacts);

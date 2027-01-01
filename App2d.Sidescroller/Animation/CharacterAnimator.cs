@@ -187,7 +187,8 @@ public sealed class CharacterAnimator
         List<CharacterEvent> events,
         (string Slot, string State)? attachmentState = null,
         bool planted = true,
-        ReadOnlySpan<PoseOverlay?> equipment = default)
+        ReadOnlySpan<PoseOverlay?> equipment = default,
+        float rotation = 0)
     {
         if (Action is not null) _action.Advance(dt, events);
         if (Locomoting)
@@ -205,7 +206,7 @@ public sealed class CharacterAnimator
         }
 
         var frame = new CharacterFrame(Role, _roleClip, RoleTime, _roleClip.Loop, Planted: planted, ReverseMotion: _reversed);
-        Sample(Compose(frame), dt, Clock + dt, position, facing, equipment);
+        Sample(Compose(frame), dt, Clock + dt, position, facing, equipment, rotation: rotation);
         if (attachmentState is { } state) Character.ApplyAttachmentState(Pose, state.Slot, state.State);
     }
 
@@ -225,10 +226,10 @@ public sealed class CharacterAnimator
     }
 
     internal void Sample(CharacterFrame frame, float dt, double clock, Vector2f position, int facing,
-        ReadOnlySpan<PoseOverlay?> equipment, float blendSeconds = 0)
+        ReadOnlySpan<PoseOverlay?> equipment, float blendSeconds = 0, float rotation = 0)
     {
         Facing = facing;
-        _playback.Sample(frame, dt, clock, position, facing < 0, equipment, blendSeconds);
+        _playback.Sample(frame, dt, clock, position, facing < 0, equipment, blendSeconds, rotation);
     }
 
     internal void Reset()

@@ -217,15 +217,18 @@ public sealed class UndeadTests
         Assert.True(world.Player.Health.Current < 50);
     }
 
-    [Fact]
-    public void EveryOffensiveSpellChargesOnThePlayerTimerAndAffectsThePlayer()
+    [Theory]
+    [InlineData("skeleton-mage")]
+    [InlineData("orc-magi")]
+    public void EveryOffensiveSpellChargesOnThePlayerTimerAndAffectsThePlayer(string key)
     {
+        var type = Roster.Enemies.Single(enemy => enemy.Key == key);
         var tuning = new SpellTuning { PoisonTickIntervalSeconds = .2f, FireballDamage = 7, EnergyBoltSeconds = .25f };
         var seen = new HashSet<SpellId>();
         var offensive = SpellCatalog.All.Where(s => !s.IsSelfCast).Select(s => s.Id).ToArray();
         for (var seed = 1; seed <= 50 && seen.Count < offensive.Length; seed++)
         {
-            using var world = Arena(seed, tuning);
+            using var world = Arena(seed, tuning, type);
             var mage = Assert.Single(world.Level.Enemies.All);
             world.Step(default);
             var id = mage.Spells.ActiveSpell;

@@ -10,7 +10,7 @@ public static class SnakeSkeleton
     public const MountId Face = (MountId)Segments, Chin = Face + 1;
     public static Skeleton2D Skeleton { get; } = Build();
 
-    internal static float Radius(int i) => MathF.Min(.245f, .044f + .027f * i);
+    public static float Radius(int i) => MathF.Min(.245f, .044f + .027f * i);
 
     internal static Vector2f Rest(int i)
     {

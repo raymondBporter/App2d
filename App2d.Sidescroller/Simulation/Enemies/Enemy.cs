@@ -24,7 +24,7 @@ namespace App2d.Simulation.Enemies;
 /// <see cref="Combat"/> reads what touches what. An action's "release" cue launches its projectile from the launch point of what the
 /// enemy holds, unless terrain is in the way.
 /// </summary>
-public sealed class Enemy : ICombatant
+public sealed partial class Enemy : ICombatant
 {
     private const float Scale = WorldUnits.WorldUnitsPerAuthoredUnit;
     private const float MinimumArrowForwardSpeed = 3f * Scale;
@@ -37,9 +37,11 @@ public sealed class Enemy : ICombatant
     private readonly List<HitWindow> _openHits = [];
     private readonly CollisionSystem2D _collision;
     private readonly PhysicsWorld2D _physics;
+    private readonly PlatformRules _platformRules;
     private static readonly Shape2D GroundProbe = AxisAlignedRectangle2D.FromSize(4, 8);
     private readonly CollisionMask _worldLayer;
     private bool _enabled;
+    private bool _followingSlope;
     private float _cooldown, _dt;
     private readonly CharacterReaction _reaction;
     private int _facing = -1;
@@ -91,6 +93,7 @@ public sealed class Enemy : ICombatant
         _reaction = new(type.StaggerSeconds);
         _collision = physics.CollisionSystem;
         _physics = physics;
+        _platformRules = PlatformRules.Attach(physics);
         _worldLayer = worldLayer;
         if (!type.Spells.IsEmpty)
         {
@@ -233,48 +236,70 @@ public sealed class Enemy : ICombatant
         // Staggered: no steering, so the knockback carries.
         if (_reaction.Staggered)
         {
+            _followingSlope = false;
+            if (_flight is null) Body.GravityScale = 1f;
             return;
         }
 
         if (_flight is not null)
         {
-            var velocity = _flight.Update(dt, Body.Position, targetPosition,
-                _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
-            if (_animator.Action is null && _flight.Ready && _cooldown <= 0)
-            {
-                var swoopGoal = new Vector2f(targetPosition.X, MathF.Max(targetPosition.Y, _recoveryAltitude(targetPosition)));
-                var hasSwoop = Character.Action(CharacterAnimator.CloseAttack) is not null;
-                var primaryIsSwoop = Character.Action(CharacterAnimator.Attack)?.Cue("commit") is not null;
-                var wantsSwoop = hasSwoop && _flightRandom is not null && _flightRandom.NextSingle() < Type.Control.Flight!.SwoopChance;
-                var chosen = wantsSwoop && CanFly(swoopGoal - Body.Position)
-                    ? CharacterAnimator.CloseAttack
-                    : (!primaryIsSwoop ? HasClearShot(targetPosition) : CanFly(swoopGoal - Body.Position))
-                        ? CharacterAnimator.Attack
-                        : null;
-                if (chosen is not null && TryStartAction(chosen, targetCursed))
-                {
-                    _attackTarget = targetPosition;
-                    _flight.Begin(Body.Position);
-                    velocity = Vector2f.Zero;
-                }
-            }
-            if (!CanFly(velocity * dt))
-            {
-                if (_animator.Action is not null && !_chargeBlocked)
-                {
-                    _events.Add(new EnemyCue(Id, Root, "flight-stop"));
-                }
-
-                if (_animator.Action is not null)
-                {
-                    _chargeBlocked = true;
-                }
-
-                velocity = Vector2f.Zero;
-            }
-            Body.LinearVelocity = velocity;
+            UpdateFlight(dt, targetPosition, targetCursed);
             return;
         }
+
+        UpdateGroundSteering(dt, targetPosition, targetCursed, config);
+        if (_animator.Action?.Name != CharacterAnimator.Pounce)
+        {
+            FollowSlope(dt);
+        }
+        else
+        {
+            _followingSlope = false;
+            Body.GravityScale = 1f;
+        }
+    }
+
+    private void UpdateFlight(float dt, Vector2f targetPosition, bool targetCursed)
+    {
+        var velocity = _flight!.Update(dt, Body.Position, targetPosition,
+            _animator.Action, (float)_animator.ActionTime, Type.Control, ref _facing, _chargeBlocked, _recoveryAltitude);
+        if (_animator.Action is null && _flight.Ready && _cooldown <= 0)
+        {
+            var swoopGoal = new Vector2f(targetPosition.X, MathF.Max(targetPosition.Y, _recoveryAltitude(targetPosition)));
+            var hasSwoop = Character.Action(CharacterAnimator.CloseAttack) is not null;
+            var primaryIsSwoop = Character.Action(CharacterAnimator.Attack)?.Cue("commit") is not null;
+            var wantsSwoop = hasSwoop && _flightRandom is not null && _flightRandom.NextSingle() < Type.Control.Flight!.SwoopChance;
+            var chosen = wantsSwoop && CanFly(swoopGoal - Body.Position)
+                ? CharacterAnimator.CloseAttack
+                : (!primaryIsSwoop ? HasClearShot(targetPosition) : CanFly(swoopGoal - Body.Position))
+                    ? CharacterAnimator.Attack
+                    : null;
+            if (chosen is not null && TryStartAction(chosen, targetCursed))
+            {
+                _attackTarget = targetPosition;
+                _flight.Begin(Body.Position);
+                velocity = Vector2f.Zero;
+            }
+        }
+        if (!CanFly(velocity * dt))
+        {
+            if (_animator.Action is not null && !_chargeBlocked)
+            {
+                _events.Add(new EnemyCue(Id, Root, "flight-stop"));
+            }
+
+            if (_animator.Action is not null)
+            {
+                _chargeBlocked = true;
+            }
+
+            velocity = Vector2f.Zero;
+        }
+        Body.LinearVelocity = velocity;
+    }
+
+    private void UpdateGroundSteering(float dt, Vector2f targetPosition, bool targetCursed, EnemyControl config)
+    {
         if (_animator.Action is not null)
         {
             var at = (float)_animator.ActionTime;
@@ -443,12 +468,17 @@ public sealed class Enemy : ICombatant
         return _collision.QuerySweptBoxPenetrations(p0, p1, half, _queryColliders, _worldLayer, includeSensors: false) == 0;
     }
 
-    // Look beyond the leading foot by this tick's travel: do not walk off ledges or into walls.
+    // Look beyond the leading foot by this tick's travel: do not walk off ledges or into walls, while allowing sloped ramps.
     private bool CanAdvance(float dt, int direction, float? speed = null)
     {
         var bounds = Body.WorldBounds;
         var x = Body.Position.X + direction *
             (_movement.Width * Scale / 2 + (speed ?? Type.Control.WalkSpeed) * Scale * dt + 3);
+        if (CanAdvanceOnSlope(x, bounds))
+        {
+            return true;
+        }
+
         if (_collision.Overlap(GroundProbe, Similarity2D.FromTranslation(new(x, bounds.Min.Y - 3)), _overlaps, _worldLayer, includeSensors: false) == 0)
         {
             return false;
@@ -462,6 +492,12 @@ public sealed class Enemy : ICombatant
         if (!_enabled)
         {
             return;
+        }
+
+        if (_followingSlope)
+        {
+            Body.LinearVelocity = new(Body.LinearVelocity.X, 0f);
+            Body.GravityScale = 1f;
         }
 
         Evaluate(_dt, false);
@@ -499,14 +535,14 @@ public sealed class Enemy : ICombatant
         // carried the body before _rootBefore was taken, so the distance walked is already the body's own.
         var ground = initial ? null : GroundSupport.Velocity(_physics.LastContacts, Body, _canStandOn);
         var root = Root;
-        var grounded = MathF.Abs(Body.LinearVelocity.Y - (ground?.Y ?? 0)) < 1;
+        var grounded = _followingSlope || MathF.Abs(Body.LinearVelocity.Y - (ground?.Y ?? 0)) < 1;
         var airborne = _flight is not null || !initial && !grounded;
         if (!airborne && ground is { } carry && carry != Vector2f.Zero)
         {
             _animator.Carry(carry * dt / Scale);
         }
 
-        var moved = MathF.Abs(root.X - _rootBefore.X) / Scale;
+        var moved = Vector2f.Distance(root, _rootBefore) / Scale;
         var role = IsAlive && grounded && _flight is null && !Type.Control.Hops && MathF.Abs(Body.LinearVelocity.X) > 1 ? CharacterAnimator.Walk : CharacterAnimator.Idle;
         if (IsChargeAction)
         {
@@ -519,6 +555,11 @@ public sealed class Enemy : ICombatant
         var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
         _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch,
             _reaction.Expression(IsAlive), planted: !airborne);
+
+        if (!airborne)
+        {
+            ConformSnakeSpine(dt);
+        }
 
         SyncColliders();
     }

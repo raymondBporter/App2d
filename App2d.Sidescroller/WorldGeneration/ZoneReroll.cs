@@ -31,7 +31,7 @@ internal static class ZoneReroll
         var built = ZoneBuilder.Build(rerolled, zone, traversal);
         var things = ZonePopulation.Create(rerolled, built);
         var map = database.Load();
-        Ensure.ThrowIfNot(map.TilesetIds.SequenceEqual(Recipes.Tilesets), $"The map in '{folder}' has other tilesets than the generator.", nameof(folder));
+        Ensure.ThrowIfNot(map.TilesetIds.SequenceEqual(plan.Tilesets), $"The map in '{folder}' has other tilesets than the generator.", nameof(folder));
         WorldGenerator.Copy(built, map);
         Save(folder, rerolled, database, map, () => database.ReplaceZone(zone, map, WithOneStart(things, built, database, traversal), Path.Combine(folder, CopyFile), Path.Combine(folder, BackupFile)));
         return rerolled;
