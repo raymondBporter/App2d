@@ -29,6 +29,7 @@ public static partial class Roster
         (OrcKnightKey, resources => CreateOrc(resources, knight: true)),
         (OrcMagiKey, _ => CreateOrcMagi()),
         (RockThrowerKey, resources => CreateHumanoid(resources, RockThrowerRecipe())),
+        .. AnimalDefinitions(),
         (BullKey, _ => CreateBull()),
         (BearKey, _ => CreateBear(BearKey, "Brown bear", CreatureBodies.Bear, new(125, 83, 59))),
         (BlackBearKey, _ => CreateBear(BlackBearKey, "Black bear", CreatureBodies.BlackBear, new(34, 39, 51))),

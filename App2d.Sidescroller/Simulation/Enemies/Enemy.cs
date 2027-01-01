@@ -89,6 +89,8 @@ public sealed partial class Enemy : ICombatant
         var placement = seed ?? id.Value.GetHashCode();
         type = type.Loadout?.Invoke(placement) ?? type;
         Type = type;
+        _homeX = position.X;
+        _rest = .85f + (placement & 15) * .04f;
         _animator = new(type.Character);
         _canStandOn = CanStandOn;
         _recoveryAltitude = RecoveryAltitude;
@@ -248,6 +250,12 @@ public sealed partial class Enemy : ICombatant
         {
             _followingSlope = false;
             if (_flight is null) Body.GravityScale = 1f;
+            return;
+        }
+
+        if (config.Disposition == Disposition.Defensive && !_provoked)
+        {
+            Roam(dt, config);
             return;
         }
 
@@ -580,6 +588,8 @@ public sealed partial class Enemy : ICombatant
 
         var moved = Vector2f.Distance(root, _rootBefore) / Scale;
         var role = IsAlive && grounded && _flight is null && !Type.Control.Hops && MathF.Abs(Body.LinearVelocity.X) > 1 ? CharacterAnimator.Walk : CharacterAnimator.Idle;
+        var flapping = Type.Control.Roaming == RoamingMotion.Flit && airborne;
+        if (flapping) role = "flit";
         if (IsChargeAction)
         {
             var at = _animator.ActionTime;
@@ -588,7 +598,7 @@ public sealed partial class Enemy : ICombatant
         }
         // A reaction role wins; otherwise dead, or airborne without an action, holds the current pose as the explicit fallback.
         var reaction = _reaction.Role(Character, IsAlive);
-        var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
+        var hold = !initial && reaction is null && (!IsAlive || !flapping && _flight is null && !grounded && _animator.Action is null);
 
         // Keep the upright movement box on its uphill corner. The pose instead sits between the feet,
         // so a wide animal can lean down a ramp without its downhill paws hanging in space.
@@ -710,6 +720,7 @@ public sealed partial class Enemy : ICombatant
             return false;
         }
 
+        _provoked = true;
         _reaction.Wince(Type.HurtSeconds);
         if (IsAlive && preserveCast && _casting is not null) return true;
         _casting = null;

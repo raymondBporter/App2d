@@ -10,9 +10,14 @@ namespace App2d.Cast;
 /// <param name="SwoopChance">How often a flying attacker with a <c>close-attack</c> swoop dives instead of using its primary attack.</param>
 public sealed record EnemyFlight(float HoverHeight = 3.2f, float Speed = 3, float DiveSpeed = 10, float LowSpeed = .8f, float ReadyDistance = .5f, float SwoopChance = 0);
 
+public enum Disposition { Offensive, Defensive }
+public enum RoamingMotion { Walk, Hop, Flit, OccasionalHop }
+
 /// <summary>How an enemy moves and picks its fights. Lengths are in its character's units and speeds in those units per second.</summary>
 public sealed record EnemyControl
 {
+    public Disposition Disposition { get; init; } = Disposition.Offensive;
+    public RoamingMotion Roaming { get; init; }
     public float WalkSpeed { get; init; } = 1.5f;
     /// <summary>How near its target must be, sideways and in height, before it attacks.</summary>
     public float Range { get; init; } = 1.5f;

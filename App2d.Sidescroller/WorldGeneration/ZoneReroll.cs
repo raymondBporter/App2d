@@ -47,7 +47,7 @@ internal static class ZoneReroll
         var check = new ReachCheck(traversal, ReachGrid.From(map, ThingTypes.ToGiantTrees(things), old.Left, old.Width));
         // A save point keeps enemies away across a border too.
         var keep = things.Where(thing => thing.TypeKey == ThingTypes.SavePoint.TypeKey)
-            .Concat(database.LoadThingsOf(zone).Where(thing => IsEnemy(thing) && !thing.Generated))
+            .Concat(database.LoadThingsOf(zone).Where(thing => (IsEnemy(thing) && !thing.Generated) || thing.TypeKey == "horse" || thing.TypeKey == ThingTypes.PlayerSpawn.TypeKey))
             .Select(thing => new GeneratedThing(thing.TypeKey, new(thing.X, thing.Y), thing.Asset));
         var enemies = ZonePopulation.Enemies(rerolled.Zones[zone], check, ReachFromGates(plan, zone, check), [.. keep]);
         Save(folder, rerolled, database, map, () => database.ReplaceThings(zone, thing => IsEnemy(thing) && thing.Generated, enemies));

@@ -44,6 +44,12 @@ internal static class CreatureBodies
 
     public static ImmutableArray<Attachment> Horse { get; } = QuadrupedBodies.Horse(Hoofed);
     public static ImmutableArray<Attachment> Bull { get; } = QuadrupedBodies.Bull(Horned);
+    public static ImmutableArray<Attachment> Cow { get; } = [.. QuadrupedBodies.Bull(Hoofed with
+    {
+        Shoulders = Layers.HurtRole,
+        Head = new(Layers.HurtRole | Layers.AttackRole),
+        FrontFeet = new(Layers.HurtRole),
+    }).Where(piece => piece.Name is not ("near-horn" or "far-horn"))];
     private static readonly QuadrupedContacts BearContacts = Paws with
     {
         FrontFeet = new(Layers.HurtRole | Layers.AttackRole, "claws")
@@ -60,6 +66,8 @@ internal static class CreatureBodies
         Muzzle = Layers.HurtRole,
         Jaw = new(Layers.AttackRole, "bite")
     };
+    public static ImmutableArray<Attachment> BigCat(BigCatKind kind) => QuadrupedBodies.BigCat(WolfContacts, kind);
+
     public static ImmutableArray<Attachment> Wolf { get; } = QuadrupedBodies.Wolf(WolfContacts,
         coat: "#91969c", dark: "#535963", light: "#ede9df");
     public static ImmutableArray<Attachment> DireWolf { get; } = QuadrupedBodies.Wolf(WolfContacts,

@@ -46,7 +46,7 @@ public static class QuadrupedSkeleton
         };
     }
 
-    private static Skeleton2D Build(float scale, bool hooves, float headHeight = -.06f)
+    internal static Skeleton2D Build(float scale, bool hooves, float headHeight = -.06f)
     {
         // A hoofed hind chain starts at the forward stifle under the haunch. The hock
         // folds behind it and the long lower leg comes down almost vertically.

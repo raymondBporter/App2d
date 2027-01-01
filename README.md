@@ -155,7 +155,11 @@ edit it or try a new layout. The game waits meanwhile, and `F1` goes back to pla
   keep its random seeds. An optional `entrance` draws a barred gate for a future dungeon.
 - **Tune fights** in [encounters.json](Assets/Static/levels/encounters.json). Lower `tilesPerEnemy` for more enemies.
   The target is the area width divided by that number, rounded and capped by `limit`. Each weight is relative to
-  the others in its pool. Available space and safe distances can reduce the count. Towns skip enemy generation.
+  the others in its pool. Available space and safe distances can reduce the count. Towns have a hostile limit of zero.
+- **Place wildlife** with the optional `animals` list in the same file. Each entry requests one defensive animal per
+  area where space permits. Repeat a key to request more of that animal. These placements leave the hostile
+  count unchanged. Animals roam near home and only fight back after taking damage. Birds flit and rabbits hop,
+  so a standing sword swing can catch them in the air.
   After changing this file, use **Reroll enemies** on the World tab. These are initial placements. No timer runs.
 - **Preview a layout** with an unused seed in the editor or run the command below in the repository root.
   The output folder must be new. Inspect its `picture.png` and try it with `--level`. A full rebuild replaces hand

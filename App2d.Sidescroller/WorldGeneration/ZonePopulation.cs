@@ -64,8 +64,62 @@ internal static class ZonePopulation
     /// <summary>Enemies only, for a reroll. keep holds save points and hand-placed enemies already there.</summary>
     public static ImmutableArray<GeneratedThing> Enemies(ZonePlan plan, ReachCheck check, ReachResult reach, IReadOnlyList<GeneratedThing> keep)
     {
-        if (plan.Recipe == "town") return [];
         var population = plan.Plateau is null ? null : Overworld.Population(plan.Recipe);
+        var combatants = Hostiles(plan, check, reach, keep, population);
+        if (population is null || population.Animals.Length == 0) return combatants;
+        return [.. combatants, .. Animals(plan, check, reach, [.. keep, .. combatants], population)];
+    }
+
+    // Animals use their own seed stream and do not consume the area's combat budget.
+    private static IEnumerable<GeneratedThing> Animals(ZonePlan plan, ReachCheck check, ReachResult reach,
+        IReadOnlyList<GeneratedThing> keep, Overworld.Encounter population)
+    {
+        var animals = population.Animals.ToList();
+        var occupied = new List<Vector2f>();
+        foreach (var thing in keep)
+        {
+            animals.Remove(thing.TypeKey);
+            occupied.Add(thing.Position);
+        }
+        if (animals.Count == 0) yield break;
+
+        var random = WorldSeeds.Stream(plan.EnemySeed, "animals");
+        var spacing = (plan.Recipe == "town" ? 5 : GroupSpacing) * WorldPlan.TileSize;
+        var floors = new List<Vector2i>();
+        for (var x = plan.Left + 8; x < plan.Left + plan.Width - 8; x++)
+        {
+            // Pick the surface instead of the tunnel below it.
+            for (var y = check.Grid.Height - 1; y > 0; y--)
+            {
+                if (!check.CanStand(x, y) || !reach.IsReached(x, y)) continue;
+                floors.Add(new(x, y));
+                break;
+            }
+        }
+        var candidates = floors.ToArray();
+        random.Shuffle(candidates);
+        foreach (var key in animals)
+        {
+            var type = ThingTypes.Require(key).Enemy!;
+            var size = ShapeBounds2D.Calculate(type.Character.Movement).Size * WorldUnits.WorldUnitsPerAuthoredUnit;
+            // Walkers turn at ledges. Hopping and flying animals need extra room to land.
+            var walking = type.Control.Roaming == RoamingMotion.Walk;
+            var clearance = size + new Vector2f(walking ? 2 : 4, walking ? 0 : 2) * WorldPlan.TileSize;
+            foreach (var floor in candidates)
+            {
+                if (occupied.Any(p => MathF.Abs(p.X - (floor.X + .5f) * WorldPlan.TileSize) < spacing)) continue;
+                if (TryStand(check, reach, floor, clearance, 0) is null ||
+                    TryStand(check, reach, floor, size, 0) is not { } point) continue;
+                occupied.Add(point);
+                yield return new(key, point);
+                break;
+            }
+        }
+    }
+
+    private static ImmutableArray<GeneratedThing> Hostiles(ZonePlan plan, ReachCheck check, ReachResult reach,
+        IReadOnlyList<GeneratedThing> keep, Overworld.Encounter? population)
+    {
         if (population?.Limit == 0) return [];
         var random = WorldSeeds.Stream(plan.EnemySeed, "enemies");
         var allowed = plan.Index < 2 ? Difficulty.Easy : plan.Index < 6 ? Difficulty.Medium : Difficulty.Hard;
@@ -94,7 +148,7 @@ internal static class ZonePopulation
         var taken = keep.Where(thing => ThingTypes.Require(thing.TypeKey).Enemy is not null).Select(thing => thing.Position).ToList();
         var budget = population is null ? (int)MathF.Round(floors.Count / (float)TilesPerEnemy)
             : Math.Min(population.Limit, (int)MathF.Round(plan.Width / (float)population.TilesPerEnemy));
-        var left = budget - taken.Count;
+        var left = budget - keep.Count(t => ThingTypes.Require(t.TypeKey).Enemy?.Control.Disposition == Disposition.Offensive);
         var enemies = ImmutableArray.CreateBuilder<GeneratedThing>();
         var anchors = floors.ToArray();
         random.Shuffle(anchors);

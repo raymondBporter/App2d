@@ -22,6 +22,10 @@ public sealed class OverworldTests
         Assert.Equal(7, plan.Zones.Count(z => z.Recipe == "town"));
         Assert.Equal(7, plan.Zones.Count(z => z.Entrance != null));
         Assert.Empty(world.GiantTrees);
+        foreach (var type in Roster.Enemies.Where(t => t.Control.Disposition == Disposition.Defensive))
+            Assert.Contains(world.PositionThings, t => t.TypeKey == type.Key);
+        Assert.Contains(world.PositionThings, t => t.TypeKey == "panther");
+        Assert.Contains(world.PositionThings, t => t.TypeKey == "cougar");
         Assert.All(Overworld.Kinds, kind => Assert.Contains(plan.Zones, zone => zone.Recipe == kind));
         foreach (var area in plan.Zones)
         {
@@ -29,15 +33,26 @@ public sealed class OverworldTests
                 t.X < (area.Left + area.Width) * WorldPlan.TileSize).ToArray();
             Assert.Single(things, t => t.TypeKey == "save-point");
             var enemies = things.Where(t => ThingTypes.Require(t.TypeKey).Enemy != null).ToArray();
+            var pool = Overworld.Population(area.Recipe);
+            var animals = enemies.Where(t => ThingTypes.Require(t.TypeKey).Enemy!.Control.Disposition == Disposition.Defensive).ToArray();
+            Assert.All(animals, animal => Assert.Contains(animal.TypeKey, pool.Animals));
+            var hostile = enemies.Except(animals).ToArray();
             if (area.Recipe == "town")
             {
-                Assert.Empty(enemies);
+                Assert.Empty(hostile);
+                Assert.Contains(animals, t => t.TypeKey == "cat");
+                Assert.Contains(animals, t => t.TypeKey == "dog");
+                Assert.Contains(animals, t => t.TypeKey == "chicken");
                 Assert.Single(things, t => t.TypeKey == "horse");
                 continue;
             }
-            var pool = Overworld.Population(area.Recipe);
-            Assert.InRange(enemies.Length, 1, pool.Limit);
-            Assert.All(enemies, enemy => Assert.Contains(enemy.TypeKey, pool.Weights.Keys));
+            if (area.Recipe == "snow")
+            {
+                Assert.Contains(animals, t => t.TypeKey == "walrus");
+                Assert.Contains(hostile, t => t.TypeKey == "snow-panther");
+            }
+            Assert.InRange(hostile.Length, 1, pool.Limit);
+            Assert.All(hostile, enemy => Assert.Contains(enemy.TypeKey, pool.Weights.Keys));
         }
     }
 

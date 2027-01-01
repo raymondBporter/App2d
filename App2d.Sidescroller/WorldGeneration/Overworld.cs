@@ -9,7 +9,10 @@ namespace App2d.WorldGeneration;
 internal static class Overworld
 {
     private sealed record Area(string Name, string Kind, int Chunks, int Height, string? Entrance);
-    internal sealed record Encounter(int TilesPerEnemy, int Limit, Dictionary<string, int> Weights);
+    internal sealed record Encounter(int TilesPerEnemy, int Limit, Dictionary<string, int> Weights)
+    {
+        public string[] Animals { get; init; } = [];
+    }
 
     // These IDs, in this order, are also the tile catalog in the saved database.
     public static readonly ImmutableArray<string> Kinds =
@@ -65,8 +68,10 @@ internal static class Overworld
         var path = Path.Combine(LevelFiles.Root, "encounters.json");
         var rules = JsonSerializer.Deserialize<Dictionary<string, Encounter>>(File.ReadAllText(path), JsonProfiles.World);
         if (rules is null || !rules.TryGetValue(kind, out var rule) || rule is null || rule.Limit < 0 ||
-            rule.TilesPerEnemy < 1 || rule.Weights is not { Count: > 0 } ||
-            rule.Weights.Any(pair => pair.Value <= 0 || ThingTypes.Require(pair.Key).Enemy is null))
+            rule.TilesPerEnemy < 1 || rule.Weights is null || (rule.Limit > 0 && rule.Weights.Count == 0) ||
+            (kind == "town" && rule.Limit != 0) ||
+            rule.Animals is null || rule.Animals.Any(key => ThingTypes.Require(key).Enemy?.Control.Disposition != Disposition.Defensive) ||
+            rule.Weights.Any(pair => pair.Value <= 0 || ThingTypes.Require(pair.Key).Enemy?.Control.Disposition != Disposition.Offensive))
             throw new InvalidDataException($"Invalid enemy pool for {kind} in {path}.");
         return rule;
     }

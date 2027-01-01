@@ -38,6 +38,8 @@ public static partial class Roster
     /// <summary>A brown bull that lowers its head and charges.</summary>
     public static EnemyType Bull => ResolveEnemy(BullKey);
 
+    private static Rectangle2D BullMovement => Rectangle2D.FromSize(1.8f, 1.3f, new(-.1f, .65f));
+
     private static EnemyType CreateBull()
     {
         var character = new Combatant
@@ -74,7 +76,7 @@ public static partial class Roster
                     ]
                 },
             ],
-            Movement = Rectangle2D.FromSize(1.8f, 1.3f, new(-.1f, .65f)),
+            Movement = BullMovement,
         };
         return new("Bull", character, new()
         {
