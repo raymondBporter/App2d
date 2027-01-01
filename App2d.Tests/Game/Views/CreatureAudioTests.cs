@@ -8,7 +8,7 @@ using NAudio.Wave;
 
 namespace App2d.Tests.Game.Views;
 
-public sealed class AnimalAudioTests
+public sealed class CreatureAudioTests
 {
     private static World Arena(string key, params int[] positions)
     {
@@ -32,7 +32,7 @@ public sealed class AnimalAudioTests
     {
         using var world = Arena("cat", 55, 100, 140, 166, 210, 245);
         var sink = new RecordingSink();
-        var audio = new AnimalAudio(world, sink, new Rolls(0));
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
         int last = -10000;
         for (int tick = 0; tick < 60 * 90; tick++)
         {
@@ -56,7 +56,7 @@ public sealed class AnimalAudioTests
         using var world = Arena("chicken", 70);
         var animal = Assert.Single(world.Level.Enemies.All);
         var sink = new RecordingSink();
-        var audio = new AnimalAudio(world, sink, new Rolls(roll));
+        var audio = new CreatureAudio(world, sink, new Rolls(roll));
         for (int tick = 0; tick < 60 * 30; tick++)
         {
             world.Step(default);
@@ -74,7 +74,7 @@ public sealed class AnimalAudioTests
     {
         using var world = Arena("cat", 48);
         var sink = new RecordingSink();
-        var audio = new AnimalAudio(world, sink, new Rolls(0));
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
         for (int tick = 0; tick < 480; tick++)
         {
             audio.Step();
@@ -95,7 +95,7 @@ public sealed class AnimalAudioTests
         animals[1].SetSimulationEnabled(false);
         animals[2].TakeDamage(1, default);
         var sink = new RecordingSink();
-        var audio = new AnimalAudio(world, sink, new Rolls(0));
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
         for (int tick = 0; tick < 60 * 60; tick++) audio.Step();
         Assert.Empty(sink.Played);
     }
@@ -108,7 +108,7 @@ public sealed class AnimalAudioTests
         using var world = Arena("cat", 48);
         var animal = Assert.Single(world.Level.Enemies.All);
         var sink = new RecordingSink();
-        var audio = new AnimalAudio(world, sink, new Rolls(roll));
+        var audio = new CreatureAudio(world, sink, new Rolls(roll));
         for (int tick = 0; tick < 120; tick++)
         {
             audio.Step();
@@ -125,7 +125,7 @@ public sealed class AnimalAudioTests
         using var world = Arena("giant-rat", 42);
         var sink = new RecordingSink();
         var rolls = new Rolls(roll);
-        var audio = new AnimalAudio(world, sink, rolls);
+        var audio = new CreatureAudio(world, sink, rolls);
         for (int i = 0; i < 35; i++)
         {
             world.Step(default);
@@ -145,7 +145,7 @@ public sealed class AnimalAudioTests
         using var world = Arena("bull", 130);
         var sink = new RecordingSink();
         var rolls = new Rolls(roll);
-        var audio = new AnimalAudio(world, sink, rolls);
+        var audio = new CreatureAudio(world, sink, rolls);
         for (int i = 0; i < 60; i++)
         {
             world.Step(default);
@@ -157,12 +157,58 @@ public sealed class AnimalAudioTests
         Assert.All(sink.Played, call => Assert.Equal(SoundEffect.BullBellow, call.Effect));
     }
 
+    [Theory]
+    [InlineData("air-elemental", SoundEffect.AirGust)]
+    [InlineData("fire-elemental", SoundEffect.FireCrackle)]
+    [InlineData("water-elemental", SoundEffect.WaterSurge)]
+    [InlineData("earth-elemental", SoundEffect.EarthGrind)]
+    [InlineData("ghost", SoundEffect.GhostWail)]
+    [InlineData("ratman", SoundEffect.RatSqueak)]
+    [InlineData("lizardman", SoundEffect.AlligatorGrowl)]
+    [InlineData("orc", SoundEffect.OrcSnarl)]
+    [InlineData("orc-knight", SoundEffect.OrcSnarl)]
+    [InlineData("orc-magi", SoundEffect.OrcSnarl)]
+    [InlineData("troll", SoundEffect.TrollGrowl)]
+    [InlineData("ice-troll", SoundEffect.TrollGrowl)]
+    [InlineData("ogre", SoundEffect.OgreRoar)]
+    [InlineData("ice-ogre", SoundEffect.OgreRoar)]
+    [InlineData("jotun", SoundEffect.JotunRoar)]
+    [InlineData("zombie", SoundEffect.ZombieRasp)]
+    [InlineData("diseased-corpse", SoundEffect.ZombieRasp)]
+    public void MonsterAttackUsesItsOwnCallAndSharesTheAnimalCooldown(string key, SoundEffect expected)
+    {
+        using var world = Arena(key, 50);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var sink = new RecordingSink();
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
+        audio.Attack(new(enemy.Type.Key, enemy.Position));
+        audio.Attack(new("dog", enemy.Position));
+        Assert.Equal(expected, Assert.Single(sink.Played).Effect);
+    }
+
+    [Theory]
+    [InlineData("orc", SoundEffect.OrcGrunt, SoundEffect.OrcHuff)]
+    [InlineData("zombie", SoundEffect.ZombieMoan, SoundEffect.ZombieMoan)]
+    [InlineData("diseased-corpse", SoundEffect.ZombieMoan, SoundEffect.ZombieMoan)]
+    public void MonsterRestAndDamageUseTheCorrectCalls(string key, SoundEffect idle, SoundEffect hurt)
+    {
+        using var world = Arena(key, 50);
+        var enemy = Assert.Single(world.Level.Enemies.All);
+        var sink = new RecordingSink();
+        var audio = new CreatureAudio(world, sink, new Rolls(0));
+        audio.Hurt(new(enemy.Id, Faction.Enemy, enemy.Position, false));
+        Assert.Equal(hurt, Assert.Single(sink.Played).Effect);
+        for (int i = 0; i < 60 * 11; i++) audio.Step();
+        Assert.Equal(2, sink.Played.Count);
+        Assert.Equal(idle, sink.Played[^1].Effect);
+    }
+
     [Fact]
-    public void EveryAssignedAnimalCallHasAnAudibleGameFormatClip()
+    public void EveryAssignedCreatureCallHasAnAudibleGameFormatClip()
     {
         foreach (var key in Roster.Enemies.Select(x => x.Key).Concat(Roster.Mounts.Select(x => x.Key)))
         {
-            var voice = AnimalAudio.For(key);
+            var voice = CreatureAudio.For(key);
             foreach (var cue in new[] { voice.Idle, voice.Attack, voice.Hurt }.OfType<SoundEffect>())
             foreach (var stem in SoundEffectCues.Cues[cue].Stems)
             {

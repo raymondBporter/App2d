@@ -54,5 +54,18 @@ public enum SoundEffect
     RabbitHuff,
     BoarSnort,
     BullBellow,
-    WolfSnarl
+    WolfSnarl,
+    AirGust,
+    WaterSurge,
+    EarthGrind,
+    FireCrackle,
+    GhostWail,
+    OrcGrunt,
+    OrcSnarl,
+    OrcHuff,
+    OgreRoar,
+    TrollGrowl,
+    JotunRoar,
+    ZombieMoan,
+    ZombieRasp
 }

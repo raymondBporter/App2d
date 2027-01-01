@@ -42,7 +42,7 @@ public sealed class LevelSession : IDisposable
     private readonly List<StatusState> _activeStatuses = [];
     private readonly StatusEffectsView _statusEffects;
     private readonly EnemiesView _enemies;
-    private readonly AnimalAudio _animalAudio;
+    private readonly CreatureAudio _creatureAudio;
     private readonly MountsView _mounts;
     private readonly ContactView _contacts;
     private readonly AirJumpView _airJump;
@@ -101,7 +101,7 @@ public sealed class LevelSession : IDisposable
         scene.Add(_statusPass = new(_statusEffects.Draw), DrawLayers.Spells);
         scene.Add(_saveFeedbackPass = new(DrawSaveFeedback), DrawLayers.Feedback);
         _enemies = new(scene, _worldSounds, World.Level.Enemies);
-        _animalAudio = new(World, _worldSounds, new Random());
+        _creatureAudio = new(World, _worldSounds, new Random());
         _mounts = new(scene, World.Level.Mounts);
         _contacts = new(scene);
         _airJump = new(scene);
@@ -208,7 +208,7 @@ public sealed class LevelSession : IDisposable
         _shots.Update(World.Arsenal.Shots, true);
         _spells.Apply(_player, World.Events);
         _statusEffects.Apply(World.Events);
-        _animalAudio.Step();
+        _creatureAudio.Step();
         for (var i = 0; i < World.Events.Count; i++)
         {
             Present(World.Events[i]);
@@ -226,7 +226,7 @@ public sealed class LevelSession : IDisposable
             case DamageDealt { Damage: var damage }:
                 _contacts.Present(damage);
                 _enemies.PresentContact(damage);
-                _animalAudio.Hurt(damage);
+                _creatureAudio.Hurt(damage);
                 _hero.Presentation.PresentContact(damage, World.Player.Id);
                 if (damage.Contact is { } contact)
                 {
@@ -249,10 +249,10 @@ public sealed class LevelSession : IDisposable
                 _worldSounds.PlayAt(SoundEffect.PlayerLandSoft, mounted.Position);
                 break;
             case EnemyAttackStarted attack:
-                _animalAudio.Attack(attack);
+                _creatureAudio.Attack(attack);
                 break;
             case EnemyCue cue:
-                if (!_animalAudio.TryCue(cue)) _enemies.Play(cue);
+                if (!_creatureAudio.TryCue(cue)) _enemies.Play(cue);
                 break;
             case PlayerJumped:
                 EndJumpSound();

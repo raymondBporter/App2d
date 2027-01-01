@@ -7,7 +7,7 @@ using static App2d.Views.Audio.SoundEffect;
 namespace App2d.Views.Audio;
 
 /// <summary>Local presentation only. Calls never consume combat or world-generation randomness.</summary>
-internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> sounds, Random random)
+internal sealed class CreatureAudio(World world, ISoundEffectSink2D<SoundEffect> sounds, Random random)
 {
     internal readonly record struct Voice(SoundEffect? Idle, SoundEffect? Attack, SoundEffect? Hurt, bool TimedCue = false);
 
@@ -39,6 +39,19 @@ internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> s
         "giant-snake" or "ice-serpent" => new(null, SnakeHiss, SnakeHiss, TimedCue: true),
         "hawk" => new(null, HawkScreech, HawkScreech, TimedCue: true),
         "fire-dragon" or "ice-dragon" or "bone-dragon" or "drake" => new(null, DragonRoar, DragonRoar, TimedCue: true),
+
+        "air-elemental" => new(AirGust, AirGust, AirGust),
+        "water-elemental" => new(WaterSurge, WaterSurge, WaterSurge),
+        "earth-elemental" => new(EarthGrind, EarthGrind, EarthGrind),
+        "fire-elemental" => new(FireCrackle, FireCrackle, FireCrackle),
+        "ghost" => new(GhostWail, GhostWail, GhostWail),
+        "ratman" => new(RatSqueak, RatSqueak, RatSqueak),
+        "lizardman" => new(AlligatorGrowl, AlligatorGrowl, AlligatorGrowl),
+        "orc" or "orc-knight" or "orc-magi" => new(OrcGrunt, OrcSnarl, OrcHuff),
+        "troll" or "ice-troll" => new(null, TrollGrowl, TrollGrowl),
+        "ogre" or "ice-ogre" => new(null, OgreRoar, OgreRoar),
+        "jotun" => new(null, JotunRoar, JotunRoar),
+        "zombie" or "diseased-corpse" => new(ZombieMoan, ZombieRasp, ZombieMoan),
         _ => default,
     };
 
@@ -49,7 +62,7 @@ internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> s
     private long _tick, _quietUntil;
     private long _nextIdle = random.Next(5, 11) * Second;
 
-    // One idle lottery for the whole area, so a town of six is no louder than a lone animal.
+    // One idle lottery for the whole area, so a town of six is no louder than a lone creature.
     public void Step()
     {
         _tick++;
@@ -60,9 +73,9 @@ internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> s
         Vector2f source = default;
         for (int i = 0; i < all.Count; i++)
         {
-            var animal = all[i];
-            if (animal.IsEnabled && animal.IsAlive && animal.ActionName == CharacterAnimator.Idle)
-                Consider(For(animal.Type.Key).Idle, animal.Position);
+            var creature = all[i];
+            if (creature.IsEnabled && creature.IsAlive && creature.ActionName == CharacterAnimator.Idle)
+                Consider(For(creature.Type.Key).Idle, creature.Position);
         }
         var mounts = world.Level.Mounts;
         for (int i = 0; i < mounts.Count; i++)
@@ -77,7 +90,7 @@ internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> s
         void Consider(SoundEffect? effect, Vector2f position)
         {
             if (effect is not { } cue || !CanPlay(cue, position)) return;
-            // Reservoir sampling gives each nearby animal equal odds, without building a list.
+            // Reservoir sampling gives each nearby creature equal odds, without building a list.
             count++;
             if (random.Next(count) != 0) return;
             chosen = cue;
@@ -101,8 +114,8 @@ internal sealed class AnimalAudio(World world, ISoundEffectSink2D<SoundEffect> s
     public bool TryCue(EnemyCue cue)
     {
         if (cue.Cue is not ("rat-squeak" or "snake-hiss" or "hawk-screech" or "dragon-roar")) return false;
-        if (world.Combat.Combatants.Find(cue.EnemyId) is Enemy { IsEnabled: true, IsAlive: true } animal)
-            React(For(animal.Type.Key).Attack, cue.Position, AttackChance);
+        if (world.Combat.Combatants.Find(cue.EnemyId) is Enemy { IsEnabled: true, IsAlive: true } creature)
+            React(For(creature.Type.Key).Attack, cue.Position, AttackChance);
         return true;
     }
 
