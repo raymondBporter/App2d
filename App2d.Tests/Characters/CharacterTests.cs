@@ -484,7 +484,9 @@ public sealed class CharacterTests
         var time = (contact.Start + contact.Finish) / 2;
         var foot = (int)skeleton.Limbs[(int)contact.Limb].End;
         var planted = new PlantedLimbs();
+        Assert.False(planted.IsPlanted(contact.Limb));
         var first = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, Vector2f.Zero, false);
+        Assert.True(planted.IsPlanted(contact.Limb));
         var moved = planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), false);
         var free = CharacterPose.Sample(skeleton, walk, time, true).At(new(.08f, 0), false);
 
@@ -492,6 +494,7 @@ public sealed class CharacterTests
         Assert.True(Vector2f.Distance(Foot(first), Foot(moved)) < 1e-3f, $"The planted foot moved from {Foot(first)} to {Foot(moved)}.");
         Assert.True(Vector2f.Distance(Foot(first), Foot(free)) > .05f);
         planted.Clear();
+        Assert.False(planted.IsPlanted(contact.Limb));
         Assert.True(Vector2f.Distance(Foot(planted.Sample(CharacterPose.Rest(skeleton), walk, time, true, new(.08f, 0), false)), Foot(free)) < 1e-4f);
     }
 

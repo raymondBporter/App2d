@@ -20,6 +20,9 @@ public sealed class PlantedLimbs
 
     public PlantedLimbs() => _plant = Plant;
 
+    /// <summary>Whether the latest sample holds this limb at a world-space anchor.</summary>
+    public bool IsPlanted(LimbId limb) => (uint)limb < (uint)_anchors.Length && _anchors[(int)limb].HasValue;
+
     public void Clear() => Array.Clear(_anchors);
 
     /// <summary>The ground moved, as a platform does: everything planted moves with it.</summary>

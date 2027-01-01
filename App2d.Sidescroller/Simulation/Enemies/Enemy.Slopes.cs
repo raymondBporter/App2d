@@ -1,19 +1,16 @@
 using App2d.Animation;
-using App2d.Core.Collision.Queries;
 using App2d.Core.Geometry.Primitives;
 using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Kinematics;
 using App2d.Core.Library.Actors.Snakes;
 using App2d.Core.Mathematics.Transforms;
 using App2d.Core.Physics;
-using App2d.Core.Physics.Queries;
 using App2d.Simulation.Level;
 
 namespace App2d.Simulation.Enemies;
 
 public sealed partial class Enemy
 {
-    private readonly RaycastHit2D<RigidBody2D>[] _slopeHits = new RaycastHit2D<RigidBody2D>[8];
     private float _snakeHeadPitch;
 
     /// <summary>
@@ -25,7 +22,8 @@ public sealed partial class Enemy
         var grounded = _followingSlope || GroundSupport.Velocity(_physics.LastContacts, Body, _canStandOn) is not null;
         _followingSlope = false;
         Body.GravityScale = 1f;
-        if (!grounded || dt <= 0f || Body.LinearVelocity.Y > 1f)
+        // Uphill contact can impart upward velocity. Pounces and knockback bypass this method.
+        if (!grounded || dt <= 0f)
         {
             return;
         }
@@ -76,27 +74,31 @@ public sealed partial class Enemy
 
     private bool CanAdvanceOnSlope(float aheadX, Rect2f bounds)
     {
-        var probeUp = 1.25f * Scale;
+        // A 1:1 ramp can rise by the full distance from the center to the next leading edge.
+        var dx = MathF.Abs(aheadX - Body.Position.X);
+        var probeUp = MathF.Max(1.25f * Scale, dx + 8f);
         var probeDown = _movement.Width * Scale * 1.2f + 24f;
-        if (!TryProbeGround(Body.Position.X, bounds.Min.Y, probeUp, probeDown, out var here))
+        if (!_terrain.TryProbeGround(Body.Position.X, bounds.Min.Y, probeUp, probeDown, out var here))
         {
             return false;
         }
 
-        if (!TryProbeGround(aheadX, here.Point.Y, probeUp, probeDown, out var ahead))
+        if (!_terrain.TryProbeGround(aheadX, here.Point.Y, probeUp, probeDown, out var ahead))
         {
             return false;
         }
 
+        var dy = MathF.Abs(ahead.Point.Y - here.Point.Y);
         var hereIsSlope = _platformRules.Surface(here.Item).Slope is not null;
         var aheadIsSlope = _platformRules.Surface(ahead.Item).Slope is not null;
         if (!hereIsSlope && !aheadIsSlope)
         {
-            return false;
+            // At the bottom of a descent the uphill corner can still be supported by the ramp
+            // after the center and leading foot reach the flat. Only accept a level runout.
+            if (!_followingSlope || dy > 1f)
+                return false;
         }
 
-        var dx = MathF.Abs(aheadX - Body.Position.X);
-        var dy = MathF.Abs(ahead.Point.Y - here.Point.Y);
         if (dy > dx * 1.15f + 8f)
         {
             return false;
@@ -128,8 +130,8 @@ public sealed partial class Enemy
         var rootY = Root.Y;
         var anchorProbeUp = 1.25f * Scale;
         var anchorProbeDown = 2.4f * Scale;
-        if (!TryProbeGround(anchorWorldX, rootY, anchorProbeUp, anchorProbeDown, out var anchorHit) &&
-            !TryProbeGround(Body.Position.X, rootY, anchorProbeUp, anchorProbeDown, out anchorHit))
+        if (!_terrain.TryProbeGround(anchorWorldX, rootY, anchorProbeUp, anchorProbeDown, out var anchorHit) &&
+            !_terrain.TryProbeGround(Body.Position.X, rootY, anchorProbeUp, anchorProbeDown, out anchorHit))
         {
             return;
         }
@@ -174,7 +176,7 @@ public sealed partial class Enemy
 
                 // Keep the striking neck and head from dipping below an uphill slope.
                 var r = SnakeSkeleton.Radius(Math.Min(i, SnakeSkeleton.Segments - 1));
-                if (TryProbeGround(pos.X, groundAt[prev], 1.2f * Scale, 1.2f * Scale, out var hit) &&
+                if (_terrain.TryProbeGround(pos.X, groundAt[prev], 1.2f * Scale, 1.2f * Scale, out var hit) &&
                     MathF.Abs(hit.Point.Y - groundAt[prev]) <= MathF.Abs(pos.X - worldPos[prev].X) * 1.25f + 12f)
                 {
                     groundAt[i] = hit.Point.Y;
@@ -244,7 +246,7 @@ public sealed partial class Enemy
         var x = worldPos[prev].X + stepX;
         var probe = 0.85f * Scale;
 
-        if (TryProbeGround(x, groundAt[prev], probe, probe, out var hit) &&
+        if (_terrain.TryProbeGround(x, groundAt[prev], probe, probe, out var hit) &&
             MathF.Abs(hit.Point.Y - groundAt[prev]) <= MathF.Abs(stepX) * 1.25f + 8f)
         {
             var dy = hit.Point.Y - groundAt[prev];
@@ -254,7 +256,7 @@ public sealed partial class Enemy
             {
                 stepX *= desiredLength / actualLength;
                 x = worldPos[prev].X + stepX;
-                if (TryProbeGround(x, groundAt[prev], probe, probe, out var refined) &&
+                if (_terrain.TryProbeGround(x, groundAt[prev], probe, probe, out var refined) &&
                     MathF.Abs(refined.Point.Y - groundAt[prev]) <= MathF.Abs(stepX) * 1.25f + 8f)
                 {
                     hit = refined;
@@ -278,37 +280,6 @@ public sealed partial class Enemy
         var r = SnakeSkeleton.Radius(Math.Min(index, SnakeSkeleton.Segments - 1));
         var bellyOffset = MathF.Min(clipY, r) / cosSlope + MathF.Max(0f, clipY - r);
         return new(worldX, groundY + bellyOffset * Scale);
-    }
-
-    private bool TryProbeGround(float worldX, float referenceY, float probeUp, float probeDown, out RaycastHit2D<RigidBody2D> hit)
-    {
-        var ray = Ray2D.Create(new(worldX, referenceY + probeUp), -Vector2f.UnitY);
-        var count = _physics.RaycastAll(ray, probeUp + probeDown, _slopeHits, _worldLayer, includeSensors: false);
-        for (var i = 0; i < count; i++)
-        {
-            var candidate = _slopeHits[i];
-            var other = candidate.Item;
-            if (ReferenceEquals(other, Body) || other.IsSensor || other.MotionType == BodyMotionType2D.Dynamic)
-            {
-                continue;
-            }
-
-            if (candidate.Normal.Y < GroundSupport.MinimumNormalY)
-            {
-                continue;
-            }
-
-            if (_platformRules.Surface(other).OneWaySurfaceNormal is not null && candidate.Point.Y > referenceY + 6f)
-            {
-                continue;
-            }
-
-            hit = candidate;
-            return true;
-        }
-
-        hit = default;
-        return false;
     }
 
     private readonly ref struct SnakeSpineState(ReadOnlySpan<Vector2f> localPositions, float headPitch)

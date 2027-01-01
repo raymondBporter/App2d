@@ -41,6 +41,7 @@ internal sealed class CharacterPlayback(Skeleton2D skeleton)
     // Short clips need to show their motion before the transition consumes most of the clip.
     public static float BlendTime(SkeletonClip2D clip) => clip.Duration <= .3f ? .04f : .085f;
 
+    public bool IsPlanted(LimbId limb) => _planted.IsPlanted(limb);
     public void Carry(Vector2f delta) => _planted.Shift(delta);
     public void Lift() => _planted.Clear();
     public void Blend(float seconds) => _transition.Begin(seconds);

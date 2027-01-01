@@ -1,3 +1,5 @@
+using App2d.Core.Geometry.Bounds;
+using App2d.Core.Geometry.Primitives.Operations;
 using App2d.Core.Geometry.Shapes;
 using App2d.Core.Library.Actors.Quadrupeds;
 using App2d.Core.Rendering;
@@ -68,21 +70,40 @@ public sealed class MountSlopeRenderingTests
         using var graphics = new GraphicsTestContext();
         const int width = 640, height = 360;
 
-        CaptureSnakeCase(graphics, output, "snake-uphill-1in2", width, height, slopeWidth: 2, steps: 4, crest: false,
-            snakeColumn: RampStart + 2.5f, playerColumn: RampStart + 9f, ticks: 70);
+        CaptureEnemy(graphics, Roster.GiantSnake, output, "snake-uphill-1in2", width, height, slopeWidth: 2, steps: 4, crest: false,
+            enemyColumn: RampStart + 2.5f, playerColumn: RampStart + 9f, ticks: 70);
 
-        CaptureSnakeCase(graphics, output, "snake-downhill-1in2", width, height, slopeWidth: 2, steps: 4, crest: false,
-            snakeColumn: RampStart + 5.5f, playerColumn: RampStart - 2f, ticks: 60);
+        CaptureEnemy(graphics, Roster.GiantSnake, output, "snake-downhill-1in2", width, height, slopeWidth: 2, steps: 4, crest: false,
+            enemyColumn: RampStart + 5.5f, playerColumn: RampStart - 2f, ticks: 60);
 
-        CaptureSnakeCase(graphics, output, "snake-hill-crest", width, height, slopeWidth: 2, steps: 3, crest: true,
-            snakeColumn: RampStart + 6.5f, playerColumn: RampStart + 14f, ticks: 45);
+        CaptureEnemy(graphics, Roster.GiantSnake, output, "snake-hill-crest", width, height, slopeWidth: 2, steps: 3, crest: true,
+            enemyColumn: RampStart + 6.5f, playerColumn: RampStart + 14f, ticks: 45);
 
-        CaptureSnakeCase(graphics, output, "snake-uphill-1in1", width, height, slopeWidth: 1, steps: 4, crest: false,
-            snakeColumn: RampStart + 2.0f, playerColumn: RampStart + 6f, ticks: 35);
+        CaptureEnemy(graphics, Roster.GiantSnake, output, "snake-uphill-1in1", width, height, slopeWidth: 1, steps: 4, crest: false,
+            enemyColumn: RampStart + 2.0f, playerColumn: RampStart + 6f, ticks: 35);
     }
 
-    private static void CaptureSnakeCase(
+    [Fact]
+    public void QuadrupedsFollowTheRampInBothDirections()
+    {
+        var output = Environment.GetEnvironmentVariable("APP2D_SMOKE_DIR");
+        using var graphics = new GraphicsTestContext();
+        foreach (var type in new[] { Roster.PolarBear, Roster.DireWolf, Roster.Bull, Roster.Alligator, Roster.GiantRat })
+        {
+            foreach (var width in new[] { 1, 2 })
+            {
+                var middle = RampStart + 3f * width;
+                CaptureEnemy(graphics, type, output, $"{type.Key}-uphill-1in{width}", 540, 340, width, 6, false,
+                    middle, middle + 7, 30);
+                CaptureEnemy(graphics, type, output, $"{type.Key}-downhill-1in{width}", 540, 340, width, 6, false,
+                    middle, middle - 7, 30);
+            }
+        }
+    }
+
+    private static void CaptureEnemy(
         GraphicsTestContext graphics,
+        EnemyType type,
         string? output,
         string name,
         int width,
@@ -90,7 +111,7 @@ public sealed class MountSlopeRenderingTests
         int slopeWidth,
         int steps,
         bool crest,
-        float snakeColumn,
+        float enemyColumn,
         float playerColumn,
         int ticks)
     {
@@ -131,23 +152,25 @@ public sealed class MountSlopeRenderingTests
         }
 
         var traversal = LevelFiles.HeroTraversal();
-        var snakeStart = new Vector2f(snakeColumn * Tile, MathF.Max(FloorAt(snakeColumn - 1.3f), FloorAt(snakeColumn + 1.3f)) + 20f);
+        var half = WorldUnits.AuthoredToWorld(ShapeBounds2D.Calculate(type.Character.Movement).Size) / 2;
+        var enemyStart = new Vector2f(enemyColumn * Tile, FloorAt(enemyColumn + half.X / Tile) + half.Y);
         var playerStart = new Vector2f(playerColumn * Tile, FloorAt(playerColumn) + traversal.PlayerColliderSize.Y / 2f);
         using var world = new World(new(traversal, map,
         [
             new(1, ThingKind.PlayerSpawn, "Hero", true, playerStart),
-            new(2, ThingKind.Enemy, "Snake", true, snakeStart) { Enemy = Roster.GiantSnake },
+            new(2, ThingKind.Enemy, type.Name, true, enemyStart) { Enemy = type },
         ]));
 
         for (var i = 0; i < ticks; i++) world.Step(default);
-        var snake = Assert.Single(world.Level.Enemies.All);
+        var enemy = Assert.Single(world.Level.Enemies.All);
 
         var scene = new Scene2D();
-        var visual = new App2d.Core.Rendering.Characters.CharacterVisual2D { Scale = WorldUnits.WorldUnitsPerAuthoredUnit, Pose = snake.Pose };
-        snake.Character.AppendDrawn(visual.Drawn, snake.Pose);
+        var visual = new App2d.Core.Rendering.Characters.CharacterVisual2D { Scale = WorldUnits.WorldUnitsPerAuthoredUnit, Pose = enemy.Pose };
+        enemy.Character.AppendDrawn(visual.Drawn, enemy.Pose);
         scene.Add(visual, DrawLayers.Enemies);
 
-        var camera = new Camera2D { Position = snake.Position + new Vector2f(0, 8f), Zoom = 2.0f };
+        var feet = WorldUnits.AuthoredToWorld(enemy.Pose.Place(Vector2f.Zero));
+        var camera = new Camera2D { Position = feet + new Vector2f(0, half.Y + 4f), Zoom = 2.0f };
         camera.SetViewport(width, height);
         using var renderer = new Renderer2D(camera, graphics.Device);
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);

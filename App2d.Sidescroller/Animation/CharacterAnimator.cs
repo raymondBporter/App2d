@@ -1,4 +1,5 @@
 using App2d.Core.Animation;
+using App2d.Core.Kinematics;
 using App2d.Core.Library.Actors.Humanoids;
 using App2d.Core.Validation;
 
@@ -70,6 +71,7 @@ public sealed class CharacterAnimator
     /// <summary>The character as the latest step left it. It is the same pose every step, sampled again in place.</summary>
     public CharacterPose Pose => _playback.Pose;
     public CharacterFrame Frame => _playback.Frame;
+    internal bool IsPlanted(LimbId limb) => _playback.IsPlanted(limb);
     public bool ActionComplete => _action.Complete;
     internal float ActionDuration => Action is null ? 0 : _action.Timing.Duration;
 

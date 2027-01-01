@@ -38,6 +38,8 @@ public sealed partial class Enemy : ICombatant
     private readonly CollisionSystem2D _collision;
     private readonly PhysicsWorld2D _physics;
     private readonly PlatformRules _platformRules;
+    private readonly TerrainSampler _terrain;
+    private readonly QuadrupedGrounding? _grounding;
     private static readonly Shape2D GroundProbe = AxisAlignedRectangle2D.FromSize(4, 8);
     private readonly CollisionMask _worldLayer;
     private bool _enabled;
@@ -114,6 +116,9 @@ public sealed partial class Enemy : ICombatant
         Body.CollisionMask = worldLayer;
         Body.Restitution = 0;
         Body.GravityScale = _flight is null ? 1 : 0;
+        _terrain = new(physics, Body, worldLayer);
+        if (_flight is null && QuadrupedGrounding.Supports(Character.Skeleton))
+            _grounding = new(_animator, _terrain, Scale);
         Health = new(type.Health);
         var venom = type.VenomousBite ? new Random(placement) : null;
         Colliders = new(type.Character, physics.CollisionSystem, id, Scale, attack =>
@@ -176,6 +181,8 @@ public sealed partial class Enemy : ICombatant
         if (!isEnabled)
         {
             Body.LinearVelocity = Vector2f.Zero;
+            _followingSlope = false;
+            _grounding?.Reset();
             _shots.Clear();
             ResetSpells();
         }
@@ -530,12 +537,12 @@ public sealed partial class Enemy : ICombatant
     private void Evaluate(float dt, bool initial)
     {
         _scratch.Clear();
-        // Grounded means still relative to the ground, so a rising or sinking platform counts; planted feet ride with it.
+        // Contact counts even with vertical speed when climbing a ramp or riding a moving platform.
         // In the air nothing is held from one step to the next, so the feet plant afresh where they land. The platform
         // carried the body before _rootBefore was taken, so the distance walked is already the body's own.
         var ground = initial ? null : GroundSupport.Velocity(_physics.LastContacts, Body, _canStandOn);
         var root = Root;
-        var grounded = _followingSlope || MathF.Abs(Body.LinearVelocity.Y - (ground?.Y ?? 0)) < 1;
+        var grounded = _followingSlope || ground is not null || MathF.Abs(Body.LinearVelocity.Y) < 1;
         var airborne = _flight is not null || !initial && !grounded;
         if (!airborne && ground is { } carry && carry != Vector2f.Zero)
         {
@@ -553,10 +560,26 @@ public sealed partial class Enemy : ICombatant
         // A reaction role wins; otherwise dead, or airborne without an action, holds the current pose as the explicit fallback.
         var reaction = _reaction.Role(Character, IsAlive);
         var hold = !initial && reaction is null && (!IsAlive || _flight is null && !grounded && _animator.Action is null);
-        _animator.Step(dt, root / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch,
-            _reaction.Expression(IsAlive), planted: !airborne);
 
-        if (!airborne)
+        // Keep the upright movement box on its uphill corner. The pose instead sits between the feet,
+        // so a wide animal can lean down a ramp without its downhill paws hanging in space.
+        var origin = root;
+        var terrainY = root.Y;
+        var pitch = 0f;
+        var supported = _grounding is not null && (_followingSlope || ground is not null) &&
+            _grounding.SampleTerrain(root, _facing, out terrainY, out pitch, out _);
+        if (_grounding is not null)
+            origin = _grounding.Orient(dt, _facing, root, supported, terrainY, pitch, velocityY: 0f);
+
+        _animator.Step(dt, origin / Scale, _facing, reaction ?? (hold ? _animator.Role : role), grounded && _flight is null ? moved : 0, hold, _scratch,
+            _reaction.Expression(IsAlive), planted: !airborne, rotation: _grounding?.Pitch ?? 0f);
+
+        if (supported && _grounding is not null)
+        {
+            var walkSpeed = MathF.Max(.1f, Type.Control.WalkSpeed) * Scale;
+            _grounding.ApplyPosture(true, root, terrainY, MathF.Abs(Body.LinearVelocity.X) / walkSpeed);
+        }
+        else if (!airborne)
         {
             ConformSnakeSpine(dt);
         }
