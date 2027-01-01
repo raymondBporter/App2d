@@ -117,7 +117,9 @@ public sealed class CombatTests
     [Theory]
     [InlineData("jotun", "weapons/wooden-club", 2)]
     [InlineData("ogre", "weapons/wooden-club", 1)]
+    [InlineData("ice-ogre", "weapons/wooden-club", 1)]
     [InlineData("troll", "hammer/mesh-4", 1)]
+    [InlineData("ice-troll", "hammer/mesh-4", 1)]
     public void GiantDuelReachesAGroundedHeroWithTheEquippedWeapon(string key, string weapon, int heads)
     {
         var type = ThingTypes.Require(key).Enemy!;

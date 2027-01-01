@@ -15,7 +15,7 @@ public sealed class GiantRenderingTests
     public void GiantsWearTheirOutfitsThroughWindupAndImpact()
     {
         const int width = 1350, rowHeight = 460, scale = 106;
-        EnemyType[] giants = [Roster.Jotun, Roster.Ogre, Roster.Troll];
+        EnemyType[] giants = [Roster.Jotun, Roster.Ogre, Roster.IceOgre, Roster.Troll, Roster.IceTroll];
         var height = rowHeight * giants.Length;
         using var graphics = new GraphicsTestContext();
         using var target = RenderCapture2D.CreateTarget(graphics.Device, width, height);
@@ -54,15 +54,21 @@ public sealed class GiantRenderingTests
             {
                 0 => GiantBody.JotunShirtColor,
                 1 => PersonWardrobe.HideOchre,
-                _ => PersonWardrobe.HideRusset,
+                2 => GiantBody.IceOgreWrapColor,
+                3 => PersonWardrobe.HideRusset,
+                _ => GiantBody.IceTrollWrapColor,
             });
             var boot = ColorExtensions.FromHexRgb("#754c38");
+            var iceOgreSkin = ColorExtensions.FromHexRgb(GiantBody.IceOgreSkinColor);
+            var iceTrollSkin = ColorExtensions.FromHexRgb(GiantBody.IceTrollSkinColor);
             foreach (var x in new[] { 325, 765, 1025 })
             {
                 var area = new Microsoft.Xna.Framework.Rectangle(x - 125, row * rowHeight, 250, rowHeight);
                 target.GetData(0, area, pixels, 0, pixels.Length);
                 Assert.Contains(outfit, pixels);
                 if (row == 0) Assert.Contains(boot, pixels);
+                if (row == 2) Assert.Contains(iceOgreSkin, pixels);
+                if (row == 4) Assert.Contains(iceTrollSkin, pixels);
             }
         }
     }

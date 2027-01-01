@@ -55,6 +55,8 @@ public sealed class ObjectEditorTests : IDisposable
     [InlineData("drake")]
     [InlineData("lizardman")]
     [InlineData("ogre")]
+    [InlineData("ice-ogre")]
+    [InlineData("ice-troll")]
     [InlineData("demon")]
     public void BestiaryPlacesAnEnemyOnABlankMapAndReusesItsDefinition(string key)
     {
@@ -62,7 +64,7 @@ public sealed class ObjectEditorTests : IDisposable
         var palette = editor.InspectorView;
         for (var i = 0; i < 2; i++)
         {
-            palette.Select(Assert.Single(palette.Choices(true, key)));
+            palette.Select(Assert.Single(palette.Choices(true, key), item => item.Type.TypeKey == key));
             Assert.Equal(i, editor.ThingDefinitions.Count);
             palette.Place();
             Assert.True(editor.TryGetPositionPlacementPreview(out var preview, out _));

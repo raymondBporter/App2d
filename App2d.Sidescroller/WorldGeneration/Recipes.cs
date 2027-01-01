@@ -59,7 +59,7 @@ internal static class Recipes
                 Easy("cinder-gunner"), Easy("rock-thrower"), Easy("club-caveman"), Easy("spear-guard"), Easy("wolf"), Easy("giant-toad"),
                 Easy("giant-rat"), Medium("giant-snake"), Medium("lizardman"), Medium("bear"), Medium("hawk"), Medium("winged-thrower"), Medium("minotaur-spear"),
                 Hard("maul-brute"), Hard("winged-centaur"), Hard("centaur-spear"), Hard("drake"), Hard("fire-dragon"), Hard("ice-dragon"),
-                Hard("jotun"), Hard("ogre"), Hard("troll"),
+                Hard("jotun"), Hard("ogre"), Hard("ice-ogre"), Hard("troll"), Hard("ice-troll"),
             ]),
         new("old-kingdom", ["King's Road", "Harrowgate", "The Fallen March", "Stonewatch", "Queensfield", "The Long Wall"],
             Medieval, TilesFor(Medieval), 0.3f,

@@ -13,10 +13,14 @@ public static partial class Roster
 {
     private const string JotunKey = "jotun";
     private const string OgreKey = "ogre";
+    private const string IceOgreKey = "ice-ogre";
     private const string TrollKey = "troll";
+    private const string IceTrollKey = "ice-troll";
     public static EnemyType Jotun => ResolveEnemy(JotunKey);
     public static EnemyType Ogre => ResolveEnemy(OgreKey);
+    public static EnemyType IceOgre => ResolveEnemy(IceOgreKey);
     public static EnemyType Troll => ResolveEnemy(TrollKey);
+    public static EnemyType IceTroll => ResolveEnemy(IceTrollKey);
 
     private static EnemyType CreateGiant(GameResources resources, GiantKind kind)
     {
@@ -24,6 +28,8 @@ public static partial class Roster
         {
             GiantKind.Jotun => (JotunKey, "Jotun", true, true, new Color4b(148, 168, 186)),
             GiantKind.Ogre => (OgreKey, "Ogre", true, true, new Color4b(232, 162, 125)),
+            GiantKind.IceOgre => (IceOgreKey, "Ice ogre", true, true, new Color4b(186, 218, 240)),
+            GiantKind.IceTroll => (IceTrollKey, "Ice troll", false, false, new Color4b(220, 238, 248)),
             _ => (TrollKey, "Troll", false, false, new Color4b(150, 164, 171)),
         };
 
@@ -46,7 +52,14 @@ public static partial class Roster
         }
         else
         {
-            var wrap = PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, fat ? PersonWardrobe.HideOchre : PersonWardrobe.HideRusset,
+            var wrapColor = kind switch
+            {
+                GiantKind.Ogre => PersonWardrobe.HideOchre,
+                GiantKind.IceOgre => GiantBody.IceOgreWrapColor,
+                GiantKind.IceTroll => GiantBody.IceTrollWrapColor,
+                _ => PersonWardrobe.HideRusset,
+            };
+            var wrap = PersonWardrobe.HideWrap(PersonSkeleton.BodyArt, wrapColor,
                 wide: true, layer: -.12f).Transformed(Similarity2D.FromScale(fat ? 1.95f : 1.4f));
             worn.Add(new Worn("hide-wrap", PersonSkeleton.BodyArt, wrap));
         }
